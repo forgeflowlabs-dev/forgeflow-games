@@ -185,6 +185,13 @@ function opening(D) {
     const riders = ["echo", "sera", "idris", "maren"];
     riders.forEach((id, i) => { copies[id] = new Float32Array(gone.flatMap((g) => [
         lane.rx * (g[0] + i * 4.6 - 5) - lane.fx * (g[1] + i * 3), lane.rz * (g[0] + i * 4.6 - 5) - lane.fz * (g[1] + i * 3), 1])); });
+    // Four abreast toward the sun, for the first picture.
+    const sun = run(D, s0, 130, sunB);
+    const front = (i) => (t, o) => {
+        const a = V * t + [2.1, 3.0, 0.9, -0.4][i] + Math.sin(t * 0.8 + i) * 0.5, w = [1.0, -1.35, 3.3, -3.6][i] + Math.sin(t * 0.7 + i * 1.7) * 0.35;
+        o.x = sun.x + sun.fx * a + sun.rx * w; o.z = sun.z + sun.fz * a + sun.rz * w;
+        return true;
+    };
     const lead = (i) => (t, o) => {
         const a = -3 + V * t + i * 3.4 + Math.sin(t * 0.7 + i) * 1.1, w = (i - 1.5) * 4.2 + Math.sin(t * 0.9 + i * 1.7) * 1.2;
         o.x = lane.x + lane.fx * a + lane.rx * w; o.z = lane.z + lane.fz * a + lane.rz * w;
@@ -223,17 +230,24 @@ function opening(D) {
             } else { rig.yaw = V3.yaw; rig.pitch = home.pitch; }
         },
         shots: [
-            { s: 5.0, fadeIn: 1.4,
-                on() { put(D, V3.x, V3.z, V3.yaw); },
-                cam(k, t, P) {
-                    const u = ease(k * 0.92 + 0.04);
-                    arc(P, wake.x, wg, wake.z, wa + 0.05 - 0.10 * u, 214 - 34 * u, 0, 50, 46);
-                    P.y = T.heightAt(P.x, P.z) + 9 + 13 * u;
-                    off(P, 34);
+            { s: 7.0, fadeIn: 0.45,                       // [M9 PEOPLE] the four of them, close, in full light
+                on() {
+                    put(D, V3.x, V3.z, V3.yaw);
+                    riders.forEach((id, i) => { cast.ride(id, front(i)); cast.actors[id].form = 1; });
                 },
-                tick(dt, t) { beams((i) => 1.0 * ease((t - 0.5 - i * 0.12) / 1.2)); },
-                say: [[1.5, "", X.whole]], cues: [[0.6, "shrine"]] },
-            { s: 5.8,
+                cam(k, t, P) {
+                    // Ahead of them, looking back, the sun behind the eye; it lets them come up.
+                    const mid = V * t, u = ease(k), a = mid + mix(11.5, 6.4, u), w = mix(3.0, -2.2, u);
+                    P.x = sun.x + sun.fx * a + sun.rx * w; P.z = sun.z + sun.fz * a + sun.rz * w;
+                    const g = T.heightAt(sun.x + sun.fx * mid, sun.z + sun.fz * mid);
+                    P.y = Math.max(T.heightAt(P.x, P.z) + 0.9, g + mix(2.0, 1.35, u));
+                    P.lx = sun.x + sun.fx * mid + sun.rx * 0.2; P.lz = sun.z + sun.fz * mid + sun.rz * 0.2;
+                    P.ly = g + 1.25; P.fov = 42;
+                },
+                off() { for (const id of riders) cast.remove(id, true); },
+                say: [[0.7, "", X.whole], [3.7, "echo", X.names]], cues: [[0.2, "portal_enter", { gain: 0.6 }]] },
+            { s: 5.6,
+                on() { beams(() => 1); },
                 cam(k, t, P) {
                     const a = toWake + Math.PI - 0.30, r = 58 + 16 * k;
                     P.x = s0.x + Math.sin(a) * r; P.z = s0.z - Math.cos(a) * r;
@@ -274,7 +288,7 @@ function opening(D) {
                 },
                 off() { for (const id of riders) { cast.actors[id].u.uCrowd.value[3] = 1; cast.remove(id, true); } },
                 say: [[0.4, "", X.rode], [3.8, "", X.none]], cues: [[0.3, "portal_open", { gain: 0.6 }], [3.7, "death_l", { gain: 0.5 }]] },
-            { s: 5.8, fadeIn: 0.8,
+            { s: 10.2, fadeIn: 0.6,
                 on() {
                     B.quiet();
                     cast.place("echo", ex, ez, { pose: "kneel", face: bearing(ex, ez, ex + Math.sin(eB + 0.5), ez - Math.cos(eB + 0.5)), form: 0 });
@@ -286,8 +300,8 @@ function opening(D) {
                     off(P, 0.6);
                 },
                 tick(dt, t) { if (t > 2.8 && cast.actors.echo.poseName === "kneel") { cast.pose("echo", "look"); } },
-                say: [[2.1, "echo", X.wakes], [3.6, "echo", X.rides]], cues: [[0.4, "shrine"], [3.2, "stance"]] },
-            { s: 5.8, fadeIn: 0.35,
+                say: [[1.6, "echo", X.wakes], [2.8, "echo", X.rides], [4.6, "echo", X.ask], [7.4, "echo", X.first]], cues: [[0.4, "shrine"], [3.2, "stance"]] },
+            { s: 5.6, fadeIn: 0.35,
                 on() {
                     cast.remove("echo", true);
                     put(D, V3.x, V3.z, V3.yaw);
@@ -297,7 +311,7 @@ function opening(D) {
                 },
                 cam(k, t, P) {
                     // Ahead of him and low, letting him come past.
-                    const f = V3.yaw, p = c.position, u = ease(t / 5.8);
+                    const f = V3.yaw, p = c.position, u = ease(t / 5.6);
                     const lead_ = mix(7.6, -7.0, ease((t - 0.9) / 4.2)), w = mix(3.4, 2.5, u) + 1.5 * Math.sin(Math.PI * u);
                     P.x = p.x + Math.sin(f) * lead_ + Math.cos(f) * w; P.z = p.z - Math.cos(f) * lead_ + Math.sin(f) * w;
                     P.y = Math.max(T.heightAt(P.x, P.z) + 0.55 + 1.5 * u, p.y + 0.35 + 1.9 * u);
@@ -455,7 +469,7 @@ function meet(D, id) {
     const ex = ax + Math.cos(line) * 1.7 * -side + Math.sin(line) * 0.9, ez = az + Math.sin(line) * 1.7 * -side - Math.cos(line) * 0.9;
     const L = X.lines, W = (s) => 1.25 + s.length * 0.052;
     const say = (i, t) => [t, L[i][0], L[i][2] || L[i][1]];
-    const two = (k, P, dd) => { arc(P, mx, my, mz, wide + side * (0.05 - 0.12 * k), dd - 0.7 * k, 1.05, 1.15, 38); overRise(T, P, ax, ay + 0.9, az); overRise(T, P, bx, by + 0.9, bz); };
+    const two = (k, P, dd) => { arc(P, mx, my, mz, wide + side * (0.05 - 0.12 * k), dd - 0.7 * k, 1.05, 1.15, 38); overRise(T, P, ax, ay + 0.12, az); overRise(T, P, bx, by + 0.12, bz); };
     const close = (k, P, lift) => {                            // over the rider's shoulder
         const a = line + Math.PI - side * (0.42 - 0.07 * k);
         P.x = ax + Math.sin(a) * (2.75 - 0.35 * k); P.z = az - Math.cos(a) * (2.75 - 0.35 * k);
@@ -494,7 +508,7 @@ const X_name = (id) => CAST[id].name;
 // ------------------------------------------------------------ a Warden falling
 
 /** Seconds into the enemies' 1.2 s death where the body lies on the ground. */
-const LAID = 0.90;
+const LAID = 0.76;
 
 function fall(D, p) {
     const w = STORY.wardens[p.realm + "." + p.kind];
@@ -503,9 +517,13 @@ function fall(D, p) {
     // The event names the middle of the arena; he fell somewhere in it.
     const i = F && E && E.alive[F.i] ? F.i : -1;
     const x = i >= 0 ? E.x[i] : p.x, z = i >= 0 ? E.z[i] : p.z, y = T.heightAt(x, z);
-    const tall = p.kind === "realm" ? 5 : 3.6;
-    const a0 = eyeFor(D, x, z, { d: 11, h: 1.1, tall, sun: 0.8, near: bearing(x, z, c.x, c.z), nearW: 0.7,
+    const tall = i >= 0 && E.units ? Math.max(3, E.units[E.unitOf[i]].height * 1.1) : p.kind === "realm" ? 6.5 : 4;
+    const far = Math.max(10.5, tall * 2.3);          // all of him, while he stands
+    let a0 = eyeFor(D, x, z, { d: far, h: 1.1, tall, sun: 0.8, near: bearing(x, z, c.x, c.z), nearW: 0.7,
         keep: p.kind === "realm" ? { x: p.x, z: p.z, r: 4.5 } : null });   // his gate opens in the middle
+    // Never over the rider's own back: he would stand in front of all of it.
+    const his = bearing(x, z, c.x, c.z), off = wrap(a0 - his), clear = 0.26 + Math.min(0.6, 1.6 / Math.max(1, len2(c.x - x, c.z - z)));
+    if (Math.abs(off) < clear) a0 = his + (off < 0 ? -clear : clear);
     const yaw = bearing(c.x, c.z, x, z);
     return {
         repeat: true, back: 1.1,
@@ -514,13 +532,15 @@ function fall(D, p) {
             { s: 5.0,
                 cam(k, t, P) {
                     const u = ease(k);
-                    arc(P, x, y, z, a0 + 0.16 - 0.30 * u, 10.5 - 2.6 * u, 0.9 + 0.9 * u, mix(tall * 0.34, tall * 0.26, u), 40);
+                    // The eye goes down with him, then in to where he lies.
+                    const down = ease(Math.min(1, t / 1.3)), near = ease(Math.min(1, Math.max(0, t - 0.7) / 3.6));
+                    arc(P, x, y, z, a0 + 0.16 - 0.30 * u, mix(far, Math.max(7.9, tall * 1.45), near), 1.2 + 0.6 * u, mix(tall * 0.5, tall * 0.2, down), 40);
                     overRise(T, P, x, y + 0.7, z);
                 },
                 // He drops at his own speed; once down, he lasts as long as the line does.
                 tick(dt) {
                     if (i < 0 || !E.alive[i]) return;
-                    if (E.stateT[i] > LAID) E.stateT[i] -= dt * 0.93;
+                    if (E.stateT[i] > LAID) E.stateT[i] -= dt * 0.985;
                     // Nothing fades the last hit's flash off a body once it is dying.
                     const g = E.vis && E.vis.hitGlow;
                     if (g) g[i] = Math.max(0, g[i] - dt * 6);

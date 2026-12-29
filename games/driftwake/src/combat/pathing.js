@@ -423,6 +423,9 @@ export class Pathing {
         return m;
     }
 
+    /** Its own path is off: something that sees further leads body `i` now. */
+    letGo(i) { this._pathLen[i] = 0; this._wantPath[i] = 0; }
+
     /** Rise/run of the step LOOK_AHEAD along (dx,dz) from height h0. */
     _climb(x, z, h0, dx, dz) {
         return (this.terrain.heightAt(x + dx * LOOK_AHEAD, z + dz * LOOK_AHEAD)

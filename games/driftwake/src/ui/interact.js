@@ -56,7 +56,7 @@ const CSS = `
   border: 1px solid rgba(160, 205, 235, 0.26);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45), inset 0 0 10px rgba(120, 180, 220, 0.05);
   color: rgba(240, 248, 253, 0.94); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
-  font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.04em;
+  font: 600 12px/1.2 var(--f-read); letter-spacing: 0.04em;
   opacity: 0; transition: opacity 160ms ease;
 }
 #dw-prompt.show { opacity: 0.95; }
@@ -136,6 +136,14 @@ export class Interact {
         this.stats[r]++;
         this.stats.last = r;
         return r;
+    }
+
+    /** Would the Use button do something now? (a controller's Use shares its
+     *  button with a spell; a phone hides the button when it would not) */
+    ready() {
+        const C = this.ctx.caches, sm = this.ctx.shrineMenu, dl = this.ctx.dialogue, st = this.stage;
+        if ((C && C.interactTarget >= 0) || (sm && sm.reach)) return true;
+        return !!(dl && dl.active && !(st && st.combat) && (!st || st.on("dialogue")));
     }
 
     /** The lit shrine in reach, "" for none. */

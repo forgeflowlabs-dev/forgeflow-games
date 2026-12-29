@@ -17,7 +17,7 @@ import { HAZ_MAX, HAZ_STATE } from "../combat/bosses/hazards.js";
 
 /** Enemy states (enemies.js) that mean "this one is fighting you". */
 const FIGHTING = [false, false, true, true, true, true, true, true, false, true, false, true, false, true, false];
-const ST_WINDUP = 3, ST_ALARM = 11;
+const ST_WINDUP = 3, ST_STRIKE = 4, ST_FIRING = 9, ST_ALARM = 11;
 const TIER_BOSS = 5;
 const ENGAGE_M = 45;
 const TELL = ["tell_disc", "tell_ring", "tell_cone", "tell_line"];
@@ -42,6 +42,9 @@ export class Watch {
         this.lockOn = extra.lockOn || null;
         this.hazards = extra.hazards || null;
         this.score = extra.score || null;
+        /** The SFX layer, for sounds made from recordings. */
+        this.sfx = extra.sfx || null;
+        this._blowT = 0; this._blowRank = 0; this._wayT = 0;
         this._dodge = false;
         this._slip = -1;
         this._lock = false;
@@ -49,6 +52,7 @@ export class Watch {
         this._flash = new Float32Array(ENEMY_MAX);
         this._eid = new Int32Array(ENEMY_MAX).fill(-1);
         this._break = new Float32Array(ENEMY_MAX);
+        this._st = new Uint8Array(ENEMY_MAX);
         this._gen = new Int32Array(HAZ_MAX).fill(-1);
         this._nearD = new Float32Array(4);
         this._nearI = new Int32Array(4);
@@ -78,6 +82,29 @@ export class Watch {
         o.gain = Math.max(floor, Math.min(1, 14 / Math.max(14, d)));
         o.pan = d > 1.5 ? Math.sin(Math.atan2(dx, -dz) - ((this.g.rig && this.g.rig.yaw) || 0)) * 0.8 : 0;
         return o;
+    }
+
+    /** A fight sound: the recording, or the made cue while it loads. */
+    _fight(name, x, z, floor) {
+        const F = this.sfx, T = this.g.terrain;
+        if (F && F.has && F.has(name)) { F.trigger(name, x, (T ? T.heightAt(x, z) : this.g.character.position.y) + 1, z); return; }
+        this.cues.play(name, this._place(x, z, floor));
+    }
+
+    /** [M10 PLACE] What he rides into, what his bolts chip, and what happens at a stronghold. */
+    _world(on) {
+        const F = this.sfx;
+        if (!F || !F.has) return;
+        const at = (n, d, up) => F.trigger(n, d.x, d.y === undefined ? this.g.terrain.heightAt(d.x, d.z) + (up || 1) : d.y, d.z);
+        on("solid:hit", (d) => { if (d.top || d.speed < 1.5) return; if (d.surf && d.speed < 5.5) at("glance", d); else at("hit_" + (d.mat || "stone"), d); });
+        on("bolt:stone", (d) => at("bolt_stone", d));
+        on("soft:broke", (d) => at("soft_break", d));
+        on("form:gate", (d) => at("gate_break", d));
+        on("form:pillar", (d) => { at("chain_snap", d); at("pillar_fall", d); });
+        on("form:bell", (d) => at("bell_toll", d));
+        on("form:release", (d) => { at("chain_snap", d); at("storm_tear", d); at("anchor_lit", d); });
+        on("garrison:captain", (d) => { this._cap = d.id; });
+        on("garrison:won", (d) => { const S = this.g.strongholdForms, h = S && S.at(d.id); if (h && this._cap === d.id) at("captain_down", h.anchor); this._cap = ""; });
     }
 
     // ---------------------------------------------------------------- events
@@ -119,7 +146,7 @@ export class Watch {
         on("run:loaded", () => { this._ending = false; this._died = this._won = false; });
         on("enemy:killed", (p) => {
             if (!p || p.tier >= TIER_BOSS) return;
-            this.cues.play("death_" + SIZE(p.tier), this._place(p.x, p.z, 0.25));
+            this._fight("death_" + SIZE(p.tier), p.x, p.z, 0.25);
         });
         // people, errands, scenes: they all used to happen in silence
         on("dialogue:line", (p) => play("voice", 0, pitchOf(p && p.speaker)));
@@ -130,6 +157,8 @@ export class Watch {
         on("activity:touch", (p) => play("errand_mark", 0, 1 + 0.12 * Math.min(6, (p && p.have) || 0)));
         on("activity:trouble", () => play("errand_bad"));
         on("activity:done", () => play("errand_done"));
+        on("wayside:done", () => play("way_post"));
+        on("wayside:met", () => { if (this.sfx) this.sfx.trigger("stone_knock"); });
         // what the land gives a rider
         on("leap:thrown", () => play("ride_throw"));
         on("windgate:passed", () => play("trial_gate"));
@@ -139,6 +168,7 @@ export class Watch {
         on("spirit:caught", () => play("relic", 0, 1.12));
         on("ui:open", () => play("ui_open"));
         on("ui:close", () => play("ui_close"));
+        this._world(on);
     }
 
     /** Interface sounds, by delegation: every panel, present and future. */
@@ -171,6 +201,57 @@ export class Watch {
         });
     }
 
+    /**
+     * [M9 PEOPLE] The blows of this frame, from the registry's event ring. Must
+     * run while the ring is full: main.js calls it just before endFrame. One
+     * blow a frame is voiced, the biggest; a flood of ticks makes one sound.
+     */
+    blows(dt) {
+        const r = this.g.registry, F = this.sfx;
+        if (!(dt > 0) || !r || !F) return;
+        this._blowT -= dt;
+        if (this._blowT <= 0) this._blowRank = 0;
+        let hit = -1, rank = 0;
+        for (let e = 0; e < r.eventCount; e++) {
+            const type = r.evType[e], tier = r.evTier[e], tag = r.evTag[e];
+            const x = r.evX[e], y = r.evY[e], z = r.evZ[e];
+            if (type === 2) F.trigger(tier >= 3 ? "armour_l" : "armour_s", x, y, z);
+            else if (type === 3 && tag !== null) {
+                if (tag.startsWith("pass")) {
+                    const o = this._place(x, z, 0.5), n = tag.length > 6 ? tag.charCodeAt(6) - 48 : 1;
+                    o.rate = Math.pow(1.122, Math.max(0, n - 1));    // a whole tone a pass
+                    this.cues.play("ride_pass", o);
+                } else if (tag === "guarded") F.trigger("guard_clank", x, y, z);
+                else if (tag === "open") F.trigger("guard_open", x, y, z);
+            } else if (type === 0) {
+                if (tag === "carve") { if (F.has && F.has("board_hit")) F.trigger("board_hit", x, y, z); else this.cues.play("ride_carve", this._place(x, z, 0.5)); continue; }
+                if (tag === "bolt" && !r.isHeavy(e)) continue;
+                const k = tier >= TIER_BOSS ? 3 : tier >= 3 ? 2 : 1;
+                if (k > rank) { rank = k; hit = e; }
+            }
+        }
+        if (hit >= 0 && rank > this._blowRank) {
+            this._blowRank = rank; this._blowT = 0.09;
+            F.trigger(rank === 3 ? "blow_w" : rank === 2 ? "blow_l" : "blow_s", r.evX[hit], r.evY[hit], r.evZ[hit]);
+        }
+    }
+
+    /** The storm front behind a rider, and vents about to go. */
+    _way(dt) {
+        const J = this.g.quests && this.g.quests.journeys, A = J && J.acts;
+        if (!A || !A.on || A.phase !== "live") return;
+        this._wayT -= dt;
+        if (this._wayT > 0) return;
+        const o = this._at;
+        o.pan = 0; o.rate = 1; o.delay = 0;
+        if (A.kind === "front") {
+            const lead = Math.max(0, A._along - A.s);
+            this._wayT = 1.15;
+            o.gain = Math.max(0.12, Math.min(1, 1 - lead / 90)); o.rate = 1 + 0.25 * o.gain;
+            this.cues.play("front_rumble", o);
+        } else if (A.kind === "vents") { this._wayT = 1.6; o.gain = 0.6; this.cues.play("vent_hiss", o); }
+    }
+
     // ----------------------------------------------------------------- frame
 
     frame(dt) {
@@ -181,6 +262,7 @@ export class Watch {
         this._spells(c);
         if (g.enemies && g.registry) this._enemies();
         if (this.hazards) this._tells();
+        this._way(dt);
         const open = !!(g.portal && g.portal._open);
         if (open && !this._portal) this.cues.play("portal_open");
         this._portal = open;
@@ -241,7 +323,7 @@ export class Watch {
     }
 
     _enemies() {
-        const e = this.g.enemies, reg = this.g.registry;
+        const e = this.g.enemies, reg = this.g.registry, F = this.sfx;
         for (let i = 0; i < ENEMY_MAX; i++) {
             if (!e.alive[i]) { this._eid[i] = -1; continue; }
             const s = reg.slot(e.id[i]);
@@ -255,15 +337,21 @@ export class Watch {
             }
             if (reg.hp[s] > 0) {
                 if (until > this._break[i] && until > reg.time) {
-                    this.cues.play("stance_break", this._place(e.x[i], e.z[i], 0.6));
+                    this._fight("stance_break", e.x[i], e.z[i], 0.6);
                 }
                 const tier = reg.tier[s];
                 const st = e.state[i];
                 // the same 0.6 the ring on the ground keys its urgency on
                 if (tier < TIER_BOSS && this._flash[i] < 0.6 && flash >= 0.6 && (st === ST_WINDUP || st === ST_ALARM)) {
-                    this.cues.play("windup_" + SIZE(tier), this._place(e.x[i], e.z[i], 0.3));
+                    this._fight("windup_" + SIZE(tier), e.x[i], e.z[i], 0.3);
                 }
             }
+            // the blow itself: a swing through the air, a stamp, or something let fly
+            const now = e.state[i];
+            if (F !== null && now !== this._st[i] && (now === ST_STRIKE || now === ST_FIRING) && reg.hp[s] > 0 && reg.tier[s] < TIER_BOSS) {
+                F.trigger(now === ST_FIRING ? "foe_loose" : reg.tier[s] >= 3 ? "foe_stamp" : "foe_swing", e.x[i], e.y[i] + 1, e.z[i]);
+            }
+            this._st[i] = now;
             this._flash[i] = flash;
             this._break[i] = until;
         }

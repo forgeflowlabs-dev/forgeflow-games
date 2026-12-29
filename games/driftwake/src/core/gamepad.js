@@ -7,13 +7,12 @@
  * menu does with that is ui/accessNav.js's business.
  *
  *   left stick move (L3 run) · right stick look, flick to switch a locked
- *   target · LT surf · RT bolt · A jump · B dodge · X interact · Y spell 1 ·
- *   RB + A/B/X/Y spells 2-5 · LB or R3 lock on · View map · D-pad up journal ·
- *   Start pause
+ *   target · Start pause · the rest is the player's (bindings.js PAD_DEF): RT bolt,
+ *   Y RB LB X and D-pad right the five spells, one press each; X uses first
  */
 
 import { input, analog, press, release, addSource } from "./input.js";
-import { options, device, setDevice } from "./bindings.js";
+import { options, device, setDevice, padAction, padCapture } from "./bindings.js";
 
 export const BTN = {
     A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, START: 9,
@@ -24,11 +23,6 @@ const LOOK_DEAD = 0.12;
 const YAW_SPEED = 3.3;     // rad/s at full tilt, sensitivity 1
 const PITCH_SPEED = 2.1;
 const BOOST = 0.55;        // extra turn speed after holding the stick at the rim
-const PLAIN = [
-    "jump", "dodge", "interact", "spell1", "lock", null, "surf", "bolt",
-    "map", null, "run", "lock", "journal", null, null, null,
-];
-const WITH_RB = ["spell2", "spell3", "spell4", "spell5"];
 const NAV_NAMES = [
     "ok", "back", "x", "y", "prev", "next", "lt", "rt", "view", "start",
     "l3", "r3", "up", "down", "left", "right",
@@ -163,7 +157,6 @@ export class Gamepads {
     }
 
     _edges(b, mode, silent) {
-        const rb = !!(b[BTN.RB] && b[BTN.RB].pressed);
         for (let i = 0; i < 16; i++) {
             const btn = b[i];
             if (!btn) continue;
@@ -178,11 +171,14 @@ export class Gamepads {
                 continue;
             }
             if (silent) continue;
+            if (padCapture.fn) { const f = padCapture.fn; padCapture.fn = null; f(i); continue; }
             if (mode === "game") {
                 if (i === BTN.START) { if (this.hooks.pause) this.hooks.pause(); continue; }
-                const act = rb && i < 4 ? WITH_RB[i] : PLAIN[i];
+                const H = this.hooks;
+                // A choice on screen has the d-pad until it is made.
+                if (i >= BTN.DOWN && H.marking && H.marking()) { H.nav("mark-" + NAV_NAMES[i]); continue; }
+                const act = padAction(i, !H.use || H.use());
                 if (act) { this._act[i] = act; press(act, "pad:" + i); }
-                else if (i >= BTN.DOWN && this.hooks.nav) this.hooks.nav("mark-" + NAV_NAMES[i]);
             } else if (this.hooks.nav) {
                 this.hooks.nav(NAV_NAMES[i]);
             }

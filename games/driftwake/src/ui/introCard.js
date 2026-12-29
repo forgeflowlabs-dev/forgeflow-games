@@ -45,7 +45,7 @@ const CSS = `
   background:
     radial-gradient(ellipse 70% 60% at 50% 55%, rgba(4, 9, 17, 0.55) 0%, rgba(4, 9, 17, 0.86) 100%),
     url("${KEYART}") center / cover no-repeat, #05090f;
-  font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.96);
+  font-family: var(--f-read); color: rgba(240, 248, 253, 0.96);
   text-align: center; cursor: default;
 }
 /* The staged opening replaces the card; the element stays as the sign that one is up. */
@@ -54,19 +54,19 @@ const CSS = `
 @keyframes dw-intro-in { from { opacity: 0; } to { opacity: 1; } }
 #dw-intro.out { opacity: 0; transition: opacity 500ms ease; }
 #dw-intro .in-kick {
-  font: 600 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.4em; text-transform: uppercase;
+  font: 600 11px/1 var(--f-read); letter-spacing: 0.4em; text-transform: uppercase;
   color: #a8dcf5; margin-bottom: 26px; text-shadow: 0 0 14px rgba(120, 205, 245, 0.45);
 }
 #dw-intro .in-line {
   max-width: min(760px, calc(100vw - 48px)); margin: 0 auto 18px;
-  font: 300 clamp(17px, 2.1vw, 24px)/1.5 "Segoe UI", system-ui, sans-serif;
+  font: 300 clamp(17px, 2.1vw, 24px)/1.5 var(--f-read);
   letter-spacing: 0.01em; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
   opacity: 0; transform: translateY(8px); transition: opacity 1.1s ease, transform 1.1s ease;
 }
 #dw-intro .in-line.on { opacity: 1; transform: none; }
 #dw-intro .in-skip {
   position: absolute; bottom: 34px; left: 0; right: 0;
-  font: 500 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase;
+  font: 500 11px/1 var(--f-read); letter-spacing: 0.2em; text-transform: uppercase;
   color: rgba(205, 228, 244, 0.5);
 }
 `;

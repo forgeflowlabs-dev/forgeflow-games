@@ -12,7 +12,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, resolve, basename } from "node:path";
+import { join, resolve, basename, dirname, relative } from "node:path";
 
 const [game, stage, mods] = process.argv.slice(2).map((p) => resolve(p));
 if (!mods) throw new Error("usage: build_release.mjs <game> <stage> <node_modules>");
@@ -59,6 +59,22 @@ html = html.replace(/<script src="\.\/([^"?]+)"><\/script>/g, (m, f) => {
     if (!existsSync(join(stage, f))) throw new Error("missing script " + f);
     return '<script src="./' + f + "?v=" + tag(readFileSync(join(stage, f))) + '"></script>';
 });
+// Style files that live beside the source move to app/css with their fingerprint, and
+// every picture and letter they name is looked for: a lost one is a bare title screen.
+html = html.replace(/<link rel="stylesheet" href="\.\/(src\/[^"?]+\.css)" ?\/?>/g, (m, f) => {
+    const from = dirname(join(game, f));
+    const css = readFileSync(join(game, f), "utf8").replace(/url\((["']?)(?!data:|#)([^)"']+)\1\)/g, (u, q, ref) => {
+        const at = relative(game, join(from, ref)).replaceAll("\\", "/");
+        if (!existsSync(join(stage, at))) throw new Error(f + " names a missing file: " + ref);
+        return "url(../../" + at + ")";
+    });
+    const small = esbuild.transformSync(css, { loader: "css", minify: true }).code, to = "app/css/" + basename(f);
+    mkdirSync(join(stage, "app", "css"), { recursive: true });
+    writeFileSync(join(stage, to), small);
+    return '<link rel="stylesheet" href="./' + to + "?v=" + tag(small) + '">';
+});
+const lost = html.replace(/<!--[\s\S]*?-->/g, "").match(/(?:href|src)="\.\/src\/[^"]*"/);
+if (lost) throw new Error("index.html still points into src, which is not shipped: " + lost[0]);
 html = html.replace("</title>", '</title>\n<link rel="modulepreload" href="./' + name + '">');
 writeFileSync(join(stage, "index.html"), html);
 console.log(name, Math.round(code.length / 1024) + " KB from", Object.keys(out.metafile.inputs).length, "files");

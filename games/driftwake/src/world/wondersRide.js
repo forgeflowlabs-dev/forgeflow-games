@@ -50,7 +50,7 @@ const PAY = {
 const AGAIN_S = 240;
 
 const TINT = {
-    cold: [[0.34, 0.78, 1.10], [0.95, 1.10, 1.20]], sand: [[0.16, 0.86, 1.05], [0.85, 1.20, 1.25]], ash: [[1.20, 0.34, 0.08], [1.35, 0.86, 0.36]],
+    cold: [[0.34, 0.78, 1.10], [0.95, 1.10, 1.20]], sand: [[0.03, 0.80, 0.52], [0.52, 1.18, 0.74]], ash: [[1.20, 0.34, 0.08], [1.35, 0.86, 0.36]],
 };
 const STAR_COL = { cold: "ice", sand: "gold", ash: "ember" };
 
@@ -126,13 +126,16 @@ export class OpenRide {
         this._col.value.fromArray(TINT[t][0]); this._hot.value.fromArray(TINT[t][1]);
     }
 
+    /** [M10 MISSION] Has the mission spoken of these? Until then they are neither drawn nor felt. */
+    get known() { const M = this.ctx.mission; return !M || M.known("lines"); }
+
     /* ---------------------------------------------------------------- layout */
 
     /** Is (x, z) free of everything that stands, by `pad` metres? */
     clear(x, z, pad) {
         if (len2(x, z) > EDGE_R) return false;
         const c = this.ctx, sh = c.shrine && c.shrine.positions ? c.shrine.positions : [];
-        for (let i = 0; i < sh.length; i++) if (len2(x - sh[i].x, z - sh[i].z) < 20 + pad) return false;
+        for (let i = 0; i < sh.length; i++) if (len2(x - sh[i].x, z - sh[i].z) < (i ? 50 : 20) + pad) return false;   // [M10 MISSION] a ring stone has walls round it now
         const A = c.landmarks._solid, n = c.landmarks._solidN;
         for (let i = 0; i < n; i++) { const o = i * 4, r = A[o + 2] + pad, dx = x - A[o], dz = z - A[o + 1]; if (dx * dx + dz * dz < r * r) return false; }
         const K = c.caches;
@@ -229,12 +232,12 @@ export class OpenRide {
         if (!this.clear(gx, gz, 8)) return;
         const o = i * 5;
         this.gate[o] = gx; this.gate[o + 1] = T.heightAt(gx, gz); this.gate[o + 2] = gz; this.gate[o + 3] = h; this.gate[o + 4] = 1;
-        for (const s of [-1, 1]) this.props.add(post, gx + Math.cos(h) * s * (GATE_R + 0.7), gz + Math.sin(h) * s * (GATE_R + 0.7), h, 300 + i * 2 + s, 0, s < 0 ? 1 : 0);
+        if (this.known) for (const s of [-1, 1]) this.props.add(post, gx + Math.cos(h) * s * (GATE_R + 0.7), gz + Math.sin(h) * s * (GATE_R + 0.7), h, 300 + i * 2 + s, 0, s < 0 ? 1 : 0);
     }
 
     *_findLeaps(ri) {
         const T = this.terrain, R = new Uint32Array([rngSeed(ri + 1, 77, 1213, 8)]), found = [];
-        for (let q = 0; q < 1500; q++) {
+        for (let q = 0; q < 3600; q++) {
             if (q % 40 === 0) yield 0;
             const a = rngNext(R, 0) * Math.PI * 2, r = 110 + rngNext(R, 0) * 380, x = Math.sin(a) * r, z = Math.cos(a) * r;
             const h = rngNext(R, 0) * Math.PI * 2, ux = Math.sin(h), uz = -Math.cos(h), y = T.heightAt(x, z);
@@ -251,13 +254,14 @@ export class OpenRide {
         }
         found.sort((a, b) => b.s - a.s);
         const kept = [];
-        for (const f of found) {
+        // far apart, or, where the walls round the ring stones leave less room, a little less so
+        for (const apart of [150, 95]) for (const f of found) {
             if (kept.length >= LEAPS) break;
-            if (kept.some((k) => len2(k.x - f.x, k.z - f.z) < 150)) continue;
+            if (kept.some((k) => len2(k.x - f.x, k.z - f.z) < apart)) continue;
             const o = kept.length * 6, ux = Math.sin(f.h), uz = -Math.cos(f.h);
             this.leap[o] = f.x; this.leap[o + 1] = f.y; this.leap[o + 2] = f.z; this.leap[o + 3] = f.h;
             this.leap[o + 4] = T.heightAt(f.x + ux * LEAP_AHEAD, f.z + uz * LEAP_AHEAD) + 3.3; this.leap[o + 5] = 1;
-            for (const s of [-1, 1]) this.props.add(post, f.x - uz * s * 3.4, f.z + ux * s * 3.4, f.h, 340 + kept.length * 2 + s, 0, s < 0 ? 1 : 0);
+            if (this.known) for (const s of [-1, 1]) this.props.add(post, f.x - uz * s * 3.4, f.z + ux * s * 3.4, f.h, 340 + kept.length * 2 + s, 0, s < 0 ? 1 : 0);
             kept.push(f);
         }
         this.leaps = kept.length;
@@ -323,7 +327,7 @@ export class OpenRide {
         }
         this._p.needsUpdate = true; this._u.needsUpdate = true; this._i.needsUpdate = true;
         this.geo.setDrawRange(0, this._ni);
-        this.mesh.visible = this._ni > 0;
+        this.mesh.visible = this._ni > 0 && this.known;
         void T;
     }
 
@@ -339,7 +343,9 @@ export class OpenRide {
         for (let i = 0; i < this._again.length; i++) if (this._again[i] > 0) this._again[i] -= dt;
         for (let r = ROW_GATE; r < ROW_RUN; r++) { const o = r * 4 + 1; if (this._rows[o] > 0) this._rows[o] = Math.max(0, this._rows[o] - dt * 1.4); }
         if (this._push > 0) this._push -= dt;
-        if (this.ready) {
+        const known = this.known;
+        if (this.ready && this.mesh.visible !== (known && this._ni > 0)) this.mesh.visible = known && this._ni > 0;
+        if (this.ready && known) {
             this._glide(dt, c, trial);
             this._gates(c, trial);
             this._leap(c, trial);

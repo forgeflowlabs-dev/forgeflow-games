@@ -25,7 +25,11 @@ import { input as coreInput } from "../core/input.js";
 import { hudShown, realmAccent } from "./questTracker.js";
 
 /** Rail half-width cap, px, and the clearance kept at each screen side. */
-const RAIL_MAX = 360;
+const RAIL_MAX = 190;
+/** Strip pixels to a degree. */
+const PX_DEG = 2.2;
+/** [M10 FACE] Where the goal's mark stops at either end of the strip, px. */
+const GOAL_EDGE = 150;
 const SIDE_CLEAR = 352;
 /** Under this width the tick has its own row (theme.js), clear of both corners. */
 const NARROW = 600;
@@ -55,7 +59,7 @@ const CSS = `
 #dw-compass.right svg { transform: rotate(-90deg); }
 #dw-compass .cp-dist {
   position: absolute; left: -40px; top: 17px; width: 80px; text-align: center;
-  font: 600 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.04em;
+  font: 600 12px/1 var(--f-read); letter-spacing: 0.04em;
   color: rgba(240, 248, 253, 0.92); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   font-variant-numeric: tabular-nums;
 }
@@ -115,14 +119,23 @@ export class Compass {
         this.input = ctx.input || coreInput;
         const el = document.createElement("div");
         el.id = "dw-compass";
-        el.innerHTML = '<div class="cp-tick"><svg viewBox="0 0 22 16" aria-hidden="true">' +
+        // [M10 FACE] a strip of the horizon that is always there, and the goal's mark on it.
+        let tape = "";
+        const W8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+        for (let i = -12; i <= 36; i++) {
+            const x = i * 15 * PX_DEG;
+            tape += i % 3 === 0 ? '<b style="left:' + x + 'px">' + W8[(((i / 3) % 8) + 8) % 8] + "</b>" : '<i style="left:' + x + 'px"></i>';
+        }
+        el.innerHTML = '<div class="cp-strip"><div class="cp-tape">' + tape + '</div><div class="cp-mid"></div></div><div class="cp-tick"><svg viewBox="0 0 22 16" aria-hidden="true">' +
             '<path d="M2 2h18L11 14z"/></svg><div class="cp-dist"></div></div>';
         document.body.appendChild(el);
         this.el = el;
         this._tick = el.querySelector(".cp-tick");
         this._distEl = el.querySelector(".cp-dist");
+        this._tape = el.querySelector(".cp-tape");
+        this._strip = false; this._tx = 1e9;
         this._show = false;
-        this._px = 1e9;
+        this._px = 1e9; this._gx = 1e9; this._goal = false;
         this._w = 0; this._uiAge = 0; this._half = 80;
         this._side = 0;          // -1 left (behind), 0 none, +1 right (behind)
         this._m = -2;
@@ -138,6 +151,16 @@ export class Compass {
         const t = tr ? tr.target : null;
         const realm = this.ctx.getRealm ? this.ctx.getRealm() : (tr ? tr.realm : "cold");
         let want = hudShown(this.input, this.ctx.overlay) && !!t && t.valid && t.realm === realm;
+        const strip = hudShown(this.input, this.ctx.overlay);
+        if (dt !== 0 && want !== this._goal) { this._goal = want; this.el.classList.toggle("goal", want); }
+        if (strip !== this._strip) { this._strip = strip; this.el.classList.toggle("strip", strip); }
+        if (strip && dt !== 0 && this._tape && this.ctx.rig && this.ctx.rig.camera) {
+            const e = this.ctx.rig.camera.matrixWorld.elements;
+            let deg = Math.atan2(-e[8], e[10]) * 180 / Math.PI;   // forward (x, z) off north (-z)
+            if (deg < 0) deg += 360;
+            const tx = -Math.round(deg * PX_DEG);
+            if (tx !== this._tx) { this._tx = tx; this._tape.style.transform = "translateX(" + tx + "px)"; }
+        }
         if (want && dt !== 0) {
             const rig = this.ctx.rig;
             const cam = rig ? rig.camera : null;
@@ -149,6 +172,9 @@ export class Compass {
                 const b = bearingOf(cam.matrixWorld.elements, t.x, t.z, halfH, this._b);
                 this.stats.rel = b.rel;
                 this.stats.onScreen = b.onScreen;
+                // The goal's mark rides the same tape as the letters, in view or not; past the end it waits at the edge.
+                const gx = Math.max(-GOAL_EDGE, Math.min(GOAL_EDGE, Math.round(b.rel * 180 / Math.PI * PX_DEG)));
+                if (gx !== this._gx) { this._gx = gx; this.stats.goalPx = gx; this._tick.style.transform = "translateX(" + gx + "px)"; }
                 if (b.onScreen) {
                     want = false;
                 } else {
@@ -168,7 +194,6 @@ export class Compass {
                         this._px = px;
                         this.stats.px = px;
                         this.stats.writes++;
-                        this._tick.style.transform = "translateX(" + px + "px)";
                     }
                     const behind = Math.abs(b.rel) > Math.PI / 2;
                     const side = behind ? (b.rel > 0 ? 1 : -1) : 0;
@@ -183,7 +208,7 @@ export class Compass {
                         const m = Math.round(Math.sqrt(dx * dx + dz * dz));
                         if (m !== this._m) {
                             this._m = m;
-                            this._distEl.textContent = m + " m";
+                            if (!this.ctx.mission) this._distEl.textContent = m + " m";   // else the panel and the goal mark say it
                         }
                     }
                 }

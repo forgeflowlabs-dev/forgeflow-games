@@ -314,7 +314,7 @@ const PANEL = {
     ride: { name: "Side by side", help: "Stay close together", bad: "Too far away" },
     carry: { name: "The light", help: "Speed keeps it burning", bad: "It is going out. Faster" },
     chase: { name: "Runaway", help: "Steer inside its turns and touch it", bad: "It is getting away" },
-    hold: { name: "Kindling", help: "Stay inside the ring", bad: "Get back inside the ring" },
+    hold: { name: "Kindling", help: "Stay in the ring. Each foe you beat feeds it", bad: "Get back inside the ring" },
     cut: { name: "The knot", help: "Ride through the glowing cords", bad: "The knot is closing" },
     fetch: "Pick the light up again", again: "Again", done: "Done", wait: "Ride to the light to begin",
 };

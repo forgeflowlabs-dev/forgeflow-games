@@ -73,7 +73,7 @@ const PULSE_IN_S = 2.5;
 
 const CSS = `
 #dw-ending { position: fixed; inset: 0; z-index: 96; display: none; pointer-events: none;
-  font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.96); }
+  font-family: var(--f-read); color: rgba(240, 248, 253, 0.96); }
 #dw-ending.open { display: block; }
 #dw-ending .en-bar { position: absolute; left: 0; right: 0; height: 0; background: #000;
   transition: height 900ms ease; }
@@ -82,15 +82,15 @@ const CSS = `
 #dw-ending .en-echo { position: absolute; left: 0; right: 0; top: calc(84vh + 1.7vh); text-align: center;
   opacity: 0; transition: opacity 700ms ease; }
 #dw-ending.echo .en-echo { opacity: 1; }
-#dw-ending .en-who { font: 600 13px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.08em;
+#dw-ending .en-who { font: 600 13px/1 var(--f-read); letter-spacing: 0.08em;
   color: #d3ecfb; text-shadow: 0 0 12px rgba(120, 205, 245, 0.5); }
 #dw-ending .en-line { margin: 7px auto 0; max-width: min(1080px, 78vw); text-wrap: balance;
-  font: 400 clamp(16px, 1.8vw, 25px)/1.34 "Segoe UI", system-ui, sans-serif;
+  font: 400 clamp(16px, 1.8vw, 25px)/1.34 var(--f-read);
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); transition: opacity 500ms ease; }
 #dw-ending .en-line.fade { opacity: 0; }
 #dw-ending .en-card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at center, rgba(4, 9, 17, 0.35), rgba(4, 9, 17, 0.8));
-  font: 300 clamp(26px, 4vw, 52px)/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.06em;
+  font: 300 clamp(26px, 4vw, 52px)/1.2 var(--f-read); letter-spacing: 0.06em;
   text-shadow: 0 0 30px rgba(255, 220, 160, 0.45), 0 2px 14px rgba(0, 0, 0, 0.9);
   opacity: 0; transition: opacity 1.2s ease; }
 #dw-ending.card .en-card { opacity: 1; }
@@ -100,10 +100,10 @@ const CSS = `
 #dw-ending .en-roll { position: absolute; left: 0; right: 0; top: 0; text-align: center; transform: translateY(100vh); }
 #dw-ending.credits .en-roll { animation: dw-roll var(--roll-s, 30s) linear forwards; }
 @keyframes dw-roll { from { transform: translateY(100vh); } to { transform: translateY(-100%); } }
-#dw-ending .en-h { margin-top: 46px; font: 600 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.3em;
+#dw-ending .en-h { margin-top: 46px; font: 600 11px/1 var(--f-read); letter-spacing: 0.3em;
   text-transform: uppercase; color: #a8dcf5; }
-#dw-ending .en-h.big { font: 300 40px/1.1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.24em; color: #eaf6ff; }
-#dw-ending .en-l { margin-top: 10px; font: 400 15px/1.4 "Segoe UI", system-ui, sans-serif; color: rgba(225, 240, 250, 0.88); }
+#dw-ending .en-h.big { font: 300 40px/1.1 var(--f-read); letter-spacing: 0.24em; color: #eaf6ff; }
+#dw-ending .en-l { margin-top: 10px; font: 400 15px/1.4 var(--f-read); color: rgba(225, 240, 250, 0.88); }
 /* The whole play HUD steps aside for the cinematic, whatever the pointer
    lock is doing (every HUD element shows only under lock, but a lock that was
    never re-acquired, or a harness pin, must not leave them over the shot). */
@@ -114,7 +114,7 @@ body.dw-cinematic #dw-tracker, body.dw-cinematic #dw-compass, body.dw-cinematic 
 body.dw-cinematic #dw-toasts, body.dw-cinematic #dw-banner, body.dw-cinematic #dw-hints,
 body.dw-cinematic #dw-prompt, body.dw-cinematic #wa-prompt, body.dw-cinematic #wa-trial,
 body.dw-cinematic #dw-driftmark { visibility: hidden !important; }
-#dw-ending .en-skip { position: absolute; left: 22px; bottom: 16px; font: 500 10.5px/1 "Segoe UI", system-ui, sans-serif;
+#dw-ending .en-skip { position: absolute; left: 22px; bottom: 16px; font: 500 10.5px/1 var(--f-read);
   letter-spacing: 0.18em; text-transform: uppercase; color: rgba(205, 228, 244, 0.5); }
 `;
 
@@ -264,6 +264,9 @@ export class Ending {
         this._anchor.z = az;
         this._anchor.y = T && T.heightAt ? T.heightAt(ax, az) : (c ? c.position.y : 0);
         this._anchor.yaw = this.ctx.rig ? this.ctx.rig.yaw : 0;
+        // The world is held, and the rider with it, in the middle of a stride or a leap.
+        // The Echo speaks to the player: he is not in the picture.
+        if (this.ctx.showRider) this.ctx.showRider(false);
         this.el.classList.add("open", "letter");
         document.body.classList.add("dw-cinematic");
         openPanel("ending", this._onKey, { cursor: true });
@@ -494,6 +497,7 @@ export class Ending {
     _finish() {
         if (this.phase === "idle") return;
         this.phase = "idle";
+        if (this.ctx.showRider) this.ctx.showRider(true);
         this.stats.done++;
         if (this._skipped) this.stats.skipped++;
         this.stats.phases.push("done");

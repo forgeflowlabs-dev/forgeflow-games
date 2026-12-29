@@ -187,7 +187,7 @@ export class QuestSystem {
         /** Session facts no save needs (the portal step completes the same
          *  frame, and realmsUnlocked then carries the fact). */
         this._portalFrom = { cold: false, sand: false, ash: false };
-        this._endingTouched = false;
+        this._endingTouched = this._endingNear = false;
         /** Cached boss label (the roster row's display name). */
         this._bossRow = null;
         this._bossLabel = WAYPOINT_LABEL.arena;
@@ -305,7 +305,9 @@ export class QuestSystem {
         if (!u) return true;
         const idx = kind === "realm" ? u.realm : u.mini;
         if (!(idx < Infinity)) return true;
-        return this.main[realm] > idx;
+        if (!(this.main[realm] > idx)) return false;
+        // the last Warden of a land comes when its second act is over (journeys.js)
+        return kind !== "realm" || !this.journeys || this.journeys.wardenFree(realm);
     }
 
     /** Ring shrines lit in `realm` (0..6). @param {string} realm @returns {number} */
@@ -543,8 +545,14 @@ export class QuestSystem {
         const c = this.character;
         if (!a || !c) return;
         const dx = c.position.x - a.x, dz = c.position.z - a.z;
-        if (dx * dx + dz * dz >= SHRINE_TOUCH_R * SHRINE_TOUCH_R) return;
+        if (!this._endingNear && dx * dx + dz * dz >= SHRINE_TOUCH_R * SHRINE_TOUCH_R) return;
         if (!this.endingEligible()) return;
+        // everyone the rider helped is on the way here, or still talking
+        if (this.journeys && !this.journeys.endingFree()) return;
+        // Touched in the air it counts, and begins on landing: the ending holds the
+        // world still, and he hung over the Echo's last words with his boots in the picture.
+        this._endingNear = true;
+        if (c.airborne) return;
         this._endingTouched = true;
         this._dirty = true;
     }
@@ -598,7 +606,7 @@ export class QuestSystem {
     _complete(s) {
         const P = this.progression;
         const need = typeof P._need === "function" ? P._need() : (P.xpNeed || 0);
-        const xp = Math.round(s.xpFrac * need);
+        const xp = Math.round(s.xpFrac * need * (typeof P.slow === "function" ? P.slow() : 1));
         this.main[s.realm] = s.index + 1;
         this._exitStep(s);
         if (xp > 0) P.addXP(xp, "quest");
@@ -702,6 +710,9 @@ export class QuestSystem {
         // A journey, or what the next stone asks for, speaks over the step's line.
         const J = this.journeys, told = J ? J.view(realm ? MAIN[realm][this.main[realm]] : null) : null;
         if (told && told.tracker) tracker = told.tracker;
+        // [M10 MISSION] the anchor the rider is on the way to speaks over both
+        const mine = this.mission && !(told && told.journey) ? this.mission.tracker() : "";
+        if (mine) { tracker = mine; chapter = null; under = 0; }
         const rev = told && told.journey ? told.journey.n + told.journey.id.length * 10 : 0;
         const k = this._trk;
         const rk = realm || "";
@@ -743,6 +754,7 @@ export class QuestSystem {
             }
         }
         if (this.journeys) this.journeys.point(w);
+        if (this.mission) this.mission.point(w);              // [M10 MISSION] last word: there is one goal
         const o = this._wpOut;
         let changed = !this._wpEmitted || w.valid !== o.valid;
         if (!changed && w.valid) {
@@ -779,6 +791,7 @@ export class QuestSystem {
                 const fk = floorOk ? 1 : 0;
                 if (fk !== this._floorKey) { this._floorKey = fk; this._dirty = true; }
                 if (floorOk) this.chapters.close(s);
+                else if (this.mission && this.mission.target) break;   // [M10 MISSION] an anchor still held is the way to grow
                 else if (this.chapters.tick(s, B.levelFloor(kind), WP_PERIOD)) {
                     // The wait is a chapter: the best of its open deeds.
                     if (this.chapters.rev !== this._chRev) { this._chRev = this.chapters.rev; this._dirty = true; }
@@ -1112,7 +1125,7 @@ export class QuestSystem {
 
         // Live state belongs to the run that was just replaced.
         this._portalFrom.cold = this._portalFrom.sand = this._portalFrom.ash = false;
-        this._endingTouched = false;
+        this._endingTouched = this._endingNear = false;
         for (let i = this._hintIds.length - 1; i >= 0; i--) {
             this._clearHint(this._hintIds[i], false);
         }

@@ -24,6 +24,7 @@
 
 import * as THREE from "three";
 
+import { landmarkPrepassFragment } from "../shaders/landmark.glsl.js";
 import { S } from "../core/settings.js";
 import { shader } from "../core/glsl.js";
 import { PREPASS_VS_VARYINGS, PREPASS_EMIT } from "../shaders/prepass.glsl.js";
@@ -733,7 +734,8 @@ export class PropLayer {
 
     registerPrepass(depth) {
         depth.registerCaster(this.mesh, depth.makeCasterMaterial(
-            PREPASS_VS_VARYINGS + PREPASS_EMIT + propPrepassBody, Object.assign({}, this._globals, this.uniforms)));
+            PREPASS_VS_VARYINGS + PREPASS_EMIT + propPrepassBody, Object.assign({}, this._globals, this.uniforms),
+            { fragmentSource: landmarkPrepassFragment }));
     }
 
     /** Write rows 0..6 of a slot. */

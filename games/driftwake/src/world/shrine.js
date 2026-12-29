@@ -16,29 +16,11 @@
  *             asserts the >250 m spacing loudly rather than shipping a
  *             cluster.
  *
- * Every shrine is the SAME 12-prism formation the spawn monument shipped
- * with (monolith + 7 shard ring + 4 outliers), all seven packed into ONE
- * lattice mesh over ONE 84x3 RGBA32F data texture — the exact
- * (crystal, vertex, 0) encoding `spells/crystals.js` draws, `lib/crystal`'s
- * `crystalPoint()` reads, and a RawShaderMaterial whose GLSL is the spell
- * ice's beauty pair with ONE injected seam (below), uniforms built OVER
- * `crystals.material.uniforms` so sun, sky, cascades, fog and spell lights
- * stay the same live boxes. One beauty draw + two cascade draws for the
- * whole network — identical to the single shrine it replaces.
- *
- * REALM TINT (owner: "the spawn monument should MATCH THE REALM"): the
- * fragment gains `color = mix(color, color * uShrineTint, uShrineTintAmt)`
- * immediately before the aerial term, injected by a build-time string
- * transform of the imported crystal fragment (this module owns no shader
- * file; the transform THROWS if either anchor drifts, so an upstream shader
- * edit fails the boot loudly instead of silently shipping untinted).
- * `setRealm(token)` writes the tint from the realm palette rows
- * (spellSystem.js REALM_PALETTE): hue = arcInk normalised to luma 1, scaled
- * by the light row's mult, amount 0 in Cold (the shipped look, byte for
- * byte) and ~0.55 in Sand/Ash. It also schedules a re-ground: three frames
- * after a swap (the realm heightfield re-bake runs inside the next
- * `terrain.update`) every prism base is re-sampled through `heightAt` and
- * the texture re-uploaded once — an event, never a steady-frame cost.
+ * THE LOOK [M10 PLACE]: each land has its own anchor stone (world/placeForms.js
+ * SHRINE): ice in pale metal, a sandstone stele with brass lamps, basalt round a
+ * fire. All seven are one FormMesh, sculpted when a land has settled
+ * (`_reground`). A stone somebody holds is dark; `setFree` wakes it. They are
+ * solid (ctx.solids). `attach(ctx)` once the landmark look exists.
  *
  * STAND POINTS (owner 2026-08-19). Each entry in `positions` carries an
  * anchor (x, z) AND a stand point (sx, sz, sy): the flattest point on a
@@ -55,12 +37,9 @@
  * nothing and writes no uniforms.
  */
 
-import * as THREE from "three";
-
-import { S } from "../core/settings.js";
-import { shader } from "../core/glsl.js";
-import { vertex, fragment, depthVertex } from "../shaders/crystal.glsl.js";
-import { REALM_PALETTE } from "../spells/spellSystem.js";
+import { HOLDS } from "../quests/strongholdData.js";
+import { FormMesh, FormSculpt } from "./formMesh.js";
+import { SHRINE } from "./placeForms.js";
 
 /** Shrines in the network: the spawn + a hexagon of six. */
 export const SHRINE_COUNT = 7;
@@ -74,11 +53,8 @@ const NUDGE_STEP = 8;
 
 /**
  * STAND POINT ring radius, m (owner 2026-08-19). The respawn may NOT be the
- * anchor: `_buildFormation` puts the monolith — 0.34 m radius, 3.6 m tall —
- * at exactly (x, z), so `progression._respawn()` writing the anchor verbatim
- * materialised the player inside an ice prism on every death. 4.5 m clears
- * the whole formation: the monolith is at 0, the seven shards ring it at
- * 0.95-1.20 m, and the four low outliers reach 2.1-3.0 m.
+ * anchor: the stone stands at exactly (x, z). 4.5 m clears it in every land
+ * (the widest, the sandstone steps with their lamps, ends at 1.95 m).
  */
 const STAND_R = 4.5;
 
@@ -93,24 +69,10 @@ const GRADE_E = 2;
 /** The build-time spacing floor the layout must clear, m. */
 const MIN_SPACING = 250;
 
-/** Prisms per shrine: the monolith, a ring of 7 shards, 4 low outliers. */
-const PRISMS_PER = 12;
-const PRISMS = SHRINE_COUNT * PRISMS_PER;
-
-/** Vertices per prism: two rings of six plus an apex — `lib/crystal`. */
-const VERTS = 13;
-const RING = 6;
-
-/** Same cascade depth the spell ice draws into (crystals.js). */
-const SHRINE_CASCADES = 2;
-
 /** Boot growth: monument-slow against the spell ice's snap. */
 const GROW_S = 1.6;
 
-/** [F1] Ending pulse: the realm-hued glow added per unit of pulse, on top
- *  of the (1 + pulse) brightening — scene-linear, so bloom picks the peaks up.
- *  `setPulse()` clamps the drive to [0, PULSE_MAX]. */
-const PULSE_GLOW = 0.18;
+/** The ending pulse brightens the stones by up to (1 + this). */
 export const PULSE_MAX = 1.5;
 
 /** Frames to wait after a realm swap before re-grounding (the realm
@@ -136,33 +98,21 @@ export function gradeAt(terrain, x, z) {
     return Math.hypot(gx, gz);
 }
 
+/** How far to the side of the First Stone a journey begins, rad. The stone is
+ *  solid: a rider who faced it square rode into it with his first key press. */
+const START_ASIDE = 0.64;
+
 /**
- * The one shader seam this module owns: tint the lit color toward
- * `color * uShrineTint` just before aerial perspective, so the fog stays the
- * atmosphere's. Applied to the IMPORTED fragment — the crystal shader file
- * is not this lane's, so the seam lives here, and it fails loudly.
- * @returns {string}
+ * The way a rider looks at (0, 0) when a land begins: the First Stone in the
+ * frame, the open way beside it, on the side of the land's first stronghold.
+ * @param {{id:string,x:number,z:number}[]} positions @param {string} realm
  */
-function tintedFragment() {
-    const A1 = "in float vSeed;";
-    const A2 = "color = aerial(color, world);";
-    if (fragment.indexOf(A1) < 0 || fragment.indexOf(A2) < 0) {
-        throw new Error(
-            "shrine.js: crystal fragment anchors moved — re-seat the tint seam");
-    }
-    // [F1] + the ENDING PULSE (QUEST §9.2 "all shrines pulsing"): the lit
-    // colour brightens by (1 + uShrinePulse) and gains a glow in the realm's
-    // own hue (`uShrineTint` holds every realm's luma-normalised ink, Cold's
-    // included — only its AMOUNT is 0 there). At uShrinePulse == 0 — always,
-    // outside the ending — both terms are exact identities (x * 1.0, x + 0.0),
-    // so the shipped look is unchanged bit for bit.
-    return fragment
-        .replace(A1, A1 + "\nuniform vec3 uShrineTint;\nuniform float uShrineTintAmt;" +
-            "\nuniform float uShrinePulse;")
-        .replace(A2,
-            "color = mix(color, color * uShrineTint, uShrineTintAmt);\n    " +
-            "color = color * (1.0 + uShrinePulse) + uShrineTint * (" +
-            PULSE_GLOW.toFixed(3) + " * uShrinePulse);\n    " + A2);
+export function startYaw(positions, realm) {
+    const s = positions[0], h = HOLDS[realm], g = h && positions.find((p) => p.id === h.order[0]);
+    const at = Math.atan2(s.x, -s.z);
+    if (!g) return at + START_ASIDE;
+    const d = Math.atan2(g.x, -g.z) - at;
+    return at + (Math.sin(d) < 0 ? -START_ASIDE : START_ASIDE);
 }
 
 export class SpawnShrine {
@@ -204,95 +154,57 @@ export class SpawnShrine {
          */
         this.positions = this._layout(terrain, x, z);
 
-        /** Boot growth 0..1; drives every prism through the stagger. */
-        this._g = 0;
-        this._settled = false;
-
         /** Re-ground countdown after a realm swap; 0 = idle. */
         this._regroundIn = 0;
-
-        /** The realm tint seam's uniforms (written by setRealm). */
-        this._tint = { value: new THREE.Vector3(1, 1, 1) };
-        this._tintAmt = { value: 0 };
-        /** [F1] The ending pulse (§9.2), 0 = off — written only by
-         *  `setPulse()` (ui/ending.js drives it through the flyover). */
-        this._pulse = { value: 0 };
-        /** Current realm token, for probes. */
         this.realm = "cold";
+        /** The seven stones, once `attach` has been called. */
+        this.form = null; this.mesh = null;
+        this._sculpt = new FormSculpt();
+        /** Awake 0..1 per stone, and where it is going. */
+        this._lit = new Float32Array(SHRINE_COUNT); this._want = new Float32Array(SHRINE_COUNT).fill(1);
+        this._rise = 0; this._pulse = 0; this._moving = true;
+    }
 
-        // ---------------------------------------------------------- data texture
-        // Identical layout to crystals.js: rows (x,y,z,height) / (axis,radius)
-        // / (growth, seed, -, -), width = all 84 prisms of the network.
-        this._texData = new Float32Array(PRISMS * 3 * 4);
-        this.dataTex = new THREE.DataTexture(
-            this._texData, PRISMS, 3, THREE.RGBAFormat, THREE.FloatType
-        );
-        this.dataTex.internalFormat = "RGBA32F";
-        this.dataTex.minFilter = THREE.NearestFilter;
-        this.dataTex.magFilter = THREE.NearestFilter;
-        this.dataTex.wrapS = THREE.ClampToEdgeWrapping;
-        this.dataTex.wrapT = THREE.ClampToEdgeWrapping;
-        this.dataTex.generateMipmaps = false;
-        this.dataTex.flipY = false;
-        this.dataTex.needsUpdate = true;
-        this._crystalTex = { value: this.dataTex };
+    /** @param {Record<string, any>} ctx crystals, landmarks (built), solids @param {any} [depth] the prepass */
+    attach(ctx, depth) {
+        this.form = new FormMesh(Object.assign({ terrain: this.terrain }, ctx), { name: "shrineNetwork" });
+        this.mesh = this.form.mesh;
+        if (depth) this.form.registerPrepass(depth);
+        this._stand();
+        return this;
+    }
 
-        /** Per-prism growth stagger — shards trail their monolith. */
-        this._stag = new Float32Array(PRISMS);
+    /** Is stone i free? A held one sleeps. @param {number} i @param {boolean} on @param {boolean} [now] no fade */
+    setFree(i, on, now) {
+        if (!(i >= 0 && i < SHRINE_COUNT)) return;
+        this._want[i] = on ? 1 : 0;
+        if (now) this._lit[i] = this._want[i];
+        this._moving = true;
+    }
 
-        for (let s = 0; s < SHRINE_COUNT; s++) {
-            this._buildFormation(s, this.positions[s].x, this.positions[s].z);
+    /** Sculpt the land's seven stones on the live ground. */
+    _stand() {
+        const F = this.form;
+        if (!F) return;
+        F.reset();
+        for (let i = 0; i < SHRINE_COUNT; i++) {
+            const s = this.positions[i], S0 = this._sculpt;
+            S0.reset(); S0.seed = 40 + i;
+            SHRINE[this.realm](S0);
+            F.stand(S0, s.x, s.z, i * 1.1, { row: i * 2, tag: "shrine" });
         }
+        F.upload(); F.mesh.visible = true;
+        this._moving = true;
+        this._pose();
+    }
 
-        // ------------------------------------------------------------- material
-        // Built OVER the spell ice's merged uniform block (see header); the
-        // fragment carries the injected realm-tint seam.
-        const base = crystals.material.uniforms;
-        this.material = new THREE.RawShaderMaterial({
-            glslVersion: THREE.GLSL3,
-            vertexShader: shader(vertex),
-            fragmentShader: shader(tintedFragment()),
-            uniforms: Object.assign({}, base, {
-                crystalTex: this._crystalTex,
-                uShrineTint: this._tint,
-                uShrineTintAmt: this._tintAmt,
-                uShrinePulse: this._pulse,   // [F1] the ending pulse
-            }),
-            // Same state block as crystals.js, same reasons.
-            side: THREE.DoubleSide,
-            transparent: true,
-            depthTest: true,
-            depthWrite: true,
-            blending: THREE.NormalBlending,
-            premultipliedAlpha: false,
-        });
-        this._shading = {
-            sss: this.material.uniforms.sssStrength,
-            sssRadius: this.material.uniforms.sssRadius,
-            glint: this.material.uniforms.glintIntensity,
-            grazing: this.material.uniforms.glintGrazing,
-        };
-
-        this.mesh = new THREE.Mesh(buildLattice(), this.material);
-        this.mesh.name = "shrineNetwork";
-        this.mesh.frustumCulled = false;
-        this.mesh.matrixAutoUpdate = false;
-        this.mesh.renderOrder = 1;   // with the spell ice: terrain, then this
-        crystals.scene.add(this.mesh);
-
-        // Shadow casters — the identical `crystalPoint()` depth stage, so the
-        // monuments' shadows grow with them.
-        /** @type {THREE.RawShaderMaterial[]} */
-        this._depthMats = [];
-        crystals.shadows.registerCaster(this.mesh, (c) => {
-            const m = crystals.shadows.makeCasterMaterial(
-                depthVertex,
-                { crystalTex: this._crystalTex },
-                { defines: { CRYSTAL_CASCADE: c } }
-            );
-            this._depthMats.push(m);
-            return m;
-        }, SHRINE_CASCADES);
+    _pose() {
+        const F = this.form, up = this._rise * this._rise * (3 - 2 * this._rise);
+        for (let i = 0; i < SHRINE_COUNT; i++) {
+            const k = this._lit[i], g = (0.10 + 0.90 * k) * (1 + this._pulse);
+            F.pose(1 + i * 2, 0, 1, 0, -6 * (1 - up), g);
+            F.pose(2 + i * 2, 0, 1, 0, -6 * (1 - up) - 0.85 * (1 - k), g);
+        }
     }
 
     /**
@@ -373,71 +285,6 @@ export class SpawnShrine {
     }
 
     /**
-     * Write one shrine's 12-prism formation into the data texture — the
-     * exact recipe the single spawn monument shipped with, offset to (x, z).
-     * @param {number} s shrine index @param {number} x @param {number} z
-     * @returns {void}
-     */
-    _buildFormation(s, x, z) {
-        const d = this._texData;
-        const w = PRISMS * 4;
-        const terrain = this.terrain;
-
-        for (let q = 0; q < PRISMS_PER; q++) {
-            const p = s * PRISMS_PER + q;
-            let px, pz, h, rad, ax, ay, az;
-            // Deterministic per-prism variation, the golden-ratio recipe
-            // crystals.js uses — no RNG, rebuilds identical.
-            const f1 = (q * 0.618034 + 0.377) % 1;
-            const f2 = (q * 0.618034 + 0.311) % 1;
-
-            if (q === 0) {
-                // THE MONOLITH: tall, near-vertical, a hair of seed lean.
-                px = x; pz = z;
-                h = 3.6;
-                rad = 0.34;
-                ax = (f1 - 0.5) * 0.06; ay = 1; az = (f2 - 0.5) * 0.06;
-                this._stag[p] = 0;
-            } else if (q <= 7) {
-                // Seven shards ringing it, leaning OUTWARD — petals of a
-                // formation, not a palisade.
-                const ra = (q - 1) * (Math.PI * 2 / 7) + 0.4;
-                const off = 0.95 + 0.25 * f1;
-                px = x + Math.sin(ra) * off;
-                pz = z + Math.cos(ra) * off;
-                h = 1.1 + 0.75 * f2;
-                rad = 0.13 + 0.06 * f1;
-                ax = Math.sin(ra) * 0.42; ay = 1; az = Math.cos(ra) * 0.42;
-                this._stag[p] = 0.10 + 0.05 * (q - 1);
-            } else {
-                // Four low outliers scattered wider — the formation bleeding
-                // into the drift, so the monument doesn't sit on a disc.
-                const ra = (q - 8) * (Math.PI * 2 / 4) + 1.1;
-                const off = 2.1 + 0.9 * f1;
-                px = x + Math.sin(ra) * off;
-                pz = z + Math.cos(ra) * off;
-                h = 0.35 + 0.40 * f2;
-                rad = 0.08 + 0.05 * f1;
-                ax = Math.sin(ra) * 0.55; ay = 1; az = Math.cos(ra) * 0.55;
-                this._stag[p] = 0.30 + 0.06 * (q - 8);
-            }
-            const py = terrain.heightAt(px, pz) - 0.02;
-            const il = 1 / Math.hypot(ax, ay, az);
-
-            let o = p * 4;
-            d[o] = px; d[o + 1] = py; d[o + 2] = pz; d[o + 3] = h;
-            o += w;
-            d[o] = ax * il; d[o + 1] = ay * il; d[o + 2] = az * il; d[o + 3] = rad;
-            o += w;
-            // (growth, seed, -, -): growth starts 0 and animates in update.
-            d[o] = 0;
-            d[o + 1] = (p * 0.618034 + px * 0.137 + pz * 0.311) % 1;
-            d[o + 2] = 0;
-            d[o + 3] = 0;
-        }
-    }
-
-    /**
      * Hand the network to progression: registers all seven as respawn
      * targets WITHOUT touching `lastShrineId` (that stays the spawn until a
      * touch activates another). main.js calls this once, after Progression
@@ -477,13 +324,8 @@ export class SpawnShrine {
      * @returns {void}
      */
     setRealm(token) {
-        const p = REALM_PALETTE[token] || REALM_PALETTE.cold;
-        const ink = p.arcInk;
-        const luma = 0.2126 * ink.r + 0.7152 * ink.g + 0.0722 * ink.b;
-        const m = (p.light && p.light.mult ? p.light.mult : 1) / Math.max(luma, 1e-3);
-        this._tint.value.set(ink.r * m, ink.g * m, ink.b * m);
-        this._tintAmt.value = token === "cold" ? 0 : 0.55;
-        this.realm = token;
+        this.realm = SHRINE[token] ? token : "cold";
+        if (this.mesh) this.mesh.visible = false;
         this._regroundIn = REGROUND_FRAMES;
     }
 
@@ -496,21 +338,17 @@ export class SpawnShrine {
      * @returns {void}
      */
     setPulse(v) {
-        this._pulse.value = v > 0 ? (v < PULSE_MAX ? v : PULSE_MAX) : 0;
+        this._pulse = v > 0 ? (v < PULSE_MAX ? v : PULSE_MAX) : 0;
+        this._moving = true;
     }
 
     /** The current pulse drive (probes). @returns {number} */
-    get pulse() { return this._pulse.value; }
+    get pulse() { return this._pulse; }
 
     /** Re-sample every prism base against the CURRENT heightfield and upload
      *  once — the post-swap re-seat. Event-scoped. @returns {void} */
     _reground() {
-        const d = this._texData;
         const terrain = this.terrain;
-        for (let p = 0; p < PRISMS; p++) {
-            const o = p * 4;
-            d[o + 1] = terrain.heightAt(d[o], d[o + 2]) - 0.02;
-        }
         for (let i = 0; i < this.positions.length; i++) {
             const s = this.positions[i];
             s.y = terrain.heightAt(s.x, s.z);
@@ -522,7 +360,7 @@ export class SpawnShrine {
         }
         this.y = this.positions[0].y;
         this._publish();
-        this.dataTex.needsUpdate = true;
+        this._stand();
     }
 
     /**
@@ -536,79 +374,19 @@ export class SpawnShrine {
         // inside terrain.update() whether or not time is frozen.
         if (this._regroundIn > 0 && --this._regroundIn === 0) this._reground();
 
-        if (this._settled || dt === 0) return;
-
-        // Keep the shared shading knobs live while we animate (crystals only
-        // pushes them while its own mesh draws).
-        this._shading.sss.value = S.sssStrength;
-        this._shading.sssRadius.value = S.sssRadius;
-        this._shading.glint.value = S.glintIntensity;
-        this._shading.grazing.value = S.glintGrazing;
-
-        this._g = Math.min(1, this._g + dt / GROW_S);
-        const d = this._texData;
-        const growRow = PRISMS * 4 * 2;
-        for (let p = 0; p < PRISMS; p++) {
-            const st = this._stag[p];
-            d[growRow + p * 4] =
-                Math.min(1, Math.max(0, (this._g - st) / (1 - st)));
+        if (!this._moving || !(dt > 0) || !this.form) return;
+        let busy = this._pulse > 0;
+        if (this._rise < 1) { this._rise = Math.min(1, this._rise + dt / GROW_S); busy = busy || this._rise < 1; }
+        for (let i = 0; i < SHRINE_COUNT; i++) {
+            const d = this._want[i] - this._lit[i];
+            if (d !== 0) { this._lit[i] = Math.abs(d) < 0.004 ? this._want[i] : this._lit[i] + d * Math.min(1, dt * 1.4); busy = true; }
         }
-        this.dataTex.needsUpdate = true;
-        if (this._g >= 1) this._settled = true;
+        this._pose();
+        this._moving = busy;
     }
 
     /** Triangles drawn, for the overlay's accounting. */
-    get triangles() {
-        return PRISMS * (RING * 3);
-    }
+    get triangles() { return this.form ? this.form.count / 3 : 0; }
 
-    /** Tear down: mesh, geometry, materials, texture. */
-    dispose() {
-        if (this.mesh.parent) this.mesh.parent.remove(this.mesh);
-        this.mesh.geometry.dispose();
-        this.material.dispose();
-        for (let i = 0; i < this._depthMats.length; i++) this._depthMats[i].dispose();
-        this.dataTex.dispose();
-    }
-}
-
-/**
- * Static lattice for PRISMS prisms: `position` is (prismIndex, vertexIndex,
- * 0), the exact encoding `crystals.js` builds — 18 triangles per prism, one
- * draw for the whole network.
- * @returns {THREE.BufferGeometry}
- */
-function buildLattice() {
-    const pos = new Float32Array(PRISMS * VERTS * 3);
-    const idx = new Uint32Array(PRISMS * RING * 3 * 3);
-
-    let vi = 0;
-    let ii = 0;
-    for (let i = 0; i < PRISMS; i++) {
-        for (let v = 0; v < VERTS; v++) {
-            pos[vi++] = i;
-            pos[vi++] = v;
-            pos[vi++] = 0;
-        }
-        const b = i * VERTS;
-        for (let k = 0; k < RING; k++) {
-            const k2 = (k + 1) % RING;
-            const b0 = b + k;
-            const b1 = b + k2;
-            const s0 = b + RING + k;
-            const s1 = b + RING + k2;
-            const apex = b + RING * 2;
-            // Side quad.
-            idx[ii++] = b0; idx[ii++] = s0; idx[ii++] = s1;
-            idx[ii++] = b0; idx[ii++] = s1; idx[ii++] = b1;
-            // Tip.
-            idx[ii++] = s0; idx[ii++] = apex; idx[ii++] = s1;
-        }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
-    return geo;
+    dispose() { if (this.form) this.form.dispose(); }
 }

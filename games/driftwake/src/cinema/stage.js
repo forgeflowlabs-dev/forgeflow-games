@@ -6,7 +6,7 @@
 
 import { device } from "../core/bindings.js";
 
-const FONT = '"Segoe UI", system-ui, sans-serif';
+const FONT = 'var(--f-read)';
 const CSS = `
 #dw-scene { position: fixed; inset: 0; z-index: 94; display: none; pointer-events: none; color: #f2f8fc; font-family: ${FONT}; }
 #dw-scene.open { display: block; }
@@ -89,7 +89,7 @@ export class SceneStage {
     /** @param {string|null} text */
     sub(text, who, tint) {
         if (!text) { this._sub.classList.remove("on"); return; }
-        if (this.onLine && who && text !== this._text.textContent) this.onLine(who);
+        if (this.onLine && who && text !== this._text.textContent) this.onLine(who, text.length);
         this._who.textContent = who || "";
         this._text.textContent = text;
         if (tint) this._sub.style.setProperty("--tint", css(tint));

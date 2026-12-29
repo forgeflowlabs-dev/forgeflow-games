@@ -69,6 +69,8 @@ export class Sculpt {
         this.pos = []; this.nrm = []; this.mat = []; this.idx = [];
         /** Which seat a vertex stands on. */
         this.vSeat = [];
+        /** Every loft and sheet: first vertex, rows, columns, material, bob, seat, part (world/solidForms.js). */
+        this.pieces = [];
         /** Seats: x, z, radius, dy. Each is re-grounded on its own. */
         this.seats = [];
         /** Hulls: x, z, r, h, ax, ay, az, dy, seat. */
@@ -203,6 +205,7 @@ export class Sculpt {
         }
         const mat = (o.mat || 0), bob = o.bob || 0, seed = Math.floor(ih(this._k, this.seed, 5) * 255);
         const cavK = o.cav === undefined ? 1 : o.cav;
+        this.pieces.push([base, nr, nc, mat, o.soft ? 1 : bob, this._seat, this._part || 0]);
         for (let j = 0; j < nr; j++) {
             for (let i = 0; i < nc; i++) {
                 const k = (j * nc + i) * 3;

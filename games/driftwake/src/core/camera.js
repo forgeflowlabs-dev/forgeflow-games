@@ -73,6 +73,10 @@ const ARM_SAMPLES = 5;
 const PITCH_MIN = -0.62; // looking up
 const PITCH_MAX = 1.05; // looking down
 const DIST_MIN = 2.6;
+/** The most the look tips down for the ground behind, rad. */
+const SLOPE_TILT = 0.6;
+/** The rider's head may stand this far under the middle of the picture, rad. */
+const HEAD_LOW = 0.08;
 const DIST_MAX = 11.0;
 
 const RAD_TO_DEG = 180 / Math.PI;
@@ -150,6 +154,10 @@ export class CameraRig {
         this.groundClearance = 1.35;
         /** Eased lift currently being applied to stay above the surface. */
         this.groundLift = 0;
+        /** How far the look tips down to answer that lift, rad. */
+        this.slopeTilt = 0;
+        /** Angle from the eye down to the rider's head, last frame, rad. */
+        this._headLow = 0;
 
         /** Set by combat/lockOn.js: turns yaw/pitch toward a held target, after
          *  mouse look and before the arm is composed.
@@ -255,10 +263,16 @@ export class CameraRig {
 
         // ------------------------------------------------------ compose xform
         // Right-handed, z negated from the reference — see the file docblock.
-        const cp = Math.cos(this.pitch);
+        // [M10 CLEAR] Where the ground lifts the eye, the look tips down with it:
+        // lifted alone, the rider slid to the foot of the picture on every slope.
+        // Measured, not guessed: how far below the look the rider's head stood from
+        // last frame's eye. Past HEAD_LOW the look follows him down.
+        this.slopeTilt = expDamp(this.slopeTilt, clamp(this._headLow - this.pitch - HEAD_LOW, 0, SLOPE_TILT), 9, dt);
+        const pitch = Math.min(PITCH_MAX, this.pitch + this.slopeTilt);
+        const cp = Math.cos(pitch);
         _fwd.set(
             Math.sin(this.yaw) * cp,
-            -Math.sin(this.pitch),
+            -Math.sin(pitch),
             -Math.cos(this.yaw) * cp
         );
         _right.set(Math.cos(this.yaw), 0, Math.sin(this.yaw));
@@ -274,7 +288,8 @@ export class CameraRig {
         // The lock asks for a longer arm each frame it holds something tall.
         this.armExtra = expDamp(this.armExtra, this.armWant, 2.5, dt);
         this.armWant = 0;
-        _desired.addScaledVector(_fwd, -this.distance - this.armExtra);
+        // on a steep slope the arm draws in as well: the hill behind reaches less of it
+        _desired.addScaledVector(_fwd, -this.distance * (1 - 0.3 * this.slopeTilt / SLOPE_TILT) - this.armExtra);
         _desired.addScaledVector(_right, this.shoulder);
         // -0.22, not +0.22: the reference adds 0.22 along an expression that
         // evaluates to the *negated* up in its left-handed frame, so the shipped
@@ -287,7 +302,7 @@ export class CameraRig {
             if (this.clearHook !== null) free = this.clearHook(this.pivot.x, this.pivot.z, _desired.x, _desired.z);
             if (this.stoneHook !== null) {
                 free = Math.min(free, this.stoneHook(this.pivot.x, this.pivot.y, this.pivot.z,
-                    _desired.x, _desired.y, _desired.z));
+                    _desired.x, _desired.y + this.groundLift, _desired.z));   // the line the eye really looks along
             }
             const k = Math.max(1.5 / this.distance, free);
             this.armK = expDamp(this.armK, k, k < this.armK ? 30 : 3.5, dt);
@@ -319,6 +334,11 @@ export class CameraRig {
                 this.groundLift, need, need > this.groundLift ? 26 : 4.5, dt
             );
             _desired.y += this.groundLift;
+        }
+
+        {
+            const hx = _desired.x - targetPos.x, hz = _desired.z - targetPos.z;
+            this._headLow = Math.atan2(_desired.y - targetPos.y - this.pivotHeight, Math.max(1, Math.sqrt(hx * hx + hz * hz)));
         }
 
         let shakePitch = 0;
@@ -353,9 +373,9 @@ export class CameraRig {
         // Shake is applied to the angles rather than to the stored state, so it
         // decays cleanly instead of accumulating into `yaw`/`pitch`.
         if (shakePitch !== 0 || shakeYaw !== 0) {
-            const cp2 = Math.cos(this.pitch + shakePitch);
+            const cp2 = Math.cos(pitch + shakePitch);
             const y2 = this.yaw + shakeYaw;
-            _fwd.set(Math.sin(y2) * cp2, -Math.sin(this.pitch + shakePitch), -Math.cos(y2) * cp2);
+            _fwd.set(Math.sin(y2) * cp2, -Math.sin(pitch + shakePitch), -Math.cos(y2) * cp2);
             _right.set(Math.cos(y2), 0, Math.sin(y2));
             _up.crossVectors(_right, _fwd).normalize();
         }

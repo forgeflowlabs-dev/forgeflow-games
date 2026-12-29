@@ -144,6 +144,12 @@ uniform float wakeDebug;
 /// stayed snow-white in sand/ash). Fed from realms.js ground.wakeAlbedo
 /// via SurfWake.applyRealm; the default matches Cold's old hardcode.
 uniform vec3 uWakeAlbedo;
+/// What light turns into on its way through the ground of this realm. The same
+/// rows the ground itself uses: with snow's blue here a sand wake came out as a
+/// flat grey sheet. sky.uniforms holds the first two.
+uniform vec3 uSssShallow;
+uniform vec3 uSssDeep;
+uniform vec3 uWakeCave;
 
 layout(location = 0) out vec4 outColor;
 
@@ -285,9 +291,11 @@ void main() {
     //    Strength well under the terrain's (x0.45) and a WIDER radius (1.5), so
     //    the tint reaches the blue end at a lower thickness. Together those keep
     //    the backlit glow reading as light coming through snow rather than as
-    //    the sun reflecting off something tan. Argument order here is the
-    //    reference's (N, L, V, ...) seven-argument form from lib/shading.
-    vec3 sss = snowSubsurface(N, L, V, sun, thickness, sssStrength * 0.45, 1.5);
+    //    the sun reflecting off something tan. This is snowSubsurface() from
+    //    lib/shading with the realm's own tint pair.
+    vec3 sss = sun * mix(uSssShallow, uSssDeep, clamp(thickness * 1.5, 0.0, 1.0))
+             * backScatter(N, L, V, 0.42, mix(3.0, 9.0, thickness), mix(1.0, 0.30, thickness))
+             * sssStrength * 0.45;
     vec3 sssTerm = sss * albedo * mix(0.18, 1.0, shadow);
     color += sssTerm;
 
@@ -347,7 +355,7 @@ void main() {
     //     appreciable path, which is why a snow cave is blue and not grey.
     //     Tying the tint to (1 - occ) rather than to 'barrel' means the two can
     //     never drift apart.
-    vec3 caveTint = mix(vec3(1.0), vec3(0.55, 0.72, 1.0), (1.0 - occ) * 0.95);
+    vec3 caveTint = mix(vec3(1.0), uWakeCave, (1.0 - occ) * 0.95);
     color *= occ * caveTint;
 
     // 15. Glints, at half the snow field's weight.

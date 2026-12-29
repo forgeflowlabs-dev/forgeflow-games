@@ -33,9 +33,9 @@ export const TRACKS = {
     combat_b: loop("combat_b", 36.923084),
     boss_a: loop("boss_a", 33.103447),
     boss_b: loop("boss_b", 33.103447),
-    victory: once("victory", 9),
-    death: once("death", 8),
-    ending: once("ending", 56),
+    victory: once("victory", 7.55),
+    death: once("death", 6.9),
+    ending: once("ending", 55.35),
 };
 
 /** Exploring, per realm: [cue or null for quiet, seconds]. It cycles. */
@@ -58,7 +58,7 @@ export function newMemory() {
         engagedSince: -1, calmSince: -1, combat: false, fights: 0,
         boss: false, bossGoneSince: -1,
         sting: null, stingUntil: -1, quietUntil: -1,
-        ending: false,
+        ending: false, endSince: -1,
     };
 }
 
@@ -76,7 +76,12 @@ export function direct(s, m, t, out = { cue: null, fade: 3, sync: false, state: 
     m.lastT = t;
     const set = (state, cue, fade) => { out.state = state; out.cue = cue; out.fade = fade; return out; };
 
-    if (s.ending) { m.ending = true; m.sting = null; return set("ending", "ending", 3); }
+    if (s.ending) {
+        if (!m.ending) { m.ending = true; m.endSince = t; }
+        m.sting = null;
+        // a slow reader outlasts the piece: the theme takes over as it closes
+        return t - m.endSince < TRACKS.ending.len - 3 ? set("ending", "ending", 3) : set("ending", "title", 4);
+    }
     if (m.ending) { m.ending = false; m.realm = ""; }
     if (s.phase === "menu") {
         m.combat = m.boss = false; m.sting = null; m.realm = ""; m.quietUntil = -1;

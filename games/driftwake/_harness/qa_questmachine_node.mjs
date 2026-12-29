@@ -489,9 +489,9 @@ let firstDing = null;
         && Q.main.cold === 3 && Q.tracked.stepId === "cold.4"
         && since(w, i0, "hint:clear").some((e) => e.p.id === "hint.bolt") && since(w, i0, "hint:clear").some((e) => e.p.id === "hint.arc"),
         { kills: kills.map((e) => e.p.key), main: Q.main.cold });
-    check("B11 first-blood 20 XP once + imps 8 XP each (level 2 by then: the first steps now pay 40%); the first ding is level 2; cold.3 pays 40% of L2 (127; was 15% = 48, pacing pass 2026-12-26)",
+    check("B11 first-blood 20 XP once + imps 5 XP each (8 until kill XP went from 10 to 6 a head, 2026-12-29: twice as many of them; level 2 by then: the first steps now pay 40%); the first ding is level 2; cold.3 pays 40% of L2 (127; was 15% = 48, pacing pass 2026-12-26)",
         grants.filter((g) => g.why === "first-blood").length === 1 && grants.find((g) => g.why === "first-blood").n === 20
-        && grants.filter((g) => g.why === "kill").every((g) => g.n === 8)
+        && grants.filter((g) => g.why === "kill").every((g) => g.n === 5)
         && lv.length >= 1 && lv[0].p.level === 2 && comp && comp.p.xp === 127,
         { grants: grants.map((g) => g.why + ":" + g.n), dings: lv.map((e) => e.p.level), cold3xp: comp && comp.p.xp });
     check("B12 PLAY -> first ding < 60 s of GAME time (real surf physics, 1 kill / 1.5 s)",

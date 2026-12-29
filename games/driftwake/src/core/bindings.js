@@ -66,6 +66,64 @@ const binds = {};
 /** code -> action id */
 const byCode = new Map();
 
+// ------------------------------------------------- controller and touch [M9]
+
+/** Buttons of a controller (standard mapping) an action may sit on. Start pauses, always. */
+export const PAD_NAMES = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "", "L3", "R3",
+    "D-pad up", "D-pad down", "D-pad left", "D-pad right"];
+/** Every spell is one press. X uses what is in reach, and casts when nothing is. */
+const PAD_DEF = {
+    jump: 0, dodge: 1, interact: 2, spell4: 2, spell1: 3, spell3: 4, spell2: 5, surf: 6, bolt: 7,
+    map: 8, run: 10, lock: 11, journal: 12, spell5: 15,
+};
+const padOf = Object.assign({}, PAD_DEF);
+/** button -> action, and the button that also means "use". */
+const padAct = new Array(16).fill(null);
+let padUse = 2;
+
+/** Places on a phone, the biggest first, and what sits on each. */
+export const TOUCH_PLACES = ["Big button", "Next to it, low", "Next to it, high", "Above it", "Far corner", "Middle"];
+const TOUCH_DEF = ["bolt", "jump", "dodge", "surf", "lock", "interact"];
+const touchAt = TOUCH_DEF.slice();
+
+const shares = (a, b) => (a === "interact" && /^spell/.test(b)) || (b === "interact" && /^spell/.test(a));
+
+function indexPad() {
+    padAct.fill(null);
+    for (const id in padOf) if (id !== "interact") padAct[padOf[id]] = id;
+    padUse = padOf.interact;
+    if (padAct[padUse] === null) padAct[padUse] = "interact";
+    for (const id in PAD_DEF) PAD_LABELS[id] = PAD_NAMES[padOf[id]];
+}
+
+/** What button `i` does. @param {number} i @param {boolean} use something can be used now */
+export function padAction(i, use) { return use && i === padUse ? "interact" : padAct[i]; }
+export function canPad(id) { return id in PAD_DEF; }
+
+/** Put an action on a button; whatever was there takes the button it leaves. */
+export function setPadBinding(id, button) {
+    if (!(id in padOf) || !PAD_NAMES[button]) return { ok: false };
+    const old = padOf[id];
+    if (old === button) return { ok: true };
+    let from = null;
+    for (const k in padOf) if (k !== id && padOf[k] === button && !shares(k, id)) { padOf[k] = old; from = k; }
+    padOf[id] = button;
+    // Use and a spell on one button travel together when the swap needs the place.
+    if (from) for (const k in padOf) if (k !== from && padOf[k] === old && !shares(k, from)) padOf[k] = button;
+    indexPad(); save(); emit("bind");
+    return from ? { ok: true, from, gave: old } : { ok: true };
+}
+
+/** The settings page waits here for the next controller button. */
+export const padCapture = { fn: null };
+
+export function touchLayout() { return touchAt; }
+/** Two buttons of the phone layout change places. */
+export function swapTouch(a, b) {
+    const t = touchAt[a]; touchAt[a] = touchAt[b]; touchAt[b] = t;
+    save(); emit("touch");
+}
+
 const listeners = new Set();
 /** Called with "bind", "device" or an option name. @returns {() => void} */
 export function onControlsChange(fn) {
@@ -117,6 +175,22 @@ export function load() {
         binds[a.id] = defaultsOf(a).map((c) => (taken.has(c) ? "" : c));
     }
     index();
+    Object.assign(padOf, PAD_DEF);
+    if (data && data.pad) {
+        const was = {}, seen = {};
+        let good = true;
+        for (const id in PAD_DEF) {
+            const n = data.pad[id];
+            if (!Number.isInteger(n) || !PAD_NAMES[n]) { good = false; break; }
+            if (seen[n] && !shares(seen[n], id)) { good = false; break; }
+            seen[n] = id; was[id] = n;
+        }
+        if (good) Object.assign(padOf, was);
+    }
+    indexPad();
+    const ta = data && Array.isArray(data.touch) ? data.touch : null;
+    const fit = ta && ta.length === TOUCH_DEF.length && TOUCH_DEF.every((a) => ta.indexOf(a) >= 0);
+    for (let i = 0; i < TOUCH_DEF.length; i++) touchAt[i] = fit ? ta[i] : TOUCH_DEF[i];
     const o = data && data.opt ? data.opt : {};
     for (const k in OPTION_SPEC) {
         const s = OPTION_SPEC[k];
@@ -128,7 +202,7 @@ export function load() {
 function save() {
     const ls = storage();
     if (!ls) return;
-    try { ls.setItem(STORE_KEY, JSON.stringify({ v: 1, bind: binds, opt: options })); } catch (e) { /* full */ }
+    try { ls.setItem(STORE_KEY, JSON.stringify({ v: 1, bind: binds, opt: options, pad: padOf, touch: touchAt })); } catch (e) { /* full */ }
 }
 
 function clean(k, v) {
@@ -191,8 +265,12 @@ export function clearBinding(id, slot) {
 export function resetBindings() {
     for (const a of ACTIONS) binds[a.id] = defaultsOf(a);
     index();
+    Object.assign(padOf, PAD_DEF);
+    indexPad();
+    for (let i = 0; i < TOUCH_DEF.length; i++) touchAt[i] = TOUCH_DEF[i];
     save();
     emit("bind");
+    emit("touch");
 }
 
 // ------------------------------------------------------------------- labels
@@ -223,18 +301,16 @@ export function codeLabel(code) {
     return code;
 }
 
-/** Controller buttons (standard mapping). Fixed, not rebindable. */
+/** Controller names; the buttons are filled in from the player's own layout. */
 export const PAD_LABELS = {
     forward: "Left stick", back: "Left stick", left: "Left stick", right: "Left stick",
-    run: "L3", jump: "A", surf: "LT", dodge: "B", bolt: "RT", spell1: "Y",
-    spell2: "RB+A", spell3: "RB+B", spell4: "RB+X", spell5: "RB+Y",
-    lock: "LB", target: "Flick right stick", interact: "X", journal: "D-pad up", map: "View",
+    target: "Flick right stick",
 };
 
 export const TOUCH_LABELS = {
     forward: "Left stick", back: "Left stick", left: "Left stick", right: "Left stick",
     run: "Push far", jump: "Jump", surf: "Surf", dodge: "Dodge", bolt: "Bolt", spell1: "1",
-    spell2: "2", spell3: "3", spell4: "4", spell5: "5", lock: "Lock", target: "Lock",
+    spell2: "2", spell3: "3", spell4: "4", spell5: "5", lock: "Lock", target: "Swipe",
     interact: "Use", journal: "Journal", map: "Map",
 };
 
@@ -255,7 +331,9 @@ export const keyName = labelFor;
 
 /** A story line written for the shipped mouse, said for what is in use now. */
 export function sayKeys(text) {
-    return String(text).replace(/\bRMB\b/g, labelFor("surf")).replace(/\bLMB\b/g, labelFor("bolt"))
+    const s = labelFor("surf");
+    return String(text).replace("the right mouse button", s === "RMB" ? "the right mouse button" : device.kind === "touch" ? "the " + s + " button" : s)
+        .replace(/\bRMB\b/g, labelFor("surf")).replace(/\bLMB\b/g, labelFor("bolt"))
         .replace("Surf to surf", "the Surf button");
 }
 

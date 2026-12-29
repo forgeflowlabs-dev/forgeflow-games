@@ -233,17 +233,18 @@ class AudioSystem {
      */
     bind(mctx, extra) {
         if (this.watch) return;
-        this.watch = new Watch(this.cues, mctx, Object.assign({ score }, extra));
+        this.watch = new Watch(this.cues, mctx, Object.assign({ score, sfx: sfxLayer }, extra));
         if (typeof document !== "undefined") this.watch.bindDom(document);
         score.sense = (snap) => this.watch.sense(snap);
         // the watcher voices these by size; the SFX layer still counts them
         sfxLayer.external = { enemy_death: true, enemy_windup: true };
-        sfxLayer.onTrigger = (name) => {
-            if (name.startsWith("boss_")) score.duck(0.35, 0.9);
-            else if (name === "player_hurt") score.duck(0.3, 0.5);
-            else if (name.startsWith("spell_")) score.duck(0.18, 0.5);
-        };
+        sfxLayer.solids = mctx.solids || null;   // stone in the way, stone that answers
+        // the music steps back as far as the sound table says, less for what is far off
+        sfxLayer.onTrigger = (name, e, near) => { if (e.duck && near > 0.25) score.duck(e.duck[0] * near, e.duck[1]); };
     }
+
+    /** The frame's blows; call before the registry clears its events. */
+    blows(dt) { if (this.watch) this.watch.blows(dt); }
 
     /** The director is audible: let the shell's looping element bow out. */
     _retireShellMusic() {
@@ -709,7 +710,11 @@ class AudioSystem {
 
         // ----------------------------------------------------------- spells
         if (spells) {
-            this.spellVoices.hold(spells.ribbon ? spells.ribbon.held === true : false, now, sfx);
+            // the recordings once they are in, the first set of voices until then
+            const beam = spells.ribbon ? spells.ribbon.held === true : false, rec = sfxLayer.has("ribbon");
+            if (rec && beam !== this._beam) { this._beam = beam; if (beam) sfxLayer.loopStart("ribbon"); else sfxLayer.loopStop("ribbon"); }
+            if (spells.vortex && spells.vortex.active) sfxLayer.loopAt("spell_vortex", spells.vortex.x, spells.vortex.y, spells.vortex.z);
+            this.spellVoices.hold(beam && !rec, now, sfx);
             this.spellVoices.driveRibbon(now, t);
 
             this._spellEdge(0, 1, spells.sweep, now, sfx, facePan);
@@ -762,7 +767,8 @@ class AudioSystem {
         const fired = active && (!this._spellActive[slot] || t < this._spellT[slot]);
         this._spellActive[slot] = active;
         this._spellT[slot] = t;
-        if (fired) {
+        if (fired && slot === 3) sfxLayer.trigger("vortex_open", spell.x, spell.y, spell.z);
+        if (fired && !sfxLayer.has("spell_wave")) {
             this.spellVoices.fire(key, now, sfx, pan);
             score.duck(0.3, 0.9);
         }

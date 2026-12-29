@@ -168,6 +168,9 @@ export const SHRINE_TOUCH_R = 6.0;
 
 /** PROGRESSION §3.5 — the tutorial first-blood grant, flat XP, once a run. */
 export const FIRST_BLOOD_XP = 20;
+/** Rewards are whole up to here in each land and thin out past it. The Ash's is its last
+ * door, not the cap: a level is a full heal, and three sieges there gave four of them. */
+const BAND_TOP = { cold: 10, sand: 20, ash: 26 }, SLOW_K = 0.5;
 
 /**
  * Spell unlock levels by INTERNAL spell id (§7 mapped through the owner
@@ -195,7 +198,9 @@ export const DEFAULT_DATA = {
     /** One-time discoveries, as shares of the current level. */
     discovery: { shrine: 0.20, cache: 0.08, trialGold: 0.25 },
     killXP: {
-        baseCoef: 10, baseExp: 1.25,    // §3.1
+        // 6, not 10 [M10]: there are about twice as many kills since 2026-12-28.
+        // (combat/combatData.js says the same; this is the one that pays.)
+        baseCoef: 6, baseExp: 1.25,    // §3.1
         /** §3.2 — budget cost ÷ 3, indexed by TIER; BOSS row = repeat mult. */
         tierMult: [1 / 3, 2 / 3, 1, 5 / 3, 8 / 3, 10],
         capFrac: 0.125,                 // §3.1 per-kill cap (EQ 1/8 rule)
@@ -432,6 +437,8 @@ export class Progression {
         /** Game-time i-frame deadline after a respawn (§8.1). The enemy
          *  runtime must skip player damage while `isInvulnerable()`. */
         this.graceUntil = 0;
+        /** Where the next respawn stands instead of the last shrine, once: {realm, x, z}. */
+        this.camp = null;
         /** True from hp≤0 until the respawn lands (the §8.1 fade window). */
         this.dead = false;
         /** Monotonic ding counter — the XP HUD polls it for the flash edge. */
@@ -1296,7 +1303,7 @@ export class Progression {
         // §3.1 per-kill cap with the BaseKillXP floor (the floor is why an
         // even-con medium kill is never capped, and why L1 works at all).
         const capAmt = Math.max(k.capFrac * this._need(), baseKillXP(pl, this.data));
-        this.addXP(Math.round(Math.min(xp, capAmt)), "kill");
+        this.addXP(Math.max(1, Math.round(Math.min(xp, capAmt) * this.slow())), "kill");
     }
 
     /**
@@ -1306,6 +1313,21 @@ export class Progression {
      */
     _need() {
         return this.xpNeed;
+    }
+
+    /**
+     * What is left of a reward past the land's own levels, 1 at or under them.
+     * Every reward is a share of the level it is won at, so nothing ever slowed:
+     * the Sand ran from 14 to 27 and the last levels were gone by mid-Ash. A
+     * Warden's door never asks for more than the land's levels.
+     * @returns {number}
+     */
+    slow() {
+        // of the furthest land reached: going home to the Cold is no step down
+        const b = this.realm === "ash" || this.isShrineLit("ash", "cold_spawn") ? BAND_TOP.ash
+            : this.realm === "sand" || this.isShrineLit("sand", "cold_spawn") ? BAND_TOP.sand : BAND_TOP.cold;
+        const over = this.level >= this.data.levelCap ? 0 : this.level - b;
+        return over > 0 ? 1 / (1 + SLOW_K * over) : 1;
     }
 
     /** Recompute `xpNeed` for the current level / mark. @returns {void} */
@@ -1422,8 +1444,12 @@ export class Progression {
         // `c.position.x = sh.x`) materialised the player INSIDE the ice on
         // every single death. `sx, sz` is the flattest point on a 4.5 m ring,
         // outside the whole 12-prism formation, re-chosen per realm.
-        const rx = Number.isFinite(sh.sx) ? sh.sx : sh.x;
-        const rz = Number.isFinite(sh.sz) ? sh.sz : sh.z;
+        // [M10] Fallen in a stronghold: on your feet again outside its walls
+        // (world/strongholds.js), not a land's width away.
+        const camp = this.camp && this.camp.realm === this.realm ? this.camp : null;
+        this.camp = null;
+        const rx = camp ? camp.x : Number.isFinite(sh.sx) ? sh.sx : sh.x;
+        const rz = camp ? camp.z : Number.isFinite(sh.sz) ? sh.sz : sh.z;
         c.position.x = rx;
         c.position.z = rz;
         if (c.terrain && c.terrain.heightAt) {

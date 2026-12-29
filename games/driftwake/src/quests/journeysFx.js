@@ -14,6 +14,8 @@ import { shader } from "../core/glsl.js";
 import { emissionGain } from "../shaders/worldact.glsl.js";
 import { PATH_MAX, pathVertex, pathFragment } from "../shaders/drift.glsl.js";
 import { ACT, CORDS_MAX, ROUTE_MAX } from "./journeysActs.js";
+import { KINDS, LINED, GLOW } from "./journeysMore.js";
+import { ActProps } from "./journeysProps.js";
 
 const GAIN = { cold: 0.46, sand: 0.70, ash: 0.50 };
 const TINT = {
@@ -42,6 +44,8 @@ export class ActFx {
         this._pulse = 0;
         this._k = 0;
         this.t = 0;
+        this._ringRev = -1; this._beamRev = -1;
+        this.props = new ActProps(ctx);
         if (!ctx.crystals || !ctx.crystals.material) return;
         this._rows = new Float32Array(PATH_MAX * 4);
         this._col = { value: new THREE.Vector3(0.34, 0.78, 1.1) }; this._hot = { value: new THREE.Vector3(1, 1.1, 1.2) }; this._gain = { value: 1 };
@@ -74,7 +78,8 @@ export class ActFx {
         ctx.crystals.scene.add(this.mesh);
     }
 
-    get warmUpMeshes() { return this.mesh ? [this.mesh] : []; }
+    /** (the wayside pieces share this program, so one warm-up serves both) */
+    get warmUpMeshes() { return this.mesh ? (this.props.mesh ? [this.mesh, this.props.mesh] : [this.mesh]) : []; }
 
     /** @param {string} t */
     setRealm(t) {
@@ -84,6 +89,7 @@ export class ActFx {
         this._col.value.fromArray(TINT[t][0]); this._hot.value.fromArray(TINT[t][1]);
         this._rows.fill(0);
         this.mesh.visible = false;
+        this.props.hide();
     }
 
     _v(i, x, y, z, a, b, c, d) {
@@ -94,7 +100,8 @@ export class ActFx {
 
     /** Write what `acts` has just started. */
     begin(acts) {
-        this._fresh = true; this._routeN = -1; this._k = 0;
+        this._fresh = true; this._routeN = -1; this._k = 0; this._ringRev = -1; this._beamRev = -1; this._threadRev = -1;
+        this.props.begin(acts);
         if (!this.mesh) return;
         this._rows.fill(0);
         const T = this.terrain, a = acts.stops[0];
@@ -135,7 +142,23 @@ export class ActFx {
         this._push();
     }
 
-    _push() { this._p.needsUpdate = true; this._u.needsUpdate = true; }
+    /** The line the board draws, laid along the footprints, oldest first. */
+    _thread(A) {
+        const F = A._foot, N = F.length / 2, T = this.terrain, n = Math.min(N, A._footN), first = A._footN - n;
+        if (n < 2) return;
+        const m = Math.min(ROUTE_MAX, N);
+        for (let k = 0; k < ROUTE_MAX; k++) {
+            const i = Math.min(k, m - 1, n - 1), o = ((first + i) % N) * 2, p = ((first + Math.max(0, i - 1)) % N) * 2, q = ((first + Math.min(n - 1, i + 1)) % N) * 2;
+            const dx = F[q] - F[p], dz = F[q + 1] - F[p + 1], l = Math.sqrt(dx * dx + dz * dz) || 1;
+            for (let j = -1; j <= 1; j++) {
+                const x = F[o] - dz / l * j * 0.55, z = F[o + 1] + dx / l * j * 0.55;
+                this._v(k * 3 + j + 1, x, T.heightAt(x, z) + 0.35, z, i * 2, j, 0, ROW_ROUTE);
+            }
+        }
+        this._part(0, ROUTE_MAX * 3);
+    }
+
+    _push() { this._part(0, V_ALL); }
 
     /** A flash on whatever was just touched. */
     flash() { this._pulse = 1; }
@@ -150,6 +173,7 @@ export class ActFx {
         this.t += dt;
         if (this._pulse > 0) this._pulse = Math.max(0, this._pulse - dt * 1.6);
         this._k += ((acts.on ? 1 : 0) - this._k) * Math.min(1, dt * 3);
+        this.props.update(dt, acts);
         if (this.mesh) this._paths(acts);
         this._lights(dt, acts, who);
     }
@@ -158,12 +182,16 @@ export class ActFx {
         const R = this._rows, on = acts.on, show = on || this._k > 0.03;
         if (this.mesh.visible !== show) this.mesh.visible = show;
         if (!show) return;
-        const route = on && (acts.kind === "ride" || acts.kind === "carry") && acts.route.ready;
+        const route = on && (acts.kind === "ride" || acts.kind === "carry" || LINED[acts.kind]) && acts.route.ready;
         if (route && this._routeN !== acts.route.n) { this._routeN = acts.route.n; this._route(acts.route); R[3] = acts.route.length; this._fadeR = 0; }
         this._fadeR = Math.min(1, (this._fadeR || 0) + 0.02);
-        R[0] = route ? 0.85 * this._fadeR : 0;
-        R[1] = 1; R[2] = acts._along + 4;
+        const thread = on && acts.kind === "loop";
+        if (thread && this._threadRev !== acts.threadRev) { this._threadRev = acts.threadRev; this._thread(acts); }
+        R[0] = route ? 0.85 * this._fadeR : thread && acts._footN > 1 ? 1.5 : 0;
+        R[1] = 1; R[2] = thread ? -40 : acts._along + 4;
+        if (thread) { R[3] = 1e4; this._routeN = -1; }
         for (let i = 0; i < CORDS_MAX; i++) {
+            if (on && acts.kind === "turn") break;
             const o = (ROW_CORD + i) * 4, live = on && acts.kind === "cut" && i < acts.need && acts.cords[i * 3 + 2] > 0;
             const want = live ? 1.7 : 0;
             R[o] += (want - R[o]) * (live ? 0.08 : 0.16);
@@ -172,9 +200,58 @@ export class ActFx {
             R[o + 2] = (1 - (this.t * (acts.bad ? 1.1 : 0.55)) % 1) * CORD_N * 2.2 - 5;
             R[o + 3] = 1e4;
         }
-        const g = ROW_RING * 4, ring = on && acts.kind === "hold";
+        const more = on && KINDS[acts.kind], q = acts.ring;
+        if (more && acts.kind === "turn") this._beams(acts, R);
+        if (more && q.on && this._ringRev !== q.rev) {
+            this._ringRev = q.rev;
+            this._ring(V_RING, RING_N, q.x, q.z, q.r, q.r > 30 ? 0.5 : 0.7, ROW_RING);
+            this._part(V_RING, (RING_N + 1) * 2);
+        }
+        const g = ROW_RING * 4, ring = on && acts.kind === "hold" || more && q.on;
         R[g] = ring ? 1.1 + acts.meter * 0.6 : 0;
         R[g + 1] = this._pulse + (acts.bad ? 0.5 + 0.5 * Math.sin(this.t * 9) : acts.meter * 0.4);
+    }
+
+    /** Send only these vertices (the renderer forgets the ranges once sent). */
+    _part(v0, n) {
+        for (const a of [this._p, this._u]) { a.addUpdateRange(v0 * a.itemSize, n * a.itemSize); a.needsUpdate = true; }
+    }
+
+    /** The mirrors' light, one strip a mirror; only the one being turned moves. */
+    _beams(acts, R) {
+        const B = acts.beams, T = this.terrain;
+        if (this._beamRev !== acts.beamRev) {
+            this._beamRev = acts.beamRev;
+            const from = Math.max(0, acts.have - 1), to = Math.min(CORDS_MAX - 1, acts.have);
+            for (let i = from; i <= to; i++) {
+                const o = i * 4, dx = B[o + 2] - B[o], dz = B[o + 3] - B[o + 1], y0 = T.heightAt(B[o], B[o + 1]) + 2.85, y1 = T.heightAt(B[o + 2], B[o + 3]) + 2.85;
+                for (let k = 0; k < CORD_N; k++) {
+                    const f = k / (CORD_N - 1), x = B[o] + dx * f, z = B[o + 1] + dz * f, y = Math.max(y0 + (y1 - y0) * f, T.heightAt(x, z) + 1.2);
+                    for (let j = -1; j <= 1; j++) this._v(V_CORD + (i * CORD_N + k) * 3 + j + 1, x, y + j * (0.35 + f * 0.5), z, k * 2.2, j, 0, ROW_CORD + i);
+                }
+            }
+            this._part(V_CORD + from * CORD_N * 3, (to - from + 1) * CORD_N * 3);
+        }
+        for (let i = 0; i < CORDS_MAX; i++) {
+            const o = (ROW_CORD + i) * 4;
+            R[o] = i < acts.have ? 1.5 : i === acts.have ? 1.0 : 0;
+            R[o + 1] = 1.2; R[o + 2] = (this.t * 0.9 % 1) * CORD_N * 2.2; R[o + 3] = 1e4;
+        }
+    }
+
+    /** What the second acts' things give off. */
+    _glows(F, acts, col) {
+        const G = acts.glow, g = 1 + this._pulse * 0.5;
+        for (let i = 0; i < 8; i++) {
+            const o = i * 5, kind = G[o], x = G[o + 1], z = G[o + 3], k = G[o + 4];
+            if (kind === GLOW.NONE) { F.live(i, col, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0); continue; }
+            const y = this.terrain.heightAt(x, z) + G[o + 2];
+            if (kind === GLOW.FLAME) F.live(i, col, 1, x, y, z, 0.45, 0, 2.6, 0, 2.0, 0.20, 0.8, 0.35, 1.3 * k * g);
+            else if (kind === GLOW.LAMP) F.live(i, col, 1, x, y, z, 0.10, 0, 0.4, 0, 0.8, 0.34, 0.2, 0.08, 1.5 * k);
+            else if (kind === GLOW.STEAM) F.live(i, "pale", 1, x, y, z, 0.5, 0, 3.4, 0, 1.8, 0.24, 0.9, 0.6, 0.8 * k);
+            else if (kind === GLOW.FIRE) F.live(i, "ember", 1, x, y, z, 0.75, 0, 2.2, 0, 0.9, 0.62, 1.1, 0.35, 1.5 * k);
+            else F.live(i, this.realm === "cold" ? "snow" : this.realm === "sand" ? "sand" : "smoke", 0, x, y, z, 2.4, 0, 2.6, 0, 1.5, 1.3, 1.6, 1.0, 0.55 * k);
+        }
     }
 
     /** The slots are borrowed: whatever was falling or fleeing there goes. */
@@ -191,10 +268,27 @@ export class ActFx {
         return yes ? L.fx : null;
     }
 
+    /** A light sent into a fight; drawn in place of everything else. */
+    aid(a) { this._aid = a; }
+
     _lights(dt, acts, who) {
-        const on = acts.on, F = this._borrow(on || who.on);
+        const aid = this._aid && this._aid.on ? this._aid : null;
+        const on = acts.on, F = this._borrow(on || who.on || !!aid || !!(this.ctx.strongholdsFx && this.ctx.strongholdsFx.lit));
         if (!F) return;
+        if (aid) {
+            const c = aid.heal ? "gold" : "ice", y = this.terrain.heightAt(aid.x, aid.z), k = Math.min(1, aid.t * 3);
+            for (let i = 0; i < 8; i++) F.live(i, c, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0);
+            F.live(0, c, 1, aid.x, y + 1.1, aid.z, 0.12, 0, 0.3, 0, 0.8, 0.75, 0.3, 0.1, 1.7 * k);
+            F.live(1, c, 1, aid.x, y + 0.5, aid.z, 1.6, 0, 1.8, 0, 1.7, 0.17, 0.7, 0.4, 1.3 * k);
+            F.live(2, c, 1, aid.x, y + 2, aid.z, 0.14, 0, 9, 0, 2.4, 0.24, 1, 0.12, 1.0 * k);
+            this._fresh = true;
+            return;
+        }
+        // [M10 MISSION] a stronghold's yard has the lights while nothing else does
+        const Y = !on && this.ctx.strongholdsFx;
+        if (Y && Y.lit) { Y.lights(F, COL[this.realm]); this._fresh = true; return; }
         const T = this.terrain, col = COL[this.realm], it = acts.it, a = on ? acts.stops[0] : null;
+        if (on && KINDS[acts.kind]) { this._glows(F, acts, col); this._fresh = true; return; }
         const none = (i) => F.live(i, col, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0);
         // the heart of a ring or a knot, and the carried flame
         if (on && it.held) {
@@ -284,6 +378,7 @@ export class ActFx {
     farewellEnd() { this._leave = null; const L = this.ctx.living; if (L && L.fx) L.fx.clearLive(); this._borrowed = false; }
 
     dispose() {
+        this.props.dispose();
         if (!this.mesh) return;
         if (this.mesh.parent) this.mesh.parent.remove(this.mesh);
         this.geo.dispose(); this.material.dispose();

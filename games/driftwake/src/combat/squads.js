@@ -16,12 +16,13 @@ import { rngNext, rngSeed } from "../core/rng.js";
 import { HAZ, HAZ_STATE } from "./bosses/hazards.js";
 import { PROP } from "./bosses/props.js";
 import { JOB, PLAN } from "./packs.js";
+import { ENEMY_MAX } from "./pool.js";
 
-const N = 24;            // enemies.js ENEMY_MAX
-const K = 2;             // the director's two slots
+const N = ENEMY_MAX;
+const K = 4;             // the director's two slots, then the garrisons' two
 
 // Before the fight: the pack walks its shape in, so you see it whole.
-const MARCH_MS = 2.3, MARCH_STOP_M = 30, MARCH_MAX_M = 22;
+const MARCH_MS = 3.4, MARCH_STOP_M = 22, MARCH_MAX_M = 55;
 /** The pause between being seen and the plan starting. */
 const BEAT_S = 0.8;
 const ROLL_S = 0.1;      // each next body joins this much later
@@ -536,7 +537,14 @@ export class Squads {
         let dx = e._px - e.x[i], dz = e._pz - e.z[i];
         const d = Math.sqrt(dx * dx + dz * dz) || 1;
         dx /= d; dz /= d;
-        const len = Math.min(RIDE_MAX_M, d + RIDE_OVER_M);
+        let len = Math.min(RIDE_MAX_M, d + RIDE_OVER_M);
+        const S = e.solids;
+        if (S !== null) {              // no line is drawn through stone
+            const y = e.y[i] + 0.9;
+            const f = S.ray(e.x[i], y, e.z[i], e.x[i] + dx * len, e.terrain.heightAt(e.x[i] + dx * len, e.z[i] + dz * len) + 0.9, e.z[i] + dz * len);
+            if (f * len < d) return false;
+            len *= f;
+        }
         LINE.x = e.x[i]; LINE.z = e.z[i]; LINE.yaw = Math.atan2(dx, -dz); LINE.len = len;
         LINE.active = len / v; LINE.tint = u.realmIx;
         if (!e.setMark(i, LINE)) return false;

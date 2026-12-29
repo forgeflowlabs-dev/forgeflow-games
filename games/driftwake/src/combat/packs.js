@@ -42,6 +42,60 @@ const row = (name, realm, gate, plan, units, more) => ({
     lead: -1, fall: "", banner: -1, call: null, ...more,
 });
 
+/**
+ * Who else comes along. A pack's own shape is the idea; `grown` fills the ground
+ * round it, so that a group on the plain is six to twelve and never of one kind
+ * for long. [from this many levels into the land, key, job, hp share, the most]
+ */
+const ESCORT = {
+    cold: [
+        [0, "rimeImp", PACK, 1, 9], [0, "hoarfrostSprite", BACK, 1, 2], [1, "frostStalker", FLANK, 1, 2],
+        [2, "hailPlateGuard", FRONT, 0.4, 1], [2, "rimeSkierRaider", PACK, 0.8, 2], [4, "rimeboundCultist", BACK, 0.8, 1],
+        [5, "glacierBrute", FRONT, 0.5, 1], [6, "blizzardAssassin", FLANK, 0.8, 1], [7, "packIceGolem", FRONT, 0.5, 1]],
+    sand: [
+        [0, "duneImp", PACK, 1, 9], [0, "dustMage", BACK, 1, 2], [0, "windscourBandit", FLANK, 1, 2], [0, "scorpionHusk", PACK, 0.9, 1],
+        [1, "boneKnight", FRONT, 0.45, 1], [2, "scourScout", PACK, 0.6, 2], [3, "dustStalker", FLANK, 1, 1],
+        [4, "duneBrute", FRONT, 0.5, 1], [6, "hourglassAutomaton", FRONT, 0.6, 1]],
+    ash: [
+        [0, "cinderImp", PACK, 1, 9], [0, "smokeMage", BACK, 1, 2], [0, "scorchRaider", PACK, 0.8, 2], [0, "sootStalker", FLANK, 1, 1],
+        [1, "slagBrute", FRONT, 0.45, 1], [2, "sootAssassin", FLANK, 0.9, 1], [4, "scorchWarden", FRONT, 0.6, 1]],
+};
+const UNDER = { [PLAN.AMBUSH]: LURK, [PLAN.DIVE]: DIVE };
+
+/**
+ * Pack `P` with company, `size` bodies in all. `deep` = levels into the land;
+ * `spin` picks different company for the same pack another time.
+ * @returns {any} a row like P, with `base` pointing back at it
+ */
+export function grown(P, size, deep, spin) {
+    const n0 = P.units.length;
+    if (size <= n0) return P;
+    const Q = { ...P, base: P, units: P.units.slice(), jobs: P.jobs.slice(), right: P.right.slice(), fwd: P.fwd.slice(), hp: P.hp.slice() };
+    const list = ESCORT[P.realm].filter((r) => r[0] <= deep), under = UNDER[P.plan];
+    const front = P.jobs.includes(FRONT);
+    let back = 0, side = 0, mid = 0, at = spin;
+    for (let guard = 0; Q.units.length < size && guard < 60; guard++) {
+        // Every other place is one of the small ones; the rest take turns.
+        const r = guard % 2 === 0 ? list[0] : list[1 + (at++ % (list.length - 1))];
+        let job = r[2];
+        if (job === FRONT && front) continue;
+        if (r !== list[0] && Q.units.filter((k) => k === r[1]).length >= r[4]) continue;
+        if (under !== undefined && r === list[0]) job = under;
+        const s = Q.units.length & 1 ? 1 : -1;
+        let x, y;
+        if (job === FRONT) { x = 0; y = 4.4; }
+        else if (job === BACK) { x = s * (4 + back * 2); y = -6; back++; }
+        else if (job === FLANK) { x = s * (10 + side); y = -1; side++; }
+        else { mid++; x = s * (3 + (mid % 4) * 2.1); y = -3 - (mid >> 2) * 2.2; }
+        Q.units.push(r[1]); Q.jobs.push(job); Q.right.push(x); Q.fwd.push(y); Q.hp.push(r[3]);
+    }
+    // A crowd, not a parade: the small ones never stand in a ruled line.
+    for (let i = 0; i < Q.units.length; i++) if (Q.jobs[i] === PACK && i !== P.lead) {
+        Q.right[i] += Math.sin(i * 2.4 + spin) * 1.5; Q.fwd[i] += Math.cos(i * 3.7 + spin * 1.3) * 1.9;
+    }
+    return Q;
+}
+
 export const PACKS = [
     // ------------------------------------------------------------------ Cold
     // A crescent that closes round you, one caster at its back.

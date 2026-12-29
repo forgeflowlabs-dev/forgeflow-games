@@ -33,12 +33,12 @@ const CSS = `
 #dw-lore .st-text { font-style: italic; font-size: 15px; line-height: 1.5; }
 #dw-lore.insc .st-text { font-style: normal; font-variant: small-caps; letter-spacing: 0.05em; }
 #dw-lore .st-text p { margin: 0 0 3px; }
-.st-foot { margin-top: 9px; font: 500 12px/1.3 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.7); }
+.st-foot { margin-top: 9px; font: 500 12px/1.3 var(--f-read); color: rgba(205, 228, 244, 0.7); }
 .st-foot .st-key { padding: 2px 5px; font-size: 12px; }
-#dw-level .st-press { margin-top: 8px; font: 600 13px/1.3 "Segoe UI", system-ui, sans-serif; }
+#dw-level .st-press { margin-top: 8px; font: 600 13px/1.3 var(--f-read); }
 #dw-level .st-press:empty, #dw-level .st-text:empty { display: none; }
 #dw-lesson { padding: 9px 18px 10px; border-radius: 20px; border-color: rgba(174, 232, 255, 0.5); }
-#dw-lesson .ls-text { font: 600 14.5px/1.5 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.02em; }
+#dw-lesson .ls-text { font: 600 14.5px/1.5 var(--f-read); letter-spacing: 0.02em; }
 #dw-lesson.urgent { border-color: rgba(255, 190, 120, 0.85); }
 #dw-lesson.did { border-color: rgba(159, 227, 176, 0.9); }
 #dw-lesson.did .ls-text { color: #bff0cb; }
@@ -94,6 +94,7 @@ export class StoryCards {
         this._lessonDid = false;
         /** Seconds of lesson already shown in this fight. */
         this._fightT = 0;
+        this._fightId = "";
         this.stats = { levels: 0, spells: 0, arts: 0, lores: 0, lessons: 0, last: "" };
 
         const st = this.stage;
@@ -104,7 +105,7 @@ export class StoryCards {
             broken: () => { if (this._lFull - this._lT > 1.5) this._lT = 0; },
             skip: () => { this._lT = Math.min(this._lT, 0.01); return true; } });
         st.add({ name: "lore", rank: 40, long: true,
-            wants: () => this._wants("_sEnd", this._sT, this._sq),
+            wants: () => !this._racing() && this._wants("_sEnd", this._sT, this._sq),
             granted: () => { if (this._sT <= 0) this._nextLore(); },
             broken: () => {
                 // Half read, over all its showings: the journal has the rest.
@@ -150,11 +151,18 @@ export class StoryCards {
             if (lv && this._lT > 0) { this._lT -= dt; if (this._lT <= 0) { this._lT = 0; this._lEnd = true; } }
             if (lo && this._sT > 0) { this._sSeen += dt; this._sT -= dt; if (this._sT <= 0) { this._sT = 0; this._sEnd = true; this._read(); } }
         }
+        if (dt > 0 && st.open) this._late(dt);
         if (le && dt > 0 && st.combat) this._fightT += dt;
         if (le) this._drawLesson();
         this._toggle("level", this.level, lv && this._lT > 0);
         this._toggle("lore", this.lore, lo && this._sT > 0);
         this._toggle("lesson", this.lesson, le);
+    }
+
+    /** A trial or a job that has to be ridden: a page to read waits until it is over. */
+    _racing() {
+        const c = this.ctx, T = c.trials, Q = c.quests, A = Q && Q.journeys && Q.journeys.acts;
+        return !!((T && T.activeIdx >= 0) || (A && A.on && A.phase === "live"));
     }
 
     /** @param {"_lEnd"|"_sEnd"} end @param {number} t @param {any[]} q */
@@ -167,6 +175,20 @@ export class StoryCards {
         if (this._shown[k] === on) return;
         this._shown[k] = on;
         el.classList.toggle("show", on);
+    }
+
+    /** A new level is told at once on the quick line; a card with something to
+     *  learn on it still comes when there is time to read. */
+    _late(dt) {
+        const T = this.ctx.toasts;
+        for (let i = 0; i < this._lq.length; i++) {
+            const c = this._lq[i];
+            c.age = (c.age || 0) + dt;
+            if (c.told || c.age < 0.5 || !c.level || !T || !T.flash) continue;
+            c.told = true;
+            T.flash("Level " + c.level, c.action ? this.spellName(c.action) + "  [" + keyName(c.action) + "]" : STORY.ui.level.stronger);
+            if (!c.action) { this._lq.splice(i, 1); i--; }
+        }
     }
 
     // ---------------------------------------------------------------- level
@@ -215,7 +237,7 @@ export class StoryCards {
             w(".st-kick", fill(T.kick, { level: c.level }) + "  ·  " + T.spell);
             w(".st-title", this.spellName(c.action));
             w(".st-text", STORY.spells[c.action].text);
-            writeKeys(press, fill(T.press, { key: keyName(c.action) }));
+            writeKeys(press, fill(device.kind === "touch" ? T.press.replace("Press", "Tap") : T.press, { key: keyName(c.action) }));
             this._lT = SPELL_S;
         } else {
             const A = this.ctx.arts, key = A && A.pendingKeys ? A.pendingKeys()[0] : null;
@@ -284,8 +306,10 @@ export class StoryCards {
         const t = this.ctx.teach, n = t ? t.now : null;
         if (!n || n.id === "") return false;
         const c = this.ctx.character;
-        if (n.id === "run" && !n.done && c && c.surfActive) return false;
-        if (!this.stage.combat) this._fightT = 0;
+        if (n.id === "run" && !n.done && ((c && c.surfActive) || this.stage.combat || t._near < 40)) return false;
+        // [M10 CLEAR] six seconds for each lesson, not for all of them: bolt and dodge used up the first
+        // fight, and the spell that would have won it was only taught in the next one.
+        if (!this.stage.combat || n.id !== this._fightId) { this._fightT = 0; this._fightId = n.id; }
         return n.done || this._fightT < (n.urgent ? 1.5 : 1) * FIGHT_LESSON_S;
     }
 
@@ -296,10 +320,9 @@ export class StoryCards {
             letgo: options.surfToggle ? "Press" : "Let go of",
             look: device.kind === "pad" ? "Right stick" : device.kind === "touch" ? "Drag" : "Mouse",
             key: isSpell ? keyName(id) : "", spell: isSpell || id === "arc" ? this.spellName(id) : "" };
-        for (const a of ["move", "run", "surf", "bolt", "arc", "lock", "target", "dodge", "map", "journal", "interact"]) v[a] = keyName(a);
+        for (const a of ["move", "jump", "run", "surf", "bolt", "arc", "lock", "target", "dodge", "map", "journal", "interact"]) v[a] = keyName(a);
         let text = (isSpell ? L.spell : L[id]).text;
-        // A phone has one Lock button and no way to pick another foe with it.
-        if (id === "lock" && device.kind === "touch") text = text.split(". ")[0];
+        if (id === "lock" && device.kind === "touch") text = "[{lock}] keeps your eyes on one foe. Swipe sideways to pick another";
         if (id === "dodge" && device.kind === "touch") text = "It is about to strike. Tap [{dodge}]";
         return fill(text, v);
     }

@@ -62,6 +62,15 @@
  *     'trial:gate'        { id, gate, of, time }        NEW — gate `gate` (1-based
  *                           gate index) of `of` passed at run time `time`;
  *                           gate 1 (the start) right after 'trial:started'
+ *     'trial:picked'      { id, name, x, z }  [M10] chosen at its start post: the rings stand, the clock does not run yet
+ *     'mission:chapter'   { chapter, title, line }          [M10] quests/mission.js, a land's chapter opens
+ *     'mission:start'     { id, kind, title, line, realm }  'mission:step' { id, what, have, need }
+ *     'mission:done'      { id, kind, title, line, reward } 'mission:offer' { what: lines|caches|trials|bounties }
+ *     'stronghold:near'   { realm, id, name }  'stronghold:start' { realm, id, twist, name, line, again }   [M10] world/strongholds.js
+ *     'stronghold:object' { realm, id, kind, x, z, left }   'stronghold:lost' { realm, id, name }
+ *     'stronghold:freed'  { realm, id, x, z, name, gift, xp, freed }
+ *     'garrison:wave'     { id, wave, waves }  'garrison:captain' { id, name, hint }  'garrison:won' { id }   [M10] combat/garrisons.js
+ *     'bolt:stone'        { x, y, z }  [M10] a bolt met something solid (combat, for sound and chips)
  *     'trial:finished'    + name, par, prevMedal, newBest; medal 0 none,
  *                           1 bronze, 2 silver, 3 gold
  *     'trial:failed'      reason 'missed'|'timeout'|'strayed'|'fell'|'realm'
@@ -137,6 +146,13 @@
  *   teachSystem}.js -- fields added, nothing renamed):
  *     'quest:step'        + chapter: {id, title, tracker, have, need, deeds:
  *                           [{text, kind, done}]} while a Warden sleeps
+ *     'journey:open'      { realm, id, name }
+ *     'journey:part'      { realm, id, name, part, of, title }
+ *     'journey:choice'    { realm, id, choice }
+ *     'journey:aid'       { realm, kind: 'heal'|'mana', x, z } a friend's light
+ *                           taken during a realm Warden fight
+ *     'wayside:met'       { kind: 'post'|'loose'|'over'|'beset', realm, x, z }
+ *     'wayside:done'      { kind, realm, n } n = pieces done in that realm
  *     'deed:done'         { stepId, realm, kind: 'cache'|'shrine'|'trial'|
  *                           'bounty', ref, name, have, need, xp }   NEW -- one of
  *                           a chapter's three deeds is done and paid

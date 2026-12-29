@@ -44,6 +44,20 @@ export { TIER };
  * Player anchor (combat §1.3–1.4; progression §4)
  * ------------------------------------------------------------------ */
 
+/**
+ * How much more each kind takes than its first design, by TIER (fodder .. elite):
+ * a hand of bolts for the small ones, and nobody of any size goes in one spell.
+ * Applied to the ENEMIES rows below, once. Wardens have their own table.
+ */
+export const TOUGH = [1.2, 1.7, 1.4, 1.1, 1, 1];
+/** And how much harder it hits, the same way. Played with real input on 2026-12-28
+ *  an ordinary rider lost a quarter of a health bar a minute with twenty foes
+ *  about: a rake cost 4% of it. */
+export const BITE = [1.25, 1.1, 1, 1, 1, 1];
+/** The Ash rows were written heavier than the other two lands: measured, twice the deaths.
+ *  At 0.8 the whole land then cost an ordinary rider one fall in forty minutes. */
+export const LAND_BITE = { cold: 1, sand: 1, ash: 0.9 };
+
 export const PLAYER = {
     hpMax: 100,                 // L10 anchor pool
     healthMotePctMaxHp: 10,     // +10% max HP per mote (=+10 at L10)
@@ -238,7 +252,7 @@ export const PRESSURE = {
     coldEntryPacks: ["Imp Warren", "The Hunt"],
 };
 
-export const ENEMIES = [
+const ROWS = [
     // -------- Cold (realm 1, band 1–10) --------
     { key: "rimeImp", name: "Rime Imp", realm: "cold", archetype: "swarm-melee",
         tier: TIER.FODDER, cost: 1, hp: 24, speed: 6.2, perceptionM: 25,
@@ -600,6 +614,8 @@ export const ENEMIES = [
         special: "Furnace core duel: core stokes dim→orange→white ~30 s; bolts through the grate douse it — 3 stages = 5 s stun + ×1.5 weak point. Full script: BOSSES.furnaceGuardian / §7.5" },
 ];
 
+export const ENEMIES = ROWS.map((r) => ({ ...r, hp: Math.round(r.hp * TOUGH[r.tier]) }));
+
 /* ------------------------------------------------------------------ *
  * BOSSES — 6 summary rows (combat §7, §2.4; progression §3.2/§5.4)
  * ------------------------------------------------------------------ */
@@ -661,7 +677,8 @@ export const XP = {
     curveCoef: 85, curveExp: 1.9, level1Override: 50, levelCap: 30,
     easeFrom: 8, ease: 0.6,     // progression.js xpEaseFrom / xpEase
     // Kill: BaseKillXP(L) = round(10 × L^1.25); min(eL, pL) con base.
-    killCoef: 10, killExp: 1.25,
+    // 6, not 10: there are about twice as many of them since 2026-12-28.
+    killCoef: 6, killExp: 1.25,
     /** Per-kill cap: max(12.5% of xpToNext(pL), baseKillXP(pL)). The flat
      *  boss/objective grants (§3.5) are the only exemption. */
     perKillCapFrac: 0.125,
@@ -809,8 +826,12 @@ _levelRng[0] = rngSeed(0x4c564c, 0x524f4c4c);
  */
 export function enemyLevelFor(realm, playerL, roll, kind) {
     const band = SCALING.bands[realm];
-    const min = band[0], max = band[1];
-    if (kind === "boss") return max;                       // fixed capstone
+    const min = band[0];
+    // [M10] The top of a land's band is a floor for its Warden and no ceiling for
+    // anybody: past it they fell faster and hit softer with every level, the
+    // danger was gone by the middle of a land, and the Sand's Warden lasted 40 s.
+    const max = Math.max(band[1], Math.min(30, playerL));
+    if (kind === "boss") return max;
     if (kind === "elite") {
         return Math.min(max + SCALING.eliteOverBandMax,
             Math.max(min, playerL + SCALING.eliteOffset));

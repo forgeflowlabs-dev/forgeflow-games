@@ -27,6 +27,7 @@
 import * as THREE from "three";
 
 import { S } from "../core/settings.js";
+import { REF_EXPOSURE } from "../shaders/worldact.glsl.js";
 import { shader } from "../core/glsl.js";
 import { vertex, fragment } from "../shaders/shockwave.glsl.js";
 
@@ -86,6 +87,7 @@ export class ShockwaveRings {
             idx[i * 6 + 4] = o + 2;
             idx[i * 6 + 5] = o + 3;
         }
+        this._gain = { value: 1 };   // see vfx/burst.js
         this.geometry = new THREE.BufferGeometry();
         this.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
         this.geometry.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -97,6 +99,7 @@ export class ShockwaveRings {
             uniforms: Object.assign({}, globals, {
                 uRingA: { value: this.a },
                 uRingB: { value: this.b },
+                uFxGain: this._gain,
             }),
             // Additive over the snow, no depth write — a pressure front is
             // light, not a surface, and eight overlapping rings must sum.
@@ -151,6 +154,7 @@ export class ShockwaveRings {
      * @param {import("../spells/spellSystem.js").SpellContext|null} ctx
      */
     update(dt, bolt, ctx) {
+        this._gain.value = REF_EXPOSURE / Math.max(0.02, S.exposure);
         if (bolt && ctx) {
             const n = bolt.impact.length;
             for (let i = 0; i < n; i++) {

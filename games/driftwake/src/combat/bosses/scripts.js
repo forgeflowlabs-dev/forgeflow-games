@@ -24,13 +24,62 @@ const pulse = (clip, r, dmg) => ({
     commit(f) { f.ring(1, r, dmg, f.left, 12); },
 });
 
+/* What each shared shape asks of the player, so no two in a row have one answer:
+ *   halo    everything but the ground at his feet: run TO him
+ *   chase   marks that follow your heels: keep moving, never double back
+ *   cross   spokes, then spokes between them: stand in the gap, then step over
+ *   twice   a front to jump; in the last phase a second one a beat behind
+ * All are drawn at once with their own clocks, so the order can be read. */
+
+/** Past PI, so the cone closes on itself without a seam. */
+const ROUND = 3.6;
+
+const halo = (clip, out, dmg, tele, more) => ({
+    clip, tele, act: 0.25, rec: 1.3, cue: "boss_roar",
+    commit(f) { f.cone(out, ROUND, dmg, f.left, { r0: 5.2 + f.grow, ...more }); },
+    strike(f) { f.shake(0.5); },
+});
+
+const chase = (clip, n, r, dmg, beat, more) => ({
+    clip, tele: 0.9, act: n * beat + 0.1, rec: 1.0,
+    begin(f) { f.v.steps = 0; },
+    during(f, dt) {
+        f.turn(1.2, dt);
+        if (f.v.steps >= n || f.modeT < f.v.steps * beat) return;
+        f.v.steps++;
+        const p = f.predict(0.5, 0.6);
+        f.disc(p.x, p.z, r, dmg, 0.85, more);
+    },
+});
+
+const cross = (clip, arms, len, half, dmg, tele) => ({
+    clip, tele, act: 0.25, rec: 1.7,
+    commit(f) {
+        for (let k = 0; k < arms * 2; k++) {
+            // The second set lies between the first, a beat later.
+            f.line(len, half, dmg, f.left + (k % 2) * 0.95, { yaw: f.yaw + k * Math.PI / arms });
+        }
+    },
+    strike(f) { f.shake(0.4); },
+});
+
+const twice = (clip, r, dmg, tele) => ({
+    clip, tele, act: 0.25, rec: 1.5,
+    commit(f) {
+        f.ring(1.5 + f.grow, r, dmg, f.left, 11);
+        // One front to learn on, two once it has been seen.
+        if (f.phase > 2) f.ring(1.5 + f.grow, r, dmg, f.left + 0.95, 11);
+    },
+    strike(f) { f.shake(0.4); },
+});
+
 // ------------------------------------------------------------------- 1 COLD
 
 const icewall = {
     title: "The Icewall", line: "It was a gate once. It never learned to open.",
     hint: "His ice turns your spells. Make him charge into a pillar.",
-    hp: 1.7, size: 1.6, arenaM: 24, range: 3.4, speed: 3.6, turn: 1.9, tint: HAZ_TINT.ICE,
-    phases: [0.5],
+    hp: 2.95, bite: 0.88, size: 1.6, arenaM: 24, range: 3.4, speed: 3.6, turn: 1.9, tint: HAZ_TINT.ICE,
+    phases: [0.62, 0.28],
     setup(f) { f.v.plate = 1; f.v.twice = 0; this.pillars(f, 5, 0.3); },
     pillars(f, n, off) {
         for (let k = 0; k < n; k++) {
@@ -39,11 +88,11 @@ const icewall = {
         }
     },
     guard(f) { return f.v.plate ? (Math.abs(f.side) > 2 ? 0.8 : 0.35) : 1; },
-    onPhase(f) {
+    onPhase(f, n) {
         f.v.plate = 1;
         for (let k = 0; k < f.props.on.length; k++) f.props.shatter(k);
-        this.pillars(f, 4, 1.1);
-        f.say("The ice closes over him again.");
+        this.pillars(f, 4, n * 0.55);
+        f.say(n === 2 ? "The ice closes over him again." : "The ground cracks where you stand. Keep moving.");
     },
     // A stance break opens him too, so a run with no pillars left still ends.
     onBreak(f) { f.v.plate = 0; },
@@ -90,10 +139,14 @@ const icewall = {
             },
         },
         shove: pulse(5, 9, 13),
+        stomp: twice(5, 15, 13, 1.05),
+        spires: chase(8, 4, 2.6, 15, 0.55),
     },
     choose(f) {
         if (f.nearT > 2.4 && f.ready("shove", 6)) return "shove";
         if (f.farT > 3 && f.ready("shards", 5)) return "shards";
+        if (f.phase > 1 && f.ready("stomp", 13)) return "stomp";
+        if (f.phase > 2 && f.ready("spires", 11)) return "spires";
         const d = f.dist - f.grow;
         return f.pick([
             ["charge", d > 5 && f.ready("charge", f.phase > 1 ? 6 : 8) ? 3 : 0],
@@ -118,7 +171,7 @@ const _j = { x: 0, y: 0, z: 0 };
 const shrinebreaker = {
     title: "Shrinebreaker", line: "It carries the stones it broke. It cannot put them down.",
     hint: "Only the crystals can be hurt. Circle him: each side has its own.",
-    size: 2.1, arenaM: 28, range: 3.8, speed: 2.8, turn: 1.0, tint: HAZ_TINT.ICE,
+    hp: 1.85, bite: 1.32, size: 2.1, arenaM: 28, range: 3.8, speed: 2.8, turn: 1.0, tint: HAZ_TINT.ICE,
     phases: [0.7, 0.33],
     setup(f) {
         f.v.hp = CORES.map((c) => c[3]);
@@ -240,9 +293,14 @@ const shrinebreaker = {
             },
             strike(f) { f.shake(0.35); },
         },
+        // The shrine's own roof comes down on the ring: his feet are the shelter.
+        hail: halo(6, 20, 19, 1.7),
+        quake: chase(7, 4, 3, 15, 0.6),
     },
     choose(f) {
         const h = f.v.hp, d = f.dist - f.grow;
+        if (f.phase > 1 && f.ready("hail", 16)) return "hail";
+        if (f.phase > 2 && f.ready("quake", 11)) return "quake";
         if (f.farT > 2.5) {
             if (f._last !== "furrow" && f.ready("furrow", 5)) return "furrow";
             if (f.ready("lob", 4)) return "lob";
@@ -262,8 +320,8 @@ const shrinebreaker = {
 const gatekeeper = {
     title: "Gatekeeper of Brass", line: "No road, no toll, no travellers. Still he keeps the gate.",
     hint: "Hit the open visor. It opens when he misses, or when Spikes catch him.",
-    hp: 2.4, size: 1.6, arenaM: 23, range: 3, speed: 3.2, turn: 1.8, tint: HAZ_TINT.SAND,
-    phases: [0.5],
+    hp: 3.7, bite: 1.4, size: 1.6, arenaM: 23, range: 3, speed: 3.2, turn: 1.8, tint: HAZ_TINT.SAND,
+    phases: [0.62, 0.28],
     setup(f) {
         f.v.open = -1; f.v.shed = 0;
         for (let k = 0; k < 6; k++) {
@@ -285,10 +343,10 @@ const gatekeeper = {
         return dmg;
     },
     onBreak(f) { this.open(f, 4); },
-    onPhase(f) {
+    onPhase(f, n) {
         f.v.shed = 1; f.speedMult = 1.35; f.haste = 0.85;
         f.ring(1, 12, 10, 1.2, 12);
-        f.say("He throws the plate off. Faster now, and softer.");
+        f.say(n === 2 ? "He throws the plate off. Faster now, and softer." : "He bars the whole yard. Find the gap.");
     },
     moves: {
         slam: {
@@ -327,10 +385,23 @@ const gatekeeper = {
             },
         },
         shove: pulse(5, 9, 13),
+        // Three tolls, each aimed afresh: step aside three times, not once.
+        toll: {
+            clip: 6, tele: 1.0, act: 2.0, rec: 1.3, track: 0.7,
+            begin(f) { f.v.toll = 0; },
+            during(f, dt) {
+                f.turn(3, dt);
+                if (f.v.toll < 3 && f.modeT >= f.v.toll * 0.62) { f.v.toll++; f.line(26, 1.1, 17, 0.85); }
+            },
+            end(f, cut) { if (!cut) f.def.open(f, 2.2); },
+        },
+        bars: cross(5, 4, 21, 1.15, 19, 1.35),
     },
     choose(f) {
         const d = f.dist - f.grow;
         if (f.nearT > 2.6 && f.ready("shove", 7)) return "shove";
+        if (f.phase > 1 && f.ready("toll", 12)) return "toll";
+        if (f.phase > 2 && f.ready("bars", 13)) return "bars";
         if (f.farT > 2 && f.ready("slab", 3)) return "slab";
         return f.pick([
             ["grab", d < 4.5 && f.ready("grab", 5) ? 2 : 0], ["slam", d < 6 ? 2 : 0],
@@ -345,7 +416,7 @@ const DOME_R = 8;
 const duneWarden = {
     title: "Warden of the Sundered Gate", line: "He sealed the way behind him, and stayed to see it held.",
     hint: "Break his guard first. When the storm goes up, get inside it.",
-    hp: 1.35, size: 1.55, arenaM: 30, range: 13, speed: 4.6, turn: 2.6, tint: HAZ_TINT.SAND,
+    hp: 1.8, bite: 1.3, size: 1.55, arenaM: 30, range: 13, speed: 4.6, turn: 2.6, tint: HAZ_TINT.SAND,
     phases: [0.7, 0.4],
     setup(f) {
         f.v.dome = 0; f.v.domeAt = 0; f.v.domeHaz = -1; f.v.vent = 3; f.v.rally = 0;
@@ -394,7 +465,7 @@ const duneWarden = {
         // Phase change clears the field, the dome's ring with it.
         f.v.dome = 0; f.v.domeHaz = -1; f.v.domeAt = f.t + 2.4;
         f.range = 3;
-        if (n === 3) { f.speedMult = 1.15; f.haste = 0.88; f.say("The ground itself takes his orders."); }
+        if (n === 3) { f.speedMult = 1.15; f.haste = 0.85; f.say("The ground itself takes his orders."); }
         else f.say("Enough. He comes himself.");
     },
     moves: {
@@ -445,9 +516,13 @@ const duneWarden = {
             },
             strike(f) { f.hop = 0; f.x = f.v.to.x; f.z = f.v.to.z; f.shake(0.6); },
         },
+        gates: cross(6, 3, 26, 1.2, 19, 1.25),
+        wall: twice(5, 18, 16, 1.1),
     },
     choose(f) {
         const d = f.dist - f.grow;
+        if (f.phase > 1 && f.ready("gates", 12)) return "gates";
+        if (f.phase > 2 && f.ready("wall", 11)) return "wall";
         if (f.phase === 1) {
             if (f.v.rally < 1 || (f.addsAlive() === 0 && f.ready("decree", 28))) return "decree";
             return f.pick([["slash", 3], ["leap", f.ready("leap", 9) ? 1 : 0], ["chain", d < 5 ? 3 : 0]]);
@@ -464,7 +539,7 @@ const duneWarden = {
 const furnace = {
     title: "Furnace Guardian", line: "Somebody lit it to keep warm. Nobody was left to put it out.",
     hint: "When the grate glows, fill it with bolts. At white heat, get behind an anvil.",
-    hp: 1.35, size: 1.9, arenaM: 25, range: 4, speed: 2.8, turn: 1.4, tint: HAZ_TINT.FIRE,
+    hp: 1.8, bite: 1.3, size: 1.9, arenaM: 25, range: 4, speed: 2.8, turn: 1.4, tint: HAZ_TINT.FIRE,
     phases: [0.6, 0.3],
     setup(f) {
         f.v.heat = 0.15; f.v.doused = 0;
@@ -541,10 +616,14 @@ const furnace = {
             },
             end(f) { f.v.heat = 0; f.v.doused = 0; f.hazards.remove(f.v.cone); },
         },
+        coals: chase(6, 5, 2.8, 17, 0.5, { linger: 3, burn: 4 }),
+        flare: halo(5, 20, 22, 1.6),
     },
     choose(f) {
         const d = f.dist - f.grow;
         if (f.v.heat >= 1) return "vent";
+        if (f.phase > 1 && f.ready("coals", 12)) return "coals";
+        if (f.phase > 2 && f.ready("flare", 15)) return "flare";
         if (f.nearT > 2.4 && f.ready("stoke", 6)) return "stoke";
         if (f.farT > 2 && f.ready("spit", 3)) return "spit";
         return f.pick([
@@ -562,7 +641,7 @@ const SCAR_MAX = 9;
 const plateKnight = {
     title: "The Volcanic Plate Knight", line: "The last fire. It has been waiting to be told it can stop.",
     hint: "He leaves the floor burning. Put the scars out with your Wave.",
-    hp: 1.5, size: 1.7, arenaM: 32, range: 3.6, speed: 3.2, turn: 1.6, tint: HAZ_TINT.FIRE,
+    hp: 1.95, bite: 1.85, match: 0.6, size: 1.7, arenaM: 32, range: 3.6, speed: 3.2, turn: 1.6, tint: HAZ_TINT.FIRE,
     phases: [0.65, 0.35],
     setup(f) { f.v.scars = []; f.v.quench = 0; f.v.sweepT = Infinity; },
     guard(f) { return 0.85 + 0.15 * f.phase; },
@@ -598,6 +677,7 @@ const plateKnight = {
         f.v.scars.length = 0;
         f.haste = n === 2 ? 0.92 : 0.84;
         f.speedMult = n === 2 ? 1.12 : 1.25;
+        f.gapMult = n === 3 ? 0.6 : 1;
         f.say(n === 2 ? "His plate splits. The light behind it is worse." : "There is hardly any armour left. Only the fire.");
     },
     moves: {
@@ -633,10 +713,16 @@ const plateKnight = {
             strike(f) { f.shake(0.8); },
         },
         shove: pulse(5, 9, 15),
+        wheel: cross(5, 4, 24, 1.15, 20, 1.3),
+        flood: halo(6, 22, 24, 1.6),
+        steps: chase(6, 5, 2.8, 18, 0.5),
     },
     choose(f) {
         const d = f.dist - f.grow;
         if (f.nearT > 2.6 && f.ready("shove", 6)) return "shove";
+        if (f.phase > 1 && f.ready("wheel", 12)) return "wheel";
+        if (f.phase > 2 && f.ready("flood", 15)) return "flood";
+        if (f.phase > 2 && f.ready("steps", 11)) return "steps";
         if (f.farT > 2 && f.ready("lob", 3)) return "lob";
         return f.pick([
             ["fissure", d < 16 ? 3 : 0], ["sweep", d < 7 ? 2.5 : 0],

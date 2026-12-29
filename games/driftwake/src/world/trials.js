@@ -97,6 +97,7 @@ import { REALM_ORDER, realmToken } from "./realms.js";
 import { STORY } from "../quests/storyText.js";
 import { bus as coreBus } from "../quests/events.js";
 import { sfx as coreSfx } from "../audio/sfx.js";
+import { keyName } from "../ui/teachKeys.js";
 import {
     hash3, relicFor, realmTint, ensureWorldActCss, hudVisible,
 } from "./caches.js";
@@ -155,7 +156,10 @@ const MAX_UP = 0.30;                // rise/run over the window, uphill
 const MAX_DOWN = 0.85;              // drop/run over the window, downhill
 const PLAY_R = 520;                 // stay out of the 540 m storm band
 const PRISM_PAD = 6;
-const SHRINE_PAD = 25;
+/** (walls stand round a ring stone, [M10 MISSION]) */
+const SHRINE_PAD = 55;
+/** The start post is read this near, and a course chosen there is laid down again this far off. */
+const POST_R = 9, POST_OFF = 95;
 const CACHE_PAD = 10;
 const OTHER_TRIAL_PAD = 30;
 /** Cross-slope limits under the ring at 0.5R and 0.8R across, m. */
@@ -227,6 +231,10 @@ export class WakeTrials {
         this.time = 0;
         this._segT = 0;
         this._prevNextS = 0;
+        /** [M10 MISSION] The course chosen at its start post (E); only that one can be started. */
+        this.picked = -1; this._stood = null;
+        /** Whose post is in reach, -1 none; and whether the E key is read here. */
+        this.interactTarget = -1; this.readsInput = true;
         this._prevStartS = new Float32Array(TRIALS_PER_REALM);
         this._startArmed = new Uint8Array(TRIALS_PER_REALM);
         this._passedT = new Float32Array(GATE_MAX);   // passed-flash clock per slot
@@ -346,6 +354,7 @@ export class WakeTrials {
     setRealm(token) {
         const t = realmToken(token);
         if (this.activeIdx >= 0) this._fail("realm");
+        this.picked = -1; this.interactTarget = -1;
         this.realm = t;
         this.readyRealm = null;
         this.trials = [];
@@ -485,9 +494,21 @@ export class WakeTrials {
 
     /** Watch every start gate for a surf crossing. */
     _idleStep(p) {
+        // [M10 MISSION] nothing starts by accident: a course is chosen at its post first
+        const stood = this.known ? this.trials : null;
+        if (stood !== this._stood && this.ctx.solids) this._standPosts(stood);
+        let near = -1;
+        if (this.known) for (let k = 0; k < this.trials.length; k++) {
+            const q = this.trials[k], x = p.x - q.px, z = p.z - q.pz, d2 = x * x + z * z;
+            if (d2 < POST_R * POST_R) near = k;
+            if (k === this.picked && d2 > POST_OFF * POST_OFF) this.picked = -1;
+        }
+        this.interactTarget = near === this.picked ? -1 : near;
+        if (this.interactTarget >= 0 && this.readsInput && this.input && this.input.interactPressed) this.tryInteract();
         const surfing = this.character.surf > 0.5 || !!this.character.surfActive;
         const px = p.x, pz = p.z;
         for (let k = 0; k < this.trials.length; k++) {
+            if (k !== this.picked) { this._startArmed[k] = 0; continue; }
             const tr = this.trials[k];
             // _planeS / _lateral of gate 0, inline (see update).
             const dx = px - tr.gx[0], dz = pz - tr.gz[0];
@@ -509,6 +530,30 @@ export class WakeTrials {
             this._prevStartS[k] = s;
         }
     }
+
+    /** [M10 MISSION] The start posts are solid (world/solids.js) for as long as they are drawn. */
+    _standPosts(list) {
+        const Z = this.ctx.solids; this._stood = list; Z.removeTag("trial");
+        if (list) for (const q of list) { const y = this.terrain.heightAt(q.px, q.pz); Z.add({ x: q.px, z: q.pz, r: 0.45, y0: y - 1, top: y + 3, tag: "trial", mat: 2 }); }
+    }
+
+    /** [M10 MISSION] Has the mission spoken of these courses? */
+    get known() { const M = this.ctx.mission; return !M || M.known("trials"); }
+
+    /** Choose course `k`: its rings appear, and the clock starts at the first of them. */
+    pick(k) {
+        const tr = this.trials[k];
+        if (!tr || this.activeIdx >= 0) return false;
+        this.picked = k; this.interactTarget = -1; this._startArmed[k] = 0;
+        this._prevStartS[k] = this._planeS(tr, 0, this.character.position);
+        this._txtKey = "";
+        this._chime("trial_gate", tr.gx[0], tr.gy[0], tr.gz[0]);
+        this.bus.emit("trial:picked", { id: tr.id, name: tr.name, x: tr.gx[0], z: tr.gz[0] });
+        return true;
+    }
+
+    /** The E press at a post. @returns {boolean} whether it was for this */
+    tryInteract() { return this.interactTarget >= 0 && this.pick(this.interactTarget); }
 
     /** @param {number} k @param {number} over fraction of the frame past the plane */
     _start(k, over) {
@@ -576,7 +621,7 @@ export class WakeTrials {
         const best = newBest ? time : prev.best;
         const firstMedal = medal > prev.medal;
         this.records[tr.id] = { best, medal: Math.max(prev.medal, medal) };
-        this.activeIdx = -1;
+        this.activeIdx = -1; this.picked = -1;
         this.stats.finishes++;
 
         this.bus.emit("trial:finished", {
@@ -1136,6 +1181,8 @@ export class WakeTrials {
             L.nx[i] = dx; L.nz[i] = dz;
             L.gy[i] = T.heightAt(L.gx[i], L.gz[i]) + GATE_R + GATE_LIFT;
         }
+        // the start post, on the way in and a little to the side [M10 MISSION]
+        L.px = L.gx[0] - L.nx[0] * 16 - L.nz[0] * 5; L.pz = L.gz[0] - L.nz[0] * 16 + L.nx[0] * 5;
     }
 
     /* -------------------------------------------------------------- *
@@ -1150,7 +1197,8 @@ export class WakeTrials {
         let any = false;
         for (let k = 0; k < this.trials.length; k++) {
             const tr = this.trials[k];
-            if (running >= 0 && running !== k) continue;
+            // the rings of a course stand only for whoever has chosen it
+            if (running >= 0 ? running !== k : this.picked !== k) continue;
             for (let i = 0; i < tr.n; i++) {
                 const slot = tr.slot0 + i;
                 const o = slot * 4;
@@ -1211,10 +1259,9 @@ export class WakeTrials {
             else if (this._msgT > 0) mode = 2;
             else {
                 const p = this.character.position;
-                for (let k = 0; k < this.trials.length; k++) {
-                    const tr = this.trials[k];
-                    const dx = p.x - tr.gx[0], dz = p.z - tr.gz[0];
-                    if (dx * dx + dz * dz < 30 * 30) { mode = 3; hintK = k; break; }
+                for (let k = 0; k < this.trials.length && this.known; k++) {
+                    const tr = this.trials[k], dx = p.x - tr.px, dz = p.z - tr.pz;
+                    if (k === this.picked || dx * dx + dz * dz < 16 * 16) { mode = 3; hintK = k; if (k === this.picked) break; }
                 }
             }
         }
@@ -1223,7 +1270,7 @@ export class WakeTrials {
         let key = "";
         if (mode === 1) key = "1|" + this.activeIdx + "|" + Math.floor(this.time * 10) + "|" + this.next;
         else if (mode === 2) key = "2|" + this._msg;
-        else if (mode === 3) key = "3|" + hintK;
+        else if (mode === 3) key = "3|" + hintK + (hintK === this.picked ? "p" : hintK === this.interactTarget ? "e" : "");
         if (key !== this._txtKey && mode > 0) {
             this._txtKey = key;
             if (mode === 1) {
@@ -1246,9 +1293,12 @@ export class WakeTrials {
             } else {
                 const tr = this.trials[hintK];
                 const r = this.record(tr.id);
-                this._elName.textContent = "Wake Trial";
+                const prize = r.medal >= 3 ? "All medals won" : "Prize: " + [20, 40, 60][r.medal] + " Wake Glass" + (r.medal < 2 ? ", and a wake colour for silver" : "");
+                this._elName.textContent = "Race, only if you want to";
                 this._elTime.textContent = tr.name;
-                this._elSub.innerHTML = "Surf through the gate to begin" +
+                this._elSub.innerHTML = (hintK === this.picked ? "Surf through the first ring. The clock starts there"
+                    : "Surf through " + tr.n + " rings in " + fmt(tr.par * MEDAL_MULT[0]) + " &nbsp;·&nbsp; " + prize +
+                        "<br>" + (hintK === this.interactTarget ? "<b>" + keyName("interact") + "</b> to start" : "Ride up to the post to start")) +
                     (r.best ? " &nbsp;·&nbsp; Best " + fmt(r.best) +
                         (r.medal ? ' <span class="wa-m' + r.medal + '">' +
                             STORY.ui.medals[r.medal - 1] + "</span>" : "") : "");

@@ -45,7 +45,9 @@
 import { ensureTheme } from "./theme.js";
 import { STORY } from "../quests/storyText.js";
 import { PAIR_KEYS, PAIR_LABEL } from "../progression/boons.js";
+import { relicHint, realmOpen } from "./hints.js";
 import { relicInfo, RELICS_BY_REALM, SLOT_MAX } from "../progression/relics.js";
+import { relicPic, pic } from "./face/pictures.js";
 import { TRAILS, RANK_PRICES, shopInfo } from "../progression/shop.js";
 import { ART_SLOTS } from "../progression/arts.js";
 import { UNDERTOW, WARDEN_KEYS } from "../progression/undertow.js";
@@ -79,7 +81,7 @@ const MENU_CSS = `
 #dw-shrine .dwr-title { margin: 6px 0 14px; }
 #dw-shrine .dwr-purse {
   flex: none; margin-bottom: 14px; padding: 6px 12px; border-radius: 14px;
-  font: 600 13px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 13px/1 var(--f-read);
   border: 1px solid rgba(160, 205, 235, 0.28);
   background: linear-gradient(180deg, rgba(20, 32, 44, 0.6), rgba(10, 16, 24, 0.7));
 }
@@ -92,14 +94,14 @@ const MENU_CSS = `
 #dw-shrine .dwr-navb {
   position: relative; text-align: left; cursor: pointer; color: inherit;
   padding: 10px 12px 10px 34px; border-radius: 8px;
-  font: 600 14px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.02em;
+  font: 600 14px/1 var(--f-read); letter-spacing: 0.02em;
   background: linear-gradient(180deg, rgba(14, 22, 30, 0.5), rgba(8, 13, 19, 0.6));
   border: 1px solid rgba(160, 205, 235, 0.18);
   transition: border-color 140ms ease, background 140ms ease;
 }
 #dw-shrine .dwr-navb span {
   position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
-  font: 700 10px/1 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.6);
+  font: 700 10px/1 var(--f-read); color: rgba(205, 228, 244, 0.6);
 }
 #dw-shrine .dwr-navb.cur { border-color: var(--dwr-accent); color: var(--dwr-accent);
   background: linear-gradient(180deg, rgba(24, 38, 52, 0.7), rgba(12, 20, 30, 0.8)); }
@@ -115,7 +117,7 @@ const MENU_CSS = `
   #dw-shrine .dwr-pane { max-height: calc(100vh - 170px); }
 }
 #dw-shrine .dwr-sec {
-  margin: 12px 0 7px; font: 600 11px/1 "Segoe UI", system-ui, sans-serif;
+  margin: 12px 0 7px; font: 600 11px/1 var(--f-read);
   letter-spacing: 0.16em; text-transform: uppercase; color: rgba(205, 228, 244, 0.62);
 }
 #dw-shrine .dwr-sec:first-child { margin-top: 2px; }
@@ -123,11 +125,11 @@ const MENU_CSS = `
 #dw-shrine .dwr-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 #dw-shrine .dwr-status {
   min-height: 16px; margin-top: 12px;
-  font: 600 12px/1.3 "Segoe UI", system-ui, sans-serif; color: var(--dwr-accent);
+  font: 600 12px/1.3 var(--f-read); color: var(--dwr-accent);
 }
 .dwr-btn {
   cursor: pointer; color: inherit; padding: 9px 16px; border-radius: 8px;
-  font: 600 13px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.03em;
+  font: 600 13px/1 var(--f-read); letter-spacing: 0.03em;
   background: linear-gradient(180deg, rgba(28, 46, 62, 0.8), rgba(14, 24, 34, 0.86));
   border: 1px solid var(--dwr-accent, rgba(160, 205, 235, 0.5));
 }
@@ -138,8 +140,8 @@ const MENU_CSS = `
   background: rgba(10, 16, 24, 0.45);
 }
 #dw-shrine .dwr-shoprow .dwr-sname { flex: 1; min-width: 0; }
-#dw-shrine .dwr-shoprow .dwr-sname b { display: block; font: 600 13.5px/1.25 "Segoe UI", system-ui, sans-serif; }
-#dw-shrine .dwr-shoprow .dwr-sname i { display: block; font: 500 11.5px/1.35 "Segoe UI", system-ui, sans-serif;
+#dw-shrine .dwr-shoprow .dwr-sname b { display: block; font: 600 13.5px/1.25 var(--f-read); }
+#dw-shrine .dwr-shoprow .dwr-sname i { display: block; font: 500 11.5px/1.35 var(--f-read);
   font-style: normal; color: rgba(205, 228, 244, 0.7); }
 #dw-shrine .dwr-pips { flex: none; letter-spacing: 3px; color: rgba(205, 228, 244, 0.35); font-size: 12px; }
 #dw-shrine .dwr-pips b { color: var(--dwr-accent); font-weight: 700; }
@@ -151,13 +153,13 @@ const MENU_CSS = `
 #dw-shrine .dwr-slot.full { border-style: solid; }
 #dw-shrine .dwr-slot.pick { border-color: var(--dwr-accent); box-shadow: inset 0 0 12px rgba(160, 225, 255, 0.14); }
 #dw-shrine .dwr-slot.lock { opacity: 0.45; cursor: default; }
-#dw-shrine .dwr-slot b { display: block; font: 600 13px/1.25 "Segoe UI", system-ui, sans-serif; }
-#dw-shrine .dwr-slot i { display: block; font: 500 11px/1.35 "Segoe UI", system-ui, sans-serif;
+#dw-shrine .dwr-slot b { display: block; font: 600 13px/1.25 var(--f-read); }
+#dw-shrine .dwr-slot i { display: block; font: 500 11px/1.35 var(--f-read);
   font-style: normal; color: rgba(205, 228, 244, 0.7); margin-top: 2px; }
 .dw-glass {
   position: fixed; left: 18px; top: 70px; z-index: 55; pointer-events: none;
   padding: 4px 11px 4px 9px; border-radius: 11px;
-  font: 600 11px/1.1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.03em;
+  font: 600 11px/1.1 var(--f-read); letter-spacing: 0.03em;
   color: rgba(240, 248, 253, 0.94); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   background: linear-gradient(180deg, rgba(10, 16, 22, 0.62), rgba(6, 10, 15, 0.75));
   border: 1px solid rgba(160, 205, 235, 0.26);
@@ -777,7 +779,7 @@ export class ShrineMenu {
             const id = R.equipped[s];
             const info = id ? relicInfo(id) : null;
             html += '<button class="dwr-slot' + (id ? " full" : "") + (s === this.slotSel ? " pick" : "") +
-                '" data-act="slot:' + s + '"><b>' + (info ? esc(info.name) : "Empty slot") +
+                '" data-act="slot:' + s + '">' + (id ? pic(relicPic(id)) : "") + "<b>" + (info ? esc(info.name) : "Empty slot") +
                 "</b><i>" + (info ? esc(info.effect) : "Choose a relic below") + "</i></button>";
         }
         html += "</div>";
@@ -794,14 +796,15 @@ export class ShrineMenu {
             for (let i = 0; i < list.length; i++) {
                 const id = list[i];
                 if (!R.has(id)) {
-                    html += '<div class="dwr-chip dim"><b>???</b><i>' +
-                        esc(realmLabel(this.ctx, REALM_ORDER[r])) + "</i></div>";
+                    const q = relicInfo(id), open = realmOpen(this.ctx, REALM_ORDER[r]);
+                    html += '<div class="dwr-chip far">' + pic(relicPic(id), "dim") + "<b>" + esc(q.name) + "</b><i>" + esc(q.effect) + "</i><i>" +
+                        esc(open ? relicHint(this.ctx, REALM_ORDER[r], id) : realmLabel(this.ctx, REALM_ORDER[r]) + ", past the gate") + "</i></div>";
                     continue;
                 }
                 const info = relicInfo(id);
                 const on = worn.indexOf(id) >= 0;
                 html += '<button class="dwr-chip' + (on ? " on" : "") + '" data-act="relic:' + id +
-                    '"><b>' + esc(info.name) + (on ? " · slot " + (R.equipped.indexOf(id) + 1) : "") +
+                    '">' + pic(relicPic(id)) + "<b>" + esc(info.name) + (on ? " · slot " + (R.equipped.indexOf(id) + 1) : "") +
                     "</b><i>" + esc(info.effect) + "</i></button>";
             }
             html += "</div>";

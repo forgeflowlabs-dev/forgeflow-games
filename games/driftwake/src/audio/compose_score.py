@@ -556,11 +556,42 @@ def master(x, target):
     return y
 
 
+# [M9 PEOPLE] A battle loop drops its drums at the end and hits hard on bar one:
+# played round, that was a 4 to 6 dB lurch every half minute. (tail dB, head dB)
+SEAM = {"boss_a": (1.4, -0.6), "boss_b": (1.8, -0.9)}
+
+
+def even_seam(x, tail, head, ramp=0.9, settle=0.8):
+    """Lift the last seconds of a loop and ease its first ones. The step falls
+    on the downbeat itself, where nobody can hear it."""
+    n = x.shape[1]
+    db = np.zeros(n)
+    a, b = int(ramp * SR), int(settle * SR)
+    db[-a:] = tail * np.sin(np.linspace(0, np.pi / 2, a)) ** 2
+    db[:b] = head * np.cos(np.linspace(0, np.pi / 2, b)) ** 2
+    return x * 10 ** (db / 20)
+
+
+def trim_tail(x, floor=-46.0):
+    """End a one-shot where the ear loses it, not a second later."""
+    w = int(0.05 * SR)
+    p = np.array([np.sqrt(np.mean(x[:, i:i + w] ** 2)) for i in range(0, x.shape[1] - w, w)])
+    last = int(np.nonzero(p > 10 ** (floor / 20))[0][-1] + 1) * w
+    x = x[:, :last].copy()
+    f = int(0.25 * SR)
+    x[:, -f:] *= np.linspace(1, 0, f)
+    return x
+
+
 def main(names):
     os.makedirs(OUT, exist_ok=True)
     for name in names or list(CUES):
         s = CUES[name]()
         x = master(render(s), LOUD.get(name, -18.0))
+        if name in SEAM:
+            x = even_seam(x, *SEAM[name])
+        if not s.loop:
+            x = trim_tail(x)
         if s.loop:
             p = int(PAD * SR)
             x = np.concatenate([x[:, -p:], x, x[:, :p]], axis=1)
@@ -572,7 +603,7 @@ def main(names):
         os.remove(tmp)
         i, p = loudness(dst)
         print("%-9s len=%.6f loop=%d I=%.1f LUFS peak=%.1f dBFS %d bytes"
-              % (name, s.n / SR, s.loop, i, p, os.path.getsize(dst)), flush=True)
+              % (name, (s.n if s.loop else x.shape[1]) / SR, s.loop, i, p, os.path.getsize(dst)), flush=True)
 
 
 if __name__ == "__main__":

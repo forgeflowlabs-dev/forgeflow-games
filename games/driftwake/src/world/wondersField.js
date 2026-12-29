@@ -12,8 +12,9 @@
  *
  * KEEPS CLEAR of shrines, landmarks, caches, trial courses, glide lines and
  * bounties. An arena sinks what stands in it. Anything tall enough to hit must be
- * in plain view from 22 m on five sides of six, or a low form stands there instead;
- * a body that does touch one is turned along it and keeps its speed.
+ * in plain view from 22 m on five sides of six, or a low form stands there instead.
+ * What is over a metre is solid (solids.js, from the sculpture itself); what is
+ * lower is loose and flies off the board; poles and spears go down.
  *
  * One vertex buffer in 155 m squares; a square is drawn when it is in range and
  * in view, and squares that lie next to each other in the buffer share one draw.
@@ -23,20 +24,25 @@ import * as THREE from "three";
 import { S } from "../core/settings.js";
 import { rngNext, rngSeed } from "../core/rng.js";
 import { Sculpt, SHAPE, n3 } from "./wondersSculpt.js";
-import { landmarkDepthVertex, landmarkPrepassVertex } from "../shaders/landmark.glsl.js";
+import { landmarkDepthVertex, landmarkPrepassVertex, landmarkPrepassFragment } from "../shaders/landmark.glsl.js";
 import { REALM_ORDER, realmToken } from "./realms.js";
+import { REC, solidsOf, standSolids } from "./solidForms.js";
 
 const sin = Math.sin, cos = Math.cos, TAU = Math.PI * 2;
 const len2 = (x, z) => Math.sqrt(x * x + z * z);
 
 const CELL = 44, EDGE = 545, SQ = 155, NSQ = 8;
-const MAX_V = 60000, MAX_I = 320000, MAX_SOLID = 420;
+const MAX_V = 60000, MAX_I = 320000, MAX_SOLID = 4096;
 const VARIANTS = 3;
 /** How far down an arena takes what stood in it. */
 const SINK_M = 9;
 /** How far a square is drawn, by preset. The haze has it by then. */
 const RANGE = { performance: 260, balanced: 330, high: 430, ultra: 560 };
 const SHADOW_R = 62;
+/** Stones too low to stop a board are loose: it knocks them off their seats. */
+const LOOSE_TOP = 0.16, LOOSE_V = 2.5, LOOSE_N = 12, LOOSE_G = 15;
+/** A piece of a loose form this tall stands firm; a pole this tall goes over. */
+const FIRM_M = 1.05, POLE_M = 1.6;
 
 /* ---------------------------------------------------------------- forms */
 
@@ -47,22 +53,24 @@ class Kit extends Sculpt {
     }
 }
 
-const FORMS = {
+export const FORMS = {
     cold: [
-        { id: "ridge", soft: true, pad: 12, build(S0) {
+        { id: "ridge", soft: true, loose: true, pad: 12, build(S0) {
             // plates of old ice forced up along a line
             const n = 6;
             for (let k = 0; k < n; k++) {
                 const z = (k - (n - 1) / 2) * 3.1, h = 0.9 + 1.5 * S0.r(k) * sin((k + 0.6) / n * Math.PI);
                 const yaw = (S0.r(k + 9) - 0.5) * 0.7, x = (S0.r(k + 19) - 0.5) * 1.6;
                 S0.seat(x, z, 1.4).brick(x, h * 0.35, z, 0.36, h, 1.7 + S0.r(k + 5) * 0.7, yaw, 0.55 + S0.r(k + 3) * 0.45, { nu: 10, nv: 1, amp: 0.14, freq: 0.7, taper: 0.5 });
+                if (h > 1.25) S0.hull(x, z, 1.0, h * 1.35);
                 S0.brick(x + 0.9, 0.12, z + 0.5, 0.7, 0.4, 0.9, yaw + 0.8, 0.3, { nu: 10, nv: 1, amp: 0.1 });
             }
         } },
-        { id: "ridgeLong", soft: true, pad: 17, build(S0) {
+        { id: "ridgeLong", soft: true, loose: true, pad: 17, build(S0) {
             for (let k = 0; k < 9; k++) {
                 const z = (k - 4) * 3.4, h = 0.7 + 1.3 * S0.r(k), x = sin(k * 0.7 + S0.r(1) * 6) * 1.5;
                 S0.seat(x, z, 1.4).brick(x, h * 0.3, z, 0.32, h, 1.9, (S0.r(k + 9) - 0.5) * 0.6, (k % 3 ? 0.7 : -0.6) + S0.r(k + 3) * 0.3, { nu: 10, nv: 1, amp: 0.14, freq: 0.7, taper: 0.5 });
+                if (h > 1.3) S0.hull(x, z, 1.0, h * 1.3);
             }
         } },
         { id: "blades", h: 5, pad: 7, build(S0) {
@@ -91,14 +99,14 @@ const FORMS = {
             S0.brick(-1.75, 1.0, 1.2, 0.07, 0.62, 2.7, 0, -0.25, { mat: 3, nu: 10, nv: 1, amp: 0.05 });
             S0.shaft(0.1, -0.6, 3.6 + S0.r(4), 0.16, 0.09, { mat: 3, nu: 6, nv: 4, lx: 0.24, lz: -0.1, jag: 0.4, y: -0.5 });
         } },
-        { id: "flags", soft: true, pad: 9, build: (S0) => poles(S0, 4, 3, 0.10) },
-        { id: "flagLone", soft: true, pad: 5, build: (S0) => poles(S0, 1, 3.6, 0.10) },
+        { id: "flags", soft: true, poles: true, loose: true, pad: 9, build: (S0) => poles(S0, 4, 3, 0.10) },
+        { id: "flagLone", soft: true, poles: true, loose: true, pad: 5, build: (S0) => poles(S0, 1, 3.6, 0.10) },
         { id: "erratic", h: 2.6, pad: 6, build(S0) {
             S0.seat(0, 0, 1.6).hull(0, 0, 1.7, 2.4).rock(0, 0.75, 0, 1.75, 0.95, { mat: 1, nu: 12, nv: 8 });
             S0.seat(2.3, 0.9, 0.7).rock(2.3, 0.2, 0.9, 0.7, 0.8, { mat: 1, nu: 8, nv: 5 });
             S0.seat(-1.4, 2.1, 0.5).rock(-1.4, 0.1, 2.1, 0.5, 0.8, { mat: 1, nu: 7, nv: 5 });
         } },
-        { id: "brash", soft: true, pad: 7, build(S0) {
+        { id: "brash", soft: true, loose: true, pad: 7, build(S0) {
             for (let k = 0; k < 8; k++) {
                 const a = k * 2.4, d = 0.8 + Math.sqrt(k) * 1.5, x = cos(a) * d, z = sin(a) * d, r = 0.35 + S0.r(k) * 0.5;
                 S0.seat(x, z, 0.6).brick(x, r * 0.3, z, r, r * 0.55, r * 1.2, S0.r(k + 9) * 3, (S0.r(k + 4) - 0.5) * 0.9, { nu: 8, nv: 1, amp: 0.08 });
@@ -149,8 +157,8 @@ const FORMS = {
             }
             for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.6, x = cos(a) * 1.7, z = sin(a) * 1.7; S0.seat(x, z, 0.6).rock(x, 0.02, z, 0.55 + S0.r(k + 12) * 0.3, 0.5, { mat: 1, nu: 8, nv: 4, glow: () => 0.06 }); }
         } },
-        { id: "spears", soft: true, pad: 7, build: (S0) => poles(S0, 5, 3.4, 0.06, true) },
-        { id: "flagLone", soft: true, pad: 5, build: (S0) => poles(S0, 1, 4, 0.08, true) },
+        { id: "spears", soft: true, poles: true, loose: true, pad: 7, build: (S0) => poles(S0, 5, 3.4, 0.06, true) },
+        { id: "flagLone", soft: true, poles: true, loose: true, pad: 5, build: (S0) => poles(S0, 1, 4, 0.08, true) },
         { id: "slabs", soft: true, pad: 9, build(S0) {
             for (let k = 0; k < 7; k++) {
                 const z = (k - 3) * 1.9, x = sin(k * 0.8) * 0.7;
@@ -192,7 +200,7 @@ const FORMS = {
                 glow: (t) => (t > 0.62 ? Math.min(1, (t - 0.62) * 6) : t > 0.55 ? 0.25 : 0) });
             for (let k = 0; k < 4; k++) { const a = k * 1.7 + S0.r(k), x = cos(a) * 2.9, z = sin(a) * 2.9; S0.seat(x, z, 0.4).rock(x, 0.1, z, 0.3 + S0.r(k + 4) * 0.3, 0.7, { mat: 1, nu: 6, nv: 4, glow: () => (k & 1 ? 0.12 : 0) }); }
         } },
-        { id: "crust", soft: true, pad: 9, build(S0) {
+        { id: "crust", soft: true, loose: true, pad: 9, build(S0) {
             for (let k = 0; k < 8; k++) {
                 const a = k * 2.4, d = 0.6 + Math.sqrt(k) * 1.75, x = cos(a) * d, z = sin(a) * d, r = 1.1 + S0.r(k) * 0.7;
                 S0.seat(x, z, 1).brick(x, 0.12, z, r, 0.17, r * 0.8, S0.r(k + 9) * 3, (S0.r(k + 4) - 0.5) * 0.55, { nu: 8, nv: 2, amp: 0.06,
@@ -209,7 +217,7 @@ const FORMS = {
             }
             for (let k = 0; k < 3; k++) { const b = k * 2.1 + a; S0.arc([0, 0.3, 0], [cos(b) * 0.6, 0.2, sin(b) * 0.6], [cos(b) * 1.3, -0.35, sin(b) * 1.3], 0.17, 0.05, { mat: 3, nu: 4, nv: 3, cap: "none" }); }
         } },
-        { id: "log", soft: true, pad: 6, build(S0) {
+        { id: "log", soft: true, loose: true, pad: 6, build(S0) {
             S0.seat(0, 0, 2).arc([0, 0.12, 3.4], [0.5, 0.25, 0], [0, 0.05, -3.6], 0.30, 0.12, { mat: 3, nu: 6, nv: 6, cap: "top", amp: 0.07, freq: 1.2 });
             S0.arc([0.2, 0.2, -1], [0.9, 0.9, -1.6], [1.2, 1.3, -2.6], 0.12, 0.03, { mat: 3, nu: 4, nv: 4, cap: "none" });
         } },
@@ -217,7 +225,7 @@ const FORMS = {
             S0.seat(0, 0, 1.2).hull(0, 0, 1.35, 2).rock(0, 0.55, 0, 1.4, 0.95, { nu: 11, nv: 7, mat: 0 });
             for (let k = 0; k < 5; k++) { const a = k * 1.4 + S0.r(k), d = 2.2 + S0.r(k + 3) * 1.6, x = cos(a) * d, z = sin(a) * d; S0.seat(x, z, 0.4).rock(x, 0.1, z, 0.25 + S0.r(k + 6) * 0.45, 0.8, { nu: 7, nv: 5 }); }
         } },
-        { id: "stubs", soft: true, pad: 6, build(S0) {
+        { id: "stubs", soft: true, loose: true, pad: 6, build(S0) {
             for (let k = 0; k < 9; k++) {
                 const x = ((k % 3) - 1) * 1.04 + ((k / 3 | 0) & 1) * 0.52, z = ((k / 3 | 0) - 1) * 0.9;
                 S0.seat(x, z, 0.6).shaft(x, z, 0.12 + S0.r(k) * 0.6, 0.60, 0.58, { nu: 6, nv: 1, cap: "top", y: -0.8, shape: SHAPE.poly(6), ref: [1, 0, 0], amp: 0.01, bevel: 0.05 });
@@ -260,9 +268,12 @@ export class WorldField {
         this.stats = { props: 0, verts: 0, tris: 0, solids: 0, drawn: 0, runs: 0, shadows: 0, swapped: 0, hits: 0 };
         this._kit = {};
         this._S = new Kit();
-        this._t = 0; this._dt = 1 / 60; this._leant = -9; this._side = 1;     // clock, last lean on a stone
-        this._turnAt = 0; this._try = 0; this._free = -9;
+        this._t = 0; this._dt = 1 / 60;
         this._sunk = { x: 0, z: 0, on: false, left: 0, tick: 0 };
+        /** Loose pieces: x, z, reach, height, first vertex, vertex count; the item says which are its own. */
+        this.loose = new Float32Array(0); this.looseN = 0;
+        /** Those in the air now: piece, vx, vy, vz, fallen so far (all doubles from the start). */
+        this._fly = new Float64Array(LOOSE_N * 5).fill(-1); this._flying = 0;
 
         this._P = new THREE.BufferAttribute(new Float32Array(MAX_V * 4), 4);
         this._N = new THREE.BufferAttribute(new Int8Array(MAX_V * 4), 4, true);
@@ -301,7 +312,7 @@ export class WorldField {
 
     registerPrepass(depth) {
         const lm = this.ctx.landmarks;
-        const m = depth.makeCasterMaterial(landmarkPrepassVertex, { uTime: this.ctx.crystals.material.uniforms.uTime, uLmLift: lm._lift });
+        const m = depth.makeCasterMaterial(landmarkPrepassVertex, { uTime: this.ctx.crystals.material.uniforms.uTime, uLmLift: lm._lift }, { fragmentSource: landmarkPrepassFragment });
         this._mats.push(m);
         for (const q of this._view) depth.registerCaster(q, m);
     }
@@ -309,7 +320,8 @@ export class WorldField {
     /** @param {string} token */
     setRealm(token) {
         this.realm = realmToken(token);
-        this.ready = false; this.solidN = 0; this.items.length = 0;
+        if (this.ctx.solids) this.ctx.solids.removeTag("field");
+        this.ready = false; this.solidN = 0; this.items.length = 0; this.looseN = 0; this._fly.fill(-1); this._flying = 0;
         this._sunk.on = false; this._sunk.left = 0;
         for (const q of this.squares) q.n = q.from = 0;
         for (const m of this._view) m.visible = false;
@@ -358,7 +370,12 @@ export class WorldField {
             for (let q = 0; q < VARIANTS; q++) {
                 S0.reset(); S0.seed = 9000 + ri * 500 + k * 11 + q * 3;
                 f.build(S0);
-                v.push({ pos: Float32Array.from(S0.pos), nrm: Float32Array.from(S0.nrm), mat: Uint8Array.from(S0.mat),
+                // the firm seats of this sculpt, and the stone on them
+                const firm = new Set();
+                if (!f.poles) for (let i = 0; i < S0.vSeat.length; i++) if (!f.loose || S0.pos[i * 3 + 1] > FIRM_M) firm.add(S0.vSeat[i]);
+                const all = f.poles ? [] : solidsOf(S0, 1.1), stone = [];
+                for (let i = 0; i < all.length; i += REC) if (firm.has(all[i + 8])) for (let w = 0; w < REC; w++) stone.push(all[i + w]);
+                v.push({ firm, stone: Float32Array.from(stone), pos: Float32Array.from(S0.pos), nrm: Float32Array.from(S0.nrm), mat: Uint8Array.from(S0.mat),
                     seat: Uint16Array.from(S0.vSeat), idx: Uint32Array.from(S0.idx), seats: S0.seats.slice(), hulls: S0.hulls.slice() });
                 S0.reset();
                 yield 0;
@@ -397,7 +414,7 @@ export class WorldField {
             const gx = T.heightAt(x + 4, z) - T.heightAt(x - 4, z), gz = T.heightAt(x, z + 4) - T.heightAt(x, z - 4);
             const wind = (S.windDirection || 0) * Math.PI / 180;
             const yaw = k.f.build.length && /flag|spear|yardang|blades/.test(k.f.id) ? wind - Math.PI / 2 + turn * 0.5 : Math.atan2(gz, gx) + turn;
-            put.push({ x, z, yaw, sc, q: k.v[v], pad: k.f.pad * sc, id: k.f.id,
+            put.push({ x, z, yaw, sc, loose: !!k.f.loose, q: k.v[v], pad: k.f.pad * sc, id: k.f.id,
                 sq: Math.min(NSQ - 1, Math.max(0, Math.floor(x / SQ + NSQ / 2))) + NSQ * Math.min(NSQ - 1, Math.max(0, Math.floor(z / SQ + NSQ / 2))) });
             yield 0;
         }
@@ -414,7 +431,7 @@ export class WorldField {
         yield 0;
         const P = this._P.array, N = this._N.array, M = this._M.array, I = this._I.array;
         let nv = 0, ni = 0;
-        const from = new Int32Array(NSQ * NSQ).fill(-1);
+        const from = new Int32Array(NSQ * NSQ).fill(-1), loose = [];
         for (const o of put) {
             const q = o.q, n = q.seat.length;
             if (nv + n > MAX_V || ni + q.idx.length > MAX_I) break;
@@ -426,13 +443,11 @@ export class WorldField {
                 sy.push(lo - 0.06 + e[3]);
             }
             const s0 = this.solidN;
-            for (const h of q.hulls) {
-                if (h[3] * k < 1.7 || this.solidN >= MAX_SOLID) continue;
-                const b = this.solidN++ * 4;
-                this.solid[b] = o.x + (h[0] * c - h[1] * s) * k; this.solid[b + 1] = o.z + (h[0] * s + h[1] * c) * k;
-                this.solid[b + 2] = h[2] * k * 0.9; this.solid[b + 3] = sy[h[8]] + h[3] * k;
-            }
-            this.items.push([o.x, o.z, o.pad, nv, n, s0, this.solidN - s0, o.id]);
+            const ids = [], Z = this.ctx.solids;
+            if (Z) standSolids(Z, q.stone, o.x, o.z, o.yaw, k, sy, "field", token, this.terrain, (id) => ids.push(id));
+            this._note(q.stone, o, sy);
+            const l0 = loose.length / 6, held = o.loose ? this._loosen(o, sy, q, k, nv, loose) : 0;
+            this.items.push([o.x, o.z, o.pad, nv, n, s0, this.solidN - s0, o.id, l0, held, ids]);
             for (let i = 0; i < n; i++) {
                 const a = i * 3, b = i * 4, w = (nv + i) * 4;
                 const x = o.x + (q.pos[a] * c - q.pos[a + 2] * s) * k, z = o.z + (q.pos[a] * s + q.pos[a + 2] * c) * k;
@@ -450,14 +465,15 @@ export class WorldField {
         for (const a of [this._P, this._N, this._M]) { a.clearUpdateRanges(); a.addUpdateRange(0, nv * 4); a.needsUpdate = true; }
         this._I.clearUpdateRanges(); this._I.addUpdateRange(0, ni); this._I.needsUpdate = true;
         this.squares.forEach((q, k) => { q.from = Math.max(0, from[k]); });
-        Object.assign(this.stats, { props: this.items.length, verts: nv, tris: ni / 3, solids: this.solidN });
+        this.loose = Float32Array.from(loose); this.looseN = loose.length / 6;
+        Object.assign(this.stats, { props: this.items.length, verts: nv, tris: ni / 3, solids: this.solidN, loose: this.looseN, kicked: 0 });
         this.ready = true;
     }
 
     /** Which squares are drawn this frame; what an arena swallows. @param {number} [dt] */
     update(dt = 1 / 60) {
         if (!this.ready) return;
-        if (dt > 0) { this._t += dt; this._dt = Math.min(dt, 0.05); }
+        if (dt > 0) { this._t += dt; this._dt = Math.min(dt, 0.05); this._knock(); }
         const Bo = this.ctx.bosses;
         const on = !!(Bo && Bo.state && Bo.state !== "idle" && Bo.state !== "off" && typeof Bo.armedArena === "function" && (Bo.armedArena("mini") || Bo.armedArena("realm")));
         const K = this._sunk;
@@ -504,6 +520,105 @@ export class WorldField {
         this.stats.drawn = drawn; this.stats.shadows = shadows;
     }
 
+    /** The same stone as rows of drums, for whoever plans a way round it (x, z, r, top). */
+    _note(R, o, sy) {
+        const c = cos(o.yaw), s = sin(o.yaw), k = o.sc, from = this.solidN;
+        for (let i = 0; i < R.length; i += REC) {
+            if (R[i + 6] * k > 1.9) continue;      // one rides under it
+            const block = R[i] > 0.5, a = R[i + 3] * k, b = block ? R[i + 4] * k : a, r = block ? Math.min(a, b) * 1.15 : a, long = Math.max(a, b);
+            const n = block ? Math.max(1, Math.ceil(long / Math.max(r, 0.45))) : 1, yaw = R[i + 5] + o.yaw + (block && b > a ? Math.PI / 2 : 0);
+            const x = o.x + (R[i + 1] * c - R[i + 2] * s) * k, z = o.z + (R[i + 1] * s + R[i + 2] * c) * k;
+            for (let q = 0; q < n && this.solidN < MAX_SOLID; q++) {
+                const u = n === 1 ? 0 : (q / (n - 1) * 2 - 1) * (long - r * 0.7), sx = x + cos(yaw) * u, sz = z + sin(yaw) * u, top = sy[R[i + 8]] + R[i + 7] * k;
+                // stone is cut in slices: one that lies in another adds nothing on this map
+                let w = from;
+                for (; w < this.solidN; w++) { const j = w * 4; if (Math.hypot(this.solid[j] - sx, this.solid[j + 1] - sz) + r < this.solid[j + 2] + 0.3) { this.solid[j + 3] = Math.max(this.solid[j + 3], top); break; } }
+                if (w < this.solidN) continue;
+                w = this.solidN++ * 4;
+                this.solid[w] = sx; this.solid[w + 1] = sz; this.solid[w + 2] = r; this.solid[w + 3] = top;
+            }
+        }
+    }
+
+    /** The pieces of one form that no hull stands for. @returns {number} how many */
+    _loosen(o, sy, q, k, nv, out) {
+        const c = cos(o.yaw), s = sin(o.yaw), was = out.length;
+        let a = 0;
+        while (a < q.seat.length) {
+            // one seat's vertices lie together
+            const e = q.seat[a]; let b = a, top = -9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+            for (; b < q.seat.length && q.seat[b] === e; b++) {
+                const x = q.pos[b * 3], z = q.pos[b * 3 + 2];
+                top = Math.max(top, sy[e] + q.pos[b * 3 + 1] * k);
+                x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+            }
+            const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, x = o.x + (mx * c - mz * s) * k, z = o.z + (mx * s + mz * c) * k;
+            const hard = q.firm.has(e);
+            const up = top - this.terrain.heightAt(x, z);
+            if (!hard && up > LOOSE_TOP) out.push(x, z, Math.min(1.5, Math.max(x1 - x0, z1 - z0) * 0.42 * k), up, nv + a, b - a);
+            a = b;
+        }
+        return (out.length - was) / 6;
+    }
+
+    /** The board through loose stones: they jump off its nose and come to rest lower down. */
+    _knock() {
+        const c = this.ctx.character, L = this.loose, F = this._fly;
+        if (!c || !this.looseN) return;
+        const p = c.position, v = c.velocity, sp = len2(v.x, v.z), dt = this._dt;
+        if (sp > LOOSE_V && !c.airborne && this._flying < LOOSE_N) for (let i = 0; i < this.items.length; i++) {
+            const t = this.items[i], dx = t[0] - p.x, dz = t[1] - p.z;
+            if (!t[9] || dx > t[2] || dx < -t[2] || dz > t[2] || dz < -t[2]) continue;
+            for (let j = t[8]; j < t[8] + t[9]; j++) {
+                const o = j * 6, x = L[o] - p.x, z = L[o + 1] - p.z, R = L[o + 2] + 0.45;
+                if (L[o + 3] <= 0 || x * x + z * z > R * R) continue;
+                let f = 0;
+                while (f < LOOSE_N && F[f * 5] >= 0) f++;
+                if (f === LOOSE_N) break;
+                const d = len2(x, z) || 1, w = Math.min(1, sp / 13);
+                if (L[o + 3] > POLE_M) {
+                    // a pole goes over the way the board went: heading, how fast it falls, how far it has
+                    const l = sp || 1;
+                    F[f * 5] = j; F[f * 5 + 1] = v.x / l; F[f * 5 + 2] = 2.5 + 3 * w; F[f * 5 + 3] = v.z / l; F[f * 5 + 4] = 0; L[o + 3] = -L[o + 3];
+                    this._flying++; this.stats.kicked++;
+                    if (this.ctx.bus) this.ctx.bus.emit("soft:broke", { x: L[o], y: p.y, z: L[o + 1], speed: sp });
+                    continue;
+                }
+                F[f * 5] = j; F[f * 5 + 1] = v.x * 0.5 + x / d * 2.4 * w; F[f * 5 + 2] = 1.6 + 2.6 * w; F[f * 5 + 3] = v.z * 0.5 + z / d * 2.4 * w; F[f * 5 + 4] = 0; L[o + 3] = -L[o + 3];   // in the air: not again
+                this._flying++; this.stats.kicked++;
+            }
+        }
+        if (!this._flying) return;
+        const P = this._P.array;
+        for (let f = 0; f < LOOSE_N; f++) {
+            const g = f * 5, j = F[g];
+            if (j < 0) continue;
+            const o = j * 6;
+            if (L[o + 3] < -POLE_M) {
+                F[g + 2] += 5 * dt;
+                const lie = 1.5, turn = Math.min(F[g + 2] * dt, lie - F[g + 4]), c1 = cos(turn), s1 = sin(turn), ux = F[g + 1], uz = F[g + 3];
+                const x = L[o], z = L[o + 1], y = this.terrain.heightAt(x, z);
+                for (let a = L[o + 4] * 4, e = a + L[o + 5] * 4; a < e; a += 4) {
+                    const dx = P[a] - x, dy = P[a + 1] - y, dz = P[a + 2] - z, q = dx * ux + dz * uz, n = q * c1 + dy * s1, h = dy * c1 - q * s1;
+                    P[a] += (n - q) * ux; P[a + 2] += (n - q) * uz; P[a + 3] += h - dy; P[a + 1] += h - dy;
+                }
+                this._P.addUpdateRange(L[o + 4] * 4, L[o + 5] * 4); this._P.needsUpdate = true;
+                F[g + 4] += turn;
+                if (F[g + 4] >= lie - 1e-4) { L[o + 3] = 0; F[g] = -1; this._flying--; }
+                continue;
+            }
+            F[g + 2] -= LOOSE_G * dt;
+            const x0 = L[o], z0 = L[o + 1], x = x0 + F[g + 1] * dt, z = z0 + F[g + 3] * dt;
+            const dy = F[g + 2] * dt, lie = this.terrain.heightAt(x, z) - this.terrain.heightAt(x0, z0);
+            // it follows the ground it flies over, and beds in by half its height
+            const down = F[g + 4] + dy, end = down < L[o + 3] * 0.55;
+            for (let a = L[o + 4] * 4, e = a + L[o + 5] * 4; a < e; a += 4) { P[a] += x - x0; P[a + 1] += dy + lie; P[a + 2] += z - z0; P[a + 3] += dy; }
+            this._P.addUpdateRange(L[o + 4] * 4, L[o + 5] * 4); this._P.needsUpdate = true;
+            L[o] = x; L[o + 1] = z; F[g + 4] = down;
+            if (end) { L[o + 3] = 0; F[g] = -1; this._flying--; }
+        }
+    }
+
     /** Take what stands within an arena under the ground, or bring it back. */
     _sink(x, z, by) {
         const P = this._P.array;
@@ -513,54 +628,9 @@ export class WorldField {
             if (len2(t[0] - x, t[1] - z) > 46 + t[2]) continue;
             for (let k = t[3]; k < t[3] + t[4]; k++) P[k * 4 + 1] += by;
             for (let k = t[5]; k < t[5] + t[6]; k++) this.solid[k * 4 + 3] += by;
+            if (this.ctx.solids) for (const id of t[10]) this.ctx.solids.lift(id, by);
             lo = Math.min(lo, t[3]); hi = Math.max(hi, t[3] + t[4]);
         }
-        if (hi > lo) { this._P.clearUpdateRanges(); this._P.addUpdateRange(lo * 4, (hi - lo) * 4); this._P.needsUpdate = true; }
-    }
-
-    /**
-     * Carry a body round whatever it touched. Unlike the great stones these never
-     * stop a ride: a touch costs up to 7 % once, and the way on stays open.
-     */
-    pushOut(p, v) {
-        if (this._t < this._free) return false;
-        const A = this.solid, n = this.solidN;
-        let hit = false, mx = 0, mz = 0;
-        for (let i = 0; i < n; i++) {
-            const o = i * 4, dx = p.x - A[o], dz = p.z - A[o + 1], r = A[o + 2] + 0.35;
-            if (dx > r || dx < -r || dz > r || dz < -r || p.y > A[o + 3]) continue;
-            const d2 = dx * dx + dz * dz;
-            if (d2 >= r * r) continue;
-            const d = Math.sqrt(d2) || 1e-3, nx = dx / d, nz = dz / d;
-            p.x = A[o] + nx * r; p.z = A[o + 1] + nz * r;
-            mx += nx; mz += nz;
-            hit = true;
-        }
-        if (!hit) return false;
-        const first = this._t - this._leant > 0.35;
-        this._leant = this._t;
-        this.stats.hits++;
-        const ml = Math.sqrt(mx * mx + mz * mz);
-        if (!v || ml < 1e-3) return true;
-        // All of them together: two stones side by side make a notch, and going
-        // round each in turn would hold the rider in it.
-        mx /= ml; mz /= ml;
-        const vn = v.x * mx + v.z * mz;
-        if (vn >= 0) return true;
-        const sp = Math.sqrt(v.x * v.x + v.z * v.z), vt = v.z * mx - v.x * mz;
-        if (sp <= 6) { v.x -= mx * vn; v.z -= mz * vn; return true; }
-        // The board only keeps speed along its own nose, so turning the ride
-        // along the stone would spend it. The ride keeps its heading and the
-        // body is carried round, on one side for as long as it leans.
-        if (first) { this._side = vt < 0 ? -1 : 1; this._try = 0.5; this._turnAt = this._t + 0.5; const k = 1 + 0.07 * vn / sp; v.x *= k; v.z *= k; }
-        // A pocket on that side: try the other. Both shut: squeeze through
-        // rather than hold a ride that has done nothing wrong.
-        if (this._t > this._turnAt) {
-            if (this._try > 0.9) { this._free = this._t + 0.7; return true; }
-            this._side = -this._side; this._try *= 2; this._turnAt = this._t + this._try;
-        }
-        const go = (sp - this._side * vt) * this._dt * this._side;
-        p.x -= mz * go; p.z += mx * go;
-        return true;
+        if (hi > lo) { this._P.addUpdateRange(lo * 4, (hi - lo) * 4); this._P.needsUpdate = true; }
     }
 }

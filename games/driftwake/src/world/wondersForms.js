@@ -606,7 +606,7 @@ function brokenFurnace(S) {
             },
         });
         // chains that held the bellows
-        if (k % 2 === 0) S.arc([ca * out * 1.35, H * 0.52, sa * out * 1.35], [ca * 52, H * 0.10, sa * 52], [ca * 62, 0, sa * 62], 1.0, 1.0, { mat: 2, nu: 8, nv: 26, amp: 0, rad: (t) => 0.75 + 0.55 * Math.abs(sin(t * 44)) });
+        if (k % 2 === 0) S.seat(ca * 58, sa * 58, 5).arc([ca * out * 1.35, H * 0.52, sa * out * 1.35], [ca * 52, H * 0.10, sa * 52], [ca * 62, 0, sa * 62], 1.0, 1.0, { mat: 2, nu: 8, nv: 26, amp: 0, rad: (t) => 0.75 + 0.55 * Math.abs(sin(t * 44)) }).seat(0, 0, 26);     // the far end lies on its own ground
     }
     // the heart: cracked, and beating
     S.rock(0, 34, 0, 15.5, 1.18, { nu: 26, nv: 20, amp: 2.0, freq: 0.10, ridge: 0.5, amp2: 0.6, bob: 0.25, glow: (t, th, x, y, z) => 0.25 + ss(0.20, 0.0, Math.abs(n3(x * 0.13, y * 0.13, z * 0.13))) });

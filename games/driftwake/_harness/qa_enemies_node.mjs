@@ -8,7 +8,7 @@ const { BY_REALM, bodyForKey, selfCheck } = await import("../src/combat/roster.j
 const { PACKS, JOB } = await import("../src/combat/packs.js");
 let pass = 0; const bad = [];
 const check = (n, ok, d) => { if (ok) pass++; else bad.push(n); console.log((ok ? "PASS " : "FAIL ") + n + "  " + JSON.stringify(d ?? "")); };
-const LV = { cold: 8, sand: 14, ash: 25 }, REALMS = ["cold", "sand", "ash"], CAP = { cold: 10, sand: 12, ash: 12 };
+const LV = { cold: 8, sand: 14, ash: 25 }, REALMS = ["cold", "sand", "ash"], CAP = { cold: 18, sand: 20, ash: 20 }   /* [M10] was 10/12/12: "not enough monsters" */;
 const slugOf = new Set(PACKS.flatMap((p) => p.units));
 // ------------------------------------------------------------ the pack table
 { const miss = UNITS.filter((u) => u.tier < 5 && !["boss", "warden", "guardian"].includes(u.animRole)).filter((u) => !slugOf.has(u.key) && !slugOf.has(u.slug));
@@ -47,7 +47,7 @@ const spawn = (w, name, at = 32) => { const E = w.encounters, p = w.character.po
     if (P.lead >= 0) { run(w, 3); const lead = S.k[0].lead; if (lead >= 0) { reg.undying[reg.slot(e.id[lead])] = 0; reg.damage(e.id[lead], 1e7, { tag: "wave" }); } }
     // Twelve seconds after losing its leader, everyone still standing is near.
     run(w, 12, () => melee(w)); const p = w.character.position; for (const i of enemyList(w)) { const u = e.units[e.unitOf[i]]; if (u.holdGround || e.state[i] === 14) continue; const d = Math.hypot(e.x[i] - p.x, e.z[i] - p.z); if (d > 30) away.push([P.name, u.key, +d.toFixed(0)]); if (e.resting(i)) idle.push([P.name, u.key]); } }
-  check("nobody runs for good: 12 s after the leader falls the rest are on you", away.length === 0 && idle.length === 0, { away, idle }); check("two melee attackers at once, at most", tok === 2, tok); }
+  check("nobody runs for good: 12 s after the leader falls the rest are on you", away.length === 0 && idle.length === 0, { away, idle }); check("two to five melee attackers at once, more with a bigger pack [M10: was two]", tok >= 2 && tok <= 5, tok); }
 // ------------------------------------------------------------ the pack moves
 { const w = world("cold"); still(w); spawn(w, "Ski Patrol", 24); const e = w.enemies, S = e.squads; let marks = 0, warn = 1e9, seen = new Map(), max = 0, two = 0; const was = new Map(); S.alert(enemyList(w)[0]);
   run(w, 14, () => { let r = 0; for (const i of enemyList(w)) { if (S.ph[i] === 1 && was.get(i) === 0) { seen.set(i, w.t); marks++; } was.set(i, S.ph[i]); if (S.ph[i] === 2) { r++; if (seen.has(i)) { warn = Math.min(warn, w.t - seen.get(i)); seen.delete(i); } } max = Math.max(max, e.speedNow[i]); } two = Math.max(two, r); });

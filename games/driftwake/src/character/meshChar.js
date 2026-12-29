@@ -129,6 +129,8 @@ const CHAR_CASCADES = 2;
 // OPTIONAL: an older GLB without them still loads — surf falls back to the
 // idle base and the variation scheduler simply never arms — so the asset and
 // the code can ship independently.
+/** The upright part of "weightshift", s (as cinema/cast.js stands the others). */
+const STILL_A = 3.0, STILL_LEN = 4.2;
 const CLIP_NAMES = ["idle", "walk", "run", "jump", "fall", "land", "roll",
                     "skate", "lookaround", "weightshift", "cast",
                     "cast3", "cast4", "cast5"];
@@ -147,7 +149,11 @@ const CL_LOOK = 8, CL_SHIFT = 9, CL_CAST = 10, CL_CAST3 = 11, CL_CAST4 = 12,
  *  lands inside a snappy window; spellSystem's STRIKE_DELAY values are the
  *  measured strike times divided by these rates — re-measure both together
  *  (tools note in _harness/footphase.html). */
-const CAST_BY_KEY = { 1: CL_CAST, 3: CL_CAST3, 4: CL_CAST4, 5: CL_CAST5 };
+const CAST_BY_KEY = { 1: CL_CAST, 3: CL_CAST3, 4: CL_CAST4, 5: CL_CAST5, 6: CL_CAST3 };
+/** Key 6, the snap throw of the free spells: they leave the hand on the press,
+ *  so the clip is entered just before its strike (0.824 s) and let go early.
+ *  Every new shot throws again. */
+const SNAP = 6, SNAP_FROM_S = 0.70, SNAP_HOLD_S = 0.38, SNAP_FADE_S = 0.06;
 const CAST_RATE = { [CL_CAST]: 1.91, [CL_CAST3]: 1.72, [CL_CAST4]: 2.14,
                     [CL_CAST5]: 2.12 };
 
@@ -348,6 +354,7 @@ export class MeshCharacter {
         /** Which cast clip the current/last ST_CAST plays, and its hold. */
         this._castClip = CL_CAST;
         this._castHold = 1.15;
+        this._castSnap = false;
         /** Additive twins of the cast acts (upper-body-over-locomotion:
          *  casting while walking/running plays the cast as a DELTA over the
          *  stride — industry-standard moving cast). Indexed like _acts;
@@ -368,6 +375,12 @@ export class MeshCharacter {
         // ---- idle variation scheduler ---------------------------------------
         /** Active variation clip index, or -1. */
         this._idleVar = -1;
+        /** Set by main.js: no foe about, or a scene is on. */
+        this.calm = false;
+        /** Arm bones, how they hang at rest, and what the mixer last wrote. See easeArms. */
+        this._armB = []; this._armQ = []; this._armWas = [];
+        /** Clock of the upright stand, s; 0 = the variation is a one-shot. */
+        this._still = 0;
         /** Variation blend 0..1 over the base idle. */
         this._idleVarW = 0;
         /** Seconds of idle remaining until the next variation arms. */
@@ -694,14 +707,24 @@ export class MeshCharacter {
         const ch = this.controller;
 
         this._step(dt, ch);
+        const A = this._armB;
+        // The mixer only writes what its clips changed, so this layer comes off first.
+        for (let i = 0; i < A.length; i++) A[i].quaternion.copy(this._armWas[i]);
         this.mixer.update(dt);
+        const hang = this._still > 0 ? this._idleVarW * this._weights[ST_IDLE] * 0.92 : 0;
+        for (let i = 0; i < A.length; i++) {
+            this._armWas[i].copy(A[i].quaternion);
+            if (hang > 0) A[i].quaternion.slerp(this._armQ[i], hang);
+        }
 
         // The pose layer rides only the GROUNDED part of a carve; airborne the
         // jump/fall clips own the body and the layer eases out in ~80 ms.
         this._groundPose += ((ch.airborne ? 0 : 1) - this._groundPose) *
             Math.min(1, dt * 12);
         const s = ch.surf * this._groundPose;
-        if (s > 0.001) this._applySurfPose(s, ch);
+        // With the world held still the mixer writes nothing, so the stance already
+        // on the bones is this frame's: laid on again it would turn the body over.
+        if (s > 0.001 && dt > 0) this._applySurfPose(s, ch);
 
         // ---- root: position, facing, lean -----------------------------------
         // `character.position` is the feet; `_footY` puts the boot soles there.
@@ -865,6 +888,8 @@ export class MeshCharacter {
             !ch.airborne) {
             next = ST_ROLL;
         } else if (this._state === ST_CAST && this._stateT < this._castHold &&
+            // [M10 WAR] a snap throw never swallows the next shot
+            !(ch.castWave && this._castSnap) &&
             !ch.airborne && (ch.surf > 0.5 || ch.speed < 0.6)) {
             // A cast owns the body for its clip's window. On foot, moving or
             // jumping cancels; ON THE BOARD it rides the carve to completion
@@ -883,6 +908,14 @@ export class MeshCharacter {
                 this._acts[clip].getClip().duration * 0.92 /
                     (CAST_RATE[clip] || 1.3) - 0.1,
                 1.6);
+            this._castSnap = ch.castWave === SNAP;
+            if (this._castSnap) {
+                this._castHold = SNAP_HOLD_S;
+                if (this._state === ST_CAST) {
+                    this._acts[clip].reset().time = SNAP_FROM_S;
+                    this._stateT = 0;
+                }
+            }
             const row = this._stateWeights[ST_CAST];
             row.fill(0);
             row[clip] = 1;
@@ -895,7 +928,10 @@ export class MeshCharacter {
             // continue) and the delta drives the arms through the throw.
             const pref = CAST_BY_KEY[ch.castWave] ?? CL_CAST;
             const aa = this._castAdd[this._castAdd[pref] ? pref : CL_CAST];
-            if (aa) aa.reset().play();
+            if (aa) {
+                aa.reset().play();
+                if (ch.castWave === SNAP) aa.time = SNAP_FROM_S;
+            }
             // no state change — fall through keeps current locomotion pick
             next = ch.speed < 4.2 ? ST_WALK : ST_RUN;
         } else if (ch.surf > 0.5 && !ch.airborne) {
@@ -947,12 +983,14 @@ export class MeshCharacter {
             this._stateT = 0;
             this._fade =
                 next === ST_LAND || next === ST_ROLL ? FADE_IMPACT :
+                next === ST_CAST && this._castSnap ? SNAP_FADE_S :
                 next === ST_SURF ? FADE_SURF : FADE;
             // One-shots restart from their first frame on entry.
             if (next === ST_JUMP) this._acts[ST_JUMP].reset();
             else if (next === ST_LAND) this._acts[ST_LAND].reset();
             else if (next === ST_CAST && this._acts[this._castClip]) {
                 this._acts[this._castClip].reset();
+                if (this._castSnap) this._acts[this._castClip].time = SNAP_FROM_S;
             }
             else if (next === ST_ROLL) {
                 this._acts[ST_ROLL].reset();
@@ -993,6 +1031,12 @@ export class MeshCharacter {
         this._idleVariations(dt);
     }
 
+    /** @param {THREE.Bone[]} bones @param {THREE.Quaternion[]} q local turns of arms that hang */
+    easeArms(bones, q) {
+        this._armB = bones; this._armQ = q;
+        this._armWas = bones.map((b) => b.quaternion.clone());
+    }
+
     /**
      * Occasional head-turn / weight-shift over the base idle (owner ask
      * 2026-08-04). A sublayer of the idle SLOT: the variation and the base
@@ -1005,6 +1049,14 @@ export class MeshCharacter {
         const iw = this._weights[ST_IDLE];
         if (this._idleVar < 0) {
             if (this._state !== ST_IDLE || iw < 0.95) return;
+            // Nothing to fear: stand up straight. The base idle is a guard.
+            const up = this._acts[CL_SHIFT];
+            if (this.calm && up && up !== this._acts[ST_IDLE]) {
+                this._idleVar = CL_SHIFT; this._idleVarW = 0; this._still = 0.001;
+                up.reset().play();
+                up.time = STILL_A;
+                return;
+            }
             this._idleVarT -= dt;
             if (this._idleVarT > 0) return;
             // Arm: alternate look/shift; skip if the GLB lacks the clip.
@@ -1022,15 +1074,21 @@ export class MeshCharacter {
 
         const act = this._acts[this._idleVar];
         const dur = act.getClip().duration;
+        if (this._still > 0) {
+            // Back and forth over the upright middle of the clip; its ends drop into the guard.
+            this._still = (this._still + dt * 0.42) % (STILL_LEN * 2);
+            act.time = STILL_A + (this._still > STILL_LEN ? STILL_LEN * 2 - this._still : this._still);
+        }
         // Leave the sublayer when the one-shot ends or anything but a
         // full-weight idle takes over; 0.35 s ramps both ways.
-        const wantOut = this._state !== ST_IDLE || act.time >= dur - 0.45;
+        const wantOut = this._state !== ST_IDLE || (this._still > 0 ? !this.calm : act.time >= dur - 0.45);
         const target = wantOut ? 0 : 1;
         const r = dt / 0.35;
         this._idleVarW += clamp(target - this._idleVarW, -r, r);
         if (wantOut && this._idleVarW <= 0.001) {
             act.stop();
             this._idleVar = -1;
+            this._still = 0;
             this._idleVarW = 0;
             this._acts[ST_IDLE].setEffectiveWeight(this._weights[ST_IDLE]);
             return;

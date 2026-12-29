@@ -11,9 +11,16 @@
 const bar = /** @type {HTMLElement} */ (document.getElementById("boot-bar"));
 const label = /** @type {HTMLElement} */ (document.getElementById("boot-phase"));
 const root = /** @type {HTMLElement} */ (document.getElementById("boot"));
-const hint = /** @type {HTMLElement} */ (document.getElementById("hint"));
 
 let progress = 0;
+
+/** What each step is called on screen [M10 FACE]. */
+const SAYS = {
+    "creating context": "Waking the wind", "building scene": "Raising the land", "integrating atmosphere": "Lighting the sky",
+    "clearing snow state": "Smoothing the drifts", "baking heightfield": "Shaping the hills", "placing character": "Finding your footing",
+    "preparing spells": "Remembering your spells", "fitting the rider": "Waxing the board", "waking the drift": "The Drift is stirring",
+    "compiling pipelines": "The storm gathers", "warming render targets": "Almost there", ready: "Ready",
+};
 
 /**
  * Yield to the compositor so the loading screen repaints.
@@ -32,14 +39,14 @@ export function nextFrame() {
  * @returns {Promise<void>}
  */
 export async function phase(text, to) {
-    if (label) label.textContent = text;
+    if (label) label.textContent = SAYS[text] || text;
     progress = Math.max(progress, to);
     if (bar) bar.style.width = (progress * 100).toFixed(1) + "%";
     await nextFrame();
 }
 
 /**
- * Finish the boot sequence: land the bar, fade the screen, flash the hint.
+ * Finish the boot sequence: land the bar, fade the screen.
  *
  * The harness waits on `#boot` carrying the class `gone`, so this is also the
  * signal that the scene is shootable.
@@ -50,10 +57,8 @@ export async function done() {
     // Let the bar visibly land before the fade starts.
     await new Promise((r) => setTimeout(r, 360));
     root?.classList.add("gone");
-    hint?.classList.add("show");
     setTimeout(() => {
         root?.remove();
-        hint?.classList.remove("show");
     }, 6000);
 }
 

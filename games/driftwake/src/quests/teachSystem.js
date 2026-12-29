@@ -8,6 +8,7 @@
  *   spell.<action>                    in the first fight after it is learned
  *   lock                              with a foe in sight
  *   dodge                             at the first blow that is wound up
+ *   leap                              riding fast with no foe near [M9 PEOPLE]
  *   climb                             when a ride has stalled on a slope
  *   rest                              badly hurt, the fight over, a stone lit
  *   map, journal                      in a calm moment, once there is a reason
@@ -40,7 +41,7 @@ const BETWEEN_S = 1.6;
 /** Enemy state: the blow is being wound up (combat/enemies.js ST_WINDUP). */
 const ST_WINDUP = 3;
 
-const IDS = ["dodge", "climb", "rest", "move", "surf", "run", "bolt", "arc", "wave", "bloom", "spikes", "vortex", "lock", "map", "journal"];
+const IDS = ["dodge", "climb", "rest", "move", "surf", "leap", "run", "bolt", "arc", "wave", "bloom", "spikes", "vortex", "lock", "map", "journal"];
 const LATER_SPELLS = { 1: "wave", 3: "bloom", 4: "spikes", 5: "vortex" };
 const SPELL_IDS = [1, 3, 4, 5];
 /** Engine hints (questData HINTS) a lesson replaces. */
@@ -67,7 +68,7 @@ export class TeachSystem {
         for (const id of IDS) this._rest[id] = 0;
         this._near = Infinity;
         this._scanT = 0;
-        this._walked = 0; this._walkT = 0; this._runT = 0; this._surfT = 0;
+        this._walked = 0; this._walkT = 0; this._runT = 0; this._surfT = 0; this._airT = 0;
         this._windT = 0;
         this._mapWait = 0;
         this._stallT = 0;
@@ -95,6 +96,7 @@ export class TeachSystem {
             this.done = {}; this.shows = {};
             for (const id of IDS) {
                 if (v.done[id]) this.done[id] = 1;
+                if (id === "leap" && this.ctx.progression && this.ctx.progression.level > 3) this.done.leap = 1;     // newer than this save
                 if (v.shows && v.shows[id] > 0) this.shows[id] = Math.min(MAX_SHOWS, v.shows[id] | 0);
             }
             return;
@@ -105,7 +107,7 @@ export class TeachSystem {
         const P = this.ctx.progression, Q = this.ctx.quests;
         const cold = Q && Q.main ? Q.main.cold : 0;
         if ((P.level | 0) > 1 || cold >= 3) {
-            for (const id of ["move", "run", "surf", "bolt", "arc"]) this.done[id] = 1;
+            for (const id of ["move", "run", "surf", "leap", "bolt", "arc"]) this.done[id] = 1;
             for (const k of SPELL_IDS) if (P.level > P.unlockLevelOf(k)) this.done[LATER_SPELLS[k]] = 1;
         }
         if (cold >= 5 || (P.level | 0) >= 6) { this.done.map = 1; this.done.journal = 1; }
@@ -114,7 +116,7 @@ export class TeachSystem {
     _clear() {
         this.now.id = ""; this.now.done = false; this.now.urgent = false;
         this._onT = 0; this._doneT = 0; this._gap = 1;
-        this._walked = 0; this._walkT = 0; this._runT = 0; this._surfT = 0; this._windT = 0; this._mapWait = 0; this._stallT = 0;
+        this._walked = 0; this._walkT = 0; this._runT = 0; this._surfT = 0; this._airT = 0; this._windT = 0; this._mapWait = 0; this._stallT = 0;
         for (const id of IDS) this._rest[id] = 0;
     }
 
@@ -179,6 +181,7 @@ export class TeachSystem {
         // A Warden's fight has its own instructions; only the dodge may cut in.
         const B = this.ctx.bosses;
         if (id !== "dodge" && B && B.state === "live") return false;
+        const c0 = this.ctx.character;
         const calm = !(this.ctx.stage && this.ctx.stage.combat);
         switch (id) {
             case "dodge": return this._windT > 0;
@@ -187,6 +190,7 @@ export class TeachSystem {
             case "move": return this._t > 0.6;
             case "run": return !!D.move && this._walkT > 2.2 && this._near > 25 && !(this.ctx.character && this.ctx.character.surfActive);
             case "surf": return !!D.move && cold >= 1 && this._near > 12;
+            case "leap": return !!D.surf && cold >= 1 && !!c0 && c0.surfActive && !c0.airborne && c0.speed > 7 && this._near > 38;
             case "bolt": return this._near < 42;
             case "arc": return this._over("bolt") && this._near < 26 && this._can(7);
             case "wave": return this._over("arc") && this._near < 22 && this._can(1);
@@ -220,6 +224,7 @@ export class TeachSystem {
         if (c && v > 0.6 && !c.surfActive && !I.sprint) this._walkT += dt;
         if (!D.run && I.sprint && v > 1) { this._runT += dt; if (this._runT > 0.4) this._did("run"); }
         if (c && !D.surf && c.surfActive) { this._surfT += dt; if (this._surfT > 1) this._did("surf"); }
+        if (c && !D.leap && c.airborne && c.speed > 6) { this._airT += dt; if (this._airT > 0.55) this._did("leap"); } else this._airT = 0;
         // Stopped by a landmark or by the storm is not stopped by a slope.
         // (asked last: it is a look at the ground, and most frames need none)
         if (c && c.surfActive && I.moving && v < 1.2 && !c.airborne && !this._stone(c.position)) this._stallT += dt;
@@ -235,6 +240,8 @@ export class TeachSystem {
         if (sp) {
             const a = SPELL_ACTION[sp];
             if (a && !D[a] && this._can(sp)) this._did(a);
+            // [M10 CLEAR] who casts anything knows that the number keys cast: the first spell is not explained to him for minutes
+            if (a && sp !== 6 && !D.arc && this._can(sp)) this._did("arc");
         }
         if (!D.bolt && I.boltHeld) this._did("bolt");      // held through a hit stop
         if (!D.lock && (I.lockPressed || I.targetCycle)) this._did("lock");
@@ -270,11 +277,13 @@ export class TeachSystem {
         this._near = Infinity;
         if (!r || !c) return;
         const px = c.position.x, pz = c.position.z;
+        let near = Infinity;                 // a field written per foe would be a new number each time
         for (let i = 0; i < r.count; i++) {
             if (!r.alive[i] || r.hp[i] <= 0 || r.kind[i] !== "enemy") continue;
             const d = Math.hypot(r.x[i] - px, r.z[i] - pz);
-            if (d < this._near) this._near = d;
+            if (d < near) near = d;
         }
+        this._near = near;
         if (this.done.dodge || !E || !E.state || this._near > 24) return;
         for (let i = 0; i < E.state.length; i++) {
             if (!E.alive[i] || E.state[i] !== ST_WINDUP) continue;

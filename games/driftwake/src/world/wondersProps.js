@@ -3,12 +3,13 @@
  *
  * Same kit and same stone as the landmarks (wondersSculpt.js, landmark.glsl.js),
  * in one small mesh of its own, because it can only be laid out after the
- * trials are. Nothing here is solid. Built a piece per frame.
+ * trials are. What is stone here is solid (solidForms.js). Built a piece per frame.
  */
 import * as THREE from "three";
 import { shader } from "../core/glsl.js";
-import { landmarkVertex, landmarkFragment, landmarkDepthVertex, landmarkPrepassVertex } from "../shaders/landmark.glsl.js";
+import { landmarkVertex, landmarkFragment, landmarkDepthVertex, landmarkPrepassVertex, landmarkPrepassFragment } from "../shaders/landmark.glsl.js";
 import { Sculpt, SHAPE } from "./wondersSculpt.js";
+import { solidsOf, standSolids } from "./solidForms.js";
 
 const MAX_V = 26000, MAX_I = 150000;
 export const LIFT_ROWS = 12;
@@ -16,7 +17,8 @@ export const LIFT_ROWS = 12;
 export class SmallProps {
     /** @param {Record<string, any>} ctx */
     constructor(ctx) {
-        this.terrain = ctx.terrain;
+        this.ctx = ctx; this.terrain = ctx.terrain;
+        this._stone = []; this._later = new Array(LIFT_ROWS).fill(null);
         const cr = ctx.crystals, base = cr.material.uniforms;
         this.lift = { value: new Float32Array(LIFT_ROWS) };
         const g = this.geo = new THREE.BufferGeometry();
@@ -53,14 +55,17 @@ export class SmallProps {
     }
 
     registerPrepass(depth) {
-        const m = depth.makeCasterMaterial(landmarkPrepassVertex, { uTime: this._time, uLmLift: this.lift });
+        const m = depth.makeCasterMaterial(landmarkPrepassVertex, { uTime: this._time, uLmLift: this.lift }, { fragmentSource: landmarkPrepassFragment });
         this._depth.push(m);
         depth.registerCaster(this.mesh, m);
     }
 
     clear() {
         this.nv = 0; this.ni = 0;
-        this.lift.value.fill(0);
+        const Z = this.ctx.solids;
+        if (Z) for (let i = 0; i < this._stone.length; i++) Z.remove(this._stone[i]);
+        this._stone.length = 0;
+        this.lift.value.fill(0); this._later.fill(null);
         this.geo.setDrawRange(0, 0);
         this.mesh.visible = false;
     }
@@ -94,8 +99,18 @@ export class SmallProps {
         }
         for (let i = 0; i < S0.idx.length; i++) this._aI.array[this.ni + i] = S0.idx[i] + this.nv;
         this.nv += n; this.ni += S0.idx.length;
+        // what rises later (a row of its own) is stone once it stands: see `rise`
+        if (this.ctx.solids) {
+            const R = solidsOf(S0), at = { R, x, z, yaw, sy };
+            if (row) this._later[row] = at; else this._stand(at);
+        }
         return true;
     }
+
+    _stand(q) { standSolids(this.ctx.solids, q.R, q.x, q.z, q.yaw, 1, (k) => (k >= 0 ? q.sy[k] : this.terrain.heightAt(q.x, q.z)), "prop", this.ctx.landmarks.realm, this.terrain, (id) => this._stone.push(id)); }
+
+    /** The piece on this row has come up: from now on it is solid. */
+    rise(row) { const q = this._later[row]; if (q && this.ctx.solids) { this._later[row] = null; this._stand(q); } }
 
     upload() {
         for (const a of [this._aP, this._aN, this._aM]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.nv * 4); a.needsUpdate = true; }

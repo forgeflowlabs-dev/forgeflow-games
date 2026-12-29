@@ -45,6 +45,13 @@ import { input } from "../core/input.js";
 const POOL = 24;
 /** Floater lifetime, ms. Matches the CSS animation duration. */
 const LIFE_MS = 800;
+/** Bodies that may gather ticks at once, and how long a number gathers, s. */
+const TICKS = 8, TICK_S = 0.35;
+/** Seconds before the same word may float over the same body again. */
+const WORD_S = 1.4;
+/** Spells that land many times a second, and those thrown as one blow. */
+const TICK = { vortex: true, whip: true, splash: true, burn: true };
+const BIG = { wave: true, bloom: true, spikes: true, fling: true, carve: true, shatter: true };
 
 const CSS = `
 #floaters {
@@ -64,11 +71,30 @@ const CSS = `
 #floaters .flt-t {
   display: inline-block;
   transform: translate(-50%, -100%);
-  font: 700 13px/1 "Segoe UI", system-ui, sans-serif;
+  font: 700 13px/1 var(--f-read);
   letter-spacing: 0.02em;
   opacity: 0;
   white-space: nowrap;
 }
+/* Size says how much it mattered: a tick, a hit, a spell that landed hard, and
+   the open moment after a broken stance. */
+#floaters .flt-s { font-size: 12px; font-weight: 600; opacity: 0; color: rgba(226, 238, 248, 0.82); }
+#floaters .flt-m { font-size: 16px; }
+#floaters .flt-l { font-size: 23px; font-weight: 800; }
+#floaters .flt-xl { font-size: 30px; font-weight: 800; letter-spacing: 0; }
+#floaters .flt-word { font-size: 15px; font-weight: 800; letter-spacing: 0.12em; }
+#floaters .flt-break { font-size: 27px; font-weight: 800; letter-spacing: 0.10em; color: #ffd88a;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 16px rgba(255, 176, 70, 0.9); }
+#floaters .flt-pass { font-size: 16px; font-weight: 800; letter-spacing: 0.10em; color: #8ff0c8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 9px rgba(90, 230, 170, 0.6); }
+#floaters .flt-t.run.pop { animation-name: flt-pop; }
+@keyframes flt-pop {
+  0%   { opacity: 0;    transform: translate(-50%, -100%) scale(1.7); }
+  11%  { opacity: 1;    transform: translate(-50%, -100%) scale(1); }
+  70%  { opacity: 0.95; }
+  100% { opacity: 0;    transform: translate(-50%, -100%) translateY(-34px); }
+}
+@media (prefers-reduced-motion: reduce) { #floaters .flt-t.run.pop { animation-name: flt-rise; } }
 #floaters .flt-t.run {
   animation: flt-rise ${LIFE_MS}ms cubic-bezier(0.2, 0, 0.45, 1) forwards;
 }
@@ -97,7 +123,7 @@ const CSS = `
 }
 #floaters .flt-kill {
   color: #ffffff;
-  font-size: 17px; font-weight: 800;
+  font-size: 21px; font-weight: 800;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(190, 235, 255, 0.85);
 }
 `;
@@ -109,6 +135,7 @@ export class Floaters {
      */
     constructor(registry, rig) {
         this.registry = registry;
+        this._pass = ""; this._passAt = -9; this._brkAt = -9; this._brkX = 0; this._brkZ = 0;
         this.rig = rig;
         this.overlay = null;
 
@@ -150,6 +177,34 @@ export class Floaters {
         this._v = new Vector3();
 
         this._show = false;
+        /** Small ticks on one body gather here and show as one number: a stream
+         *  of ones says nothing. id, sum, when it began, where. */
+        this._word = ""; this._wordId = -1; this._wordAt = 0;
+        this._line = -20; this._lineId = -1; this._lineAt = 0;
+        this._tId = new Int32Array(TICKS).fill(-1);
+        this._tSum = new Float32Array(TICKS);
+        this._tAt = new Float32Array(TICKS);
+        this._tX = new Float32Array(TICKS); this._tY = new Float32Array(TICKS); this._tZ = new Float32Array(TICKS);
+    }
+
+    /** Add a tick to body `id`'s running number. */
+    _gather(id, amt, x, y, z) {
+        let k = -1;
+        for (let i = 0; i < TICKS; i++) { if (this._tId[i] === id) { k = i; break; } if (this._tId[i] < 0 && k < 0) k = i; }
+        if (k < 0) return;
+        if (this._tId[k] < 0) { this._tId[k] = id; this._tSum[k] = 0; this._tAt[k] = this.registry.time; }
+        this._tSum[k] += amt; this._tX[k] = x; this._tY[k] = y; this._tZ[k] = z;
+    }
+
+    /** Show the numbers whose moment is over. */
+    _flush() {
+        const now = this.registry.time;
+        for (let i = 0; i < TICKS; i++) {
+            if (this._tId[i] < 0 || (now - this._tAt[i] < TICK_S && now >= this._tAt[i])) continue;
+            this._tId[i] = -1;
+            const n = Math.round(this._tSum[i]);
+            if (n > 0) this._spawn(this._tX[i], this._tY[i], this._tZ[i], String(n), "flt-normal flt-s");
+        }
     }
 
     /**
@@ -180,6 +235,7 @@ export class Floaters {
         if (!show) return; // paused/menu frames also produce no events (dt=0)
 
         const reg = this.registry;
+        this._flush();
         const n = reg.eventCount;
         if (n === 0) return;
 
@@ -201,14 +257,24 @@ export class Floaters {
                 let total = 0;
                 let killed = false;
                 let killAmt = 0;
+                let tick = true, big = false;
                 for (let j = e; j < n; j++) {
                     if (consumed[j] || reg.evId[j] !== id) continue;
                     const tj = reg.evType[j];
-                    if (tj === 0) { total += reg.evAmount[j]; consumed[j] = 1; }
+                    if (tj === 0) {
+                        total += reg.evAmount[j]; consumed[j] = 1;
+                        const tg = reg.evTag[j];
+                        // The lift of a Bloom comes in crumbs of one or two.
+                        if (!TICK[tg] && !(tg === "bloom" && reg.evAmount[j] < 3)) tick = false;
+                        if (BIG[tg] || reg.isHeavy(j)) big = true;
+                    }
                     else if (tj === 1) { killed = true; killAmt = reg.evAmount[j]; consumed[j] = 1; }
                 }
                 if (total <= 0) total = killAmt;
                 if (total <= 0) continue;
+                // Stragglers swept away when a yard is won (combat/garrisons.js) are nobody's hit.
+                if (total >= 1e6) continue;
+                if (tick && !killed) { this._gather(id, total, reg.evX[e], reg.evY[e], reg.evZ[e]); continue; }
                 let num = Math.round(total);
                 if (num < 1) num = 1; // sub-1 ticks still read as a hit
 
@@ -216,19 +282,36 @@ export class Floaters {
                 // the event carries no brittle flag, but the slot does.
                 const slot = reg.slot(id);
                 const brittle = slot >= 0 && reg.time < reg.brittleUntil[slot];
-                const cls = killed ? "flt-kill" : brittle ? "flt-brittle" : "flt-normal";
+                const open = slot >= 0 && reg.time < reg.breakUntil[slot];
+                const cls = killed ? "flt-kill pop" : open ? (big ? "flt-brittle flt-xl pop" : "flt-brittle flt-l")
+                    : (brittle ? "flt-brittle " : "flt-normal ") + (big ? "flt-l pop" : "flt-m");
                 this._spawn(reg.evX[e], reg.evY[e], reg.evZ[e], String(num), cls);
             } else if (type === 2) {
                 consumed[e] = 1;
-                this._spawn(reg.evX[e], reg.evY[e], reg.evZ[e], "BREAK", "flt-brittle");
+                // [M10 CLEAR] a crowd that breaks together is one word; two in a row stand apart
+                const since = reg.time - this._brkAt, dx = reg.evX[e] - this._brkX, dz = reg.evZ[e] - this._brkZ;
+                if (since >= 0 && since < (dx * dx + dz * dz < 36 ? 0.8 : 0.3)) continue;
+                this._brkAt = reg.time; this._brkX = reg.evX[e]; this._brkZ = reg.evZ[e];
+                this._spawn(reg.evX[e], reg.evY[e], reg.evZ[e], "BREAK", "flt-break pop");
             } else {
                 consumed[e] = 1;
                 const tag = reg.evTag[e];
+                // Two words at once stand one under the other, below the number.
+                this._line = id === this._lineId && reg.time - this._lineAt < 0.3 && reg.time >= this._lineAt ? this._line - 16 : -20;
+                this._lineId = id; this._lineAt = reg.time;
                 if (tag === "stun") {
                     this._spawn(reg.evX[e], reg.evY[e], reg.evZ[e], "STUN", "flt-stun");
                 } else if (tag === "brittle") {
                     this._spawn(reg.evX[e], reg.evY[e], reg.evZ[e], "BRITTLE", "flt-brittle");
+                } else if (tag && tag.charCodeAt(0) === 112 && tag.startsWith("pass")) {
+                    // [M10 FACE] a ride through a crowd is one run, not a word over every head
+                    if (reg.time >= this._passAt && reg.time - this._passAt < (tag === this._pass ? 2.2 : 0.45)) continue;
+                    this._pass = tag; this._passAt = reg.time;
+                    this._spawn(reg.evX[e], reg.evY[e], reg.evZ[e], tag.toUpperCase(), "flt-pass pop");
                 } else if (tag) {
+                    // A pull asks every few frames: one "IMMUNE" answers for them all.
+                    if (tag === this._word && id === this._wordId && reg.time >= this._wordAt && reg.time - this._wordAt < WORD_S) continue;
+                    this._word = tag; this._wordId = id; this._wordAt = reg.time;
                     // Future registry tags ("RESIST"/"IMMUNE" DR, §5.3)
                     // render without this file changing.
                     this._spawn(reg.evX[e], reg.evY[e], reg.evZ[e], tag.toUpperCase(), "flt-stun");
@@ -262,7 +345,8 @@ export class Floaters {
         const j = this._jit = (this._jit * 1103515245 + 12345) & 0x7fffffff;
         const sx = (v.x * 0.5 + 0.5) * window.innerWidth +
             (((j & 1023) / 1023) * 20 - 10);
-        const sy = (0.5 - v.y * 0.5) * window.innerHeight +
+        // Words stand over the numbers, never on them.
+        const sy = (0.5 - v.y * 0.5) * window.innerHeight - (cls === "flt-break pop" ? 30 : cls === "flt-stun" ? this._line : 0) +
             ((((j >> 10) & 1023) / 1023) * 12 - 6);
 
         // Round-robin — sequential spawns make this oldest-first by

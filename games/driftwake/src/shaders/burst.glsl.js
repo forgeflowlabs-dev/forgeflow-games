@@ -112,6 +112,9 @@ in float vHeat;
 in vec4 vAnim;
 in vec3 vColA;
 in vec3 vColB;
+/// 1 in the Cold, less where the land is exposed brighter: added light that
+/// ignores exposure clips to a flat cream shape in the Ash.
+uniform float uFxGain;
 
 layout(location = 0) out vec4 outColor;
 
@@ -151,6 +154,6 @@ void main() {
 
     // Additive: colour carries the energy (SrcAlpha, One). 2.1 compensates
     // the spawn-time channel squaring in vfx/burst.js.
-    outColor = vec4(col * 2.1 * fade, saturate(alpha));
+    outColor = vec4(col * 2.1 * fade * uFxGain, saturate(alpha));
 }
 `;

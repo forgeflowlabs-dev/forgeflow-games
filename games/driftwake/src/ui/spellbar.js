@@ -76,109 +76,25 @@ const SLOTS = [
              'C9.2 9.4 12 7 12 3z"/>' },
 ];
 
+/** Column of each spell in assets/ui/face/icons.webp (six to a row, one row a land). */
+export const ICON_COL = { 6: 0, 7: 1, 1: 2, 3: 3, 4: 4, 5: 5 };
+
+/** Shape and place only; the look is in ui/face/face.css. */
 const CSS = `
 /* The two realm warps are a testing tool. */
 body:not(.dw-test) #spellbar .sb-slot[data-spell="96"],
 body:not(.dw-test) #spellbar .sb-slot[data-spell="97"] { display: none; }
-#spellbar {
-  position: fixed; left: 50%; bottom: 42px;
-  transform: translateX(-50%);
-  display: flex; gap: 9px;
-  z-index: 55; /* over #hint (50), under #crosshair (60) and #overlay (80) */
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 200ms ease;
-}
-#spellbar.show { opacity: 0.92; }
-
-.sb-slot {
-  position: relative;
-  width: 46px; height: 46px;
-  border-radius: 9px;
-  background: linear-gradient(180deg, rgba(14, 22, 30, 0.58), rgba(8, 13, 19, 0.72));
-  border: 1px solid rgba(160, 205, 235, 0.26);
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45), inset 0 0 10px rgba(120, 180, 220, 0.05);
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
-}
-.sb-slot svg {
-  position: absolute; left: 50%; top: 50%;
-  width: 26px; height: 26px; margin: -14px 0 0 -13px;
-  fill: none;
-  stroke: var(--frost, #cfe4f2);
-  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
-  opacity: 0.9;
-  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.8));
-  transition: stroke 160ms ease, opacity 160ms ease;
-}
-.sb-bind {
-  position: absolute; right: 4px; bottom: 2px;
-  font: 600 12px/1 "Segoe UI", system-ui, sans-serif;
-  letter-spacing: 0.04em;
-  color: rgba(205, 228, 244, 0.78);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-}
-
-/* LMB held: the stream is live — accent up, a slow charge sheen. */
-@keyframes sb-sheen {
-  0%   { box-shadow: 0 1px 6px rgba(0,0,0,0.45), inset 0 0 8px rgba(160,225,255,0.18); }
-  50%  { box-shadow: 0 1px 6px rgba(0,0,0,0.45), inset 0 0 15px rgba(160,225,255,0.42); }
-  100% { box-shadow: 0 1px 6px rgba(0,0,0,0.45), inset 0 0 8px rgba(160,225,255,0.18); }
-}
-.sb-slot.held {
-  border-color: rgba(174, 232, 255, 0.85);
-  transform: translateY(-2px);
-  animation: sb-sheen 1.6s ease-in-out infinite;
-}
-.sb-slot.held svg { stroke: var(--accent, #9fd8f5); opacity: 1; }
-
-/* Cooldown: a clockwise conic wipe of frost-dark glass over the slot,
-   driven by the --cd custom property (remaining fraction), with the
-   remaining seconds printed while it runs. */
-.sb-cd {
-  position: absolute; inset: 0;
-  border-radius: 8px;
-  background: conic-gradient(rgba(5, 9, 14, 0.82) calc(var(--cd, 0) * 1turn),
-              transparent calc(var(--cd, 0) * 1turn));
-  opacity: 0;
-  transition: opacity 140ms ease;
-  pointer-events: none;
-}
+#spellbar { position: fixed; left: 50%; transform: translateX(-50%); display: flex; z-index: 55; pointer-events: none; opacity: 0; }
+.sb-slot { position: relative; }
+.sb-slot svg { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  fill: none; stroke: #f3ead8; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sb-bind { position: absolute; }
+.sb-cd { position: absolute; opacity: 0; transition: opacity 140ms ease; pointer-events: none; }
 .sb-slot.cooling .sb-cd { opacity: 1; }
-.sb-slot.cooling svg { opacity: 0.45; }
-.sb-cds {
-  position: absolute; left: 0; right: 0; top: 50%;
-  transform: translateY(-52%);
-  text-align: center;
-  font: 700 13px/1 "Segoe UI", system-ui, sans-serif;
-  color: #e9f5fd;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-  opacity: 0;
-  transition: opacity 140ms ease;
-}
+.sb-cds { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-52%); text-align: center; opacity: 0; transition: opacity 140ms ease; }
 .sb-slot.cooling .sb-cds { opacity: 1; }
-
-/* Locked (progression §7): dark, keybind swapped for the unlock level. */
-.sb-slot.locked { opacity: 0.42; }
-.sb-slot.locked svg { opacity: 0.35; }
-.sb-lock {
-  position: absolute; left: 0; right: 0; top: 50%;
-  transform: translateY(-52%);
-  text-align: center;
-  font: 700 12px/1 "Segoe UI", system-ui, sans-serif;
-  color: rgba(210, 232, 246, 0.85);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-  display: none;
-}
+.sb-lock { position: absolute; left: 0; right: 0; text-align: center; display: none; }
 .sb-slot.locked .sb-lock { display: block; }
-
-/* Cast flash: one sharp frost pop on the slot that fired. */
-@keyframes sb-cast {
-  0%   { border-color: rgba(234, 250, 255, 0.95); transform: scale(1.12);
-         box-shadow: 0 0 14px rgba(174, 232, 255, 0.55); }
-  100% { border-color: rgba(160, 205, 235, 0.26); transform: scale(1);
-         box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
-}
-.sb-slot.cast { animation: sb-cast ${FLASH_MS}ms cubic-bezier(0.3, 0, 0.2, 1); }
 `;
 
 export class SpellBar {
@@ -197,6 +113,7 @@ export class SpellBar {
         el.innerHTML = SLOTS.map((s) =>
             `<div class="sb-slot" data-spell="${s.id}">` +
             `<svg viewBox="0 0 24 24" aria-hidden="true">${s.glyph}</svg>` +
+            `<div class="sb-pic"${s.id in ICON_COL ? ` style="background-position-x:${ICON_COL[s.id] * 20}%"` : " hidden"}></div>` +
             `<div class="sb-cd"></div><span class="sb-cds"></span>` +
             `<span class="sb-lock"></span>` +
             `<span class="sb-bind">${s.bind}</span></div>`
@@ -221,6 +138,7 @@ export class SpellBar {
         /** Cached cooldown fraction + seconds text per spell id. NO 6: the
          *  bolt's cooldown is 0 (combatData SPELLS.LMB) and must never wipe. */
         this._cdFrac = { 1: -1, 3: -1, 4: -1, 5: -1 };
+        this._cooling = { 1: 0, 3: 0, 4: 0, 5: 0 };
         this._cdText = { 1: "", 3: "", 4: "", 5: "" };
         /** @type {{unlocked: Set<number>, unlockLevelOf?: (id:number)=>number}|null} */
         this.progression = null;
@@ -305,7 +223,7 @@ export class SpellBar {
                 slot.classList.toggle("locked", locked);
                 if (locked) {
                     const lv = prog.unlockLevelOf ? prog.unlockLevelOf(id) : "";
-                    slot.querySelector(".sb-lock").textContent = "L" + lv;
+                    slot.querySelector(".sb-lock").textContent = lv === "" ? "" : "Lv " + lv;
                 }
             }
         }
@@ -322,7 +240,11 @@ export class SpellBar {
                 if (f !== this._cdFrac[id]) {
                     this._cdFrac[id] = f;
                     slot.style.setProperty("--cd", f);
+                    const was = this._cooling[id];
                     slot.classList.toggle("cooling", f > 0);
+                    // Ready again: one bright beat (edge only).
+                    if (f > 0) { this._cooling[id] = 1; slot.classList.remove("ready"); }
+                    else if (was) { this._cooling[id] = 0; slot.classList.add("ready"); }
                 }
                 const txt = f > 0 ? String(Math.ceil(sp.cooldownLeft(id))) : "";
                 if (txt !== this._cdText[id]) {

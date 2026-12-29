@@ -105,7 +105,7 @@ const CSS = `
   background: linear-gradient(180deg, rgba(14, 22, 30, 0.58), rgba(8, 13, 19, 0.72));
   border: 1px solid rgba(160, 205, 235, 0.26);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-  font: 700 11px/1 "Segoe UI", system-ui, sans-serif;
+  font: 700 11px/1 var(--f-read);
   letter-spacing: 0.04em;
   color: rgba(240, 248, 253, 0.94);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);

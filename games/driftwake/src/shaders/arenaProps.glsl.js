@@ -333,6 +333,8 @@ void main() {
     if (dot(N, V) < 0.0 && mat > 3.5 && mat < 4.5) { N = -N; }
     vec3 geoN = N;
     float viewDist = distance(vWorld, uCameraPos);
+    // Between the eye and the rider it thins out: it must never hide the fight.
+    if (shadowIGN(gl_FragCoord.xy) >= smoothstep(1.6, 4.2, viewDist)) discard;
     float shadow = sunShadow(vWorld, geoN, viewDist, ign(gl_FragCoord.xy) * TAU);
     vec3 sun = uSunColor;
     float bevel = edge > 0.5 && edge < 1.5 ? 1.0 : 0.0;

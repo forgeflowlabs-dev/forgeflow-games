@@ -71,7 +71,7 @@ const CSS = `
 #minimap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #minimap .mm-n {
   position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
-  font: 600 12px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 12px/1 var(--f-read);
   color: rgba(205, 228, 244, 0.8);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
@@ -167,7 +167,7 @@ export class Minimap {
         if (B) {
             const dirty = () => { this._qDirty = true; };
             const evs = ["shrine:activated", "cache:discovered", "cache:opened", "realm:entered",
-                "bounty:revealed", "bounty:killed", "trial:finished", "shrine:travelled"];
+                "bounty:revealed", "bounty:killed", "trial:finished", "shrine:travelled", "mission:offer", "stronghold:freed"];
             for (let i = 0; i < evs.length; i++) B.on(evs[i], dirty);
         }
         this._qDirty = true;
@@ -200,8 +200,10 @@ export class Minimap {
         // Caches: discovered and still closed.
         this._qc.fill(0);
         let nc = 0;
+        // [M10 FACE] what the rider has not been told of is not drawn.
+        const told = (k) => !q.mission || !q.mission.known || q.mission.known(k);
         const C = q.caches;
-        if (C && C.readyRealm === realm && C.list) {
+        if (told("caches") && C && C.readyRealm === realm && C.list) {
             const L = C.list(realm);
             for (let i = 0; i < L.length && i < Q_CACHES; i++) {
                 const o = i * 3;
@@ -215,7 +217,7 @@ export class Minimap {
         this._qt.fill(0);
         let nt = 0;
         const T = q.trials;
-        if (T && T.list) {
+        if (told("trials") && T && T.list) {
             const L = T.list(realm);
             for (let i = 0; i < L.length && i < Q_TRIALS; i++) {
                 if (!L[i].built || L[i].x === null) continue;
@@ -231,7 +233,7 @@ export class Minimap {
         let nb = 0;
         const Bn = q.bounties;
         const known = P && P.isShrineLit ? P.isShrineLit(realm, "cold_spawn") : true;
-        if (Bn && Bn.list && known) {
+        if (told("bounties") && Bn && Bn.list && known) {
             const L = Bn.list(realm);
             for (let i = 0; i < L.length && i < Q_BOUNTIES; i++) {
                 if (L[i].killed || L[i].x === null) continue;
@@ -422,7 +424,9 @@ export class Minimap {
                 g.fill();
                 g.strokeStyle = "rgba(6, 12, 18, 0.9)";
             } else {
-                g.strokeStyle = "rgba(190, 210, 225, 0.75)";
+                // still held: a dark stone with the enemy's red
+                g.fillStyle = "rgba(20, 10, 12, 0.85)"; g.fill();
+                g.strokeStyle = "rgba(232, 104, 84, 0.95)";
             }
             g.stroke();
         }

@@ -433,7 +433,7 @@ check("T0 PLAY: the intro card opens (time frozen) and one key drops the rider i
     const name0 = STORY.shrines.cold.cold_spawn.name;
     const d = Math.round(Math.hypot(sp.x - w.character.position.x, sp.z - w.character.position.z));
     check("T1 tracker after NEW RUN: cold.1 title + tracker + kicker, waypoint = the spawn shrine with its live distance, shown under lock",
-        txt("#dw-tracker .qt-title") === "The Last Wakecaster" && txt("#dw-tracker .qt-text") === "Touch the shrine."
+        txt("#dw-tracker .qt-title") === "The Last Wakecaster" && txt("#dw-tracker .qt-text") === "Touch the first anchor."
         && txt("#dw-tracker .qt-kicker") === "The Rime Shelf  ·  1 / 8"
         && txt("#dw-tracker .qt-label") === name0 && txt("#dw-tracker .qt-dist") === d + " m"
         && hasCls("#dw-tracker", "show"),
@@ -549,7 +549,7 @@ let i0 = w.log.length;
     frames(w, 3);
     check("Q7 cold.3 hints 'LMB — Bolt' and '1 — Frost Arc' on screen; after the kills the tracker reads cold.4 with its 0 / 3 bar",
         hints.indexOf("LMB — Bolt") >= 0 && hints.indexOf("1 — Frost Arc") >= 0 && Q.main.cold === 3
-        && txt("#dw-tracker .qt-title") === "Kindle the Ring" && txt("#dw-tracker .qt-count") === "0 / 3",
+        && txt("#dw-tracker .qt-title") === "Free Three Anchors" && txt("#dw-tracker .qt-count") === "0 / 3",
         { hints, title: txt("#dw-tracker .qt-title"), count: txt("#dw-tracker .qt-count") });
     // Waypoint -> nearest dormant ring shrine; the beacon carries it.
     frames(w, 20);
@@ -569,11 +569,12 @@ let i0 = w.log.length;
     const rows = document.querySelectorAll("#dw-journal .dwu-row");
     const done = rows.filter((r) => r.classList.contains("done")).map((r) => r.textContent.slice(1));
     const cur = rows.filter((r) => r.classList.contains("cur")).map((r) => r.textContent);
-    const qmarks = rows.filter((r) => r.textContent.indexOf("???") >= 0).length;
-    check("J1 J opens the journal (cursor panel: lock released, NO pause); Main: cold.1-3 done, cold.4 current with its live count, Sand+Ash steps '???'",
+    const qmarks = txt("#dw-journal .dwu-body").split("???").length - 1;
+    const beyond = document.querySelectorAll("#dw-journal .dwu-far").map((r) => r.textContent);
+    check("J1 J opens the journal (cursor panel: lock released, NO pause); Main: cold.1-3 done, cold.4 current with its live count, Sand and Ash each say what waits there and who keeps the gate, and nothing reads '???'",
         open && lockReleased && SHELL.phase === "playing" && SHELL.unlockPauses === 0
         && done.join("|") === "The Last Wakecaster|Carve Your Wake|Answer the Drift"
-        && cur.length === 1 && cur[0].indexOf("Kindle the Ring") >= 0 && cur[0].indexOf("(0 / 3)") >= 0 && qmarks === 12,
+        && cur.length === 1 && cur[0].indexOf("Free Three Anchors") >= 0 && cur[0].indexOf("(0 / 3)") >= 0 && qmarks === 0 && beyond.length === 2 && beyond.every((b) => /Warden/.test(b)),
         { open, lockReleased, done, current: cur, unknownRows: qmarks, shell: SHELL.phase });
     keydown("Digit1"); keyup("Digit1");
     const spell = input.spellPressed;
@@ -589,8 +590,8 @@ let i0 = w.log.length;
     keydown("Digit5"); keyup("Digit5");
     const stats = txt("#dw-journal .dwu-body");
     const comp = U.journal.completion(w.ctx);
-    check("J2 tabs by key (1-5, Journeys is 2; a digit is a tab, never a spell): Side lists caches 0/15, the 3 trials and the 3 bounties (spawn shrine lit); Lore 12 '???'; Stats level/deaths/time/completion",
-        spell === 0 && sideOk && loreLocked === 12 && lore.indexOf("0 / 12") >= 0
+    check("J2 tabs by key (1-5, Journeys is 2; a digit is a tab, never a spell): Side lists caches 0/15, the 3 trials and the 3 bounties (spawn shrine lit); Lore 12 still to find, each with a place, none '???'; Stats level/deaths/time/completion",
+        spell === 0 && sideOk && loreLocked === 12 && lore.indexOf("0 / 12") >= 0 && lore.indexOf("???") < 0
         && stats.indexOf("Level") >= 0 && stats.indexOf("Deaths") >= 0 && stats.indexOf("Play time") >= 0
         && stats.indexOf(comp.pct.toFixed(1) + "%") >= 0 && comp.done === 4 && comp.total === 104,
         { spellPressed: spell, sideOk, loreLocked, completion: comp });

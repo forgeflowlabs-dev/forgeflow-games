@@ -67,7 +67,7 @@ const CSS = `
   background: linear-gradient(180deg, rgba(14, 22, 30, 0.72), rgba(8, 13, 19, 0.82));
   border: 1px solid rgba(160, 205, 235, 0.26);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), inset 0 0 16px rgba(120, 180, 220, 0.06);
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--f-read);
   color: rgba(240, 248, 253, 0.95);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   opacity: 0; transition: opacity 260ms ease, transform 260ms ease;
@@ -82,7 +82,18 @@ const CSS = `
 #dw-dialogue.bark .dl-more { display: none; }
 #dw-dialogue.bark .dl-text { font-style: normal; font-weight: 600; text-align: center; }
 #dw-dialogue.bark .dl-who { text-align: center; }
+#dw-dialogue .dl-face {
+  display: none; position: absolute; left: 9px; top: 9px; width: 62px; height: 62px; border-radius: 8px;
+  background-size: 200% 100%; background-position: 0 0; background-color: rgba(120, 160, 190, 0.25);
+  box-shadow: 0 0 0 1.5px var(--dl-accent), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+#dw-dialogue.faced { padding-left: 86px; min-height: 80px; }
+#dw-dialogue.faced .dl-face { display: block; }
+#dw-dialogue.faced .dl-face.say { background-position: 100% 0; }
+#dw-dialogue.faced.bark .dl-text, #dw-dialogue.faced.bark .dl-who { text-align: left; }
 @media (max-height: 480px) {
+  #dw-dialogue.faced { padding-left: 62px; min-height: 58px; }
+  #dw-dialogue .dl-face { width: 44px; height: 44px; left: 7px; top: 7px; }
   #dw-dialogue { padding: 7px 12px 8px; }
   #dw-dialogue .dl-text { font-size: 13px; margin-top: 4px; }
 }
@@ -91,18 +102,18 @@ const CSS = `
   background: rgba(230, 245, 255, 0.26); border-radius: 1px;
 }
 #dw-dialogue .dl-who {
-  font: 600 10px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 10px/1 var(--f-read);
   letter-spacing: 0.24em; text-transform: uppercase; color: var(--dl-accent);
 }
 #dw-dialogue .dl-text {
   margin-top: 6px; min-height: 21px;
-  font: italic 400 15.5px/1.42 "Segoe UI", system-ui, sans-serif;
+  font: italic 400 15.5px/1.42 var(--f-read);
 }
 #dw-dialogue .dl-text span { opacity: 0; transition: opacity 90ms linear; }
 #dw-dialogue .dl-text span.on { opacity: 1; }
 #dw-dialogue .dl-more {
   position: absolute; right: 12px; top: 8px;
-  font: 600 9.5px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.08em;
+  font: 600 9.5px/1 var(--f-read); letter-spacing: 0.08em;
   color: rgba(205, 228, 244, 0.55);
 }
 #dw-dialogue .dl-more b {
@@ -110,6 +121,12 @@ const CSS = `
   border: 1px solid rgba(160, 205, 235, 0.4); color: rgba(220, 240, 252, 0.85);
 }
 `;
+
+/** Who has a face to show (assets/ui/people: two frames, mouth shut and open). */
+const FACES = { "The Echo": "echo", Sera: "sera", Idris: "idris", Maren: "maren" };
+export const faceUrl = (speaker) => (FACES[speaker] ? "./assets/ui/people/" + FACES[speaker] + ".webp?v=1" : "");
+/** Characters between two beats of the mouth. */
+const MOUTH_CHARS = 4;
 
 let _cssDone = false;
 function ensureCss() {
@@ -131,12 +148,14 @@ export class Dialogue {
 
         const el = document.createElement("div");
         el.id = "dw-dialogue";
-        el.innerHTML = '<div class="dl-who"></div><div class="dl-text"></div>' +
+        el.innerHTML = '<div class="dl-face"></div><div class="dl-who"></div><div class="dl-text"></div>' +
             '<div class="dl-more"><b>E</b>skip</div>';
         const stage = ctx.stage || null;
         if (stage) el.classList.add("staged");
         document.body.appendChild(el);
         this.el = el;
+        this._face = el.querySelector(".dl-face");
+        this._mouth = false;
         this._who = el.querySelector(".dl-who");
         this._text = el.querySelector(".dl-text");
         this._key = el.querySelector(".dl-more b");
@@ -166,7 +185,7 @@ export class Dialogue {
         if (stage) {
             stage.add({
                 name: "dialogue", long: true,
-                rank: () => (this._head() && this._head().bark ? 5 : this._head() && this._head().aside ? 90 : 50),
+                rank: () => { const h = this._head(); return h && h.bark ? 5 : h && h.ride ? 65 : h && h.aside ? 90 : 50; },
                 cut: () => !!(this._head() && this._head().bark),
                 may: (combat) => !combat || !!(this._head() && this._head().bark),
                 wants: () => {
@@ -191,6 +210,12 @@ export class Dialogue {
                 if (/^chapter[.].*[.](open|close)$/.test(this.queue[i].id)) { this.queue.splice(i, 1); this.stats.stale++; }
             }
         });
+        // [M10 MISSION] thrown out of a stronghold: what was still to be said about it is not true any more
+        this._offLost = this.bus.on("stronghold:lost", (p) => {
+            const id = p ? "mission.hold." + p.realm + "." + p.id : "";
+            if (id && this.current && this.current.id === id) this.current.old = true;
+            for (let i = this.queue.length - 1; i >= 0; i--) if (this.queue[i].id === id) { this.queue.splice(i, 1); this.stats.stale++; }
+        });
         this._accent = realmAccent(ctx, ctx.getRealm ? ctx.getRealm() : "cold");
         this.el.style.setProperty("--dl-accent", this._accent);
     }
@@ -213,14 +238,23 @@ export class Dialogue {
         if (id && id === last) return false;
         const d = {
             speaker: p.speaker || (STORY.ui ? STORY.ui.speaker : ""),
-            lines: p.lines.slice(0, 3), id, at: 0, cutOff: false, born: this._t,
+            lines: p.lines.slice(0, p.ride ? 8 : 3), id, at: 0, cutOff: false, born: this._t,
             aside: !!(p.aside || p.shrine), bark: !!p.bark, tint: p.tint || "",
+            // cinema/talk.js: a speaker and colour a line, how long it may wait, who wants to know
+            ride: !!p.ride, who: p.who || null, tints: p.tints || null, keep: p.keep, began: p.began || null, over: p.over || null,
         };
         if (!this.stage) {
-            if (this.queue.length >= QUEUE_MAX) { this.queue.shift(); this.stats.dropped++; }
+            if (this.queue.length >= QUEUE_MAX) { this._tell(this.queue.shift(), false); this.stats.dropped++; }
             this.queue.push(d);
             if (!this.current) this._next();
             return true;
+        }
+        // Old news: what was to be said about an earlier step once a later one is done, and
+        // "there is someone out there" once the rider has met them.
+        const step = /^echo[.](\w+)[.](\d+)$/.exec(id), met = /^journey[.]\w+[.]1[.]close$/.test(id);
+        if (step || met) for (let i = this.queue.length - 1; i >= 0; i--) {
+            const q = this.queue[i], m = step && /^echo[.](\w+)[.](\d+)$/.exec(q.id);
+            if (met ? q.id === "journey.call" : m && m[1] === step[1] && +m[2] < +step[2]) { this._tell(this.queue.splice(i, 1)[0], false); this.stats.stale++; }
         }
         // A wait that is over does not open any more: its first words, unsaid,
         // go when its last words come.
@@ -235,7 +269,7 @@ export class Dialogue {
             // The oldest aside goes first; the story is only dropped last.
             let k = 0;
             for (let i = 0; i < this.queue.length; i++) if (this.queue[i].aside) { k = i; break; }
-            this.queue.splice(k, 1);
+            this._tell(this.queue.splice(k, 1)[0], false);
             this.stats.dropped++;
         }
         if (d.bark) {
@@ -250,9 +284,18 @@ export class Dialogue {
             return true;
         }
         let k = this.queue.length;
-        if (!d.aside) for (k = 0; k < this.queue.length && !this.queue[k].aside; k++);
+        if (!d.aside && !d.ride) for (k = 0; k < this.queue.length && !this.queue[k].aside && !this.queue[k].ride; k++);
         this.queue.splice(k, 0, d);
         return true;
+    }
+
+    /** Tell whoever asked for these words that it is over. */
+    _tell(d, said) { if (d && d.over) { const f = d.over; d.over = null; f(said); } }
+
+    /** Lines said on the ride (cinema/talk.js) go, wherever they are. */
+    dropRide() {
+        for (let i = this.queue.length - 1; i >= 0; i--) if (this.queue[i].ride) this._tell(this.queue.splice(i, 1)[0], false);
+        if (this.current && this.current.ride) { const c = this.current; this.current = null; this._ended = true; this._tell(c, false); }
     }
 
     /** What is speaking, or would speak next. */
@@ -267,13 +310,13 @@ export class Dialogue {
         if (this._hold < 0.5) return;
         c.at = this.line + 1;
         this.current = null;
-        if (c.at < c.lines.length) this.queue.unshift(c);
+        if (c.at < c.lines.length) this.queue.unshift(c); else this._tell(c, true);
     }
 
     /** Is newer story waiting behind `d`? */
     _newer(d) {
         for (let i = 0; i < this.queue.length; i++) {
-            if (this.queue[i] !== d && !this.queue[i].aside && !this.queue[i].bark) return true;
+            if (this.queue[i] !== d && !this.queue[i].aside && !this.queue[i].bark && !this.queue[i].ride) return true;
         }
         return false;
     }
@@ -281,13 +324,14 @@ export class Dialogue {
     /** Drop old news from the front; is anything left to say? */
     _fresh() {
         for (let d = this._head(); d; d = this._head()) {
-            const keep = d.bark ? BARK_KEEP_S : d.aside ? ASIDE_KEEP_S : Infinity;
+            const keep = d.keep !== undefined ? d.keep : d.bark ? BARK_KEEP_S : d.aside ? ASIDE_KEEP_S : Infinity;
             // A bark belongs to its moment: half said and cut off, it is gone.
             const begun = d === this.current && this._revealed > 0 && !d.bark;
-            const stale = d.cutOff && !d.aside && (d.old || this._newer(d));
+            const stale = d.cutOff && (d.old || (!d.aside && this._newer(d)));
             if (!stale && (begun || this._t - d.born <= keep)) return true;
             this.stats.stale++;
             if (d === this.current) this.current = null; else this.queue.shift();
+            this._tell(d, d.at > 0);
         }
         return false;
     }
@@ -311,8 +355,10 @@ export class Dialogue {
 
     /** Drop everything on screen and queued (a realm change does NOT). */
     clear() {
+        const all = this.current ? [this.current].concat(this.queue) : this.queue.slice();
         this.queue.length = 0;
         this.current = null;
+        for (const d of all) this._tell(d, false);
         this._ended = false;
         this._text.innerHTML = "";
         this._spans = [];
@@ -330,6 +376,7 @@ export class Dialogue {
                 if (n >= this._len) this._hold = 0;
             } else {
                 this._hold += dt;
+                this._speak(false);
                 if (this._hold >= readTime(this._len)) this._advance();
             }
         }
@@ -350,6 +397,7 @@ export class Dialogue {
     dispose() {
         if (this._off) this._off();
         if (this._offBoss) this._offBoss();
+        if (this._offLost) this._offLost();
         if (this.el.parentNode) this.el.parentNode.removeChild(this.el);
     }
 
@@ -361,6 +409,7 @@ export class Dialogue {
         if (!d) { this._text.innerHTML = ""; this._spans = []; return; }
         this._lastId = d.id;
         this.stats.played++;
+        if (d.began) { const f = d.began; d.began = null; f(); }
         this._who.textContent = d.speaker;
         if (this.stage) {
             this._key.textContent = keyName("skip");
@@ -374,7 +423,16 @@ export class Dialogue {
     _startLine() {
         const s = this.current.lines[this.line] || "";
         this.stats.lines++;
-        this.bus.emit("dialogue:line", { speaker: this.current.speaker, bark: !!this.current.bark });
+        const c = this.current, who = (c.who && c.who[this.line]) || c.speaker;
+        if (c.who) {
+            this._who.textContent = who;
+            if (this.stage && c.tints) this.el.style.setProperty("--dl-accent", c.tints[this.line] || this._accent);
+        }
+        const face = faceUrl(who);
+        this.el.classList.toggle("faced", !!face);
+        if (face) this._face.style.backgroundImage = 'url("' + face + '")';
+        this._speak(false);
+        this.bus.emit("dialogue:line", { speaker: who, bark: !!this.current.bark, n: s.length });
         // One span per character, laid out once (event-rate allocation).
         this._text.innerHTML = "";
         const spans = new Array(s.length);
@@ -396,6 +454,15 @@ export class Dialogue {
         const sp = this._spans;
         for (let i = this._revealed; i < n && i < sp.length; i++) sp[i].classList.add("on");
         this._revealed = n;
+        // Shut on a space, else a beat every few letters.
+        this._speak(n < this._len && this.current !== null && this.current.lines[this.line][n - 1] !== " " && (Math.floor(n / MOUTH_CHARS) & 1) === 0);
+    }
+
+    /** @param {boolean} open the mouth in the small picture; an edge, never a write per frame */
+    _speak(open) {
+        if (open === this._mouth) return;
+        this._mouth = open;
+        this._face.classList.toggle("say", open);
     }
 
     _advance() {
@@ -409,8 +476,10 @@ export class Dialogue {
         else if (this.stage) {
             // One at a time: give the stage back, the next asks again. The
             // last words stay in the box while it fades.
+            const c = this.current;
             this.current = null;
             this._ended = true;
-        } else this._next();
+            this._tell(c, true);
+        } else { this._tell(this.current, true); this._next(); }
     }
 }

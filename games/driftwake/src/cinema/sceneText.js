@@ -13,13 +13,16 @@ export const SPEAKER = {
 
 export const SCENE_TEXT = {
     opening: {
-        whole: "Once this was one world, and every anchor burned.",
+        whole: "This was one world. We rode it from end to end.",
+        names: "Sera in front. Idris. Maren. And me.",
         breaks: "Then it broke.",
         apart: "The lands pulled away, and the Drift ran in between.",
-        rode: "We rode out to hold them together. There were hundreds of us.",
+        rode: "We rode out to hold them together. Hundreds of us.",
         none: "None of us came home.",
         wakes: "Wait.",
         rides: "Someone is still riding.",
+        ask: "Three of them are still out there. Help me find them.",
+        first: "But first the anchors. Take them back from the Wardens.",
     },
     arrive: {
         sand: { place: "The Sundered Gate", under: "Sand", lines: [

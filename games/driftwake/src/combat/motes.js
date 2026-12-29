@@ -53,13 +53,15 @@ export const MOTE_MAX = 24;
 /** Seconds a mote lives on the ground. */
 const LIFE_S = 20;
 /** Drop chance for fodder/light/medium kills (spec: "fodder 35%"). */
-const DROP_FODDER = 0.35;
+const DROP_FODDER = 0.32;   // twice the foes, and they bite: enough to ride on
 /** Motes per heavy/elite kill (spec: "elite 100%"; count from lane brief). */
 const HEAVY_COUNT = 2;
 /** Heal fraction of max HP per mote (progression doc §7: +10% max HP). */
 const HEAL_FRAC = 0.10;
 /** Drift-toward-player radius, m. */
 const DRIFT_R = 4.0;
+/** Below this share of health the rider is badly hurt. */
+const LOW = 0.35;
 /** Consumption radius, m — measured to the player's chest point. */
 const PICKUP_R = 0.85;
 /** Rest height of the orb centre above the ground. */
@@ -73,6 +75,7 @@ in vec3 normal;
 in float aMote;
 
 uniform vec4 uMoteA[24];        // (x, y, z, age01) — age01 >= 1 = dead
+uniform float uMoteR;           // m; larger while the rider is badly hurt
 
 out vec3 vNrm;
 out vec3 vView;
@@ -95,7 +98,7 @@ void main() {
     float pulse = 1.0 + 0.10 * sin(uTime * 4.7 + seed * 2.0);
     // Spawn pop: the first ~0.25 s of the 20 s life scales the orb in.
     float pop = smoothstep(0.0, 0.012, A.w);
-    float R = 0.16 * live * pulse * pop;
+    float R = uMoteR * live * pulse * pop;
 
     vec3 world = A.xyz + vec3(0.0, bob, 0.0) + position * R;
 
@@ -213,6 +216,7 @@ export class HealthMotes {
             uniforms: Object.assign({}, globals, {
                 uMoteUnit: (this._unit = { value: 1 }),
                 uMoteA: { value: this.a },
+                uMoteR: (this._size = { value: 0.18 }),
             }),
             // A floating point of light: additive, no depth write, so two
             // motes from one kill sum instead of sorting.
@@ -290,6 +294,12 @@ export class HealthMotes {
     update(dt) {
         this._unit.value = Math.min(1, 0.105 / Math.max(0.02, S.exposure));
         const reg = this.registry;
+        // [M10 CLEAR] badly hurt, the way back is another kill: twice as many
+        // drop, they are twice the size and they come from twice as far.
+        const hurt = this.controller.health > 0 && this.controller.health < this.controller.healthMax * LOW;
+        this.low = hurt;
+        this._size.value += ((hurt ? 0.34 : 0.18) - this._size.value) * Math.min(1, dt * 5);
+        const DRIFT = hurt ? DRIFT_R * 2 : DRIFT_R;
 
         // ---- feed: the kill events ---------------------------------------
         if (dt > 0 && this.enabled) {
@@ -302,7 +312,7 @@ export class HealthMotes {
                 if (tier >= TIER.HEAVY) {
                     this.spawnAt(reg.evX[e], reg.evZ[e], HEAVY_COUNT);
                 } else {
-                    this._acc += DROP_FODDER;
+                    this._acc += hurt ? DROP_FODDER * 2 : DROP_FODDER;
                     if (this._acc >= 1) {
                         this._acc -= 1;
                         this.spawnAt(reg.evX[e], reg.evZ[e], 1);
@@ -369,10 +379,10 @@ export class HealthMotes {
                     sfx.trigger("pickup_mote", this.x[i], this.y[i], this.z[i]);
                     continue;
                 }
-                if (d < DRIFT_R) {
+                if (d < DRIFT) {
                     // Ease toward the chest, faster the closer it gets —
                     // quadratic so the last metre feels magnetic.
-                    const k = 1 - d / DRIFT_R;
+                    const k = 1 - d / DRIFT;
                     const step = Math.min((1.2 + 7.5 * k * k) * dt, d);
                     this.x[i] += (dx / d) * step;
                     this.y[i] += (dy / d) * step;

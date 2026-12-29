@@ -25,6 +25,7 @@
 import * as THREE from "three";
 
 import { S } from "../core/settings.js";
+import { REF_EXPOSURE } from "../shaders/worldact.glsl.js";
 import { shader } from "../core/glsl.js";
 import { rand } from "../spells/bending.js";
 import { vertex, fragment } from "../shaders/burst.glsl.js";
@@ -50,6 +51,8 @@ export class ImpactBursts {
         this.life = new Float32Array(BURST_MAX);
         this.alive = new Uint8Array(BURST_MAX);
         this._next = 0;
+        /** Added light, held to the same brightness on screen in every land. */
+        this._gain = { value: 1 };
         /** Probe/A-B switch: false collapses the pool without touching state. */
         this.enabled = true;
         /** Live counters for the harness — fields mutated, never reallocated. */
@@ -93,6 +96,7 @@ export class ImpactBursts {
                 uBurstB: { value: this.b },
                 uBurstC: { value: this.c },
                 uBurstD: { value: this.d },
+                uFxGain: this._gain,
             }),
             // Additive shell of light, no depth write — overlapping shells sum,
             // and a detonation front is not a surface.
@@ -153,6 +157,7 @@ export class ImpactBursts {
 
     /** Age the pool. Call once per frame, before anything renders. */
     update(dt) {
+        this._gain.value = REF_EXPOSURE / Math.max(0.02, S.exposure);
         let live = 0;
         for (let i = 0; i < BURST_MAX; i++) {
             if (!this.alive[i]) continue;

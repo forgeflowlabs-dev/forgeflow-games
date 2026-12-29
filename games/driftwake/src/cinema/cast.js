@@ -1,35 +1,37 @@
 /**
- * THE CAST [M8 SCENES]: the people of the story, seen at last.
+ * THE CAST: the people of the story, seen at last.
  *
- * The Echo and three fallen Wakecasters stand in the world as wake-light. They
- * wear the rider's own rigged mesh and clips (they were riders too), so nothing
- * new is loaded: each has its own skeleton copy, tint, height, cut of cloak and
- * way of standing. A figure costs two skinned draws and a cloak, only while it
- * is on screen.
+ * [M9 PEOPLE] The Echo, Sera, Idris and Maren each have a body of their own
+ * (assets/char/people, see people.js): own face, build, clothes and way of
+ * standing, on the rider's bone names, so his clips move them. They are solid
+ * and lit like the rider; the ghost is only in how they come and go, and in a
+ * thin edge of their own light. They blink, and their jaws move while they talk.
  *
  *   ctx.cast.place(id, x, z, {pose, face, form})   stand here (moves if placed)
  *   ctx.cast.ride(id, pathFn)    surf; pathFn(t, out) writes out.x / out.z and
  *                                returns false when the ride is over. Without
- *                                one the spirit rides at the player's shoulder.
+ *                                one they ride at the player's shoulder.
  *   ctx.cast.remove(id, now)     dissolve (or vanish at once)
  *   ctx.cast.near(id)            metres to the player, Infinity when absent
  *   ctx.cast.pose(id, name)      stand | look | shift | bow | offer | kneel | cast
- *   ctx.cast.available           false until the rider's mesh is in (and in Node)
+ *   ctx.cast.speak(id, seconds)  the mouth moves (the bus "dialogue:line" does it by itself)
+ *   ctx.cast.available           false until the bodies are in (and in Node)
  *
  * `face`: radians, "player" (keeps looking at them) or {x, z}.
  * Placed figures are not saved; whoever placed them places them again.
  */
 
 import * as THREE from "three";
-import { clone as cloneRig } from "../../assets/vendor/three/examples/jsm/utils/SkeletonUtils.js";
 import { S } from "../core/settings.js";
 import { shader } from "../core/glsl.js";
 import { bearingRad } from "../core/bearing.js";
 import { emissionGain } from "../shaders/worldact.glsl.js";
+
+import { CROWD_MAX, TRAIL_N, TRAIL_SLOTS, trailVertex, trailFragment } from "./spirit.glsl.js";
 import {
-    CROWD_MAX, TRAIL_N, TRAIL_SLOTS, bodyVertex, bodyDepthFragment, bodyFragment,
-    cloakVertex, cloakFragment, trailVertex, trailFragment,
-} from "./spirit.glsl.js";
+    personVertex, personFragment, personDepthVertex, personPrepassVertex, cloakVertex, cloakDepthVertex,
+} from "./person.glsl.js";
+import { refit } from "./people.js";
 
 const SCALE = 0.97, TALL = 1.90;
 /** Display-unit strength of the figures' light. */
@@ -37,18 +39,37 @@ const GAIN = 0.62;
 const TRAIL_STEP = 0.55, TRAIL_LIFE = 2.6;
 
 /**
- * cloak: [length m, wrap rad, flare m, split, shift rad, hem tatter, shoulder m]
- * stance: small standing rotations, so no two hold themselves alike.
+ * cloak: [length m, wrap rad, flare m, split, shift rad, hem tatter, shoulder m], dye: outside, lining, border.
+ * stance: small standing rotations, so no two hold themselves alike. hip: weight on one leg.
+ * ghost: how much light is left in them.
  */
 export const CAST = {
-    echo: { name: "The Echo", realm: "", tint: [0.70, 0.90, 1.0], scale: 1.04, torn: 0.85, deep: 0.42,
-        cloak: [1.46, 3.5, 0.42, 0, 0, 0.30, 0.24], stance: { spine: -0.03, head: 0.06, arms: 0.02 } },
-    sera: { name: "Sera", realm: "cold", tint: [0.34, 0.86, 0.94], scale: 0.95, torn: 0.45,
-        cloak: [0.92, 1.9, 0.30, 0, 0.75, 0.22, 0.20], stance: { spine: -0.05, head: -0.05, arms: 0.10 } },
-    idris: { name: "Idris", realm: "sand", tint: [1.0, 0.56, 0.16], scale: 1.09, torn: 0.55, deep: 0.40,
-        cloak: [1.62, 4.3, 0.56, 0, 0, 0.12, 0.31], stance: { spine: 0.13, head: 0.10, arms: -0.02 } },
-    maren: { name: "Maren", realm: "ash", tint: [1.0, 0.36, 0.17], scale: 0.99, torn: 0.65,
-        cloak: [1.20, 2.6, 0.34, 1, 0, 0.26, 0.27], stance: { spine: 0.02, head: 0.0, arms: 0.16 } },
+    echo: { name: "The Echo", realm: "", tint: [0.70, 0.90, 1.0], scale: 1.03, ghost: 1.0,
+        cloak: [1.36, 2.5, 0.34, 0, 0, 0.20, 0.23], dye: [[0.36, 0.45, 0.54], [0.10, 0.17, 0.25], [0.10, 0.27, 0.40]],
+        stance: { spine: -0.03, head: 0.07, arms: 0.05, hip: 0.0, yaw: 0 }, idle: "weightshift", pace: 0.42 },
+    sera: { name: "Sera", realm: "cold", tint: [0.34, 0.86, 0.94], scale: 0.94, ghost: 0.42,
+        cloak: [0.74, 1.5, 0.22, 0, 0.62, 0.10, 0.20], dye: [[0.012, 0.115, 0.15], [0.55, 0.47, 0.36], [0.62, 0.52, 0.38]],
+        stance: { spine: -0.06, head: -0.07, arms: 0.16, hip: 0.07, yaw: 0.10 }, idle: "lookaround", pace: 0.80 },
+    idris: { name: "Idris", realm: "sand", tint: [1.0, 0.56, 0.16], scale: 1.07, ghost: 0.36,
+        cloak: [1.30, 2.3, 0.36, 0, 0, 0.05, 0.30], dye: [[0.030, 0.048, 0.125], [0.36, 0.17, 0.035], [0.60, 0.36, 0.10]],
+        stance: { spine: 0.12, head: 0.02, arms: 0.02, hip: 0.0, yaw: 0 }, idle: "weightshift", pace: 0.34 },
+    maren: { name: "Maren", realm: "ash", tint: [1.0, 0.36, 0.17], scale: 0.97, ghost: 0.40,
+        cloak: [1.12, 2.0, 0.26, 1, 0, 0.14, 0.24], dye: [[0.040, 0.030, 0.028], [0.24, 0.030, 0.015], [0.20, 0.085, 0.035]],
+        stance: { spine: 0.03, head: 0.05, arms: 0.22, hip: -0.05, yaw: -0.08 }, idle: "weightshift", pace: 0.62 },
+};
+/**
+ * How each one stands: which way every limb points, in their own frame
+ * (x to their left, y up, z ahead). The clips under it are a fighter's guard.
+ */
+const STANCE = {
+    echo: { LeftArm: [0.20, -1, 0.06], LeftForeArm: [-0.16, -1, 0.34], RightArm: [-0.20, -1, 0.06], RightForeArm: [0.16, -1, 0.34],
+        LeftUpLeg: [0.05, -1, 0.02], RightUpLeg: [-0.05, -1, 0.02], LeftLeg: [0.02, -1, -0.04], RightLeg: [-0.02, -1, -0.04] },
+    sera: { LeftArm: [0.24, -1, -0.06], LeftForeArm: [0.10, -1, 0.26], RightArm: [-0.80, -0.78, -0.36], RightForeArm: [0.80, -0.62, 0.36],
+        LeftUpLeg: [0.16, -1, 0.10], RightUpLeg: [-0.06, -1, -0.02], LeftLeg: [0.10, -1, -0.10], RightLeg: [-0.06, -1, -0.06] },
+    idris: { LeftArm: [0.34, -1, 0.34], LeftForeArm: [-0.70, -0.42, 0.86], RightArm: [-0.34, -1, 0.34], RightForeArm: [0.70, -0.52, 0.80],
+        LeftUpLeg: [0.12, -1, 0.02], RightUpLeg: [-0.12, -1, 0.02], LeftLeg: [0.06, -1, -0.05], RightLeg: [-0.06, -1, -0.05] },
+    maren: { LeftArm: [0.40, -0.92, 0.20], LeftForeArm: [-0.86, 0.02, 0.52], RightArm: [-0.40, -0.92, 0.26], RightForeArm: [0.86, 0.10, 0.62],
+        LeftUpLeg: [0.10, -1, 0.0], RightUpLeg: [-0.17, -1, 0.12], LeftLeg: [0.05, -1, -0.05], RightLeg: [-0.12, -1, -0.10] },
 };
 export const CAST_IDS = Object.keys(CAST);
 
@@ -60,11 +81,11 @@ const POSES = {
 /** The upright middle of each idle clip; the ends drop back into a guard. */
 const STILL = { weightshift: [3.0, 7.2], lookaround: [2.4, 5.6] };
 const CLIPS = ["idle", "lookaround", "weightshift", "cast", "skate"];
-const BONES = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg",
-    "LeftFoot", "RightFoot", "LeftArm", "LeftForeArm", "RightArm", "RightForeArm"];
+const BONES = ["Spine", "Spine1", "Spine2", "Neck", "Head"];
 
-/** Loosened by the walk's own hanging arms: every standing clip is a fighting stance. */
-const ARMS = ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"];
+/** The limbs a standing pose takes over, parents before children. */
+const LIMBS = ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot",
+    "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"];
 
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _out = { x: 0, z: 0 };
@@ -91,6 +112,8 @@ class Actor {
         // trail ring
         this.tn = 0; this.tAlong = 0; this.tx = 0; this.tz = 0; this.trail = 0;
         this.w = {};
+        /** Seconds of speech left, lids 0..1, next blink. */
+        this.talk = 0; this.jaw = 0; this.lids = 0; this.nextBlink = 1.2 + i * 0.9; this.footY = 0; this.rideY = 0; this.kneelY = 0;
         for (const c of CLIPS) this.w[c] = c === "idle" ? 1 : 0;
     }
 }
@@ -112,22 +135,32 @@ export class Cast {
         this._ages = new Float32Array(TRAIL_N * TRAIL_SLOTS);
         this.stats = { placed: 0, rides: 0, removed: 0, drawn: 0 };
         ctx.cast = this;
+        const names = {};
+        for (const a of this.list) names[a.def.name] = a.id;
+        /** Whoever a line belongs to moves their mouth for as long as it takes to say. */
+        if (ctx.bus && ctx.bus.on) ctx.bus.on("dialogue:line", (p) => {
+            for (const a of this.list) a.talk = 0;
+            const id = p && names[p.speaker];
+            if (id) this.speak(id, 0.35 + (p.n || 40) / 16);
+        });
     }
 
     /**
-     * Build the figures from the loaded rider. Before the warm-up, so every
-     * program links behind the boot screen.
-     * @param {{meshChar:any, sky:any, lights?:any, scene:any, terrain:any, character:any}} d
+     * Dress the loaded bodies. Before the warm-up, so every program links behind
+     * the boot screen.
+     * @param {{meshChar:any, people:any, sky:any, lights?:any, scene:any, terrain:any, character:any, depthPass?:any}} d
      */
     attach(d) {
-        if (this.available || !d.meshChar || !d.meshChar.mesh) return false;
+        if (this.available || !d.meshChar || !d.meshChar.mesh || !d.people) return false;
         this.d = d;
-        const mc = d.meshChar, src = mc.mesh.geometry;
-        const base = Object.assign({}, mc.globals, d.sky.uniforms, { uGain: this._gain });
+        const mc = d.meshChar, spellLights = !!mc.material.uniforms.spellLightCount;
+        // Light, sky, shadow maps and spell lights are the rider's own uniform objects.
+        const lit = Object.assign({}, mc.material.uniforms);
+        for (const k of ["boneTexture", "bindMatrix", "baseColorMap", "normalMap", "metalRoughMap", "uWakeGlow"]) delete lit[k];
+        const base = Object.assign(lit, { uGain: this._gain });
         const mat = (vs, fs, u, over) => new THREE.RawShaderMaterial(Object.assign({
             glslVersion: THREE.GLSL3, vertexShader: shader(vs), fragmentShader: shader(fs),
-            uniforms: Object.assign({}, base, u), transparent: true, depthTest: true, depthWrite: false,
-            blending: THREE.NormalBlending, premultipliedAlpha: true,
+            uniforms: Object.assign({}, base, u), side: THREE.DoubleSide,
         }, over));
         const add = (geo, m, order, name) => {
             const o = new THREE.Mesh(geo, m);
@@ -136,72 +169,76 @@ export class Cast {
             d.scene.add(o);
             return o;
         };
-        const cloakGeo = cloakLattice(22, 16);
+        const cloakGeo = cloakLattice(26, 18);
+        const bodyFs = personFragment({ spellLights }), cloakFs = personFragment({ cloak: true, spellLights });
         this.trailTints = [];
-        const rest = hanging(mc._acts.find((q) => q && q.getClip().name === "walk").getClip());
+        easeRider(mc);
+        const unit = 1 / (mc._hipsUnit * SCALE);
         for (const a of this.list) {
-            const C = a.def;
+            const C = a.def, B = d.people[a.id];
             const root = new THREE.Group();
             root.rotation.order = "YXZ";
             root.scale.setScalar(SCALE * C.scale);
-            const rig = cloneRig(mc.root.children[0]);
-            root.add(rig);
-            let sk = null;
-            rig.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; });
-            sk.visible = false;
-            a.root = root; a.skeleton = sk.skeleton;
+            root.add(B.rig);
+            a.root = root; a.skeleton = B.skeleton;
             if (a.skeleton.boneTexture === null) a.skeleton.computeBoneTexture();
             a.bones = {};
-            for (const n of BONES.concat(ARMS)) a.bones[n] = a.skeleton.bones.find((b) => b.name.endsWith(n));
-            a.mixer = new THREE.AnimationMixer(rig);
+            for (const n of BONES.concat(LIMBS)) a.bones[n] = a.skeleton.bones.find((b) => b.name.endsWith(n));
+            a.ease = standing(a.bones, B.rig, STANCE[a.id]);
+            a.stood = a.bones.Hips.position.clone();
+            a.mixer = new THREE.AnimationMixer(B.rig);
             a.acts = {};
+            const fit = { unit, leg: B.leg, to: a.bones.Hips.position.clone(), from: new THREE.Vector3(-0.00099, -0.00456, -0.05831) };
             for (const n of CLIPS) {
                 const act = mc._acts.find((q) => q && q.getClip().name === n);
                 if (!act) continue;
-                const k = a.mixer.clipAction(act.getClip());
+                const k = a.mixer.clipAction(refit(act.getClip(), fit));
                 k.play();
                 k.time = (a.i * 2.7) % act.getClip().duration;
                 k.setEffectiveWeight(n === "idle" ? 1 : 0);
                 if (n === "cast") { k.setLoop(THREE.LoopOnce, 1); k.clampWhenFinished = true; }
                 a.acts[n] = k;
             }
-            a.ease = rest;
-            a.touched = BONES.concat(ARMS).map((n) => a.bones[n]);
+            a.touched = BONES.concat(LIMBS).map((n) => a.bones[n]);
             a.clean = a.touched.map((b) => b.quaternion.clone());
             a.hips = a.bones.Hips.position.clone();
             // Stands in for the rider's own object so the surf stance is his, exactly.
             a.surfRig = { pose: Object.assign({}, mc.pose, { stanceYaw: mc.pose.stanceYaw * (1 + a.i * 0.12) }),
-                _bones: a.bones, _hipsUnit: mc._hipsUnit, _acts: {}, _weights: {}, _castClip: -1 };
+                _bones: a.bones, _hipsUnit: 1 / (SCALE * C.scale), _acts: {}, _weights: {}, _castClip: -1 };
             a.motion = { lean: 0, carve: 0, speed01: 0, airborne: false };
             a.u = {
                 uFoot: { value: new THREE.Vector4(0, 0, 0, TALL * SCALE * C.scale) },
                 uTint: { value: new THREE.Vector3().fromArray(C.tint) },
-                uLife: { value: new THREE.Vector4(1, C.torn, 0, 1) },
+                uLife: { value: new THREE.Vector4(1, C.ghost, 0, 1) },
+                uFace: { value: new THREE.Vector4() },
                 uWind: { value: new THREE.Vector3() },
-                uDeep: { value: C.deep || 0.9 },
                 uCrowd: { value: new Float32Array(CROWD_MAX * 4) },
             };
             a.u.uCrowd.value[3] = 1;
-            const skin = { boneTexture: { value: a.skeleton.boneTexture }, bindMatrix: { value: sk.bindMatrix },
-                baseColorMap: { value: mc._maps[0] } };
-            const geo = shareInstanced(src);
-            const cg = shareInstanced(cloakGeo);
+            const skin = { boneTexture: { value: a.skeleton.boneTexture }, bindMatrix: { value: B.bindMatrix } };
+            const geo = shareInstanced(B.geometry), cg = shareInstanced(cloakGeo);
             a.geo = geo; a.cloakGeo = cg;
             a.neck = new THREE.Vector3(); a.back = new THREE.Vector3(0, 0, 1);
-            const k = C.cloak;
+            const k = C.cloak, bu = Object.assign({}, a.u, skin);
             const cu = Object.assign({}, a.u, {
                 uNeck: { value: a.neck }, uBack: { value: a.back },
                 uCut: { value: new THREE.Vector4(k[0] * C.scale, k[1], k[2], k[3]) },
                 uCut2: { value: new THREE.Vector4(k[4], k[5], k[6], a.i * 5.3) },
             });
             a.meshes = [
-                add(geo, mat(bodyVertex, bodyDepthFragment, a.u && Object.assign({}, a.u, skin),
-                    { colorWrite: false, depthWrite: true, side: THREE.DoubleSide }), 4, "castDepth"),
-                add(geo, mat(bodyVertex, bodyFragment, Object.assign({}, a.u, skin),
-                    { depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide }), 5, "castBody"),
-                add(cg, mat(cloakVertex, cloakFragment, cu, { side: THREE.DoubleSide }), 6, "castCloak"),
+                add(geo, mat(personVertex, bodyFs, Object.assign({ baseColorMap: { value: B.map }, normalMap: { value: B.detail } }, bu)), 0, "castBody"),
+                add(cg, mat(cloakVertex, cloakFs, Object.assign({
+                    uCloth: { value: new THREE.Vector3().fromArray(C.dye[0]) }, uLining: { value: new THREE.Vector3().fromArray(C.dye[1]) },
+                    uTrim: { value: new THREE.Vector3().fromArray(C.dye[2]) } }, cu)), 0, "castCloak"),
             ];
+            const sh = mc.shadows;
+            if (sh && sh.registerCaster) {
+                sh.registerCaster(a.meshes[0], (c) => sh.makeCasterMaterial(personDepthVertex, bu, { defines: { CAST_CASCADE: c } }), 2);
+                sh.registerCaster(a.meshes[1], (c) => sh.makeCasterMaterial(cloakDepthVertex, cu, { defines: { CAST_CASCADE: c } }), 2);
+            }
+            if (d.depthPass) d.depthPass.registerCaster(a.meshes[0], d.depthPass.makeCasterMaterial(personPrepassVertex, bu));
             this.trailTints.push(a.u.uTint.value);
+            this._measure(a, B.mesh);
         }
         this._trailData = new Float32Array(TRAIL_N * TRAIL_SLOTS * 2 * 4);
         const tex = new THREE.DataTexture(this._trailData, TRAIL_N, TRAIL_SLOTS * 2, THREE.RGBAFormat, THREE.FloatType);
@@ -210,7 +247,8 @@ export class Cast {
         tex.generateMipmaps = false;
         this._trailTex = tex;
         this.trailMesh = add(trailLattice(), mat(trailVertex, trailFragment,
-            { uTrail: { value: tex }, uTrailTint: { value: this.trailTints } }, { side: THREE.DoubleSide }), 3, "castTrail");
+            { uTrail: { value: tex }, uTrailTint: { value: this.trailTints } }, { transparent: true, depthTest: true, depthWrite: false,
+                blending: THREE.NormalBlending, premultipliedAlpha: true }), 3, "castTrail");
         this.available = true;
         // Stand them where the warm-up camera can see them; the first frame hides them.
         const c = d.character.position;
@@ -229,6 +267,33 @@ export class Cast {
         if (this.trailMesh) o.push(this.trailMesh);
         return o;
     }
+
+    /** How far the root stands over the ground, from the soles in the standing pose. */
+    _measure(a, mesh) {
+        a.w.idle = 0;
+        a.w.skate = 1; a.mode = "ride"; a.speed = 12; a.surf = 1; a.footY = 0;
+        this._pose(a, 0);
+        const ride = this._lowest(a, mesh);
+        a.w.skate = 0; a.w[a.def.idle] = 1; a.mode = "off"; a.speed = 0; a.surf = 0;
+        this._pose(a, 0);
+        a.rideY = ride; const foot = this._lowest(a, mesh);
+        a.kneel = 1; this._pose(a, 0);
+        a.kneelY = this._lowest(a, mesh); a.kneel = 0; a.footY = foot;
+    }
+
+    _lowest(a, mesh) {
+        const n = mesh.geometry.attributes.position.count;
+        let low = Infinity;
+        for (let i = 0; i < n; i += 2) {
+            mesh.getVertexPosition(i, _v);
+            // attached skin: bone matrices are already world, the mesh itself stands at the origin
+            if (_v.y < low) low = _v.y;
+        }
+        return a.root.position.y - low;
+    }
+
+    /** @param {string} id @param {number} s seconds of talk */
+    speak(id, s) { const a = this.actors[id]; if (a) a.talk = s; }
 
     // ---------------------------------------------------------------- the API
 
@@ -284,10 +349,14 @@ export class Cast {
         if (snap) {
             const p = POSES[name];
             a.bow = p[1]; a.arm = p[2]; a.kneel = p[3]; a.surf = name === "ride" ? 1 : 0;
-            for (const c of CLIPS) a.w[c] = c === p[0] ? 1 : 0;
+            const clip = this._clip(a, name);
+            for (const c of CLIPS) a.w[c] = c === clip ? 1 : 0;
         }
         return true;
     }
+
+    /** Each stands in a clip of their own. */
+    _clip(a, name) { return name === "stand" || name === "bow" || name === "offer" ? a.def.idle : (POSES[name] || POSES.stand)[0]; }
 
     face(id, f, snap) {
         const a = this.actors[id];
@@ -340,7 +409,8 @@ export class Cast {
             const L = this.d.lights;
             if (L && dt > 0 && lights < 2 && a.crowd === 1) {
                 const T = a.def.tint, k = a.form * a.alpha * (0.85 + 0.15 * Math.sin(this.clock * 2.1 + i));
-                L.add(a.x, a.y + 1.1 + a.lift, a.z, 5.2, T[0], T[1], T[2], 3.4 * k);
+                // on the ground round their feet, not in their faces
+                L.add(a.x, a.y + 0.25 + a.lift, a.z, 3.2, T[0], T[1], T[2], 1.5 * k * a.def.ghost);
                 lights++;
             }
         }
@@ -358,6 +428,17 @@ export class Cast {
 
     _step(a, dt) {
         a.t += dt;
+        // the mouth: syllables, with a breath now and then
+        let open = 0;
+        if (a.talk > 0) {
+            a.talk -= dt;
+            const q = this.clock * 1.0 + a.i * 3;
+            open = Math.max(0, Math.sin(q * 23) * 0.55 + Math.sin(q * 14.3 + 1) * 0.45) * (Math.sin(q * 3.7) > -0.72 ? 1 : 0.1);
+        }
+        a.jaw = damp(a.jaw, open, 26, dt);
+        a.nextBlink -= dt;
+        if (a.nextBlink < -0.16) a.nextBlink = 2.1 + 2.3 * (0.5 + 0.5 * Math.sin(this.clock * 7.7 + a.i * 2.4));
+        a.lids = a.nextBlink < 0 ? Math.sin(Math.PI * clamp(-a.nextBlink / 0.16, 0, 1)) : 0;
         a.form = a.want > a.form ? Math.min(a.want, a.form + a.rate * dt) : Math.max(a.want, a.form - a.rate * dt);
         if (a.form <= 0 && a.want === 0) { a.mode = "off"; return; }
         const T = this.d.terrain;
@@ -390,12 +471,12 @@ export class Cast {
 
     _pose(a, dt) {
         const riding = a.mode === "ride" && a.speed > 1.5;
-        const p = POSES[a.mode === "ride" ? (riding ? "ride" : "stand") : a.poseName] || POSES.stand;
+        const pn = a.mode === "ride" ? (riding ? "ride" : "stand") : a.poseName, p = POSES[pn] || POSES.stand, clip = this._clip(a, pn);
         const r = 1 - Math.exp(-5 * dt);
         let sum = 0;
         for (let i = 0; i < CLIPS.length; i++) {
             const c = CLIPS[i];
-            a.w[c] += ((c === p[0] ? 1 : 0) - a.w[c]) * r;
+            a.w[c] += ((c === clip ? 1 : 0) - a.w[c]) * r;
             sum += a.w[c];
         }
         // The weights always add to one: anything less blends toward the T.
@@ -408,7 +489,7 @@ export class Cast {
         for (let i = 0; i < tb.length; i++) tb[i].quaternion.copy(tc[i]);
         a.bones.Hips.position.copy(a.hips);
         for (const n in STILL) {
-            const w = STILL[n], span = w[1] - w[0], u = ((this.clock * 0.55 + a.i * 1.9) % (span * 2));
+            const w = STILL[n], span = w[1] - w[0], u = ((this.clock * a.def.pace + a.i * 1.9) % (span * 2));
             if (a.acts[n]) a.acts[n].time = w[0] + (u > span ? span * 2 - u : u);
         }
         a.mixer.update(dt);
@@ -423,18 +504,30 @@ export class Cast {
         }
         if (calm > 0.01) {
             const k = calm, bow = a.bow, loose = k * (1 - a.w.cast);
-            for (let i = 0; i < ARMS.length; i++) if (a.ease[i]) b[ARMS[i]].quaternion.slerp(a.ease[i], loose);
+            for (let i = 0; i < LIMBS.length; i++) b[LIMBS[i]].quaternion.slerp(a.ease[i], loose * (i ? 0.94 : 0.85));
+            b.Hips.position.lerp(a.stood, k);
             addRot(b.Spine1, (st.spine + bow * 0.10) * k, 0, 0);
             addRot(b.Spine2, (st.spine * 0.6 + bow * 0.12) * k, -a.look * 0.22 * k, 0);
             addRot(b.Neck, (st.head * 0.5 + bow * 0.28) * k, -a.look * 0.33 * k, 0);
             addRot(b.Head, (st.head * 0.5 + bow * 0.30) * k, -a.look * 0.38 * k, 0);
+            // weight on one leg, shoulders answering
+            const breath = Math.sin(this.clock * (1.1 + a.i * 0.13) + a.i) * 0.012;
+            addRot(b.Hips, 0, st.yaw * k, st.hip * k);
+            addRot(b.Spine, breath * k, -st.yaw * 0.6 * k, -st.hip * 1.3 * k);
+            addRot(b.LeftUpLeg, 0, 0, -st.hip * k); addRot(b.RightUpLeg, 0, 0, -st.hip * k);
+            if (a.talk > 0) {
+                // a hand and a nod go with the words
+                const m = Math.min(1, a.talk) * k, q = this.clock;
+                addRot(b.Head, (Math.sin(q * 3.1 + a.i) * 0.035 + Math.sin(q * 5.3) * 0.02) * m, Math.sin(q * 1.7 + a.i * 2) * 0.06 * m, Math.sin(q * 1.3 + a.i) * 0.035 * m);
+                addRot(b.RightForeArm, (-0.42 - 0.22 * Math.sin(q * 2.2 + a.i)) * m * (1 - a.arm), 0, 0);
+            }
             addRot(b.LeftArm, 0, 0, st.arms * k);
             addRot(b.RightArm, 0, 0, -st.arms * k);
             if (a.arm > 0.01) this._offer(b, a.arm * k);
             if (a.kneel > 0.01) this._kneel(a, b, a.kneel * k);
         }
         const s = a.root;
-        s.position.set(a.x, a.y + this.d.meshChar._footY * a.def.scale + a.lift, a.z);
+        s.position.set(a.x, a.y + a.footY + (a.rideY - a.footY) * a.surf + (a.kneelY - a.footY) * a.kneel + a.lift, a.z);
         s.rotation.y = Math.PI - a.facing;
         s.rotation.z = a.lean * (0.06 + 0.35 * a.surf);
         s.rotation.x = 0.10 * a.surf;
@@ -454,9 +547,9 @@ export class Cast {
     /** Down on one knee. */
     _kneel(a, b, k) {
         b.Hips.position.y -= 0.60 * a.surfRig._hipsUnit * k;
-        addRot(b.LeftUpLeg, -1.45 * k, 0, 0); addRot(b.LeftLeg, 1.55 * k, 0, 0);
-        addRot(b.RightUpLeg, 0.05 * k, 0, 0); addRot(b.RightLeg, 1.65 * k, 0, 0);
-        addRot(b.RightFoot, 0.75 * k, 0, 0);
+        addRot(b.LeftUpLeg, 1.45 * k, 0, 0); addRot(b.LeftLeg, -1.55 * k, 0, 0);
+        addRot(b.RightUpLeg, -0.05 * k, 0, 0); addRot(b.RightLeg, -1.65 * k, 0, 0);
+        addRot(b.RightFoot, -0.75 * k, 0, 0);
         addRot(b.Spine, 0.20 * k, 0, 0);
     }
 
@@ -467,7 +560,8 @@ export class Cast {
         const f = u.uFoot.value;
         f.x = a.x; f.y = a.y + a.lift; f.z = a.z;
         const l = u.uLife.value;
-        l.x = a.form; l.y = a.def.torn; l.z = t; l.w = a.alpha;
+        l.x = a.form; l.y = a.def.ghost; l.z = t; l.w = a.alpha;
+        a.u.uFace.value.set(a.jaw, a.lids, 0, 0);
         if (a.geo.instanceCount !== a.crowd) { a.geo.instanceCount = a.crowd; a.cloakGeo.instanceCount = a.crowd; }
     }
 
@@ -531,23 +625,52 @@ export class Cast {
     }
 }
 
-/** The middle of the arm swing over one stride. */
-function hanging(clip) {
-    return ARMS.map((name) => {
-        // His right hand is carried up, ready to cast: the left hangs, so both use it.
-        const right = name.startsWith("Right"), n = right ? "Left" + name.slice(5) : name;
-        const tr = clip.tracks.find((t) => t.name.endsWith(n + ".quaternion"));
-        if (!tr) return null;
-        const it = tr.createInterpolant(), sum = [0, 0, 0, 0];
-        let f = null;
-        for (let i = 0; i < 16; i++) {
-            const v = it.evaluate(i / 16 * clip.duration);
-            if (!f) f = Array.from(v);
-            const s = v[0] * f[0] + v[1] * f[1] + v[2] * f[2] + v[3] * f[3] < 0 ? -1 : 1;
-            for (let q = 0; q < 4; q++) sum[q] += v[q] * s;
-        }
-        return new THREE.Quaternion(sum[0], right ? -sum[1] : sum[1], right ? -sum[2] : sum[2], sum[3]).normalize();
-    });
+/** The arms the rider lets hang when nothing is near, solved on his own bones like everyone else's. */
+const RIDER_ARMS = { LeftArm: [0.24, -1, 0.02], LeftForeArm: [0.02, -1, 0.30], RightArm: [-0.24, -1, 0.02], RightForeArm: [-0.02, -1, 0.30] };
+function easeRider(mc) {
+    if (!mc.mesh.skeleton || !mc.root) return;
+    const sk = mc.mesh.skeleton, was = sk.bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+    const r = mc.root.rotation.clone(), bones = {};
+    for (const n of LIMBS) bones[n] = sk.bones.find((b) => b.name.endsWith(n));
+    if (LIMBS.some((n) => !bones[n])) return;
+    mc.root.rotation.set(0, 0, 0); mc.root.updateMatrixWorld(true);
+    sk.pose();
+    // pose() leaves the topmost bone in the space of the whole model; its parent is turned.
+    bones.Hips.quaternion.premultiply(bones.Hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+    mc.root.updateMatrixWorld(true);
+    const all = standing(bones, bones.Hips, RIDER_ARMS), arm = LIMBS.map((n, i) => i).filter((i) => /Shoulder|Arm|Hand/.test(LIMBS[i]));
+    mc.easeArms(arm.map((i) => bones[LIMBS[i]]), arm.map((i) => all[i]));
+    sk.bones.forEach((b, i) => { b.position.copy(was[i][0]); b.quaternion.copy(was[i][1]); b.scale.copy(was[i][2]); });
+    mc.root.rotation.copy(r); mc.root.updateMatrixWorld(true);
+}
+
+/** Local turns that point each limb the way `st` says, worked out from the body's rest pose. */
+function standing(bones, rig, st) {
+    const up = rig.parent, was = up.scale.x;
+    up.scale.setScalar(1);
+    up.updateMatrixWorld(true);
+    const next = { Arm: "ForeArm", ForeArm: "Hand", UpLeg: "Leg", Leg: "Foot" };
+    const turned = {}, out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion();
+    for (const n of LIMBS) {
+        const w = bones[n].getWorldQuaternion(new THREE.Quaternion()), side = n.startsWith("Left") ? "Left" : "Right", part = n.slice(side.length);
+        const p = part === "ForeArm" ? "Arm" : part === "Hand" ? "ForeArm" : part === "Leg" ? "UpLeg" : "";
+        if (st[n]) {
+            bones[n].getWorldPosition(a); bones[side + next[part]].getWorldPosition(b);
+            b.sub(a).normalize();
+            // The elbow turns with the upper arm first, so the palm ends up where a palm is.
+            if (p && turned[side + p]) { q.copy(turned[side + p]); b.applyQuaternion(q); w.premultiply(q); } else q.identity();
+            const add = new THREE.Quaternion().setFromUnitVectors(b, a.fromArray(st[n]).normalize());
+            w.premultiply(add);
+            turned[n] = add.multiply(q);
+        } else if (p && turned[side + p]) w.premultiply(turned[side + p]);
+        const parent = bones[n].parent, pn = LIMBS.find((m) => bones[m] === parent);
+        const pw = pn ? out[LIMBS.indexOf(pn)].world : parent.getWorldQuaternion(new THREE.Quaternion());
+        const local = pw.clone().invert().multiply(w);
+        local.world = w;
+        out.push(local);
+    }
+    up.scale.setScalar(was);
+    return out;
 }
 
 /** The same buffers under a geometry that can be drawn several times at once. */

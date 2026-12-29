@@ -54,12 +54,15 @@ export function initControls() {
         stick: (lx, ly, rx, ry, dt) => nav.stick(lx, ly, rx, ry, dt),
         pause,
         game: g,
+        use: () => { const s = g(); return !!(s && s.ui && s.ui.interact && s.ui.interact.ready()); },
+        marking: () => { const s = g(), t = s && s.rewards && s.rewards.driftToast; return !!(t && t.visible); },
     });
+    const locked = () => { const s = g(); return !!(s && s.combat && s.combat.lockOn && s.combat.lockOn.active); };
 
     if (touchy) {
         body.classList.add("dw-touch");
         setDevice("touch");
-        touch = new TouchControls({ pause });
+        touch = new TouchControls({ pause, locked });
     }
 
     // Journal and Map open under the finger. The click the browser makes when it
@@ -152,8 +155,6 @@ export function initControls() {
             if (e.textContent !== want) e.textContent = want;
         }
     };
-    let hintKey = "";
-    let shippedHint = null;
     /** Keyboard and mouse with the shipped keys: nothing needs renaming. */
     const asShipped = () => device.kind === "kbm" &&
         ACTIONS.every((a) => a.def.every((c, i) => codesOf(a.id)[i] === c));
@@ -168,7 +169,7 @@ export function initControls() {
             const act = SPELL_ACTION[slot.dataset.spell];
             const b = act && slot.querySelector(".sb-bind");
             if (!b) continue;
-            const t = device.kind === "touch" && act === "bolt" ? "" : labelFor(act);
+            const t = device.kind === "touch" && act === "bolt" ? "" : labelFor(act).replace(/^D-pad (.).*/, (m, d) => ({ u: "\u25b2", d: "\u25bc", l: "\u25c0", r: "\u25b6" })[d]);
             if (b.textContent !== t) b.textContent = t;
         }
         foot("#dw-map .dwu-foot", "Stick moves the pointer · A mark · LB RB realm · X clear · B close");
@@ -204,22 +205,6 @@ export function initControls() {
                 t.dwShown = want;
             }
         }
-        const hint = document.getElementById("hint");
-        if (!hint) return;
-        if (shippedHint === null) shippedHint = hint.innerHTML;
-        if (asShipped()) {
-            if (hintKey !== "") { hintKey = ""; hint.innerHTML = shippedHint; }
-            return;
-        }
-        const L = labelFor;
-        const move = device.kind === "kbm"
-            ? ["forward", "left", "back", "right"].map(L).join("") + " move · mouse look"
-            : device.kind === "pad" ? "left stick move · right stick look" : "left side move · right side look";
-        const text = [move, L("bolt") + " bolt", L("surf") + " surf", L("jump") + " jump",
-            L("dodge") + " dodge", L("lock") + " lock on", L("interact") + " interact",
-            L("map") + " map", L("journal") + " journal",
-            device.kind === "pad" ? "start pause" : device.kind === "touch" ? "menu pause" : "esc pause"].join("  ·  ");
-        if (text !== hintKey) { hintKey = text; hint.textContent = text; }
     }
 
     // ------------------------------------------------------------ per frame
@@ -253,6 +238,10 @@ export function initControls() {
             rotate.classList.toggle("on", upright && (block || !playing));
             rotate.classList.toggle("soft", !block);
             touch.show(device.kind === "touch" && inPlay() && !upright);
+            if (touch.shown && tick % 6 === 0) {
+                const T = game.ui && game.ui.teach, near = T ? T._near : 0;
+                touch.offer(!!(game.ui && game.ui.interact && game.ui.interact.ready()), near < 50 || locked());
+            }
             const k = nav.surface();
             close.classList.toggle("on", k === "shrine" || k === "boon" || k === "journeypick" || k === "journal" || k === "map");
         }
@@ -261,7 +250,8 @@ export function initControls() {
         nav.sync(device.kind === "pad");
         // Elements made after the last change still carry the shipped names.
         const up = nav.surface();
-        if (stale && (up !== lastSurface || tick++ % 20 === 0)) prompts();
+        tick++;
+        if (stale && (up !== lastSurface || tick % 20 === 0)) prompts();
         lastSurface = up;
     };
     pads.start();

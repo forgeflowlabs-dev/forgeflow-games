@@ -112,14 +112,13 @@
  *                                    zero them to restore the director).
  *
  * SPEC NUMBERS (owner directive + docs — do not retune here):
- *   spawn 55–80 m ahead · despawn > 120 m · never inside 25 m of the player
+ *   spawn 50–75 m off, ahead of a rider · despawn > 120 m · never inside 25 m of the player
  *   or the spawn shrine · cleared area locked 90 s (radius 40 m,
  *   the §4.3 ambient leash-anchor radius) · per-unit stagger 0.5–2 s (§6.1)
  *   · 1.5–2.5 s breather between packs (owner density directive 2026-08-13:
- *   half the §6.1 3–5 s band) · alive cap Cold 10 / Sand 12 / Ash 12 (owner
- *   density directive, raised from §8.2's 6/8/8 — two concurrent packs need
- *   the headroom; enemies.js ENEMY_MAX is 24, so worst-case 12 stays well
- *   under). Placement details the docs do NOT define (scatter ring, retry
+ *   half the §6.1 3–5 s band) · alive cap Cold 18 / Sand 20 / Ash 20 (owner
+ *   2026-12-28: "not enough monsters"; the pool, pool.js, holds 32) · packs of
+ *   six to twelve (`grown`, packs.js). Placement details the docs do NOT define (scatter ring, retry
  *   bearings, blocked-point push-out) are labelled as implementation
  *   choices at their constants below.
  */
@@ -127,7 +126,7 @@
 import { S } from "../core/settings.js";
 import { TIER, PRESSURE } from "./combatData.js";
 import { rngNext, rngSeed } from "../core/rng.js";
-import { PACKS } from "./packs.js";
+import { PACKS, grown } from "./packs.js";
 
 /** TEST mode's effective level: opens every realm's pack table at once for a
  *  testing session (owner 2026-08-16). */
@@ -135,8 +134,8 @@ const TEST_LEVEL = 10;
 
 // ---------------------------------------------------------------- spec knobs
 /** Owner directive: pack anchor lands 55–80 m from the player. */
-const SPAWN_MIN = 55;
-const SPAWN_MAX = 80;
+const SPAWN_MIN = 50;
+const SPAWN_MAX = 75;
 /** Owner directive: members beyond 120 m of the player despawn silently. */
 const DESPAWN_SQ = 120 * 120;
 /** Owner directive: nothing spawns inside 25 m of the player or shrine. */
@@ -150,13 +149,21 @@ const AREA_R_SQ = 40 * 40;
 const STAGGER_S = 0.1;
 /** Breather between ambient packs. §6.1 said 3–5 s; the owner found the
  *  resulting field sparse — halved 2026-08-13 (density directive). This band
- *  is now the NEUTRAL centre of the rhythm range below (owner 2026-08-16). */
-const BREATHER_MIN = 1.5;
-const BREATHER_MAX = 2.5;
+ *  is now the NEUTRAL centre of the rhythm range below (owner 2026-08-16).
+ *  [M10] Groups are twice the size now, so a little longer again. */
+const BREATHER_MIN = 2;
+const BREATHER_MAX = 3.5;
 /** Rhythm extremes (owner 2026-08-16): the breather after a fast, clean clear
  *  and after a clear that cost the player heavy damage. */
-const BREATHER_HOT = 1.1;
-const BREATHER_COLD = 4.6;
+const BREATHER_HOT = 1.5;
+const BREATHER_COLD = 7;
+/** On the way to a mission, a won fight moves you on: no new group until you are
+ *  ONWARD_M from where the last one fell, or ONWARD_S have gone. */
+// 60 m and 25 s still ate the ride: an average rider needed four minutes and two
+// lives for the 360 m from the first stone to the first stronghold of the Sand.
+// The longer the road still is, the wider the gaps (a third of it): 668 m to Sera
+// was four and a half minutes, forty-eight seconds of them riding.
+const ONWARD_M = 110, ONWARD_S = 40, ONWARD_PART = 0.35, ONWARD_TOP = 220;
 /** A pack cleared inside this, having cost less than HEAVY_DMG_FRAC of the
  *  player's max health, counts as a fast clean clear. */
 const FAST_CLEAR_S = 12;
@@ -172,21 +179,29 @@ const BEAR_SPREAD_1 = 1.0472;
 /** The rhythm ring's depth. */
 const RHYTHM_LOG = 8;
 /** Alive caps per realm — owner density directive 2026-08-13, raised from
- *  §8.2's 6/8/8 so two concurrent packs fit (ENEMY_MAX 24; never near it). */
-const ALIVE_CAP = { cold: 10, sand: 12, ash: 12 };
+ *  §8.2's 6/8/8, and again 2026-12-28 so two packs of eight or ten fit. */
+const ALIVE_CAP = { cold: 18, sand: 20, ash: 20 };
 /** Realm band floors (PROGRESSION §5.1: Cold 1–10, Sand 8–20, Ash 18–30).
  *  Pack gates and the two-pack threshold compare against the player level
  *  clamped up to this floor — see the header. */
 const REALM_FLOOR = { cold: 1, sand: 8, ash: 18 };
 /** Slot 1 arms at band-clamped level >= floor + this margin (owner density
  *  directive: "at or above the realm gate + 2"). */
-const TWO_PACK_MARGIN = 2;
+const TWO_PACK_MARGIN = { cold: 1, sand: 0, ash: 0 };
+/** Bodies in a roaming group: so many at the land's first level, one more for
+ *  every two levels, never past the top. */
+const GROUP_MIN = 7, GROUP_TOP = 12;
+/** Riding faster than this, the next group is put ahead; one left this far
+ *  behind is let go, so there is always one in front. */
+const RIDE_MS = 7, BEAR_RIDE_0 = 0.75, BEAR_RIDE_1 = 1.35, LEFT_SQ = 80 * 80;
+/** While a stronghold has you, idle groups further off than this go home. */
+const HELD_SQ = 45 * 45;
 /** Concurrent pack slots. Slot 0 = travel bearing, slot 1 = far bearing. */
 const SLOT_N = 2;
 
 // ------------------------------------------------- implementation constants
 /** The widest a pack stands from its middle, m (packs.js). */
-const PACK_R = 12;
+const PACK_R = 13;
 /** Anchor candidates tried per frame before backing off 1 s (impl choice). */
 const PLACE_TRIES = 5;
 /** Bearing jitter for retry candidates, radians (impl choice, ≈ ±29°). */
@@ -199,9 +214,9 @@ const PUSH_OUT_M = 30;
 /** Anchor-vs-shrine margin: 25 m exclusion + the widest pack, so no
  *  member point can ever land at the spawn shrine (derived, not tuned). */
 const SHRINE_MARGIN = EXCLUDE_M + PACK_R;
-/** Queue/member slots per pack. Largest §6.2 pack is 6 units; 8 is margin. */
-const MAX_PACK = 8;
-/** Blip pool size. Registry MAX is 96 but live enemies cap at 12. */
+/** Queue/member slots per pack: a full group, or a lookout's with the help it called. */
+const MAX_PACK = 14;
+/** Blip pool size: every body there can be. */
 const BLIP_MAX = 32;
 /** Called help comes up this far from the player, past the spawn exclusion. */
 const CALL_M = 32;
@@ -210,6 +225,8 @@ const MAX_AREAS = 8;
 
 /** Names of the packs each realm remembers having sent last. */
 const REMEMBER = 2;
+
+const _pt = { x: 0, y: 0, z: 0 };
 
 /** Hashed 0..1 from an integer — the deterministic stand-in for Math.random
  *  on the rhythm's choices, so two runs of the probe see the same wheel.
@@ -303,12 +320,20 @@ export class Encounters {
          *  Wired by main.js after construction; null is a valid state.
          *  @type {{x:number, z:number}|null} */
         this.shrine = null;
+        /** Held ground (garrisons.js): no roaming group starts on it, or while
+         *  its people are fighting. Wired by main.js; null is a valid state. */
+        this.garrisons = null;
+        /** () => the mission's view (quests/mission.js), or null: fight where you like. */
+        this.mission = null;
+        this._wonX = 0; this._wonZ = 0; this._wonUntil = -1;
+        /** Which way the camera looks: () => {x, z}, or null. */
+        this.view = null;
 
         // ------------------------------------------------------- rhythm
         /** Excitement, [-1, 1]: >0 = the field presses (shorter breathers),
          *  <0 = the field backs off. Decays toward 0. */
         this.excitement = 0;
-        /** A live boss owns the field: slot 1 holds while this is set
+        /** A live boss owns the field: no pack comes while this is set
          *  (combat/bossEncounters.js writes it; §7 caps a boss's adds). */
         this.bossLive = false;
         /** Monotonic player damage taken, metres of HP — the cadence input.
@@ -427,6 +452,12 @@ export class Encounters {
         if (typeof c.health === "number") {
             if (this._lastHp < 0) this._lastHp = c.health;
             else if (c.health < this._lastHp) this._dmgTotal += this._lastHp - c.health;
+            // Up again after a fall: the way back to the job is as quiet as the way on
+            // from a won fight. A new group used to stand between him and every next try.
+            if (this._lastHp <= 0 && c.health > 0 && this.time > 1) {
+                this._wonX = px; this._wonZ = pz; this._wonUntil = this.time + ONWARD_S;
+                this._sendHome(px, pz, true);          // those beside him too: they stood round the stone he woke at
+            }
             this._lastHp = c.health;
         }
         if (this.excitement !== 0) {
@@ -447,6 +478,7 @@ export class Encounters {
                 if (sl.dead > 0 && sl.desp === 0) {
                     this._recordArea(sl.x, sl.z);
                 }
+                if (sl.dead > 0) { this._wonX = px; this._wonZ = pz; this._wonUntil = this.time + ONWARD_S; }
                 sl.active = false;
                 sl.name = null; sl.pack = null;
                 sl.qCount = 0;
@@ -462,15 +494,22 @@ export class Encounters {
         // simulating regardless. Slot 1 only arms past the two-pack margin.
         const shell = globalThis.FFG ? globalThis.FFG.shell : null;
         const shellUp = !!(shell && shell.phase !== "playing");
-        if (!shellUp) {
+        // So does a Warden: packs grew to five and seven bodies, and one of
+        // them walked into every try at him (three falls in a row, him at 1%).
+        // And a siege, from its gate to the lit stone: a group came for him between the
+        // last foe down and the anchor.
+        const M = this.mission === null ? null : this.mission(), st = M ? M.state : "";
+        const G = this.garrisons, held = this.bossLive || st === "fight" || st === "task" || st === "hold" || st === "captain" || st === "anchor" || (G !== null && (G.fighting || G.holds(px, pz, 6)));
+        if (held) this._sendHome(px, pz);
+        if (!shellUp && !held && !(G !== null && G.quiet(px, pz)) && !this._onward(px, pz)) {
             const s0 = this._slots[0];
             if (!s0.active && this.time >= s0.nextAt) {
                 this._tryRoamSpawn(s0, false);
             }
             const s1 = this._slots[1];
-            // A live boss owns the field: its arena keeps ONE ambient pack for
-            // pressure and holds the second (§7 "adds capped at 2-4 fodder").
-            if (this._twoAllowed() && !this.bossLive && !s1.active &&
+            // On the way to a goal one group at a time: the second was on him the moment the
+            // first was beaten (sand, 340 m to Oathsand: three and a half minutes).
+            if (this._twoAllowed() && st !== "story" && st !== "ride" && st !== "warden" && st !== "portal" && !s1.active &&
                 this.time >= s1.nextAt) {
                 this._tryRoamSpawn(s1, true);
             }
@@ -525,6 +564,15 @@ export class Encounters {
 
     // ------------------------------------------------------------ internals
 
+    /** Between two fights on the way to a mission. */
+    _onward(px, pz) {
+        if (this.time >= this._wonUntil || this.mission === null) return false;
+        const v = this.mission(), dx = px - this._wonX, dz = pz - this._wonZ;
+        if (!v || !(v.state === "ride" || v.state === "warden" || v.state === "portal" || v.state === "story")) return false;
+        const m = Math.min(ONWARD_TOP, Math.max(ONWARD_M, (v.dist || 0) * ONWARD_PART));
+        return dx * dx + dz * dz < m * m;
+    }
+
     /** Player level: progression system when present, else the local field.
      *  main.js exports the system as `progression`; `progress` is kept for
      *  the older probe spelling this file documented first.
@@ -554,7 +602,7 @@ export class Encounters {
      *  band-clamped level >= realm floor + 2. @returns {boolean} */
     _twoAllowed() {
         const floor = REALM_FLOOR[this.realm] || 1;
-        return this._effLevel() >= floor + TWO_PACK_MARGIN;
+        return this._effLevel() >= floor + TWO_PACK_MARGIN[this.realm];
     }
 
     /** Total live members across both slots — the §8.2 cap input.
@@ -583,8 +631,8 @@ export class Encounters {
                 sl.dead++;
                 continue;
             }
-            const dx = reg.x[s] - px, dz = reg.z[s] - pz;
-            if (dx * dx + dz * dz > DESPAWN_SQ) {
+            const dx = reg.x[s] - px, dz = reg.z[s] - pz, d2 = dx * dx + dz * dz, v = this.controller.velocity;
+            if (d2 > DESPAWN_SQ || (d2 > LEFT_SQ && this.controller.speed > RIDE_MS && dx * v.x + dz * v.z < 0)) {
                 this.enemies.despawn(id);
                 sl.mIds[k] = -1;
                 sl.live--;
@@ -627,6 +675,9 @@ export class Encounters {
                 sl.qAt[i] = this.time + RETRY_S;
                 break;
             }
+
+            const S = this.enemies.solids;
+            if (S) { _pt.x = x; _pt.z = z; _pt.y = this.enemies.terrain ? this.enemies.terrain.heightAt(x, z) : 0; if (S.push(_pt, null, 1)) { x = _pt.x; z = _pt.z; } }
 
             sl.qNext++;
             if (this._totalLive() >= cap) continue; // §8.2 cap: unit forfeit
@@ -715,13 +766,16 @@ export class Encounters {
      * `far` = anchor on the reverse bearing (slot 1). @returns {void}
      */
     _tryRoamSpawn(sl, far) {
-        const lv = this._effLevel(), room = (ALIVE_CAP[this.realm] || 8) - this._totalLive();
+        const lv = this._effLevel(), room = Math.min(GROUP_TOP, (ALIVE_CAP[this.realm] || 8) - this._totalLive());
+        // The very first foes of all come as they are, and few of them.
+        const first = this.packsSpawned === 0 && lv === 1, deep = lv - (REALM_FLOOR[this.realm] || 1);
+        const size = first ? 0 : Math.min(room, GROUP_MIN + (deep >> 1));
         const last = this._recent[this.realm];
-        const other = this._slots[sl === this._slots[0] ? 1 : 0].pack;
+        const by = this._slots[sl === this._slots[0] ? 1 : 0].pack, other = by !== null && by.base ? by.base : by;
         let pick = null, n = 0, best = -1;
         for (let i = 0; i < PACKS.length; i++) {
             const P = PACKS[i];
-            if (P.realm !== this.realm || P.gate > lv || P.units.length > room) continue;
+            if (P.realm !== this.realm || P.gate > lv || P.units.length > (first ? 5 : room)) continue;
             if (P === last[0] || P === other) continue;
             // 2 = new in name and in kind, 1 = new in name, 0 = the one before last.
             const fresh = P === last[1] ? 0 : (last[0] !== null && P.plan === last[0].plan) ||
@@ -731,13 +785,39 @@ export class Encounters {
             n++;
             if (rngNext(this._rng, 0) * n < 1) pick = P;
         }
-        if (pick === null || !this._findAnchor(false, far)) {
+        if (pick === null || (!first && size < Math.min(GROUP_MIN, GROUP_TOP) - 1) || !this._findAnchor(false, far)) {
             sl.nextAt = this.time + 1;
             return;
         }
         for (let m = REMEMBER - 1; m > 0; m--) last[m] = last[m - 1];
         last[0] = pick;
-        this._queuePack(sl, pick, this._ax, this._az, (this._mirror++ & 1) === 1);
+        this._queuePack(sl, grown(pick, size, deep, this.packsSpawned * 3), this._ax, this._az, (this._mirror++ & 1) === 1);
+    }
+
+    /** Would the camera have it in frame? */
+    _onScreen(x, z) {
+        const v = this.view(), p = this.controller.position;
+        if (!v) return false;
+        const dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+        return dx * v.x + dz * v.z > d * 0.5 && this._inView(x, z);
+    }
+
+    /** The stronghold has the player: whoever is only standing about goes. */
+    _sendHome(px, pz, all = false) {
+        const e = this.enemies, reg = this.registry;
+        for (let k = 0; k < SLOT_N; k++) {
+            const sl = this._slots[k];
+            sl.qCount = sl.qNext = 0;
+            if (sl.live === 0) continue;
+            for (let m = 0; m < MAX_PACK; m++) {
+                const id = sl.mIds[m], s = id < 0 ? -1 : reg.slot(id);
+                if (s < 0) continue;
+                const dx = reg.x[s] - px, dz = reg.z[s] - pz;
+                if (!all && dx * dx + dz * dz < HELD_SQ) continue;
+                e.despawn(id);
+                sl.mIds[m] = -1; sl.live--; sl.desp++;
+            }
+        }
     }
 
     /** Give a fresh body its place in the pack. */
@@ -747,6 +827,11 @@ export class Encounters {
         for (let i = 0; i < e.id.length; i++) {
             if (e.alive[i] && e.id[i] === id) {
                 e.squads.join(i, sl === this._slots[0] ? 0 : 1, place);
+                // In plain view nobody stands there all at once: up out of the ground.
+                if (this.view !== null && e.submerge[i] < 0.5 && this._onScreen(e.x[i], e.z[i])) {
+                    e.submerge[i] = 1;
+                    if (e.spray) e._burstPlume(i);
+                }
                 return;
             }
         }
@@ -821,14 +906,15 @@ export class Encounters {
             dirX = Math.sin(c.facing);
             dirZ = -Math.cos(c.facing);
         }
-        if (far) { dirX = -dirX; dirZ = -dirZ; }
+        const riding = c.speed > RIDE_MS;
+        if (far && !riding) { dirX = -dirX; dirZ = -dirZ; }
 
         // RHYTHM, bearing half (owner 2026-08-16): step the slot's wheel. The
         // golden-ratio sequence never repeats a quarter twice running and
         // spans its band within a handful of spawns — which a uniform random
         // draw only does on average.
         const slot = far ? 1 : 0;
-        const spread = far ? BEAR_SPREAD_1 : BEAR_SPREAD_0;
+        const spread = riding ? (far ? BEAR_RIDE_1 : BEAR_RIDE_0) : far ? BEAR_SPREAD_1 : BEAR_SPREAD_0;
         const seq = this._bearSeq[slot]++;
         const wheel = (((seq + 1) * 0.618034) % 1) * 2 - 1;   // -1..1
         const bear = wheel * spread;
@@ -851,6 +937,7 @@ export class Encounters {
             const az = c.position.z + dz * dist;
             if (!ignoreAreas && this._areaBlocked(ax, az)) continue;
             if (this._shrineNear(ax, az, SHRINE_MARGIN)) continue;
+            if (this.garrisons !== null && this.garrisons.holds(ax, az)) continue;
             // Ground the player can see beats ground behind a dune: a fight
             // should be walked into, not stumbled on. The first spot that is
             // merely legal is kept in case none of the others is in view.

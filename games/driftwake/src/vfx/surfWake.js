@@ -245,6 +245,7 @@ export class SurfWake {
          */
         this.wakeUniforms = {
             uWakeAlbedo: { value: new Float32Array([0.895, 0.920, 0.965]) },
+            uWakeCave: { value: new Float32Array([0.55, 0.72, 1.0]) },
             wakeTex: { value: this.dataTex },
             wakeCount: { value: 0 },
             wakeCols: { value: COLS },
@@ -406,6 +407,8 @@ export class SurfWake {
         if (!a) return;
         const u = this.wakeUniforms.uWakeAlbedo.value;
         u[0] = a[0]; u[1] = a[1]; u[2] = a[2];
+        const c = block.ground.caveTint, v = this.wakeUniforms.uWakeCave.value;
+        if (c) { v[0] = c[0]; v[1] = c[1]; v[2] = c[2]; }
     }
 
     setEnabled(v) {

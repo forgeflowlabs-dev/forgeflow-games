@@ -11,12 +11,14 @@
  *   carapace   takes the edge off everything until it cracks. Spikes crack it.
  *   visor      Spikes open it for a moment, and everything counts double.
  *   ward       your spells are weak while you stand inside the ring.
+ *   champion   a named foe takes little harm while its guards stand.
  *   buried     bolts mostly miss. A Wave or a Vortex throws it out, dazed.
  */
 import { PROP } from "./bosses/props.js";
+import { ENEMY_MAX } from "./pool.js";
 import { HAZ, HAZ_STATE, HAZ_TINT } from "./bosses/hazards.js";
 
-const N = 24, MAX_CORES = 5;
+const N = ENEMY_MAX, MAX_CORES = 5;
 /** Half the shield's cover, as a cosine: 65 degrees to each side. */
 const SHIELD_COS = 0.42, SHIELD_LET = 0.15;
 const SHIELD_WAVE_S = 3, SHIELD_SPIKE_S = 4.5, SHIELD_STAGGER_S = 1.2;
@@ -27,6 +29,10 @@ const VISOR_S = 2.5, WINDED_S = 1.8, WINDED_MUL = 1.5;
 const BURIED_BOLT = 0.25, RIPPED_S = 1.3;
 export const WARD_R = 9;
 const WARD_MUL = 0.65;
+/** A champion behind its guards, and how open it is for a moment once they fall. */
+const GUARDED_MUL = 0.3, BARE_S = 3, BARE_MUL = 1.35;
+/** Metres behind the rider at which a guard whose champion is gone gives up. */
+const GUARD_HOME = 130;
 const REEL_MUL = 1.3, BANNER_MUL = 0.7, RITUAL_MUL = 0.5;
 
 /** Where the crystals sit: joint, side, height share, how far off the joint. */
@@ -46,6 +52,9 @@ export class Guards {
         /** Shield down until; parry ready at; open to extra harm until, by how much. */
         this.downUntil = f(); this.parryAt = f();
         this.openUntil = f(); this.openMul = f();
+        /** A champion's guards are down; and the one that called for more (-1 =
+         *  none): answered in `update`, since blows land inside loops over bodies. */
+        this.bare = new Uint8Array(N); this._callAt = -1;
         /** Next moment a word may float over this body (one word, not a stream). */
         this._sayAt = f();
         this.cores = new Int8Array(N * MAX_CORES).fill(-1);
@@ -63,6 +72,8 @@ export class Guards {
         this.shed(i);
         this.downUntil[i] = this.parryAt[i] = this.openUntil[i] = this._sayAt[i] = 0;
         this.openMul[i] = 1;
+        this.bare[i] = 0;
+        if (this._callAt === i) this._callAt = -1;
         this.coresOn[i] = 0;
     }
 
@@ -81,6 +92,13 @@ export class Guards {
         const h = this.e.hazards, w = this.ward[i];
         if (w >= 0 && h !== null && h.gen[w] === this.wardGen[i]) h.remove(w);
         this.ward[i] = -1;
+    }
+
+    /** Is champion `id` still in the world? */
+    _ledBy(id) {
+        const e = this.e;
+        for (let n = 0; n < N; n++) if (e.alive[n] && e.id[n] === id && e.champ[n] === 1) return true;
+        return false;
     }
 
     /** Is body `i`'s shield up, whoever is in front of it? */
@@ -120,6 +138,7 @@ export class Guards {
         let i = -1;
         for (let n = 0; n < N; n++) if (e.alive[n] && e.id[n] === id) { i = n; break; }
         if (i < 0 || e.scripted[i] === 1) return dmg;
+        if (e.scripted[i] === 2) return this._captain(i, slot, dmg);
         const u = e.units[e.unitOf[i]], reg = e.registry, tag = (o && o.tag) || "", t = reg.time;
         const bolt = tag === "bolt" || tag === "splash" || tag === "whip";
         const crack = tag === "spikes";
@@ -168,9 +187,35 @@ export class Guards {
             if (q.reeling(i)) dmg *= REEL_MUL;
             if (q.bannered(i)) dmg *= BANNER_MUL;
         }
+        // A rider who could fell it in one blow has outgrown the game of guards.
+        if (e.champ[i] !== 0 && dmg < reg.hpMax[slot]) {
+            if (e.guarded(i)) {
+                dmg *= GUARDED_MUL; this.bare[i] = 0;
+                this._say(i, slot, "guarded", 1.6);
+            } else {
+                if (this.bare[i] === 0) {
+                    this.bare[i] = 1; this.open(i, BARE_S, BARE_MUL);
+                    this._sayAt[i] = 0; this._say(i, slot, "open", 1);
+                }
+                if (e.champ[i] === 1 && reg.hp[slot] - dmg < reg.hpMax[slot] * 0.5) {
+                    // The floor of the first half: one blow may not skip the call.
+                    dmg = Math.max(0, reg.hp[slot] - reg.hpMax[slot] * 0.5);
+                    e.champ[i] = 2; this._callAt = i;
+                }
+            }
+        }
         if (e.shielded[i]) dmg *= RITUAL_MUL;
         if (this.warded) { dmg *= WARD_MUL; this._say(i, slot, "warded", 2.5); }
         return dmg;
+    }
+
+    /** A captain answers for itself (captains.js). */
+    _captain(i, slot, dmg) {
+        const C = this.e.captains;
+        if (C === null) return dmg;
+        const d = C.blow(i, dmg);
+        if (d < dmg * 0.6) { this._say(i, slot, "blocked", 1.1); this._chips(i, this.e.units[this.e.unitOf[i]]); }
+        return d;
     }
 
     /** Body `i` takes `mul` times the harm for `s` seconds. */
@@ -189,14 +234,19 @@ export class Guards {
     update() {
         const e = this.e, P = e.props, H = e.hazards;
         this.warded = false;
+        if (this._callAt >= 0) { const c = this._callAt; this._callAt = -1; if (e.alive[c]) e._callGuards(c); }
         if (P === null || H === null) return;
         const field = !(e.fight !== null && e.fight.on);
         for (let i = 0; i < N; i++) {
             if (!e.alive[i]) continue;
             const u = e.units[e.unitOf[i]];
-            if (e.scripted[i] === 1) continue;
+            if (e.scripted[i] !== 0) continue;
             const s = e.registry.slot(e.id[i]);
             if (s < 0 || e.registry.hp[s] <= 0) continue;
+            if (e.guardOf[i] > 0) {      // no pack counts it, so nobody else would send it home
+                const p = e.controller.position, dx = e.x[i] - p.x, dz = e.z[i] - p.z;
+                if (dx * dx + dz * dz > GUARD_HOME * GUARD_HOME && !this._ledBy(e.guardOf[i])) { e.despawn(e.id[i]); continue; }
+            }
             if (u.cores > 0) this._wear(i, u, s, P, field);
             if (u.wardM > 0) this._ring(i, s, H, field);
         }

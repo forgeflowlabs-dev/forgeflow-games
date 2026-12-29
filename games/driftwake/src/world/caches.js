@@ -32,13 +32,11 @@
  * landmark layer re-lays the realm out (a cheap per-frame signature over the
  * realm's 15 anchors detects it — no hook into landmarks.js needed).
  *
- * DRAWING — TWO draws for all fifteen:
- *   1. the formations: 8 prisms each, the crystal family (`lib/crystal` +
- *      the ice fragment with a tint + ember seam, shaders/worldact.glsl.js),
- *      one lattice over one 120x3 RGBA32F data texture. An unopened cache
- *      breathes a soft ember of light (gold for relic/grand, realm ice for
- *      lore); an opened cache is cracked open — core shattered to a stump,
- *      petals splayed, dark — and STAYS that way (persisted).
+ * DRAWING - two kinds of draw for all fifteen:
+ *   1. the boxes: sculpted per land and kind (world/placeForms.js CACHE, drawn
+ *      by a FormMesh). An unopened one breathes a soft light at its seam; an
+ *      opened one has its lid thrown back, is dark, and STAYS that way
+ *      (persisted).
  *   2. the glints: one additive camera-facing star per unopened cache,
  *      pulsing, at full strength while the RIDER is within 90 m ("visible
  *      from 90 m"; the shader fades on camera distance, so its read range
@@ -79,6 +77,8 @@
 import * as THREE from "three";
 
 import { shader } from "../core/glsl.js";
+import { FormMesh, FormSculpt } from "./formMesh.js";
+import { CACHE } from "./placeForms.js";
 import { input as coreInput } from "../core/input.js";
 import { REALM_PALETTE } from "../spells/spellSystem.js";
 import { REALM_ORDER, realmToken } from "./realms.js";
@@ -88,7 +88,7 @@ import { bus as coreBus } from "../quests/events.js";
 import { sfx as coreSfx } from "../audio/sfx.js";
 import { keyName, onKeyNames } from "../ui/teachKeys.js";
 import {
-    cacheVertex, cacheFragment, glintVertex, glintFragment, GLINT_MAX,
+    glintVertex, glintFragment, GLINT_MAX,
     REF_EXPOSURE, emissionGain,
 } from "../shaders/worldact.glsl.js";
 
@@ -99,11 +99,9 @@ import {
 /** Caches per realm — one per landmark site (landmarks.js 3 types x 5). */
 export const CACHE_SITES = 15;
 /** Prisms per cache formation. */
-const PRISMS_PER = 8;
-const PRISMS = CACHE_SITES * PRISMS_PER;
+/** The star over a page box: starlight, lamplight, ember. */
+const GLINT_HUE = { cold: [0.62, 0.95, 1.30], sand: [1.75, 1.15, 0.45], ash: [1.90, 0.62, 0.20] };
 /** `lib/crystal`: two rings of six plus an apex. */
-const VERTS = 13;
-const RING = 6;
 
 /** Display-unit emission gain of the glints (worldact.glsl.js EMISSION). */
 export const GLINT_GAIN = 0.5;
@@ -250,7 +248,7 @@ const CSS = `
   border-radius: 9px;
   color: rgba(240, 248, 253, 0.94);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
-  font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif;
+  font: 600 12px/1.2 var(--f-read);
   letter-spacing: 0.04em;
 }
 #wa-prompt {
@@ -284,7 +282,7 @@ const CSS = `
 #wa-trial.show { opacity: 0.95; }
 #wa-trial .wa-t-name { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
   color: rgba(205, 228, 244, 0.82); }
-#wa-trial .wa-t-time { font: 700 26px/1.1 "Segoe UI", system-ui, sans-serif;
+#wa-trial .wa-t-time { font: 700 26px/1.1 var(--f-read);
   letter-spacing: 0.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
 #wa-trial .wa-t-sub { font-size: 10px; letter-spacing: 0.08em; margin-top: 3px;
   color: rgba(205, 228, 244, 0.78); font-variant-numeric: tabular-nums; }
@@ -390,58 +388,15 @@ export class RelicCaches {
         /** Stats for probes. */
         this.stats = { placed: 0, placeFallbacks: 0, opened: 0, discovered: 0 };
 
-        // ------------------------------------------------ formation texture
-        this._texData = new Float32Array(PRISMS * 3 * 4);
-        this.dataTex = new THREE.DataTexture(
-            this._texData, PRISMS, 3, THREE.RGBAFormat, THREE.FloatType);
-        this.dataTex.internalFormat = "RGBA32F";
-        this.dataTex.minFilter = THREE.NearestFilter;
-        this.dataTex.magFilter = THREE.NearestFilter;
-        this.dataTex.wrapS = THREE.ClampToEdgeWrapping;
-        this.dataTex.wrapT = THREE.ClampToEdgeWrapping;
-        this.dataTex.generateMipmaps = false;
-        this.dataTex.flipY = false;
-        this.dataTex.needsUpdate = true;
-        this._crystalTex = { value: this.dataTex };
-
-        const crystals = ctx.crystals;
-        const base = crystals.material.uniforms;
+        // ------------------------------------------------ the boxes themselves
+        // [M10 PLACE] built of the land they lie in (world/placeForms.js CACHE)
+        const crystals = ctx.crystals, base = crystals.material.uniforms;
         this._tint = { value: new THREE.Vector3(1, 1, 1) };
-        this._tintAmt = { value: 0 };
-        this._glowIce = { value: new THREE.Vector3(0.3, 0.9, 2.0) };
-        this._glowGold = { value: new THREE.Vector3(2.1, 1.35, 0.42) };
-        this.material = new THREE.RawShaderMaterial({
-            glslVersion: THREE.GLSL3,
-            vertexShader: shader(cacheVertex),
-            fragmentShader: shader(cacheFragment()),
-            uniforms: Object.assign({}, base, {
-                crystalTex: this._crystalTex,
-                uCacheTint: this._tint,
-                uCacheTintAmt: this._tintAmt,
-                uCacheGlowIce: this._glowIce,
-                uCacheGlowGold: this._glowGold,
-            }),
-            // The crystal family's state block (crystals.js / shrine.js).
-            side: THREE.DoubleSide,
-            transparent: true,
-            depthTest: true,
-            depthWrite: true,
-            blending: THREE.NormalBlending,
-            premultipliedAlpha: false,
-        });
-        this._shading = {
-            sss: this.material.uniforms.sssStrength,
-            sssRadius: this.material.uniforms.sssRadius,
-            glint: this.material.uniforms.glintIntensity,
-            grazing: this.material.uniforms.glintGrazing,
-        };
-        this.mesh = new THREE.Mesh(buildCrystalLattice(PRISMS), this.material);
-        this.mesh.name = "relicCaches";
-        this.mesh.frustumCulled = false;
-        this.mesh.matrixAutoUpdate = false;
-        this.mesh.renderOrder = 1;
-        this.mesh.visible = false;
-        crystals.scene.add(this.mesh);
+        this.form = new FormMesh(ctx, { name: "relicCaches" });
+        this._sculpt = new FormSculpt();
+        this.mesh = this.form.mesh;
+        /** What each box shows now, for the tests: risen, lid (radians), light inside. */
+        this.shown = new Float32Array(CACHE_SITES * 3);
 
         // ----------------------------------------------------------- glints
         this._glA = new Float32Array(GLINT_MAX * 4);
@@ -557,11 +512,6 @@ export class RelicCaches {
         this.mesh.visible = false;
         this.glintMesh.visible = false;
         realmTint(t, this._tint.value);
-        this._tintAmt.value = t === "cold" ? 0 : 0.55;
-        // The lore ember wears the realm's own light; relic/grand stay gold
-        // in every realm so "this one holds a relic" reads the same everywhere.
-        const tv = this._tint.value;
-        this._glowIce.value.set(0.12 + tv.x * 0.62, 0.18 + tv.y * 0.62, 0.30 + tv.z * 0.62);
     }
 
     /**
@@ -758,8 +708,7 @@ export class RelicCaches {
         this.x[0] = x; this.z[0] = z; this.y[0] = this.terrain.heightAt(x, z);
         this.kind[0] = KIND.RELIC;
         this._g[0] = 1; this._open[0] = 0;
-        this._writeCache(0);
-        this.dataTex.needsUpdate = true;
+        this._standAll(1); this._writeCache(0);
         const A = this._glA, B = this._glB;
         A[0] = x; A[1] = this.y[0] + 1.6; A[2] = z; A[3] = 0.5;
         B[0] = 1.9; B[1] = 1.35; B[2] = 0.55; B[3] = 1.8;
@@ -769,8 +718,7 @@ export class RelicCaches {
 
     /** Take the warm-up seed away; placement runs on the live realm later. */
     finishWarmUp() {
-        this._texData.fill(0);
-        this.dataTex.needsUpdate = true;
+        this.form.reset();
         this._glB.fill(0);
         this._g.fill(0);
         this.mesh.visible = false;
@@ -817,22 +765,23 @@ export class RelicCaches {
         }
         if (this.readyRealm !== this.realm) { this._syncPrompt(false); return; }
 
-        // Keep the shared crystal shading knobs live (shrine.js's rule) —
-        // written only on a change, so a steady frame stores nothing.
         const S = this.ctx.S;
-        if (S) {
-            const sh = this._shading;
-            if (sh.sss.value !== S.sssStrength) sh.sss.value = S.sssStrength;
-            if (sh.sssRadius.value !== S.sssRadius) sh.sssRadius.value = S.sssRadius;
-            if (sh.glint.value !== S.glintIntensity) sh.glint.value = S.glintIntensity;
-            if (sh.grazing.value !== S.glintGrazing) sh.grazing.value = S.glintGrazing;
-        }
         // Display-unit glint emission at the live (realm-graded) exposure.
         const gain = this.gain / (S && S.exposure > 0 ? S.exposure : REF_EXPOSURE);
         if (this._gain.value !== gain) this._gain.value = gain;
 
+        // [M10 MISSION] under the ground until the mission has spoken of them; then they come up
+        const M = this.ctx.mission;
+        if (M && !M.known("caches")) {
+            if (!this._under) { this._under = true; this.form.solid(false); this._g.fill(0); for (let s = 0; s < CACHE_SITES; s++) this._writeCache(s); }
+            this._growing = false; this._interact = -1;
+            this.mesh.visible = false; this.glintMesh.visible = false;
+            this._syncPrompt(false);
+            return;
+        }
+        if (this._under) { this._under = false; this.form.solid(true); this._growing = true; this.mesh.visible = true; this._writeGlints(); }
+
         // ---- animation: rise, crack-open
-        let dirty = false;
         if (this._growing) {
             let still = false;
             for (let s = 0; s < CACHE_SITES; s++) {
@@ -843,7 +792,6 @@ export class RelicCaches {
                 }
             }
             this._growing = still;
-            dirty = true;
         }
         if (this._opening > 0) {
             let n = 0;
@@ -856,9 +804,7 @@ export class RelicCaches {
                 }
             }
             this._opening = n;
-            dirty = true;
         }
-        if (dirty) this.dataTex.needsUpdate = true;
 
         // ---- discovery + interaction (15 distance tests)
         const p = this.character.position;
@@ -941,6 +887,7 @@ export class RelicCaches {
             return;
         }
         const terrain = this.terrain;
+        this.form.reset();      // its old boxes are not in the way of the new ones
         for (let s = 0; s < CACHE_SITES; s++) {
             const li = inst[s];
             const spot = this._spotFor(li, ri, s);
@@ -953,15 +900,15 @@ export class RelicCaches {
             this._spotZ[ri * CACHE_SITES + s] = spot.z;
             this._g[s] = 0;
             this._open[s] = this._opened[t][s] ? 1 : 0;
-            this._writeCache(s);
         }
+        this._standAll();
+        for (let s = 0; s < CACHE_SITES; s++) this._writeCache(s);
         this._known[ri] = 1;
         this._sig[1] = this._sig[0];
         this._growing = true;
         this._opening = 0;
         this.readyRealm = t;
         this.stats.placed++;
-        this.dataTex.needsUpdate = true;
         this.mesh.visible = true;
         this._writeGlints();
     }
@@ -974,7 +921,7 @@ export class RelicCaches {
      */
     _spotFor(li, ri, s) {
         const terrain = this.terrain;
-        const lm = this.landmarks;
+        const lm = this.landmarks, Z = this.ctx.solids;
         // [LANE WORLD] The lane through a landmark belongs to its trial and to
         // anyone riding: the cache stands to one side of it.
         const lc = Math.cos(li.yaw || 0), ls = Math.sin(li.yaw || 0);
@@ -982,7 +929,9 @@ export class RelicCaches {
             Math.abs((x - li.x) * lc + (z - li.z) * ls) >= lane &&
             gradeAt(terrain, x, z) <= MAX_GRADE * 0.92 &&
             !(terrain.edge01 && terrain.edge01(x, z) > 0) &&
-            landmarkClearance(lm, li, terrain, x, z) >= CLEAR_M;
+            landmarkClearance(lm, li, terrain, x, z) >= CLEAR_M &&
+            // the stones as they really stand, with room to walk up to it
+            (!Z || Z.free(x, z, terrain.heightAt(x, z), 2.9));
         const a0 = hash3(s, ri, 1301) * Math.PI * 2;
         for (const lane of [LANE_CLEAR, 0]) {
             for (let r = 0; r < RING_R.length; r++) {
@@ -1001,74 +950,27 @@ export class RelicCaches {
         return { x: li.x + 24, z: li.z };
     }
 
-    /**
-     * Write one cache's eight prisms from its live state (kind, growth, open).
-     * @param {number} s @returns {void}
-     */
-    _writeCache(s) {
-        const d = this._texData;
-        const w = PRISMS * 4;
-        const terrain = this.terrain;
-        const kind = this.kind[s];
-        const k = kind === KIND.GRAND ? GRAND_SCALE : 1;
-        const g = this._g[s];
-        const gs = g * g * (3 - 2 * g);
-        const o = this._open[s];
-        const oe = o * o * (3 - 2 * o);
-        const gold = kind === KIND.LORE ? 0 : 1;
-        const glowK = (kind === KIND.GRAND ? 1.35 : 1.0) * (1 - oe);
-        const cx = this.x[s], cz = this.z[s];
-        const spin = s * 0.7;
-
-        for (let q = 0; q < PRISMS_PER; q++) {
-            const p = s * PRISMS_PER + q;
-            const f1 = (q * 0.618034 + s * 0.1317 + 0.377) % 1;
-            const f2 = (q * 0.618034 + s * 0.2711 + 0.311) % 1;
-            let px, pz, h, rad, ax, ay, az, grow, glow;
-            if (q === 0) {
-                // The core: tall, near-vertical. Opening shatters it to a stump.
-                px = cx; pz = cz;
-                h = 1.30 * k;
-                rad = 0.19 * k;
-                ax = (f1 - 0.5) * 0.08; ay = 1; az = (f2 - 0.5) * 0.08;
-                grow = gs * (1 - 0.72 * oe);
-                glow = 1.0 * glowK;
-            } else if (q <= 5) {
-                // Five petals leaning outward; opening splays them wide.
-                const a = (q - 1) * (Math.PI * 2 / 5) + spin;
-                const off = (0.36 + 0.10 * f1) * k;
-                px = cx + Math.sin(a) * off;
-                pz = cz + Math.cos(a) * off;
-                h = (0.55 + 0.35 * f2) * k;
-                rad = (0.085 + 0.03 * f1) * k;
-                const lean = 0.42 + 0.78 * oe;
-                ax = Math.sin(a) * lean; ay = 1; az = Math.cos(a) * lean;
-                grow = Math.min(1, Math.max(0, (gs - 0.12) / 0.88)) * (1 - 0.22 * oe);
-                glow = 0.55 * glowK;
-            } else {
-                // Two low outliers bleeding into the drift.
-                const a = (q - 6) * Math.PI + 1.3 + spin;
-                const off = (0.85 + 0.25 * f1) * k;
-                px = cx + Math.sin(a) * off;
-                pz = cz + Math.cos(a) * off;
-                h = (0.22 + 0.18 * f2) * k;
-                rad = 0.055 * k;
-                ax = Math.sin(a) * 0.6; ay = 1; az = Math.cos(a) * 0.6;
-                grow = Math.min(1, Math.max(0, (gs - 0.3) / 0.7));
-                glow = 0.25 * glowK;
-            }
-            const py = terrain.heightAt(px, pz) - 0.03;
-            const il = 1 / Math.hypot(ax, ay, az);
-            let i = p * 4;
-            d[i] = px; d[i + 1] = py; d[i + 2] = pz; d[i + 3] = h;
-            i += w;
-            d[i] = ax * il; d[i + 1] = ay * il; d[i + 2] = az * il; d[i + 3] = rad;
-            i += w;
-            d[i] = grow;
-            d[i + 1] = (p * 0.618034 + px * 0.137 + pz * 0.311) % 1;
-            d[i + 2] = glow;
-            d[i + 3] = gold;
+    /** Build the fifteen boxes where they stand (event-scoped). */
+    _standAll(n = CACHE_SITES) {
+        const F = this.form, S0 = this._sculpt, make = CACHE[this.realm];
+        F.reset();
+        for (let s = 0; s < n; s++) {
+            const kind = this.kind[s];
+            S0.reset(); S0.seed = 300 + s;
+            make(S0, kind, kind === KIND.GRAND ? GRAND_SCALE : 1.1);
+            F.stand(S0, this.x[s], this.z[s], s * 0.7, { row: s, tag: "cache" });
         }
+        F.upload();
+    }
+
+    /** One box from its live state: risen, lid open, light inside. @param {number} s */
+    _writeCache(s) {
+        const g = this._g[s], up = g * g * (3 - 2 * g), o = this._open[s], oe = 1 - (1 - o) * (1 - o) * (1 - o);
+        const yaw = s * 0.7, glow = (this.kind[s] === KIND.LORE ? 0.75 : 1) * (1 - oe), lid = 1.95 * oe, sink = -2.4 * (1 - up);
+        // the lid swings on its back edge, which runs along the box's own x axis
+        this.form.pose(1 + s, lid, Math.cos(yaw), Math.sin(yaw), sink, 1);
+        this.form.pose(16 + s, 0, 1, 0, sink, glow);
+        const q = this.shown; q[s * 3] = up; q[s * 3 + 1] = lid; q[s * 3 + 2] = glow;
     }
 
     /** Upload the glint pool from the live state (event-scoped). */
@@ -1089,9 +991,8 @@ export class RelicCaches {
             A[o + 2] = this.z[s];
             A[o + 3] = (kind === KIND.GRAND ? 0.62 : 0.42);
             if (kind === KIND.LORE) {
-                const tv = this._tint.value;
-                B[o] = 0.55 + tv.x * 0.30; B[o + 1] = 0.75 + tv.y * 0.30;
-                B[o + 2] = 1.05 + tv.z * 0.30; B[o + 3] = 1.5;
+                const c = GLINT_HUE[this.realm];
+                B[o] = c[0]; B[o + 1] = c[1]; B[o + 2] = c[2]; B[o + 3] = 1.5;
             } else {
                 B[o] = 1.9; B[o + 1] = 1.35; B[o + 2] = 0.55;
                 B[o + 3] = kind === KIND.GRAND ? 2.3 : 1.8;
@@ -1153,25 +1054,22 @@ export class RelicCaches {
             }
         }
         // Re-seat the live realm's visuals on a load / new run.
-        if (set === this._opened && this.readyRealm === this.realm && this._texData) {
+        if (set === this._opened && this.readyRealm === this.realm && this.form) {
             for (let s = 0; s < CACHE_SITES; s++) {
                 this._open[s] = this._opened[this.realm][s] ? 1 : 0;
                 this._writeCache(s);
             }
-            this.dataTex.needsUpdate = true;
-            this._writeGlints();
+                this._writeGlints();
         }
     }
 
     /** Tear down. @returns {void} */
     dispose() {
         for (const u of this._unregister) if (u) u();
-        for (const m of [this.mesh, this.glintMesh]) {
-            if (m.parent) m.parent.remove(m);
-            m.geometry.dispose();
-            m.material.dispose();
-        }
-        this.dataTex.dispose();
+        const m = this.glintMesh;
+        if (m.parent) m.parent.remove(m);
+        m.geometry.dispose(); m.material.dispose();
+        this.form.dispose();
         if (this._offKeys) this._offKeys();
         if (this._promptEl && this._promptEl.parentNode) {
             this._promptEl.parentNode.removeChild(this._promptEl);
@@ -1186,36 +1084,6 @@ function findLore(id) {
         for (let i = 0; i < a.length; i++) if (a[i].id === id) return a[i];
     }
     return null;
-}
-
-/**
- * `lib/crystal` lattice for n prisms — (prism, vertex, 0), 18 tris each; the
- * encoding crystals.js / shrine.js build. Exported for trials/bounties reuse.
- * @param {number} n @returns {THREE.BufferGeometry}
- */
-export function buildCrystalLattice(n) {
-    const pos = new Float32Array(n * VERTS * 3);
-    const idx = new Uint32Array(n * RING * 3 * 3);
-    let vi = 0, ii = 0;
-    for (let i = 0; i < n; i++) {
-        for (let v = 0; v < VERTS; v++) {
-            pos[vi++] = i; pos[vi++] = v; pos[vi++] = 0;
-        }
-        const b = i * VERTS;
-        for (let k = 0; k < RING; k++) {
-            const k2 = (k + 1) % RING;
-            const b0 = b + k, b1 = b + k2, s0 = b + RING + k, s1 = b + RING + k2;
-            const apex = b + RING * 2;
-            idx[ii++] = b0; idx[ii++] = s0; idx[ii++] = s1;
-            idx[ii++] = b0; idx[ii++] = s1; idx[ii++] = b1;
-            idx[ii++] = s0; idx[ii++] = apex; idx[ii++] = s1;
-        }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
-    return geo;
 }
 
 /**

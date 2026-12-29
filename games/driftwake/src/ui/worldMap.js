@@ -32,6 +32,7 @@
  * trials, bounties, bosses, portal, questTracker, realms, getRealm.
  */
 
+import { sayKeys } from "../core/bindings.js";
 import {
     input as coreInput, openPanel, closePanel, requestLock,
 } from "../core/input.js";
@@ -60,7 +61,7 @@ const SHOWN = { portal: 1, boss: 1, shrine: 1, wonder: 1, bounty: 1.7, trial: 1.
 const KIND = { portal: "Portal", boss: "Warden's arena", shrine: "Shrine", wonder: "Wonder", bounty: "Bounty",
     trial: "Wake Trial", place: "Landmark", cache: "Relic cache" };
 const MEDAL_NAME = ["no medal yet", "bronze", "silver", "gold"];
-const FACE = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+const FACE = '"Barlow DW", "Segoe UI", system-ui, sans-serif';
 
 const CSS = `
 #dw-map .dwu-card { width: min(1240px, calc(100vw - 24px)); height: min(1000px, calc(100vh - 24px)); }
@@ -382,16 +383,19 @@ export class WorldMap {
         const W = typeof window !== "undefined" && window.innerWidth ? window.innerWidth : 1280;
         const H = typeof window !== "undefined" && window.innerHeight ? window.innerHeight : 720;
         const k = this._k = this._textScale();
-        const cardW = Math.min(1500, W - 24), cardH = Math.min(1000, H - 24);
+        const big = H >= 1700 && W >= 2800;
+        const cardW = Math.min(big ? 2900 : 1500, W - 24), cardH = big ? Math.min(1960, H - 60) : Math.min(1000, H - 24);
         if (W <= 760) return Math.floor(Math.max(200, Math.min(cardW - 26, cardH * 0.56)));
         if (H <= 480) return Math.floor(Math.max(200, Math.min(cardH - 74, cardW * 0.5)));
         // Beside it: head, foot and padding above and below; the side column.
-        return Math.floor(Math.max(200, Math.min(cardH - 84 - 58 * k, cardW - 66 - 236 * Math.min(k, 1.3))));
+        return Math.floor(Math.max(200, Math.min(cardH - 84 - 58 * k, cardW - 66 - 236 * (big ? k : Math.min(k, 1.3)))));
     }
 
     _textScale() {
         const st = typeof document !== "undefined" && document.documentElement ? document.documentElement.style : null;
         const v = st && st.getPropertyValue ? parseFloat(st.getPropertyValue("--dw-ui")) : 1;
+        // A 4K screen: the same steps as --pk in ui/face/face.css.
+        if (typeof window !== "undefined" && window.innerHeight >= 1700 && window.innerWidth >= 2800) return Math.max(2, Math.min(2.6, (v || 1) * 1.5));
         return v > 0 ? Math.max(1, Math.min(1.5, v)) : 1;
     }
 
@@ -403,13 +407,13 @@ export class WorldMap {
         // The card is no wider than the chart and its column need.
         const wide = typeof window !== "undefined" && window.innerWidth > 760;
         const card = this._stage.parentNode && this._stage.parentNode.parentNode;
-        if (card && card.style) card.style.width = wide ? "min(calc(100vw - 24px), " + Math.round(this._size + 66 + 330 * Math.min(this._k, 1.3)) + "px)" : "";
+        if (card && card.style) card.style.width = wide ? "min(calc(100vw - 24px), " + Math.round(this._size + 66 + 330 * (this._k >= 2 ? this._k : Math.min(this._k, 1.3))) + "px)" : "";
         this._dpr = Math.min(2, typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1);
         const px = Math.round(this._size * this._dpr);
         this._mc.width = this._mc.height = px;
         this._tc.width = this._tc.height = px;
         const f = Math.round(13.5 * this._k * this._dpr);
-        this._font = f + "px " + FACE;
+        this._font = "600 " + Math.round(f * 1.08) + "px " + FACE;
         this._fontPx = f;
     }
 
@@ -524,7 +528,7 @@ export class WorldMap {
                 }
             }
         }
-        const T = this.ctx.trials, tl = T && T._lines ? T._lines[this.realm] : null;
+        const T = this.ctx.trials, tl = T && T._lines && (!this.ctx.mission || this.ctx.mission.known("trials")) ? T._lines[this.realm] : null;
         if (tl && g.setLineDash) {
             g.setLineDash([1 * u, 5 * u]);
             g.lineWidth = 2.2 * u; g.strokeStyle = "rgba(255, 217, 138, 0.8)";
@@ -624,7 +628,7 @@ export class WorldMap {
         if (!m) return;
         this._tipB.textContent = m.label || KIND[m.k];
         const c = this.ctx.character;
-        let s = m.k === "shrine" ? (m.s ? "Awakened shrine" : "Dormant shrine")
+        let s = m.k === "shrine" ? (m.s ? "Free. You can travel here" : m.held ? "Held by the Drift" : "Dormant shrine")
             : m.k === "trial" ? "Wake Trial, " + MEDAL_NAME[Math.min(3, m.s)]
                 : m.k === "bounty" ? (m.s ? "Bounty" : "Bounty, claimed")
                     : m.k === "cache" ? (m.s ? "Relic cache" : "Relic cache, opened") : KIND[m.k];
@@ -718,16 +722,20 @@ export class WorldMap {
         }
         const pos = ctx.shrine && ctx.shrine.positions ? ctx.shrine.positions : [];
         let lit = 0;
+        const holds = ctx.strongholds && ctx.strongholds.list ? ctx.strongholds.list(realm) : null;
         for (let i = 0; i < pos.length; i++) {
             const p = pos[i];
             const on = P && P.isShrineLit ? P.isShrineLit(realm, p.id) : false;
             if (on) lit++;
             const r = STORY.shrines && STORY.shrines[realm] ? STORY.shrines[realm][p.id] : null;
-            m.shrines.push({ k: "shrine", x: p.x, z: p.z, s: on ? 1 : 0, label: r ? r.name : p.id, id: p.id });
+            const h = holds && holds.find((q) => q.id === p.id);
+            m.shrines.push({ k: "shrine", x: p.x, z: p.z, s: on ? 1 : 0, label: h ? h.name : r ? r.name : p.id, id: p.id, held: !!h && !on });
         }
         const C = ctx.caches;
         let seen = 0, opened = 0;
-        if (C && C.list) {
+        // [M10 FACE] what the rider has not been told of is not on the chart.
+        const told = (k) => !ctx.mission || !ctx.mission.known || ctx.mission.known(k);
+        if (told("caches") && C && C.list) {
             const L = C.list(realm);
             for (let i = 0; i < L.length; i++) {
                 if (L[i].opened) opened++;
@@ -738,7 +746,7 @@ export class WorldMap {
             }
         }
         const T = ctx.trials;
-        if (T && T.list) {
+        if (told("trials") && T && T.list) {
             const L = T.list(realm);
             for (let i = 0; i < L.length; i++) {
                 if (!L[i].built || L[i].x === null) continue;
@@ -747,7 +755,7 @@ export class WorldMap {
         }
         const Bn = ctx.bounties;
         const known = !P || !P.isShrineLit || P.isShrineLit(realm, SPAWN);
-        if (Bn && Bn.list && known) {
+        if (told("bounties") && Bn && Bn.list && known) {
             const L = Bn.list(realm);
             for (let i = 0; i < L.length; i++) {
                 if (L[i].x === null) continue;
@@ -789,20 +797,33 @@ export class WorldMap {
         let medals = 0, left = 0;
         for (let i = 0; i < m.trials.length; i++) if (m.trials[i].s > 0) medals++;
         for (let i = 0; i < m.bounties.length; i++) if (m.bounties[i].s) left++;
-        let h = '<div class="dwm-h">In this realm</div>';
-        h += row(GLYPH.lit, "Shrines awakened", c.lit + " / " + c.shrines);
-        h += c.trials ? row(GLYPH.trial, "Wake Trials with a medal", medals + " / " + c.trials) : row(GLYPH.trial, "Wake Trials", "none seen", true);
-        h += c.bounties ? row(GLYPH.bounty, "Bounties left", left + " / " + c.bounties)
+        const M = this.ctx.mission, V = M && M.view, holds = V && this.ctx.strongholds ? this.ctx.strongholds.list(m.realm) : null;
+        let h = "";
+        if (holds) {
+            // The one job of the land, as a list: what is yours, what is not, what is next.
+            h += '<div class="dwm-h">Strongholds, ' + holds.filter((q) => q.state === "free").length + " of " + holds.length + ' taken</div><div class="fx-holds">';
+            const next = live && V.id ? V.id.split(".").pop() : "";
+            for (const q of holds) {
+                h += '<div class="' + (q.state === "free" ? "free" : q.id === next ? "now" : "") + '"><i></i>' + esc(q.name) + "<em>" +
+                    (q.state === "free" ? "Yours" : q.id === next ? "Next" : "Held") + "</em></div>";
+            }
+            h += "</div>";
+        }
+        const told = (k) => !M || !M.known || M.known(k);
+        if (!holds || told("caches") || told("trials") || c.bosses || c.portal) h += '<div class="dwm-h">In this land</div>';
+        if (!holds) h += row(GLYPH.lit, "Shrines awakened", c.lit + " / " + c.shrines);
+        if (told("trials")) h += c.trials ? row(GLYPH.trial, "Wake Trials with a medal", medals + " / " + c.trials) : row(GLYPH.trial, "Wake Trials", "none seen", true);
+        if (told("bounties")) h += c.bounties ? row(GLYPH.bounty, "Bounties left", left + " / " + c.bounties)
             : row(GLYPH.bounty, "Bounties", "wake the first shrine", true);
-        h += c.cachesSeen ? row(GLYPH.cache, "Relic caches opened", c.cachesOpened + " / " + c.cachesSeen + " seen")
+        if (told("caches")) h += c.cachesSeen ? row(GLYPH.cache, "Relic caches opened", c.cachesOpened + " / " + c.cachesSeen + " seen")
             : row(GLYPH.cache, "Relic caches", "none seen", true);
         if (c.bosses) h += row(GLYPH.boss, "Warden's arena", "awake");
         if (c.portal) h += row(GLYPH.portal, "Portal", "open");
         h += '<div class="dwm-h">Marks</div>';
         if (live) h += row(GLYPH.you, "You");
-        h += row(GLYPH.wp, "Your goal") + row(GLYPH.dormant, "Shrine still dormant") + row(GLYPH.place, "Landmark");
+        h += row(GLYPH.wp, "Your goal") + (holds ? "" : row(GLYPH.dormant, "Shrine still dormant")) + row(GLYPH.place, "Landmark");
         const ride = this.ctx.living && this.ctx.living.ride;
-        if (live && ride && ride.ready) h += row(GLYPH.line, "Glide line: ride it for speed");
+        if (live && ride && ride.ready && told("lines")) h += row(GLYPH.line, "Glide line: ride it for speed");
         this._legend.innerHTML = h;
         const tr = this.ctx.questTracker;
         const pin = tr ? tr.pin : null;
@@ -810,7 +831,8 @@ export class WorldMap {
         // The goal: what the story asks, and how far.
         const t = this._goalHere();
         const says = (e) => (e && e.textContent ? e.textContent : "");
-        const title = tr ? says(tr._title) : "", text = tr ? says(tr._text) : "";
+        const title = V && live ? V.title : tr ? says(tr._title) : "";
+        const text = V && live ? V.why + " " + sayKeys(V.what).replace(/\.$/, "") + "." : tr ? says(tr._text) : "";
         this._goal.innerHTML = '<div class="dwm-h">Your goal</div>' + (title
             ? "<b>" + esc(title) + "</b>" + (text ? "<p>" + esc(text) + "</p>" : "") + (t && !on ? "<i><span>" + esc(t.label) + "</span><em></em></i>" : "")
             : '<div class="dw-empty">No task right now. Click any place on the chart to ride there.</div>');
@@ -918,8 +940,8 @@ export class WorldMap {
             g.moveTo(x, y - 11 * u); g.lineTo(x + 8 * u, y); g.lineTo(x, y + 11 * u); g.lineTo(x - 8 * u, y);
             g.closePath();
             g.lineWidth = 4.5 * u; g.strokeStyle = "rgba(6, 14, 22, 0.8)"; g.stroke();
-            g.fillStyle = s.s ? accent : "rgba(10, 20, 30, 0.72)"; g.fill();
-            g.lineWidth = 1.8 * u; g.strokeStyle = s.s ? "#ffffff" : "#c6d8e6"; g.stroke();
+            g.fillStyle = s.s ? accent : s.held ? "#3a1518" : "rgba(10, 20, 30, 0.72)"; g.fill();
+            g.lineWidth = (s.held ? 2.4 : 1.8) * u; g.strokeStyle = s.s ? "#ffffff" : s.held ? "#f0705c" : "#c6d8e6"; g.stroke();
         }
         // Names, already placed clear of the marks and of each other.
         g.font = this._font;

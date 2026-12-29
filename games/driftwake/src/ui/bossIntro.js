@@ -39,13 +39,13 @@ body.dw-boss #dw-tracker, body.dw-boss #dw-compass, body.dw-boss #dw-hints { opa
 #dw-boss:not(.cine) .bi-card { left: 0; right: 0; bottom: 46vh; margin: 0 auto; text-align: center; }
 #dw-boss:not(.cine) .bi-line { display: none; }
 #dw-boss .bi-card.on { opacity: 1; transform: none; }
-#dw-boss .bi-name { font: 300 clamp(28px, 4.6vw, 58px)/1.05 "Segoe UI", system-ui, sans-serif;
+#dw-boss .bi-name { font: 300 clamp(28px, 4.6vw, 58px)/1.05 var(--f-read);
   letter-spacing: .02em; color: #f4f9fc; text-shadow: 0 2px 18px rgba(0,0,0,.85); text-wrap: balance; }
-#dw-boss .bi-line { margin-top: 12px; font: 400 clamp(15px, 1.5vw, 19px)/1.45 "Segoe UI", system-ui, sans-serif;
+#dw-boss .bi-line { margin-top: 12px; font: 400 clamp(15px, 1.5vw, 19px)/1.45 var(--f-read);
   color: rgba(226, 238, 246, .92); text-shadow: 0 1px 10px rgba(0,0,0,.9); }
 #dw-boss .bi-say { position: absolute; left: 50%; top: 104px; transform: translateX(-50%);
   width: max-content; max-width: min(620px, 88vw); text-wrap: balance; text-align: center; padding: 7px 16px; border-radius: 10px;
-  background: rgba(7, 12, 17, .62); font: 600 16px/1.35 "Segoe UI", system-ui, sans-serif; color: #f2f8fc;
+  background: rgba(7, 12, 17, .62); font: 600 16px/1.35 var(--f-read); color: #f2f8fc;
   text-shadow: 0 1px 3px rgba(0,0,0,.9); opacity: 0; transition: opacity 180ms ease; }
 #dw-boss .bi-say.on { opacity: 1; }
 #dw-boss.cine .bi-say { opacity: 0; }

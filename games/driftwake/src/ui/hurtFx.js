@@ -82,8 +82,8 @@ const CSS = `
   position: absolute; inset: 0;
   opacity: 0;
   background: radial-gradient(ellipse at center,
-    rgba(0, 0, 0, 0) 42%,
-    var(--hfx-mid) 76%,
+    rgba(0, 0, 0, 0) 62%,
+    var(--hfx-soft) 80%,
     var(--hfx-edge) 100%);
 }
 
@@ -92,8 +92,8 @@ const CSS = `
   position: absolute; inset: 0;
   opacity: 0;
   background: radial-gradient(ellipse at center,
-    rgba(0, 0, 0, 0) 52%,
-    var(--hfx-soft) 82%,
+    rgba(0, 0, 0, 0) 70%,
+    var(--hfx-soft) 88%,
     var(--hfx-mid) 100%);
 }
 #hurtfx.low .hfx-heart {
@@ -179,6 +179,7 @@ export class HurtFx {
         /** Flash state: GAME-clock end (see `_now`) + peak opacity. 0 = idle. */
         this._flashUntil = 0;
         this._flashPeak = 0;
+        this._flashAt = -1;
         /** Cached vignette opacity (2-dp quantised) — writes gate on this. */
         this._vigOp = 0;
 
@@ -252,8 +253,12 @@ export class HurtFx {
         if (!this._show) return;
 
         // Vignette: peak scales with the hit, refreshes on overlap.
-        const peak = Math.min(1, 0.35 + amount / 60);
         const now = this._now();
+        // [M10 CLEAR] the first blow of a flurry flashes, the rest of it only ticks:
+        // a pack that bites four times a second used to hold a red sheet over the fight.
+        const many = this._flashAt >= 0 && now >= this._flashAt && now - this._flashAt < 0.9;
+        const peak = Math.min(1, 0.35 + amount / 60) * (many ? 0.45 : 1);
+        if (!many) this._flashAt = now;
         this._flashPeak = this._flashUntil > now
             ? Math.max(this._flashPeak, peak) : peak;
         this._flashUntil = now + FLASH_S;

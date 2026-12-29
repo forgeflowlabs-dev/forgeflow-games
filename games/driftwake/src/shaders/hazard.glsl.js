@@ -292,10 +292,10 @@ vec2 cracks(vec2 p) {
 }
 
 vec3 hotOf(float tint) {
-    if (tint < 0.5) { return vec3(1.50, 0.16, 0.20); }
-    if (tint < 1.5) { return vec3(1.55, 0.30, 0.07); }
+    if (tint < 0.5) { return vec3(1.50, 0.07, 0.06); }
+    if (tint < 1.5) { return vec3(1.55, 0.17, 0.05); }
     // Not the orange of the seams in the Ash floor it is drawn on.
-    if (tint < 2.5) { return vec3(1.65, 0.10, 0.26); }
+    if (tint < 2.5) { return vec3(1.18, 0.035, 0.02); }   // [M10 CLEAR] brighter, the film turns it pink
     return vec3(1.35, 0.86, 0.24);
 }
 /// What glows in the cracks: the boss's own element.
@@ -464,7 +464,7 @@ void main() {
         // The bed: the whole footprint, from the first frame.
         // On Ash it has to put the floor's own glowing seams out first.
         float ashy = step(1.5, tint) * step(tint, 2.5);
-        over(bed, inside * (safe ? 0.40 : 0.34 + 0.40 * ashy) * (0.82 + 0.18 * broad) * appear);
+        over(bed, inside * (safe ? 0.40 : 0.62 + 0.12 * ashy) * (0.82 + 0.18 * broad) * appear);
 
         // What has filled: a hard front that meets the rim exactly when it hits.
         float reachM = kind > 2.5 ? fB.w : (ring ? core : max(fB.y - fB.x, 0.1));
@@ -472,15 +472,16 @@ void main() {
         float done = smoothstep(aa, -aa, gap) * inside;
         if (!safe) {
             over(bed * 0.8, done * 0.26 * appear);
-            glow(hot * U * done * (0.085 + 0.10 * fill + 0.12 * urgent) * (0.8 + 0.4 * grain) * appear);
+            // Red laid over the ground, not light added to it: added to snow or sand it came out pink.
+            over(hot * U * (0.42 + 0.20 * urgent), done * (0.46 + 0.20 * fill) * (0.85 + 0.3 * grain) * appear);
             // The ground gives way behind the front.
             float open = smoothstep(0.0, -1.6, gap) * done;
             over(bed * 0.35, crackSoft * open * 0.55 * appear);
             glow(vein * U * crack * open * (0.45 + 1.1 * fill) * pulse * appear);
             float edgeF = smoothstep(lw * 0.75, 0.0, abs(gap)) * inside * step(0.015, fill);
             float trail = exp(min(gap, 0.0) * 2.4) * done;
-            glow(hot * U * trail * 0.42 * appear);
-            over(mix(hot, vec3(1.6, 1.3, 1.1), 0.5) * U * 1.7, edgeF * 0.92 * appear);
+            over(hot * U * 0.8, trail * 0.40 * appear);
+            over(mix(hot, vec3(1.5, 0.72, 0.14), 0.7) * U * 0.95, edgeF * 0.92 * appear);   // hot, never white
         } else {
             // Calm ground: slow rings of light breathing outward, blue on blue.
             float wv = 0.5 + 0.5 * sin((sd * 2.6) + uTime * 1.6);
@@ -493,14 +494,15 @@ void main() {
         over(bed * 0.30, back * 0.80 * appear);
         float rim = smoothstep(lw * 0.5 + aa, lw * 0.5 - aa, abs(sd + lw * 0.5));
         float wear = safe ? 1.0 : 0.80 + 0.35 * grain;
-        vec3 rimC = mix(hot, vec3(1.5), safe ? 0.18 : 0.10 + 0.35 * urgent) * U;
-        over(rimC * (safe ? 1.35 : 1.45 + 0.7 * fill) * wear * pulse, rim * appear);
+        // [M10 CLEAR] at twice this strength the film turned the red edge pale pink on snow and sand
+        vec3 rimC = (safe ? mix(hot, vec3(1.5), 0.18) : mix(hot, vec3(1.5, 0.62, 0.10), 0.45 * urgent)) * U;
+        over(rimC * (safe ? 1.35 : 0.62 + 0.26 * fill) * wear * pulse, rim * appear);
         // Notches bitten inward from the rim, one about every metre.
         float nt = abs(fract(arc / 0.95) - 0.5) * 0.95;
         float depth = safe ? 0.0 : 0.34;
         float notch = smoothstep(0.045 + px, 0.02, abs(nt - 0.0) - 0.01)
                     * smoothstep(-depth - 0.1, -depth, sd) * step(sd, -lw);
-        over(hot * U * 1.1, notch * 0.8 * appear * smoothstep(0.16, 0.05, px));
+        over(hot * U * (safe ? 1.1 : 0.6), notch * 0.8 * appear * smoothstep(0.16, 0.05, px));
 
         if (safe) {
             // A second, finer line inside: the calm shape is the double one.
@@ -585,7 +587,7 @@ void main() {
         if (keep > 0.01) {
             over(bed * 0.30, smoothstep(0.24 + px, 0.05, abs(sd + lw * 0.5) - lw * 0.5) * 0.72 * keep);
             float rim = smoothstep(lw * 0.5 + aa, lw * 0.5 - aa, abs(sd + lw * 0.5));
-            over(hot * U * (1.4 + 0.5 * hold), rim * keep);
+            over(hot * U * (0.75 + 0.25 * hold), rim * keep);
             glow(hot * U * exp(min(sd, 0.0) * 2.2) * inside * 0.35 * keep);
             if (uHazPattern > 0.5) {
                 float st = smoothstep(-0.1, 0.1, sin((w.x + w.y) * 4.2 - uTime * 2.2));
@@ -593,10 +595,11 @@ void main() {
             }
         }
         glow(hot * U * inside * hold * 0.22);
-        // The live frame: white-hot, whole footprint, no soft edge.
+        // The live frame: hot, whole footprint, no soft edge. [M10 CLEAR] It was white,
+        // and a strike under the rider laid a cream sheet over a third of the picture.
         float fl = since < 0.05 ? 1.0 : exp(-(since - 0.05) * 15.0);
-        over(mix(vec3(1.0, 0.95, 0.88), hot, 0.18) * U * 1.15, inside * fl * 0.84);
-        glow(hot * U * 0.9 * fl * smoothstep(0.5, 0.0, sd) * (1.0 - inside));
+        over(mix(vec3(1.0, 0.50, 0.14), hot, 0.55) * U * 0.50, inside * fl * 0.70);
+        glow(hot * U * 0.3 * fl * smoothstep(0.5, 0.0, sd) * (1.0 - inside));
     } else if (safe && since >= 0.0) {
         glow(hot * U * inside * 0.7 * exp(-since * 5.0));
     }

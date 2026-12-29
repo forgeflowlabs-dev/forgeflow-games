@@ -38,6 +38,8 @@ import { sayKeys } from "../core/bindings.js";
 export const PIN_REACH = 15;
 
 const REALMS = ["cold", "sand", "ash"];
+/** Seconds the reason stays under a new job. */
+const WHY_S = 9;
 
 const CSS = `
 #dw-tracker {
@@ -49,7 +51,7 @@ const CSS = `
   background: linear-gradient(180deg, rgba(14, 22, 30, 0.58), rgba(8, 13, 19, 0.70));
   border: 1px solid rgba(160, 205, 235, 0.24);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(120, 180, 220, 0.05);
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--f-read);
   color: rgba(240, 248, 253, 0.94);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   opacity: 0; transition: opacity 200ms ease;
@@ -61,11 +63,11 @@ const CSS = `
   background: rgba(230, 245, 255, 0.24); border-radius: 1px;
 }
 #dw-tracker .qt-kicker {
-  font: 600 9.5px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 9.5px/1 var(--f-read);
   letter-spacing: 0.2em; text-transform: uppercase; color: var(--qt-accent);
 }
 #dw-tracker .qt-title {
-  font: 600 15px/1.25 "Segoe UI", system-ui, sans-serif;
+  font: 600 15px/1.25 var(--f-read);
   margin-top: 5px; letter-spacing: 0.01em;
 }
 #dw-tracker.flash .qt-title { animation: qt-flash 900ms ease-out; }
@@ -74,18 +76,18 @@ const CSS = `
   100% { color: rgba(240, 248, 253, 0.94); }
 }
 #dw-tracker .qt-text {
-  font: 500 12px/1.35 "Segoe UI", system-ui, sans-serif;
+  font: 500 12px/1.35 var(--f-read);
   color: rgba(214, 234, 246, 0.86); margin-top: 3px;
 }
 #dw-tracker .qt-under {
   display: none; margin-top: 5px;
-  font: 600 11.5px/1.3 "Segoe UI", system-ui, sans-serif; color: #ffcf8a;
+  font: 600 11.5px/1.3 var(--f-read); color: #ffcf8a;
 }
 #dw-tracker.under .qt-under { display: block; }
 #dw-tracker .qt-deeds { margin-top: 7px; display: none; }
 #dw-tracker.chapter .qt-deeds { display: block; }
 #dw-tracker .qt-deed { position: relative; padding-left: 18px; margin-top: 4px;
-  font: 500 12px/1.3 "Segoe UI", system-ui, sans-serif; color: rgba(226, 241, 250, 0.92); }
+  font: 500 12px/1.3 var(--f-read); color: rgba(226, 241, 250, 0.92); }
 #dw-tracker .qt-deed::before { content: ""; position: absolute; left: 1px; top: 3px; width: 8px; height: 8px;
   border: 1.5px solid var(--qt-accent); border-radius: 2px; transform: rotate(45deg); box-sizing: border-box; }
 #dw-tracker .qt-deed.done { color: rgba(205, 228, 244, 0.55); }
@@ -114,19 +116,19 @@ const CSS = `
 }
 #dw-tracker .qt-meta {
   display: flex; justify-content: space-between; gap: 8px; margin-top: 6px;
-  font: 600 11px/1.2 "Segoe UI", system-ui, sans-serif;
+  font: 600 11px/1.2 var(--f-read);
   color: rgba(205, 228, 244, 0.78); font-variant-numeric: tabular-nums;
 }
 #dw-tracker .qt-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 #dw-tracker .qt-label b { color: var(--qt-accent); font-weight: 700; margin-right: 5px; }
 #dw-tracker .qt-dist { flex: none; color: rgba(240, 248, 253, 0.94); }
-#dw-tracker .qt-count { flex: none; font: 600 11px/1 "Segoe UI", system-ui, sans-serif;
+#dw-tracker .qt-count { flex: none; font: 600 11px/1 var(--f-read);
   color: rgba(214, 234, 246, 0.86); font-variant-numeric: tabular-nums; }
 #dw-tracker .qt-meta:empty, #dw-tracker .qt-meta.none { display: none; }
 #dw-tracker .qt-side { margin-top: 8px; border-top: 1px solid rgba(160, 205, 235, 0.14); padding-top: 6px; }
 #dw-tracker .qt-side:empty { display: none; }
 #dw-tracker .qt-sl {
-  font: 500 11px/1.35 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.8);
+  font: 500 11px/1.35 var(--f-read); color: rgba(205, 228, 244, 0.8);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #dw-tracker .qt-sl b { font-weight: 700; color: rgba(240, 248, 253, 0.92); margin-right: 5px; }
@@ -214,7 +216,7 @@ export class QuestTracker {
         el.id = "dw-tracker";
         el.innerHTML =
             '<div class="qt-kicker"></div><div class="qt-title"></div>' +
-            '<div class="qt-text"></div><div class="qt-under"></div><div class="qt-deeds"></div>' +
+            '<div class="qt-text"></div><div class="qt-why"></div><div class="qt-pips">' + "<i></i>".repeat(7) + '</div><div class="qt-under"></div><div class="qt-deeds"></div>' +
             '<div class="qt-progrow"><div class="qt-prog"><div class="qt-fill"></div></div>' +
             '<span class="qt-count"></span></div>' +
             '<div class="qt-meta"><span class="qt-label"></span>' +
@@ -225,6 +227,10 @@ export class QuestTracker {
         this._title = el.querySelector(".qt-title");
         this._text = el.querySelector(".qt-text");
         this._under = el.querySelector(".qt-under");
+        // [M10 FACE] the one mission (ctx.mission.view): why, the seven anchors, how far along.
+        this._why = el.querySelector(".qt-why");
+        this._pips = [...el.querySelectorAll(".qt-pips i")];
+        this._rev = -1; this._barQ = -2; this._foes = 0; this._whyT = 0; this._ctxt = ""; this._vkey = "";
         this._deeds = el.querySelector(".qt-deeds");
         this._fill = el.querySelector(".qt-fill");
         this._label = el.querySelector(".qt-label");
@@ -301,10 +307,14 @@ export class QuestTracker {
             this._flashT -= dt;
             if (this._flashT <= 0) this.el.classList.remove("flash");
         }
+        const V = this.ctx.mission && this.ctx.mission.view;
+        if (V) this._mission(V, dt);
         if (this._sideDirty) this._buildSide();
 
         const t = this.target;
         const c = this.ctx.character;
+        // [M10 CLEAR] the engine re-reads its goal now and then; the mission knows it every frame, and panel, marker and map say one distance
+        if (V && t.valid && !t.pinned && V.kind === "anchor" && V.x === V.x && t.realm === V.realm) { t.x = V.x; t.z = V.z; }
         let m = -1;
         if (t.valid && c && t.realm === this.realm) {
             const dx = t.x - c.position.x, dz = t.z - c.position.z;
@@ -361,6 +371,7 @@ export class QuestTracker {
         const prevId = this.step ? this.step.stepId : null;
         this.step = p;
         this.stats.steps++;
+        if (this.ctx.mission && this.ctx.mission.view) { this._rev = -1; this._barQ = -2; return; }   // [M10 FACE] it speaks for the step
         const st = p.stepId && STORY.steps ? STORY.steps[p.stepId] : null;
         this._title.textContent = p.title || (st ? st.title : "");
         // Under-level: the engine swaps the tracker for the floor line; the
@@ -393,6 +404,51 @@ export class QuestTracker {
             this.el.classList.add("flash");
             this._flashT = 0.9;
         }
+    }
+
+    /**
+     * [M10 FACE] The panel speaks for the mission: where, what to do, why, how
+     * far along. Words are written when `rev` turns; a steady frame compares numbers.
+     */
+    _mission(V, dt) {
+        if (this._whyT > 0 && (this._whyT -= dt) <= 0) this.el.classList.add("quiet");
+        const q = V.bar < 0 ? -1 : Math.round(V.bar * 200);
+        if (q !== this._barQ) {
+            this._barQ = q;
+            this.el.classList.toggle("prog", q >= 0);
+            if (q >= 0) this._fill.style.transform = "scaleX(" + (q / 200).toFixed(3) + ")";
+        }
+        const c = V.clock >= 0 ? Math.ceil(V.clock) : -1;
+        const n = V.step.need > 0 ? V.step.have + " / " + V.step.need : c >= 0 ? c + " s" : "";
+        if (n !== this._ctxt) { this._ctxt = n; this._count.textContent = n; this.el.classList.toggle("counted", n !== ""); }
+        const f = V.foes > 0 ? V.foes * 100 + V.down : 0;
+        if (f !== this._foes) { this._foes = f; this._kick(V); }
+        if (V.rev === this._rev) return;
+        this._rev = V.rev;
+        const key = V.id + V.title, turned = key !== this._vkey;
+        this._vkey = key;
+        this.el.classList.add("mission");
+        this.el.classList.remove("under", "chapter", "journey");
+        this._deeds.innerHTML = ""; this._under.textContent = "";
+        this._kick(V);
+        this._title.textContent = V.title;
+        this._say(V.what);
+        this._why.textContent = V.why;
+        this.el.classList.toggle("holds", V.chapter > 0);
+        for (let i = 0; i < this._pips.length; i++) this._pips[i].classList.toggle("lit", i < V.done);
+        if (turned) {
+            this.el.classList.remove("flash", "quiet");
+            void this.el.offsetWidth;
+            this.el.classList.add("flash");
+            this._flashT = 0.9; this._whyT = WHY_S;
+        }
+    }
+
+    /** The small line on top: the place and how the fight stands, else the chapter. */
+    _kick(V) {
+        this._kicker.textContent = V.foes > 0 ? V.where + ": " + V.down + " of " + V.foes + " foes down"
+            : V.waves > 0 && V.wave > 0 ? V.where + ", wave " + V.wave + " of " + V.waves
+            : V.chapter > 0 ? "Chapter " + V.chapter + ": " + V.chapterTitle : V.chapterTitle;
     }
 
     /** The step's line in this player's buttons. ui/access.js re-says it from
@@ -434,6 +490,7 @@ export class QuestTracker {
 
     _writeKicker() {
         const p = this.step;
+        if (this.ctx.mission && this.ctx.mission.view) return;   // [M10 FACE]
         if (!p) { this._kicker.textContent = ""; return; }
         if (p.journey) { this._kicker.textContent = p.journey.name + "  ·  " + p.journey.title; return; }
         if (!p.realm) {
@@ -504,15 +561,17 @@ export class QuestTracker {
         if (tr) {
             lines.push(["Wake Trial", tr.name + (tr.of ? "  ·  gate " + tr.gate + " / " + tr.of : "")]);
         }
-        if (this._mainLine) lines.push([STORY.ui.side.main, this._mainLine]);
-        if (lines.length < 2 && this._bounties.size > 0) {
+        const M = this.ctx.mission, V = M && M.view;
+        const told = (k) => !M || !M.known || M.known(k);
+        if (this._mainLine && !V) lines.push([STORY.ui.side.main, this._mainLine]);
+        if (lines.length < 2 && told("bounties") && this._bounties.size > 0) {
             for (const v of this._bounties.values()) {
                 lines.push(["Bounty", v.name + (v.place ? "  ·  near the " + v.place : "")]);
                 break;
             }
         }
         const C = this.ctx.caches;
-        if (lines.length < 2 && !this._chOn && C && typeof C.counts === "function") {
+        if (lines.length < 2 && !V && !this._chOn && C && typeof C.counts === "function") {
             const n = C.counts(this.realm);
             const tpl = STORY.ui && STORY.ui.side ? STORY.ui.side.caches : "Relic caches found {found}/{total}";
             lines.push(["", fill(tpl, { found: n.found, total: n.total })]);

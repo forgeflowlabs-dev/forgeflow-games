@@ -199,8 +199,11 @@ export class StoryStage {
         const trial = document.getElementById("wa-trial");
         const boss = !!(document.body && document.body.classList.contains("dw-boss"));
         const running = boss || !!(trial && trial.classList.contains("show"));
-        const left = (hud ? hud.right : 0) + 14;
-        const right = (tr ? tr.left : W) - 14;
+        // [M10 FACE] mission top left, life and mana under the rider; on a touch screen the other way round.
+        const touch = !!(document.body && document.body.classList.contains("dw-touch"));
+        const inL = touch ? hud : tr, inR = touch ? tr : null;
+        const left = (inL ? inL.right : 0) + 14;
+        const right = (inR ? inR.left : W) - 14;
         let x = W / 2, w = Math.min(560, W - 24), top;
         const under = cp ? cp.bottom + 10 : 40;
         const half = Math.min(W / 2 - left, right - W / 2);
@@ -211,7 +214,7 @@ export class StoryStage {
             if (H < 560) top = Math.max(running ? 100 : 44, under);
         } else if (H >= 560) {
             // A tall narrow window: a full-width strip under both corners.
-            top = Math.max(tr ? tr.bottom : 0, hud ? hud.bottom : 0, under) + 10;
+            top = Math.max(tr ? tr.bottom : 0, touch && hud ? hud.bottom : 0, under) + 10;
         } else {
             // A short window (a phone on its side): the gap between the corners.
             const span = Math.max(240, right - left);
@@ -219,10 +222,11 @@ export class StoryStage {
             x = left + (right - left) / 2;
             top = Math.max(under, 30);
         }
+        root.style.setProperty("--st-hud", Math.round((inL ? inL.bottom : 82) + 14) + "px");
         root.style.setProperty("--st-top", Math.round(top) + "px");
         root.style.setProperty("--st-w", Math.round(w) + "px");
         root.style.setProperty("--st-x", Math.round(x) + "px");
-        root.style.setProperty("--st-side", Math.round((tr ? tr.bottom : 186) + 10) + "px");
+        root.style.setProperty("--st-side", Math.round(inR ? inR.bottom + 12 : 22) + "px");
     }
 }
 
@@ -240,18 +244,18 @@ export const STAGE_CARD_CSS = `
   background: linear-gradient(180deg, rgba(14, 23, 32, 0.80), rgba(8, 13, 19, 0.88));
   border: 1px solid var(--sc-accent, rgba(160, 205, 235, 0.45));
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), 0 0 22px rgba(150, 215, 255, 0.12);
-  font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.96);
+  font-family: var(--f-read); color: rgba(240, 248, 253, 0.96);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   opacity: 0; transition: opacity 90ms ease, transform 90ms ease;
 }
 .st-card.show { opacity: 1; transition-duration: 220ms; transform: translate(-50%, 0); }
-.st-kick { font: 600 12px/1.1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.2em;
+.st-kick { font: 600 12px/1.1 var(--f-read); letter-spacing: 0.2em;
   text-transform: uppercase; color: var(--sc-accent, #a8dcf5); }
-.st-title { font: 600 19px/1.25 "Segoe UI", system-ui, sans-serif; margin-top: 6px; text-wrap: balance; }
-.st-text { font: 500 13.5px/1.42 "Segoe UI", system-ui, sans-serif; margin-top: 5px;
+.st-title { font: 600 19px/1.25 var(--f-read); margin-top: 6px; text-wrap: balance; }
+.st-text { font: 500 13.5px/1.42 var(--f-read); margin-top: 5px;
   color: rgba(220, 237, 247, 0.92); text-wrap: pretty; }
 .st-key { display: inline-block; min-width: 14px; padding: 3px 7px; margin: 0 5px 0 2px; border-radius: 5px;
-  text-align: center; font: 700 12px/1.1 "Segoe UI", system-ui, sans-serif; color: #e2f5ff;
+  text-align: center; font: 700 12px/1.1 var(--f-read); color: #e2f5ff;
   border: 1px solid rgba(174, 232, 255, 0.65); background: rgba(120, 190, 230, 0.16);
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35); }
 /* The stage's places win over the size rules of index.html, and keep its scale. */

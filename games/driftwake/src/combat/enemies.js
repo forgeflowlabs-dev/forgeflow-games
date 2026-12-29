@@ -45,21 +45,22 @@
  * dispatched on the role id, and no closure/object/string is created per frame.
  */
 
+import { ENEMY_MAX } from "./pool.js";
 import { TIER } from "./damageable.js";
-import { ENEMIES as COMBAT_ROWS } from "./combatData.js";
+import { ENEMIES as COMBAT_ROWS, BITE, LAND_BITE, TOUGH } from "./combatData.js";
 import { ROSTER, MESH_REUSE, ROLE_KIT } from "./roster.js";
 import { Pathing } from "./pathing.js";
+import { WayRound } from "./wayRound.js";
 import { sfx } from "../audio/sfx.js";
 import { PROP } from "./bosses/props.js";
 import { rngNext, rngSeed } from "../core/rng.js";
 import { Squads, RIDE_FALL_S } from "./squads.js";
 import { Guards, WARD_R } from "./guards.js";
+import { challenge } from "../core/difficulty.js";
+import { Weight } from "./weight.js";
 import { HAZ } from "./bosses/hazards.js";
 
-/** Pool size (owner brief). Unchanged: the director's ceiling is MAX_PACK 8
- *  (encounters.js) and ALIVE_CAP is 6/8/8 per realm, so 24 still leaves 16
- *  slots of headroom for `spawnAt` test units and arena adds. */
-export const ENEMY_MAX = 24;
+export { ENEMY_MAX };
 /** Enemy projectile pool. Raised from 16 → 32: the Cold slice had exactly one
  *  projectile caster (the sprite, 3-bolt volleys); the full roster has nine
  *  keys that fire (sprite, cultist, dust/smoke mage, bandit grit, skier spray,
@@ -69,9 +70,14 @@ export const ENEMY_MAX = 24;
 export const BOLT_MAX = 32;
 
 // ------------------------------------------------------------- spec constants
-/** §4.2 — shared per-encounter pool: 2 melee + 2 ranged tokens. */
+/** How many may be swinging, and throwing, at the same time. A small group gets
+ *  two of each; a crowd presses: one more for every so many that are awake
+ *  (`_crowd`), and one more again on somebody who stands still. */
 const MELEE_TOKENS = 2;
 const RANGED_TOKENS = 2;
+const PER_MELEE = 5, PER_RANGED = 7, TOKENS_TOP = 4;
+/** On foot in one place this long, the player is a target. */
+const STILL_S = 1.3, STILL_MS = 1.6, STILL_REST = 0.65;
 /** §4.2 — hold the token through recovery: attack duration + 0.75 s. */
 const TOKEN_RECOVER_S = 0.75;
 /** §4.2 — proximity override: any enemy within 2 m may melee token-free. */
@@ -100,8 +106,8 @@ const POST_M = 25;
 /** §4.3 — disengaged units sprint home at 1.5× speed. */
 const RETURN_SPEED_MULT = 1.5;
 /** §3.1 — non-token-holding melee orbits at 4–8 m. */
-const ORBIT_MIN = 4;
-const ORBIT_SPAN = 4;
+const ORBIT_MIN = 3;
+const ORBIT_SPAN = 2.5;
 /** §3.3 — casters lead shots by 0.3–0.5 s of player velocity; midpoint. */
 const CASTER_LEAD_S = 0.4;
 /** §3.3 — caster standoff band 10–15 m. */
@@ -133,6 +139,13 @@ const BRUTE_CD_S = 3.5;
 const ALARM_S = 3;
 /** Owner brief — player i-frames after any enemy hit. */
 const PLAYER_IFRAME_S = 0.5;
+/** In a crowd the grace after a blow is shorter, and a heavier blow inside it
+ *  still costs the difference: an imp's nip is no shield against a hammer. A
+ *  Warden's fight keeps the long one. */
+const CROWD_IFRAME_S = 0.3;
+/** Light bodies hop aside from a slow spell aimed at them: how far, how near the
+ *  middle of the aim they must be, how often, and how likely. */
+const HOP_M = 3.4, HOP_S = 0.34, HOP_COS = 0.985, HOP_FAR_M = 24, HOP_CD_S = 5, HOP_ODDS = 0.45;
 /** Hit-flinch overlay window, s (feeds the vis `flinch` drive channel). */
 const FLINCH_S = 0.35;
 /** Any hit: the flinch-clip window, and the length of the body's white flash
@@ -194,8 +207,8 @@ const POUNCE_CONTACT_M = 1.6;
 const LIFT_H = 1.4;
 /** Anti-stalemate: a tokenless melee unit that has had no attack this long
  *  may use its own ranged poke (imp spit, mummy spit) token-free. */
-const POKE_AFTER_S = 3;
-const POKE_MAX_M = 12;
+const POKE_AFTER_S = 1.6;
+const POKE_MAX_M = 16;
 
 // ----------------------------------------------------------------- FSM states
 const ST_IDLE = 0;
@@ -235,13 +248,15 @@ const LOB_R = 2.8;
 const LOB_LEAD_M = 26;
 const LOB_MIN_M = 9;
 /** Someone on foot is heaved at only after keeping away this long, from here. */
-const LOB_KITED_S = 2.5;
+const LOB_KITED_S = 1.4;
 const LOB_FOOT_MIN_M = 5;
 const LOB_MAX_M = 46;
 const LOB_DMG = 0.6;
 /** One heaver's rest, and the shortest gap between any two heaves. */
 const LOB_CD_S = 5;
 const LOB_GATE_S = 1.1;
+/** With a crowd about, stones come this close together. */
+const LOB_CROWD_S = 0.65, CROWD_N = 8;
 /** Look-ahead caps for a chase and for a bolt, s. */
 const CHASE_LEAD_S = 1.1;
 const BOLT_LEAD_S = 1.2;
@@ -773,6 +788,8 @@ export const UNIT_BY_NAME = BUILT.byName;
 
 /** What the renderer is handed for a second look: the same record, by slug. */
 const VIS_REC = UNITS.map((u) => u.visKey === u.key ? u : { ...u, key: u.visKey });
+/** A captain's record is made later (captains.js) and has none of its own here. */
+const visRec = (u, k) => u.visKey === u.key ? u : (VIS_REC[k] || (VIS_REC[k] = { ...u, key: u.visKey }));
 
 export class Enemies {
     /**
@@ -821,11 +838,38 @@ export class Enemies {
         this.cd = new Float32Array(ENEMY_MAX);            // attack cooldown
         this.leashT = new Float32Array(ENEMY_MAX);
         this.token = new Uint8Array(ENEMY_MAX);           // 1 melee, 2 ranged
+        /** 1 = a champion with guards, 2 = it has called its second lot; and
+         *  whose guard a body is (registry id, 0 = nobody's). */
+        this.champ = new Uint8Array(ENEMY_MAX);
+        this.guardOf = new Int32Array(ENEMY_MAX);
+        this._champKey = ""; this._champN = 0;
         this.dmgScale = new Float32Array(ENEMY_MAX);      // 1.07^(L−10)
         /** 1 = `fight` is this body's brain (bosses/fight.js), not `_combat`. */
         this.scripted = new Uint8Array(ENEMY_MAX);
         /** @type {any} */
         this.fight = null;
+        /** What a blow keeps of its weight: garrisons.js lowers it after falls. */
+        this.mercy = 1;
+        /** @type {import("./captains.js").Captains|null} brain of `scripted` 2 */
+        this.captains = null;
+        /** world/solids.js, or null: what bodies walk round and shots break on. */
+        this.solids = null;
+        /** (x, y, z) => void: a shot broke on stone. */
+        this.onStone = null;
+        this._at = { x: 0, y: 0, z: 0 };
+        /** Its ground when somebody else gave it some (`anchor`), 0 = its own leash. */
+        this.ground = new Float32Array(ENEMY_MAX);
+        /** Hop aside: time left, rest left, and whether this cast was looked at. */
+        this.hopT = new Float32Array(ENEMY_MAX);
+        this.hopCd = new Float32Array(ENEMY_MAX);
+        this._hopSaw = new Uint8Array(ENEMY_MAX);
+        /** Which way round a stone this body is going, and until when to keep to it. */
+        this._round = new Float32Array(ENEMY_MAX);
+        this._roundT = new Float32Array(ENEMY_MAX);
+        /** Bodies in the fight just now; how long the player has stood in one place. */
+        this.awake = 0;
+        this.stillT = 0;
+        this._baseRanged = RANGED_TOKENS; this._pLast = 0;
         /** 0..1: keeps a scripted swing's follow-through on the body. */
         this.hold = new Float32Array(ENEMY_MAX);
         this.kbvX = new Float32Array(ENEMY_MAX);
@@ -921,6 +965,9 @@ export class Enemies {
         this.boltTrailT = new Float32Array(BOLT_MAX);
 
         // ------------------------------------------------------- shared state
+        /** How many of each kind may be attacking at once, and the rest between
+         *  one body's attacks as a share of its own. Set by `_pressure`. */
+        this._meleeMax = MELEE_TOKENS; this._rangedMax = RANGED_TOKENS; this._rest = 1;
         this._meleeFree = MELEE_TOKENS;
         this._rangedFree = RANGED_TOKENS;
         /** §3.2 rule 2 — absolute time the stealth slot frees up. */
@@ -946,11 +993,15 @@ export class Enemies {
          *  `_move` a direction; owns no state machine and no position. It is
          *  handed ST_RETURN so a stalled returner paths HOME, not at the
          *  player — no import cycle. */
+        /** Round a wall to the rider: one flood for everybody (wayRound.js). */
+        this.wayRound = new WayRound(terrain, ENEMY_MAX);
         this.pathing = new Pathing(terrain,
             { stReturn: ST_RETURN, max: ENEMY_MAX, reachPad: MELEE_PAD });
         /** What packs do together (squads.js) and what armour does (guards.js). */
         this.squads = new Squads(this);
         this.guards = new Guards(this);
+        /** How a blow looks on the body it hits (weight.js). */
+        this.weight = new Weight(this);
     }
 
     /**
@@ -1002,9 +1053,12 @@ export class Enemies {
 
         const u = this.units[k];
         const lvl = Math.max(1, Math.min(40, level | 0 || 10));   // past 30: the Undertow
+        this._pressure(lvl);
         const y = this.terrain.heightAt(x, z);
         // §0 anchor contract: HP = row × 1.10^(L−10), DMG = row × 1.07^(L−10).
-        const hp = u.hp * Math.pow(1.10, lvl - 10) * hpShare;
+        // A Warden's own help stays as his fight was tuned.
+        const lone = this.fight !== null && this.fight !== undefined && this.fight.on;
+        const hp = u.hp * Math.pow(1.10, lvl - 10) * hpShare / (lone ? TOUGH[u.tier] : 1);
         const id = this.registry.register({
             x, y, z, radius: u.radius, height: u.height,
             tier: u.tier, level: lvl, hp, poiseMax: u.poise,
@@ -1016,6 +1070,7 @@ export class Enemies {
 
         this.squads.drop(i);
         this.guards.reset(i);
+        this.weight.reset(i);
         this.landed[i] = 0;
         this.alive[i] = 1;
         this.unitOf[i] = k;
@@ -1031,8 +1086,11 @@ export class Enemies {
         this.cd[i] = 0;
         this.leashT[i] = 0;
         this.token[i] = 0;
-        this.dmgScale[i] = Math.pow(1.07, lvl - 10);
+        this.dmgScale[i] = Math.pow(1.07, lvl - 10) * (lone ? 1 : BITE[u.tier] * (LAND_BITE[u.realm] || 1));
+        this.champ[i] = 0; this.guardOf[i] = 0;
         this.scripted[i] = 0;
+        this.ground[i] = 0; this.hopT[i] = 0; this.hopCd[i] = 0; this._hopSaw[i] = 0;
+        this._round[i] = 0; this._roundT[i] = 0;
         this.hold[i] = 0;
         this.kbvX[i] = this.kbvZ[i] = 0;
         this.speedNow[i] = 0;
@@ -1073,10 +1131,145 @@ export class Enemies {
         if (this.vis) {
             // ADDITIVE: a renderer that understands the roster takes the whole
             // identity record; the placeholder keeps its 0..3 archetype bucket.
-            if (this.vis.spawnUnit) this.vis.spawnUnit(i, u.visKey === u.key ? u : VIS_REC[k], x, y, z);
+            if (this.vis.spawnUnit) this.vis.spawnUnit(i, visRec(u, k), x, y, z);
             else this.vis.spawn(i, u.legacyArch, x, y, z);
         }
         return id;
+    }
+
+    /**
+     * How hard the field leans on the player, from the level of what just
+     * arrived. The first foes take long rests; by the last land they strike again
+     * almost twice as soon, and a third may throw while two are in reach.
+     * @param {number} lvl
+     */
+    _pressure(lvl) {
+        this._baseRanged = RANGED_TOKENS + (lvl >= 13 ? 1 : 0);
+        const k = Math.min(1, Math.max(0, (lvl - 1) / 17));
+        this._rest = (1.0 - 0.42 * k) * challenge.rest;
+        this._seats();
+    }
+
+    /** How many turns there are to take, for as many as are in the fight. */
+    _seats() {
+        const turns = challenge.turns, boss = this.fight !== null && this.fight.on;
+        const n = boss ? 0 : this.awake, still = !boss && this.stillT > STILL_S ? 1 : 0;
+        const top = TOKENS_TOP + turns;
+        const m = turns < 0 ? 1 + (n >= 10 ? 1 : 0) : Math.min(top, MELEE_TOKENS + Math.floor(n / PER_MELEE) + still);
+        const r = Math.max(1, Math.min(top, this._baseRanged + turns + Math.floor(n / PER_RANGED) + still));
+        // Moved, not reset: whoever is mid-swing keeps the turn they hold.
+        this._meleeFree += m - this._meleeMax; this._meleeMax = m;
+        this._rangedFree += r - this._rangedMax; this._rangedMax = r;
+    }
+
+    /** Who is in the fight, and is the player standing about in it. */
+    _crowd(dt) {
+        let n = 0;
+        for (let i = 0; i < ENEMY_MAX; i++) if (this.alive[i] && this.state[i] !== ST_DYING && !this.resting(i)) n++;
+        this.awake = n;
+        if (this.controller.speed < STILL_MS && n > 0) this.stillT += dt;
+        else this.stillT = Math.max(0, this.stillT - 2 * dt);
+        this._seats();
+    }
+
+    /** The rest after an attack, as a share of the body's own. */
+    get _pause() { return this._rest * (this.stillT > STILL_S ? STILL_REST : 1); }
+
+    /** This body's ground is the circle (x, z, r), not a leash of its own. */
+    anchor(i, x, z, r) { this.ground[i] = r; this.homeX[i] = x; this.homeZ[i] = z; }
+
+    /** Up out of the ground, already looking for you. */
+    arrive(i) {
+        this.state[i] = ST_ALERTED;
+        this.stateT[i] = 0.55 + rngNext(this.rng, i) * 0.3;
+        this.submerge[i] = 1;
+        if (this.spray) this._burstPlume(i);
+        // Its pack is awake from this moment, or it would stand and wait for a cue that never comes.
+        this.squads.alert(i);
+    }
+
+    /** A captain's own shot (captains.js), aimed the way its kind aims. */
+    shootFor(i) {
+        const u = this.units[this.unitOf[i]];
+        for (let d = 0; d < u.nAtk; d++) {
+            if (u.aKind[d] === K_PROJ && u.aUsable[d]) { this._fireBolt(i, u, d); return true; }
+        }
+        return false;
+    }
+
+    /** Somewhere else, at once: `m` metres off, never into stone. */
+    stepAway(i, m) {
+        const p = this.controller.position, y = this.y[i] + 1;
+        const a0 = Math.atan2(this.x[i] - p.x, -(this.z[i] - p.z)), s = rngNext(this.rng, i) < 0.5 ? -1 : 1;
+        for (let k = 0; k < 6; k++) {
+            const a = a0 + s * (0.7 + k * 0.7), x = this.x[i] + Math.sin(a) * m, z = this.z[i] - Math.cos(a) * m;
+            const hx = x - this.homeX[i], hz = z - this.homeZ[i];
+            if (this.ground[i] > 0 && hx * hx + hz * hz > this.ground[i] * this.ground[i]) continue;
+            if (this.solids !== null && this.solids.ray(this.x[i], y, this.z[i], x, y, z) < 1) continue;
+            if (this.spray) this._burstPlume(i);
+            this.x[i] = x; this.z[i] = z; this.y[i] = this.terrain.heightAt(x, z);
+            if (this.spray) this._burstPlume(i);
+            return true;
+        }
+        return false;
+    }
+
+    /** Can a shot get from body `i` to the player? */
+    _clear(i, u) {
+        if (this.solids === null) return true;
+        const p = this.controller.position;
+        return this.solids.ray(this.x[i], this.y[i] + u.height * 0.6, this.z[i], p.x, p.y + 1.2, p.z) >= 0.97;
+    }
+
+    /** A slow spell is being drawn on this one, and it is quick: out of the way. */
+    _hopAside(i, u, dist, ux, uz, dt) {
+        if (this.hopCd[i] > 0) this.hopCd[i] -= dt;
+        if (this.registry.casting !== true) { this._hopSaw[i] = 0; return; }
+        if (this._hopSaw[i] === 1 || this.hopCd[i] > 0 || u.tier > TIER.MEDIUM || u.construct || u.holdGround || u.shield) return;
+        if (dist > HOP_FAR_M || dist < 2.5) return;
+        const c = this.controller, l = Math.sqrt(c.castAimX * c.castAimX + c.castAimZ * c.castAimZ) || 1;
+        if ((-ux * c.castAimX - uz * c.castAimZ) / l < HOP_COS) return;
+        this._hopSaw[i] = 1;
+        if (rngNext(this.rng, i) > HOP_ODDS * Math.min(1, 0.45 + this.level[i] * 0.06)) return;
+        const s = ux * c.castAimZ - uz * c.castAimX > 0 ? 1 : -1;
+        this.hopCd[i] = HOP_CD_S;
+        this.hopT[i] = HOP_S;
+        this.kbvX[i] += -uz * s * HOP_M * KB_RATE;
+        this.kbvZ[i] += ux * s * HOP_M * KB_RATE;
+    }
+
+    /**
+     * Make body `id` a champion: guards ride with it, and while any of them
+     * stands it takes little harm (guards.js). At half health it calls once more.
+     * @param {number} id @param {string} key its guards' kind @param {number} n
+     */
+    champion(id, key, n) {
+        for (let i = 0; i < ENEMY_MAX; i++) {
+            if (!this.alive[i] || this.id[i] !== id) continue;
+            this.champ[i] = 1;
+            this._champKey = key; this._champN = n;
+            this._callGuards(i);
+            return;
+        }
+    }
+
+    _callGuards(i) {
+        for (let k = 0; k < this._champN; k++) {
+            const a = this.yaw[i] + (k + 0.5) / this._champN * Math.PI * 2;
+            const g = this.spawn(this._champKey, this.x[i] + Math.sin(a) * 4, this.z[i] - Math.cos(a) * 4, Math.max(1, this.level[i] - 2));
+            if (g < 0) continue;
+            for (let n = 0; n < ENEMY_MAX; n++) if (this.alive[n] && this.id[n] === g) this.guardOf[n] = this.id[i];
+        }
+    }
+
+    /** Is champion `i` still guarded? */
+    guarded(i) {
+        for (let n = 0; n < ENEMY_MAX; n++) {
+            if (!this.alive[n] || this.guardOf[n] !== this.id[i]) continue;
+            const s = this.registry.slot(this.id[n]);
+            if (s >= 0 && this.registry.hp[s] > 0) return true;
+        }
+        return false;
     }
 
     /** Remove every enemy and projectile; tokens and timers reset. */
@@ -1089,13 +1282,17 @@ export class Enemies {
             if (this.vis) this.vis.free(i);
             this.alive[i] = 0;
             this.id[i] = -1;
+            this.scripted[i] = 0;
         }
+        if (this.captains !== null) this.captains.clear();
+        this.awake = 0; this.stillT = 0;
+        this._seats();
         for (let b = 0; b < BOLT_MAX; b++) {
             this.boltAlive[b] = 0;
             if (this.vis) this.vis.driveBolt(b, 0, 0, 0, false);
         }
-        this._meleeFree = MELEE_TOKENS;
-        this._rangedFree = RANGED_TOKENS;
+        this._meleeFree = this._meleeMax;
+        this._rangedFree = this._rangedMax;
         this._stealthFreeAt = 0;
         // Marks and stones still in the air belong to bodies that are gone.
         if (this.hazards !== null && !(this.fight !== null && this.fight.on)) {
@@ -1115,6 +1312,7 @@ export class Enemies {
         if (dt <= 0) return;
         this._time += dt;
 
+        this._crowd(dt);
         this._updateBolts(dt);
         this._syncShields();
         this.squads.update(dt);
@@ -1123,11 +1321,13 @@ export class Enemies {
         // Separation field + timers + at most one queued A* — before the
         // brains, so every _move this frame steers off fresh data.
         this.pathing.beginFrame(this, dt);
+        if (this.solids !== null) this.wayRound.update(this.solids, this.controller.position, dt);
         for (let i = 0; i < ENEMY_MAX; i++) {
             if (this.alive[i]) this._brain(i, dt);
         }
         this._separate();
         this._drainEvents();
+        this.weight.update(dt);
         if (this.vis) this.vis.update(dt);
     }
 
@@ -1150,13 +1350,14 @@ export class Enemies {
             for (let i = 0; i < ENEMY_MAX; i++) {
                 if (!this.alive[i] || this.id[i] !== id) continue;
                 const u = this.units[this.unitOf[i]];
+                this.weight.blow(i, e);
                 // Heavy hits and poise breaks arm the flinch overlay channel
                 // (constructs never flinch, §3.4). Deliberately NOT `hitT` —
                 // that arms on any hit and only gates the full-body CLIP_HIT
                 // request; this one is the animation overlay's window.
                 if (!u.construct &&
                     (type === 2 ||
-                     (type === 0 && reg.evShare[e] >= FLINCH_SHARE))) {
+                     (type === 0 && (reg.evShare[e] >= FLINCH_SHARE || this.weight.heavy(reg.evTag[e]))))) {
                     this.flinchT[i] = FLINCH_S;
                 }
                 if (type === 0) {
@@ -1198,7 +1399,10 @@ export class Enemies {
     despawn(id) {
         for (let i = 0; i < ENEMY_MAX; i++) {
             if (!this.alive[i] || this.id[i] !== id) continue;
+            // A champion's guards leave with it.
+            if (this.champ[i] === 1) for (let n = 0; n < ENEMY_MAX; n++) if (n !== i && this.alive[n] && this.guardOf[n] === id) this.despawn(this.id[n]);
             this._releaseTokens(i);
+            if (this.scripted[i] === 2) this.captains.gone(i);
             this.squads.drop(i);
             this.guards.shed(i);
             this.hitsLeft[i] = 0;
@@ -1249,6 +1453,7 @@ export class Enemies {
         const id = this.id[i];
         const s = reg.slot(id);
         if (s < 0) {                       // removed under us — free the body
+            if (this.scripted[i] === 2) this.captains.gone(i);
             this._releaseTokens(i);
             this.squads.drop(i);
             this.guards.shed(i);
@@ -1424,9 +1629,20 @@ export class Enemies {
             this.cd[i] = CANCEL_CD_S;
         }
 
+        // ---- a captain: its own machine, in the middle of everybody else ----
+        if (this.scripted[i] === 2) {
+            const up = this.captains.drive(i, u, dist, ux, uz, sm, dt);
+            this._keepOut(i, u);
+            this.y[i] = this.terrain.heightAt(this.x[i], this.z[i]) + up;
+            reg.move(id, this.x[i], this.y[i], this.z[i]);
+            this._drive(i);
+            return;
+        }
+
         // ---- a scripted boss: the fight owns movement, facing and attacks ----
-        if (this.scripted[i] && this.fight !== null) {
+        if (this.scripted[i] === 1 && this.fight !== null) {
             this.fight.drive(i, u, dist, ux, uz, sm, dt);
+            this._keepOut(i, u);
             this.y[i] = this.terrain.heightAt(this.x[i], this.z[i]) + this.fight.hop;
             reg.move(id, this.x[i], this.y[i], this.z[i]);
             this._drive(i);
@@ -1447,13 +1663,14 @@ export class Enemies {
         const hdx = this.x[i] - this.homeX[i];
         const hdz = this.z[i] - this.homeZ[i];
         const homeDist = Math.sqrt(hdx * hdx + hdz * hdz);
-        const tether = u.post > 0 ? u.post : u.leash;
+        const own = this.ground[i] > 0;
+        const tether = own ? this.ground[i] : u.post > 0 ? u.post : u.leash;
         if (this.state[i] !== ST_RETURN && this.state[i] !== ST_IDLE &&
             this.state[i] !== ST_BURIED && u.tier !== TIER.BOSS) {
             if (homeDist > tether) {
                 // A post-holder returns the instant it oversteps; an ambient
                 // leash allows 6 s outside before it gives up (§4.3).
-                this.leashT[i] += u.post > 0 ? LEASH_EXIT_S : dt;
+                this.leashT[i] += u.post > 0 && !own ? LEASH_EXIT_S : dt;
                 if (this.leashT[i] >= LEASH_EXIT_S) {
                     this._releaseTokens(i);
                     this.hitsLeft[i] = 0;
@@ -1555,7 +1772,7 @@ export class Enemies {
                     this._broadcast(i, u.alarmM);
                     this.squads.callDone(i);
                     this.flash[i] = 0;
-                    this.cd[i] = u.cd;
+                    this.cd[i] = u.cd * this._pause;
                     this.state[i] = ST_COMBAT;
                 }
                 break;
@@ -1676,7 +1893,7 @@ export class Enemies {
                 if (this.stateT[i] <= 0) {
                     const wasStealth = this.cloaked[i] === 0 && u.cloak;
                     this._releaseTokens(i);
-                    this.cd[i] = u.cd;
+                    this.cd[i] = u.cd * this._pause;
                     this.atk[i] = -1;
                     if (wasStealth || u.role === R_STALKER || u.role === R_ASSASSIN) {
                         // §3.2 rules 2 + 4 — free the stealth slot after 2 s and
@@ -1719,12 +1936,25 @@ export class Enemies {
         }
 
         // ---- ground snap + registry sync + body ------------------------------
+        this._keepOut(i, u);
         this.y[i] = this.terrain.heightAt(this.x[i], this.z[i]);
+        if (this.hopT[i] > 0) {
+            this.hopT[i] -= dt;
+            this.y[i] += 0.55 * Math.sin(Math.PI * Math.max(0, this.hopT[i]) / HOP_S);
+        }
         if (this.leapT[i] > 0 && this.leapH[i] > 0) {
             this.y[i] += this.leapH[i] * Math.sin(Math.PI * this.leapT[i] / this.leapDur[i]);
         }
         reg.move(id, this.x[i], this.y[i], this.z[i]);
         this._drive(i);
+    }
+
+    /** Stone is stone for them too, unless they are under it. */
+    _keepOut(i, u) {
+        if (this.solids === null || this.submerge[i] > 0.5) return;
+        const q = this._at;
+        q.x = this.x[i]; q.y = this.y[i]; q.z = this.z[i];
+        if (this.solids.push(q, null, u.radius)) { this.x[i] = q.x; this.z[i] = q.z; }
     }
 
     /** Where the player will be in `t` seconds, at most `cap` metres on, into
@@ -1760,9 +1990,10 @@ export class Enemies {
         if (u.lobClip < 0 || this.hazards === null || this.props === null) return false;
         if (this.lobCd[i] > 0 || this._time < this._lobAt) return false;
         const riding = this.controller.speed > COMMIT_SPEED_MS;
-        if (!riding && this.cd[i] > -LOB_KITED_S) return false;
+        if (!riding && this.cd[i] > -LOB_KITED_S && this.stillT < STILL_S) return false;
         if (dist < (riding ? LOB_MIN_M : LOB_FOOT_MIN_M) || dist > LOB_MAX_M || this._rangedFree <= 0) return false;
         if (this.fight !== null && this.fight.on) return false;
+        if (!this._clear(i, u)) return false;
         this._ahead(LOB_WIND_S + LOB_FLY_S, LOB_LEAD_M);
         const h = this.hazards.addDisc(this._px, this._pz, LOB_R, LOB_WIND_S + LOB_FLY_S,
             u.lobDmg * this.dmgScale[i], u.realmIx);
@@ -1772,7 +2003,7 @@ export class Enemies {
         this.lobHaz[i] = h;
         this.lobGen[i] = this.hazards.gen[h];
         this.lobX[i] = this._px; this.lobZ[i] = this._pz;
-        this._lobAt = this._time + LOB_GATE_S;
+        this._lobAt = this._time + (this.awake >= CROWD_N ? LOB_CROWD_S : LOB_GATE_S);
         this.state[i] = ST_LOB;
         this.stateT[i] = 0;
         this.flash[i] = 0;
@@ -1825,6 +2056,7 @@ export class Enemies {
         let spd = u.speed * sm * (staggered ? 0.15 : 1) * this.squads.pace(i);
         if (u.carapace && this.carapace[i] <= 0) spd *= u.carapaceSpeedMult;
         if (u.cores > 0 && this.coresBroken[i] >= 2) spd *= 0.6;   // on one good leg
+        if (!staggered) this._hopAside(i, u, dist, ux, uz, dt);
         if (!staggered && !this.squads.busy(i) && this._tryLob(i, u, dist)) return;
         if (this.squads.order(i, u, dist, ux, uz, spd, staggered, dt)) return;
         if (u.chain && !staggered && this.cd[i] <= 0 && this._tryChain(i, u, dist, ux, uz)) return;
@@ -2189,6 +2421,7 @@ export class Enemies {
                 if (dist > (u.engage > 0 ? u.engage : POKE_MAX_M)) continue;
                 if (dist < 2) continue;                 // never point-blank
                 if (this.token[i] !== 2 && this._rangedFree <= 0) continue;
+                if (!this._clear(i, u)) continue;
             } else if (kind === K_GAP) {
                 if (u.gap <= 0 || dist <= reach * 0.6) continue;
                 // In reach where they WILL be, not only where they are.
@@ -2330,13 +2563,18 @@ export class Enemies {
      * @param {number} [sz] source world z
      */
     _hurtPlayer(dmg, sx, sz) {
-        if (this._time < this._pIFrameUntil) return;
+        const inside = this._time < this._pIFrameUntil, crowd = !(this.fight && this.fight.on);
+        if (inside && (!crowd || dmg <= this._pLast * 1.15)) return;
         if (this.progression && this.progression.isInvulnerable &&
             this.progression.isInvulnerable()) return;
         const c = this.controller;
         // The dodge's i-frames. The controller is told, because slipping a blow
         // that WOULD have landed is what pays (controller.js `slipped`).
         if (c.iframeT > 0) { c.slipped = true; return; }
+        const whole = dmg;
+        if (inside) dmg -= this._pLast;
+        this._pLast = whole;
+        dmg *= challenge.hurt * (this.mercy || 1);
         c.health = Math.max(0, c.health - dmg);
         // Behind the i-frame and invulnerability gates above, so the thud
         // means "you were actually hit", never "something swung at you".
@@ -2362,7 +2600,7 @@ export class Enemies {
                 known ? -this.playerHurtDirX : 0,
                 known ? -this.playerHurtDirZ : 0, dmg);
         }
-        this._pIFrameUntil = this._time + PLAYER_IFRAME_S;
+        if (!inside) this._pIFrameUntil = this._time + (crowd ? CROWD_IFRAME_S : PLAYER_IFRAME_S);
     }
 
     /** Escape tool: Glimmer Blink / Mirage Step / Smoke-step (§3.3). */
@@ -2376,8 +2614,10 @@ export class Enemies {
             this.spray.emit(this.x[i], this.y[i] + 0.8, this.z[i],
                 0, 1.2, 0, 0.14, 0.4, 0, 5.2);
         }
-        this.x[i] += bx * u.blinkM;
-        this.z[i] += bz * u.blinkM;
+        const y0 = this.y[i] + 1, nx = this.x[i] + bx * u.blinkM, nz = this.z[i] + bz * u.blinkM;
+        const far = this.solids === null ? 1 : Math.max(0, this.solids.ray(this.x[i], y0, this.z[i], nx, y0, nz) - 0.1);
+        this.x[i] += bx * u.blinkM * Math.min(1, far);
+        this.z[i] += bz * u.blinkM * Math.min(1, far);
         this.y[i] = this.terrain.heightAt(this.x[i], this.z[i]);
         this.blinkCd[i] = u.blinkCd;
         this.blinkUsed[i] = Math.min(254, this.blinkUsed[i] + 1);
@@ -2452,6 +2692,17 @@ export class Enemies {
             const x0 = this.boltX[b], y0 = this.boltY[b], z0 = this.boltZ[b];
             const x1 = x0 + vx * dt, y1 = y0 + vy * dt, z1 = z0 + vz * dt;
 
+            if (this.solids !== null) {
+                const f = this.solids.ray(x0, y0, z0, x1, y1, z1);
+                if (f < 1) {
+                    const sx = x0 + (x1 - x0) * f, sy = y0 + (y1 - y0) * f, sz = z0 + (z1 - z0) * f;
+                    if (this.spray) for (let k = 0; k < 5; k++) this.spray.emit(sx, sy, sz, -vx * 0.12 + (k - 2), 1 + k * 0.4, -vz * 0.12 - (k - 2), 0.08, 0.4, 1, 3);
+                    if (this.onStone !== null) this.onStone(sx, sy, sz);
+                    this._killBolt(b);
+                    continue;
+                }
+            }
+
             // Swept segment vs the player capsule — exact at any frame rate,
             // which is the §9.3 anti-tunneling rule in closed form.
             if (segVsCapsule(x0, y0, z0, x1, y1, z1, px, py, pz, PLAYER_R, PLAYER_H)) {
@@ -2478,7 +2729,7 @@ export class Enemies {
                 this.boltTrailT[b] = 0.06;
                 this.spray.emit(x1, y1, z1, 0, 0.2, 0, 0.05, 0.3, 0, 5.2);
             }
-            if (this.vis) this.vis.driveBolt(b, x1, y1, z1, true);
+            if (this.vis) this.vis.driveBolt(b, x1, y1, z1, true, vx, vy, vz);
         }
     }
 
@@ -2593,15 +2844,62 @@ export class Enemies {
      */
     _move(i, mx, mz, spd, dt) {
         const pt = this.pathing;
+        let led = false;
+        if (this.solids !== null && this.submerge[i] < 0.5 && (this.state[i] === ST_COMBAT || this.state[i] === ST_ALERTED)) {
+            const p = this.controller.position, tx = p.x - this.x[i], tz = p.z - this.z[i], d = Math.sqrt(tx * tx + tz * tz);
+            // a wall between, whether it was coming or holding its distance (a captain
+            // stood 15 m off behind one for a minute): the way through the gate
+            if (d > 3 && this.wayRound.lead(i, this.x[i], this.z[i], d)) {
+                mx = this.wayRound.x; mz = this.wayRound.z; pt.letGo(i); led = true;
+            }
+        }
         pt.steer(this, i, mx, mz, dt);
-        this.x[i] += pt.outX * spd * dt;
-        this.z[i] += pt.outZ * spd * dt;
+        let ox = pt.outX, oz = pt.outZ;
+        if (led) this._round[i] = 0;         // the map already goes round: two guides at one corner held bodies there
+        else if (this.solids !== null && this.submerge[i] < 0.5 && (ox !== 0 || oz !== 0)) {
+            // Look a stride ahead a few times a second; round the nearer end, and
+            // keep to that side until the way is open again.
+            this._roundT[i] -= dt;
+            if (this._roundT[i] <= 0) {
+                this._roundT[i] = 0.12 + (i & 3) * 0.02;
+                this._round[i] = this._wayRound(i, ox, oz, this._round[i]);
+            }
+            const a = this._round[i];
+            if (a !== 0) { const c = Math.cos(a), s = Math.sin(a), q = ox; ox = q * c - oz * s; oz = q * s + oz * c; }
+        }
+        this.x[i] += ox * spd * dt;
+        this.z[i] += oz * spd * dt;
         this.speedNow[i] = spd;
     }
 
-    /** §3.1 orbit: hold 4–8 m, circle tangentially, posture — never stand. */
+    /** The turn, in radians, that takes body `i` past what stands in its way. */
+    _wayRound(i, ox, oz, last) {
+        const S = this.solids, x = this.x[i], z = this.z[i], y = this.y[i] + 0.7;
+        const m = 2.6 + this.units[this.unitOf[i]].radius;
+        if (S.ray(x, y, z, x + ox * m, y, z + oz * m) >= 1) return 0;
+        const side = last > 0 ? 1 : last < 0 ? -1 : this.strafeDir[i];
+        // Once going round one side it stays with it: the other way always looks
+        // shorter from halfway along a wall.
+        const both = last === 0 ? 2 : 1;
+        for (let n = 0; n < 10; n++) {
+            const k = both === 2 ? (n >> 1) + 1 : n % 5 + 1, back = both === 2 ? n & 1 : n >= 5;
+            const a = (back ? -side : side) * k * 0.5, c = Math.cos(a), s = Math.sin(a);
+            if (S.ray(x, y, z, x + (ox * c - oz * s) * m, y, z + (ox * s + oz * c) * m) >= 1) return a;
+        }
+        return side * 2.6;
+    }
+
+    /** Hold a close ring and work round to where the player is not looking. */
     _orbit(i, dist, ux, uz, spd, dt) {
-        const r = this.orbitR[i];
+        const r = this.orbitR[i], c = this.controller;
+        if (i % 3 !== 0) {
+            const fx = Math.sin(c.facing), fz = -Math.cos(c.facing);
+            if (-ux * fx - uz * fz > -0.35) {
+                const side = -uz * fx + ux * fz;
+                this.strafeDir[i] = side < 0 ? 1 : -1;
+                this.strafeT[i] = STRAFE_MIN_S;
+            }
+        }
         let mx = -uz * this.strafeDir[i];
         let mz = ux * this.strafeDir[i];
         if (dist > r + 1) { mx += ux * 0.8; mz += uz * 0.8; }
@@ -2699,6 +2997,7 @@ export class Enemies {
     _die(i, u) {
         this.state[i] = ST_DYING;
         this.stateT[i] = 0;
+        if (this.scripted[i] === 2) this.captains.gone(i);
         this.guards.shed(i);
         this.squads.fell(i);
         if (u.puff > 0 && this.hazards !== null && !(this.fight !== null && this.fight.on)) {

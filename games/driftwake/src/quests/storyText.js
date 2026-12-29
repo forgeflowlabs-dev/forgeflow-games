@@ -112,47 +112,47 @@ export const STORY = {
     /** QUEST §2 — the spine. Titles verbatim from the spec; trackers <= 60. */
     steps: {
         "cold.1": { id: "cold.1", realm: "cold", title: "The Last Wakecaster",
-            tracker: "Touch the shrine." },
+            tracker: "Touch the first anchor." },
         "cold.2": { id: "cold.2", realm: "cold", title: "Carve Your Wake",
             tracker: "Hold RMB to surf. Carve 150 m of wake." },
         "cold.3": { id: "cold.3", realm: "cold", title: "Answer the Drift",
             tracker: "Defeat 5 creatures of the Drift." },
-        "cold.4": { id: "cold.4", realm: "cold", title: "Kindle the Ring",
-            tracker: "Awaken 3 of the 6 ring shrines." },
+        "cold.4": { id: "cold.4", realm: "cold", title: "Free Three Anchors",
+            tracker: "Take 3 of the 6 held anchors." },
         "cold.5": { id: "cold.5", realm: "cold", title: "Break the Icewall",
             tracker: "Find its arena and break it." },
-        "cold.6": { id: "cold.6", realm: "cold", title: "Wake the Anchors",
-            tracker: "Awaken all 6 ring shrines." },
+        "cold.6": { id: "cold.6", realm: "cold", title: "Free the Whole Ring",
+            tracker: "Take all 6 held anchors." },
         "cold.7": { id: "cold.7", realm: "cold", title: "The Shrinebreaker",
             tracker: "Face the Warden of the Cold in its arena." },
         "cold.8": { id: "cold.8", realm: "cold", title: "Cross the Drift",
             tracker: "Step through the portal." },
 
         "sand.1": { id: "sand.1", realm: "sand", title: "Where the Sand Remembers",
-            tracker: "Touch the first shrine of the Sand." },
-        "sand.2": { id: "sand.2", realm: "sand", title: "Lamps of the Gate City",
-            tracker: "Light 3 of the 6 ring shrines, as the gate-watch did." },
+            tracker: "Touch the first anchor of the Sand." },
+        "sand.2": { id: "sand.2", realm: "sand", title: "Three Fires on the Dunes",
+            tracker: "Take 3 of the 6 held anchors." },
         "sand.3": { id: "sand.3", realm: "sand", title: "The Gatekeeper of Brass",
             tracker: "Find the Gatekeeper's arena and break him." },
         "sand.4": { id: "sand.4", realm: "sand", title: "The Whole Watch",
-            tracker: "Light all 6 ring shrines before he counts them." },
+            tracker: "Take all 6 held anchors." },
         "sand.5": { id: "sand.5", realm: "sand", title: "Warden of the Sundered Gate",
             tracker: "Face the Warden and his last command." },
         "sand.6": { id: "sand.6", realm: "sand", title: "Onward, Into Ash",
             tracker: "Step through the portal." },
 
         "ash.1": { id: "ash.1", realm: "ash", title: "The Burning Shard",
-            tracker: "Touch the first shrine of the Ash." },
+            tracker: "Touch the first anchor of the Ash." },
         "ash.2": { id: "ash.2", realm: "ash", title: "Stones That Still Burn",
-            tracker: "Awaken 3 of the 6 ring shrines. They run hot." },
+            tracker: "Take 3 of the 6 held anchors." },
         "ash.3": { id: "ash.3", realm: "ash", title: "The Furnace Guardian",
             tracker: "Douse the Furnace Guardian's fire." },
         "ash.4": { id: "ash.4", realm: "ash", title: "What the Light Costs",
-            tracker: "Awaken all 6 ring shrines. Each one costs the Echo." },
+            tracker: "Take all 6 held anchors." },
         "ash.5": { id: "ash.5", realm: "ash", title: "The Volcanic Plate Knight",
             tracker: "Face the last Warden in his arena." },
         "ash.6": { id: "ash.6", realm: "ash", title: "Mend the Drift",
-            tracker: "Pass through the portal. Touch the first shrine." },
+            tracker: "Go through the portal. Touch the first anchor." },
     },
 
     /** Chain order per realm — the index is the save's `quest.main.<realm>`. */
@@ -168,20 +168,20 @@ export const STORY = {
      */
     echo: {
         "echo.cold.1": { id: "echo.cold.1", step: "cold.1", lines: [
-            "You found me. I am the Echo, all that is left of the first Wakecaster.",
-            "The shards are pulling apart. Ride, and let the snow remember what a wake is.",
+            "I am the Echo, all that is left of the first Wakecaster. Seven anchors hold this land, and the Wardens took six.",
+            "Take them back with me. Rimefast is closest. See the storm that never moves? That is the place.",
         ] },
         "echo.cold.2": { id: "echo.cold.2", step: "cold.2", lines: [
             "There. The ground remembers you now. It has been a long time since it had anyone to remember.",
-            "Listen. Something in the Drift heard that too.",
+            "Careful. Something in the Drift heard that too.",
         ] },
         "echo.cold.3": { id: "echo.cold.3", step: "cold.3", lines: [
             "Look how thin they were. The Drift makes them out of whatever it finds, and it never feeds them.",
-            "They come for the stones, because the stones are warm. Wake the ring around us, before they learn the way.",
+            "The ones at Rimefast are fed. The storm that never moves marks the place. Ride at it.",
         ] },
         "echo.cold.4": { id: "echo.cold.4", step: "cold.4", lines: [
-            "Three stones answer. I can hear them talking to each other. It is mostly complaints.",
-            "Something heavy has turned over in the ice. That is the Icewall. It was asleep. I am sorry, we were loud.",
+            "Three anchors are ours. I can hear them talking to each other. It is mostly complaints.",
+            "Something heavy has turned over in the ice. That is the Icewall, their Warden. It knows what we are doing.",
         ] },
         "echo.cold.5": { id: "echo.cold.5", step: "cold.5", lines: [
             "I chose the Wardens, every one. I walked up to that wall of ice and asked if it was busy.",
@@ -202,7 +202,7 @@ export const STORY = {
 
         "echo.sand.1": { id: "echo.sand.1", step: "sand.1", lines: [
             "The Sand remembers everything it buries. Streets. Lamps. Somebody's left shoe. Me.",
-            "There was a watch here that lit six lamps every dusk. Light them again. I want to see the streets.",
+            "Seven anchors here too, and the old watch holds six. Start at Scarab, before what lives under it gets out.",
         ] },
         "echo.sand.2": { id: "echo.sand.2", step: "sand.2", lines: [
             "Three lamps. This was a city once, and that is how it said goodnight.",
@@ -227,7 +227,7 @@ export const STORY = {
 
         "echo.ash.1": { id: "echo.ash.1", step: "ash.1", lines: [
             "I have not stood on this shard since the day it broke. It looks smaller than what we did to it.",
-            "Wake the ring, and I will tell you. I have been putting it off for three shards.",
+            "The Furnace drinks from six of these anchors. Shut Cinderhold first. It feeds the thing most.",
         ] },
         "echo.ash.2": { id: "echo.ash.2", step: "ash.2", lines: [
             "I said I would tell you. We built one great fire here, to hold every land at once.",
@@ -356,7 +356,7 @@ export const STORY = {
                 "I carve so others may cross.",
                 "I cross so none are left behind.",
             ] },
-            { id: "lore.cold.12", title: "The Last Rider", voice: "echo", lines: [
+            { id: "lore.cold.12", title: "The Last Wakecaster", voice: "echo", lines: [
                 "There were hundreds of us once, and we rode out along the Drift to hold the lands together.",
                 "None came back but me, and I did not come back whole.",
                 "Now there is only you.",
@@ -687,7 +687,7 @@ export const STORY = {
         "art.spikes.a": { id: "art.spikes.a",
             name: "Shatterline",
             effect: "Stands for 8 seconds. Surf through and it bursts, up to four times",
-            flavor: "Plant the ice. Then ride it down." },
+            flavor: "Plant it. Then ride it down." },
         "art.spikes.b": { id: "art.spikes.b",
             name: "Anchor",
             effect: "Hits stance half again as hard. Breaking a stance gives back 4 seconds of cooldown",
@@ -707,7 +707,7 @@ export const STORY = {
         "art.bloom.b": { id: "art.bloom.b",
             name: "Cluster",
             effect: "Three smaller bursts rise instead of one",
-            flavor: "It spreads the way frost spreads." },
+            flavor: "Break one thing and three answer." },
         "art.vortex.a": { id: "art.vortex.a",
             name: "Eye of the Storm",
             effect: "Tighter. It strikes everything you ride into, and lasts far longer while you surf",
@@ -717,8 +717,8 @@ export const STORY = {
             effect: "Cast it where you aim, up to 14 m away. It stays there",
             flavor: "Give the storm a home." },
         "art.capstone.a": { id: "art.capstone.a",
-            name: "Frozen Wake",
-            effect: "The wake behind you freezes for 2 seconds and cuts what stands in it",
+            name: "Biting Wake",
+            effect: "The wake behind you cuts whatever stands in it for 2 seconds",
             flavor: "Everything you leave behind, leaves a mark." },
         "art.capstone.b": { id: "art.capstone.b",
             name: "Breaking Point",
@@ -961,6 +961,7 @@ export const STORY = {
         move: { id: "lesson.move", text: "[{move}] to walk, [{look}] to look around" },
         run: { id: "lesson.run", text: "[{run}] to run. Once more to walk" },
         surf: { id: "lesson.surf", text: "{hold} [{surf}] to ride the ground like a wave" },
+        leap: { id: "lesson.leap", text: "[{jump}] while you ride: leap off a crest and fly" },
         climb: { id: "lesson.climb", text: "Too steep to ride. {letgo} [{surf}] and climb on foot" },
         rest: { id: "lesson.rest", text: "Badly hurt. [{interact}] at a lit stone to rest and heal" },
         bolt: { id: "lesson.bolt", text: "[{bolt}] throws a bolt. Hold it to keep throwing" },
@@ -1068,9 +1069,18 @@ export const STORY = {
             ] },
             { id: "credits.art", heading: "Models", lines: [
                 "Hero and enemy models generated with Meshy",
+                "The Echo, Sera, Idris and Maren: from the Universal Base Characters",
+                "and Modular Character Outfits by Quaternius, CC0",
+            ] },
+            { id: "credits.letters", heading: "Letters", lines: [
+                "Cinzel, by the Cinzel Project Authors (SIL Open Font License)",
+                "Barlow Condensed, by the Barlow Project Authors (SIL Open Font License)",
+                "Driftwake Cut is a changed Cinzel",
             ] },
             { id: "credits.sound", heading: "Sound", lines: [
-                "Kenney — Impact Sounds, CC0",
+                "Kenney — Impact Sounds, RPG Audio, Sci-fi Sounds, CC0",
+                "lentikula — Spell Impacts, CC0",
+                "untamedpixels — 150 Combat Sound Effects, CC0",
                 "Sonniss — #GameAudioGDC 2024 bundle",
             ] },
             { id: "credits.music", heading: "Music", lines: [

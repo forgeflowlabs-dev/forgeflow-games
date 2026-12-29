@@ -3,9 +3,11 @@
  * calls `FFG.accessPanel(page, box)`; every change applies at once and is saved.
  */
 
+import { difficultyToggle } from "./difficulty.js";
 import {
     ACTIONS, SLOTS, options, optionRange, setOption, codesOf, codeLabel, actionLabel,
     setBinding, clearBinding, resetBindings, isReserved, PAD_LABELS,
+    PAD_NAMES, canPad, setPadBinding, padCapture, TOUCH_PLACES, touchLayout, swapTouch, device,
 } from "../core/bindings.js";
 
 function el(tag, cls, text) {
@@ -29,7 +31,9 @@ function slider(box, label, key) {
     s.value = String(Math.round(options[key] * 100));
     s.dataset.opt = key;
     // The HUD size waits for the drag to end, so the page does not move under it.
-    s.oninput = () => { val.textContent = s.value + "%"; setOption(key, s.value / 100); };
+    const fill = () => s.style.setProperty("--v", 100 * (s.value - s.min) / (s.max - s.min) + "%");
+    fill();
+    s.oninput = () => { val.textContent = s.value + "%"; fill(); setOption(key, s.value / 100); };
     wrap.append(head, s);
     box.appendChild(wrap);
 }
@@ -54,6 +58,7 @@ function comfort(box) {
     slider(a, "Look speed (controller)", "stickSens");
     slider(a, "Camera shake", "shake");
     slider(a, "Screen and text size", "uiScale");
+    difficultyToggle(a);   // [M9 FIGHT]
     toggle(a, "Flip up and down look", "invertY");
     toggle(a, "Snow-surf button", "surfToggle", "Press on, press off", "Hold");
     toggle(a, "Softer screen flashes", "lowFlash");
@@ -68,6 +73,7 @@ function comfort(box) {
 let waiting = null;
 
 function stopWaiting() {
+    padCapture.fn = null;
     if (!waiting) return;
     window.removeEventListener("keydown", waiting.key, true);
     window.removeEventListener("mousedown", waiting.mouse, true);
@@ -90,7 +96,7 @@ function controls(box) {
     const table = el("div", "ac-binds");
     const cells = [];
     const paint = () => {
-        for (const c of cells) c.btn.textContent = codeLabel(codesOf(c.id)[c.slot]);
+        for (const c of cells) c.btn.textContent = c.pad ? PAD_LABELS[c.id] : codeLabel(codesOf(c.id)[c.slot]);
     };
 
     const listen = (btn, id, slot) => {
@@ -137,6 +143,27 @@ function controls(box) {
         note.textContent = "Press a key or mouse button for " + actionLabel(id) + ".";
     };
 
+    /** Wait for a controller button. Start or Esc: never mind. */
+    const listenPad = (btn, id) => {
+        stopWaiting();
+        const end = (text) => { stopWaiting(); note.textContent = text; paint(); };
+        const key = (e) => { if (e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); end("Nothing changed."); } };
+        const mouse = (e) => { if (!e.target || !e.target.closest || !e.target.closest("button")) return; end("Nothing changed."); };
+        waiting = { btn, key, mouse };
+        window.addEventListener("keydown", key, true);
+        setTimeout(() => { if (waiting && waiting.btn === btn) window.addEventListener("mousedown", mouse, true); }, 60);
+        btn.classList.add("wait");
+        btn.textContent = "Press...";
+        note.textContent = "Press a controller button for " + actionLabel(id) + ". Start cancels.";
+        padCapture.fn = (i) => {
+            if (!btn.isConnected || !PAD_NAMES[i]) { end("Nothing changed."); return; }
+            const r = setPadBinding(id, i);
+            end(actionLabel(id) + " is on " + PAD_NAMES[i] + "." + (r.from ? " " + actionLabel(r.from) + " moved to " + PAD_LABELS[r.from] + "." : ""));
+        };
+    };
+
+    if (device.kind === "touch") { touchPage(box); return; }
+
     for (const a of ACTIONS) {
         const row = el("div", "ac-bind");
         row.appendChild(el("span", "ac-name", a.label));
@@ -149,17 +176,58 @@ function controls(box) {
             cells.push({ btn, id: a.id, slot });
             row.appendChild(btn);
         }
-        row.appendChild(el("span", "ac-pad", PAD_LABELS[a.id]));
+        if (canPad(a.id)) {
+            const btn = el("button", "ac-key ac-padkey");
+            btn.type = "button";
+            btn.dataset.pad = a.id;
+            btn.onclick = () => listenPad(btn, a.id);
+            cells.push({ btn, id: a.id, slot: 0, pad: true });
+            row.appendChild(btn);
+        } else row.appendChild(el("span", "ac-pad", PAD_LABELS[a.id]));
         table.appendChild(row);
     }
     paint();
-    const reset = el("button", "ac-toggle ac-reset", "Put all keys back");
+    const reset = el("button", "ac-toggle ac-reset", "Put everything back");
     reset.type = "button";
-    reset.onclick = () => { stopWaiting(); resetBindings(); paint(); note.textContent = "All keys are back to how they started."; };
+    reset.onclick = () => { stopWaiting(); resetBindings(); paint(); note.textContent = "All keys and buttons are back to how they started."; };
     const head = el("div", "ac-bind ac-head");
     head.append(el("span", "ac-name", "Action"), el("span", "", "Key"), el("span", "", "Second key"), el("span", "ac-pad", "Controller"));
     box.append(note, head, table, reset,
-        el("div", "ac-note", "Controller: left stick moves, right stick looks, flick it to switch a locked target. Start pauses."));
+        el("div", "ac-note", "Controller: left stick moves, right stick looks, flick it to switch a locked target. Start pauses. " +
+            "Interact may share a button with a spell: it uses what is in reach, and casts when nothing is."));
+}
+
+/** A phone: tap two places and their buttons change over. */
+function touchPage(box) {
+    const note = el("div", "ac-note", "Tap two buttons to swap their places.");
+    const table = el("div", "ac-binds"), btns = [];
+    let first = -1;
+    const paint = () => btns.forEach((b, i) => {
+        b.textContent = actionLabel(touchLayout()[i]);
+        b.classList.toggle("wait", i === first);
+    });
+    TOUCH_PLACES.forEach((name, i) => {
+        const row = el("div", "ac-bind"), b = el("button", "ac-key");
+        b.type = "button";
+        b.dataset.place = String(i);
+        b.onclick = () => {
+            if (first < 0) first = i;
+            else {
+                if (first !== i) { swapTouch(first, i); note.textContent = actionLabel(touchLayout()[i]) + " and " + actionLabel(touchLayout()[first]).toLowerCase() + " changed places."; }
+                first = -1;
+            }
+            paint();
+        };
+        row.append(el("span", "ac-name", name), b);
+        btns.push(b);
+        table.appendChild(row);
+    });
+    paint();
+    const reset = el("button", "ac-toggle ac-reset", "Put everything back");
+    reset.type = "button";
+    reset.onclick = () => { first = -1; resetBindings(); paint(); note.textContent = "The buttons are back to how they started."; };
+    box.append(note, table, reset, el("div", "ac-note",
+        "The left side moves you. Drag the right side to look. While a foe is locked, swipe sideways to pick another. The small squares at the bottom cast."));
 }
 
 /** @param {"comfort"|"controls"} page @param {HTMLElement} box */

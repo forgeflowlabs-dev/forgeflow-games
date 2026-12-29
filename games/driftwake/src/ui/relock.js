@@ -31,11 +31,11 @@ export class Relock {
         el.innerHTML = "<b>Click to ride on</b><span>Esc for the menu</span>";
         const css = document.createElement("style");
         css.textContent = `#dw-relock{position:fixed;inset:0;z-index:57;display:none;flex-direction:column;
-align-items:center;justify-content:center;gap:8px;background:rgba(6,14,26,.42);color:#eaf6ff;cursor:pointer;
-font-family:"Segoe UI",system-ui,sans-serif;text-align:center}
+align-items:center;justify-content:center;gap:8px;background:rgba(6,10,16,.5);color:var(--bone);cursor:pointer;
+font-family:var(--f-read);text-align:center}
 #dw-relock.on{display:flex}
-#dw-relock b{font-size:30px;font-weight:300;letter-spacing:.02em}
-#dw-relock span{font-size:14px;opacity:.75}`;
+#dw-relock b{font:400 44px/1.1 var(--f-cut)}
+#dw-relock span{font-size:18px;color:var(--bone-2)}`;
         document.head.appendChild(css);
         document.body.appendChild(el);
         el.addEventListener("click", () => {
@@ -73,13 +73,13 @@ font-family:"Segoe UI",system-ui,sans-serif;text-align:center}
         if (this._t < GRACE_S || S.freezeTime) return;
         this.held = true;
         S.freezeTime = true;
-        this.el.classList.add("on");
+        this.el.classList.add("on"); document.body.classList.add("dw-away");
     }
 
     _let() {
         if (!this.held) return;
         this.held = false;
-        this.el.classList.remove("on");
+        this.el.classList.remove("on"); document.body.classList.remove("dw-away");
         // A pause or a modal that opened meanwhile owns the freeze now.
         if (this.ctx.playing() && !this.ctx.busy()) this.ctx.S.freezeTime = false;
     }

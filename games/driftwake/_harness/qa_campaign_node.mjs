@@ -229,7 +229,7 @@ for (const [k, r] of REALMS.entries()) {
 
 {
     // The banner for a finished journey holds the words back: whoever says them is still standing there when they come.
-    const w = world("ash", 4, []), j = w.j, D = { current: { id: "level.24" }, queue: [{ id: "journey.maren.6.after" }] };
+    const w = world("ash", 3, []), j = w.j, D = { current: { id: "level.24" }, queue: [{ id: "journey.maren.6.after" }] };
     j.st.ash.part = 5; j.st.ash.met = true; j._part = null; w.mctx.dialogue = D; w.tick(); w.tick();
     j.choose("ash", "answer"); for (let t = 0; t < 20; t += DT) w.tick();
     const waits = j.who.on; D.current = D.queue.shift(); for (let t = 0; t < 4; t += DT) w.tick();

@@ -430,9 +430,13 @@ void main() {
     // ---- spell light --------------------------------------------------------
     // A spell body lit by its own emitter. This is why a Bloom's column glows
     // from inside instead of being a dark shape against a lit crater.
+    //
+    // A burning body carries its own lamp inside it. Shaded as a white one it
+    // came out flat cream from edge to edge, so fire is lit as its own dark crust.
+    float fire = clamp(uRealmEmissive.r, 0.0, 1.0);
     if (spellLightCount > 0.5) {
         color += spellLightingSurface(
-            world, N, V, mix(uRealmLitTint, vec3(0.9), vMilk),
+            world, N, V, mix(uRealmLitTint, mix(vec3(0.9), uRealmBody, fire), vMilk),
             vec3(0.02), 0.12, 0.55
         );
     }
@@ -447,7 +451,18 @@ void main() {
     // Weighted toward the milky interior and hottest along the tearing edge:
     // that is where a real combustion front is brightest, and it keeps the
     // thin transparent rim from blooming into a flat orange halo.
-    color += uRealmEmissive * (0.30 + 0.70 * foam) * mix(0.5, 1.0, vMilk);
+    //
+    // The glow comes through the cracks of a cooling crust that rolls with the
+    // front, and up from the root of the body: an even glow has no shape at all.
+    if (fire > 0.0) {
+        float n1 = noise2(fp * 1.7 + vec2(t * 0.9, -t * 1.3));
+        float n2 = noise2(fp * 4.6 + vec2(-t * 1.4, t * 0.8) + n1);
+        float crack = 1.0 - smoothstep(0.02, 0.26, abs(n1 * 0.65 + n2 * 0.35));
+        float root = 1.0 - smoothstep(0.0, 1.0, abs(N.y) * 0.6 + (1.0 - NdotV) * 0.5);
+        color = mix(color, color * 0.26, fire * (1.0 - 0.12 * crack));
+        color += uRealmEmissive * (0.04 + 0.80 * crack * crack + 0.34 * foam)
+               * mix(0.55, 1.0, root) * mix(0.5, 1.0, vMilk);
+    }
 
     // ---- opacity ------------------------------------------------------------
     //

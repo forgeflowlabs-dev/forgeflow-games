@@ -4,7 +4,7 @@
  *
  *   Main   every realm's chain with done / current / locked — the quest
  *          engine's own snapshot (`quests.journal()`); a realm whose chain is
- *          not open yet shows its steps as "???" (no spoilers past the gate).
+ *          not open yet is one inviting line (no spoilers past the gate).
  *   Journeys  each realm's fallen Wakecaster: the parts, the choice, how it
  *          came out, and whether the tracker follows it (F or the button).
  *   Side   per open realm: relic caches found x/15 (and how many seen), the
@@ -12,7 +12,8 @@
  *          board — listed from the moment the realm's spawn shrine is lit
  *          (§3.3) — with "last seen near …", claimed / at large, and which
  *          one carries the realm's relic.
- *   Lore   the collected shards in order, uncollected ones "???"; a realm's
+ *   Lore   the collected shards in order, the others by title with where to
+ *          look (ui/hints.js); a realm's
  *          Chronicle page once all twelve of its shards are read (§3.4).
  *   Stats  level, deaths, play time, completion % (and what it counts), plus
  *          the ledgers behind it; the "Wakecaster" title after the ending.
@@ -43,12 +44,14 @@ import {
 import { bus as coreBus } from "../quests/events.js";
 import { STORY } from "../quests/storyText.js";
 import { JOURNEY_UI } from "../quests/journeysText.js";
-import { device } from "../core/bindings.js";
+import { device, sayKeys } from "../core/bindings.js";
 import { ART_SLOTS } from "../progression/arts.js";
 import { UNDERTOW, WARDEN_KEYS } from "../progression/undertow.js";
 import { anyModalOpen, esc } from "./boonPick.js";
 import { realmLabel, realmAccent, fill, shellPlaying } from "./questTracker.js";
 import { fmtTime } from "./toasts.js";
+import { loreHints, BEYOND, RUMOUR } from "./hints.js";
+import { faceUrl } from "./dialogue.js";
 
 export const TABS = ["main", "journeys", "side", "lore", "stats"];
 const REALMS = ["cold", "sand", "ash"];
@@ -68,7 +71,7 @@ const PANEL_CSS = `
 .dwu-panel {
   position: fixed; inset: 0; z-index: 85;
   display: none; align-items: center; justify-content: center;
-  font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.94);
+  font-family: var(--f-read); color: rgba(240, 248, 253, 0.94);
   --dwu-accent: #a8dcf5;
 }
 .dwu-panel.open { display: flex; animation: dwu-in 160ms ease-out; }
@@ -86,22 +89,22 @@ const PANEL_CSS = `
 .dwu-card::after { content: ""; position: absolute; left: 14px; right: 14px; top: 1px; height: 1px;
   background: rgba(230, 245, 255, 0.28); border-radius: 1px; }
 .dwu-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.dwu-kicker { font: 600 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.22em;
+.dwu-kicker { font: 600 11px/1 var(--f-read); letter-spacing: 0.22em;
   text-transform: uppercase; color: var(--dwu-accent); }
-.dwu-title { font: 600 21px/1.25 "Segoe UI", system-ui, sans-serif; margin-top: 6px;
+.dwu-title { font: 600 21px/1.25 var(--f-read); margin-top: 6px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
-.dwu-chip-title { font: 600 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.16em;
+.dwu-chip-title { font: 600 11px/1 var(--f-read); letter-spacing: 0.16em;
   text-transform: uppercase; padding: 5px 10px; border-radius: 12px; color: #ffe2a6;
   border: 1px solid rgba(255, 214, 140, 0.55); background: rgba(255, 200, 110, 0.08); }
 .dwu-tabs { display: flex; gap: 6px; margin: 14px 0 10px; flex-wrap: wrap; }
 .dwu-tab {
   cursor: pointer; color: inherit; padding: 8px 16px 8px 30px; position: relative;
-  border-radius: 8px; font: 600 13px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.04em;
+  border-radius: 8px; font: 600 13px/1 var(--f-read); letter-spacing: 0.04em;
   background: linear-gradient(180deg, rgba(14, 22, 30, 0.5), rgba(8, 13, 19, 0.6));
   border: 1px solid rgba(160, 205, 235, 0.18);
 }
 .dwu-tab span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-  font: 700 10px/1 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.55); }
+  font: 700 10px/1 var(--f-read); color: rgba(205, 228, 244, 0.55); }
 .dwu-tab.cur { border-color: var(--dwu-accent); color: var(--dwu-accent);
   background: linear-gradient(180deg, rgba(24, 38, 52, 0.7), rgba(12, 20, 30, 0.8)); }
 .dwu-body { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 8px 8px 2px; }
@@ -111,31 +114,31 @@ const PANEL_CSS = `
 .dwu-panel ::-webkit-scrollbar-thumb:hover { background: rgba(190, 225, 245, 0.5); }
 .dwu-panel ::-webkit-scrollbar-button { display: none; height: 0; }
 .dwu-body, .dwm-side { scrollbar-width: thin; scrollbar-color: rgba(160, 205, 235, 0.32) rgba(6, 10, 15, 0.35); }
-.dwu-foot { margin-top: 8px; text-align: center; font: 500 11px/1.4 "Segoe UI", system-ui, sans-serif;
+.dwu-foot { margin-top: 8px; text-align: center; font: 500 11px/1.4 var(--f-read);
   letter-spacing: 0.04em; color: rgba(205, 228, 244, 0.6); }
 .dwu-sec { margin: 16px 0 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  font: 600 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
+  font: 600 11px/1 var(--f-read); letter-spacing: 0.16em; text-transform: uppercase;
   color: rgba(205, 228, 244, 0.7); border-bottom: 1px solid rgba(160, 205, 235, 0.14); padding-bottom: 6px; }
 .dwu-sec:first-child { margin-top: 2px; }
 .dwu-sec b { color: var(--dwu-accent); font-weight: 700; }
-.dwu-sub { margin: 10px 0 6px; font: 600 10.5px/1 "Segoe UI", system-ui, sans-serif;
+.dwu-sub { margin: 10px 0 6px; font: 600 10.5px/1 var(--f-read);
   letter-spacing: 0.14em; text-transform: uppercase; color: rgba(205, 228, 244, 0.55); }
 .dwu-row { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; margin-bottom: 4px;
   border-radius: 8px; border: 1px solid rgba(160, 205, 235, 0.10); background: rgba(10, 16, 24, 0.42); }
-.dwu-row .ic { flex: none; width: 18px; text-align: center; font: 700 12px/18px "Segoe UI", system-ui, sans-serif;
+.dwu-row .ic { flex: none; width: 18px; text-align: center; font: 700 12px/18px var(--f-read);
   color: rgba(205, 228, 244, 0.5); }
 .dwu-row .tx { flex: 1; min-width: 0; }
-.dwu-row .tx b { display: block; font: 600 13.5px/1.3 "Segoe UI", system-ui, sans-serif; }
-.dwu-row .tx i { display: block; font: 500 12px/1.4 "Segoe UI", system-ui, sans-serif; font-style: normal;
+.dwu-row .tx b { display: block; font: 600 13.5px/1.3 var(--f-read); }
+.dwu-row .tx i { display: block; font: 500 12px/1.4 var(--f-read); font-style: normal;
   color: rgba(205, 228, 244, 0.72); margin-top: 1px; }
-.dwu-row .rt { flex: none; text-align: right; font: 600 11.5px/1.3 "Segoe UI", system-ui, sans-serif;
+.dwu-row .rt { flex: none; text-align: right; font: 600 11.5px/1.3 var(--f-read);
   color: rgba(205, 228, 244, 0.75); font-variant-numeric: tabular-nums; }
 .dwu-row.done .ic { color: #9fe3b0; }
 .dwu-row.done .tx b { color: rgba(220, 236, 246, 0.78); }
 .dwu-row.cur { border-color: var(--dwu-accent); background: rgba(24, 40, 56, 0.55); }
 .dwu-row.cur .ic { color: var(--dwu-accent); }
 .dwu-row.lock { opacity: 0.45; }
-.dwu-pill { display: inline-block; padding: 2px 7px; border-radius: 9px; font: 700 10px/1.3 "Segoe UI", system-ui, sans-serif;
+.dwu-pill { display: inline-block; padding: 2px 7px; border-radius: 9px; font: 700 10px/1.3 var(--f-read);
   letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid rgba(160, 205, 235, 0.35); color: rgba(205, 228, 244, 0.8); }
 .dwu-pill.m1 { color: #e3a877; border-color: rgba(227, 168, 119, 0.6); }
 .dwu-pill.m2 { color: #d9e6f0; border-color: rgba(217, 230, 240, 0.6); }
@@ -145,32 +148,42 @@ const PANEL_CSS = `
 .dwu-pill.relic { color: #ffd98a; border-color: rgba(255, 217, 138, 0.55); margin-left: 6px; }
 .dwu-lore { padding: 9px 12px; margin-bottom: 6px; border-radius: 8px;
   border: 1px solid rgba(160, 205, 235, 0.12); background: rgba(10, 16, 24, 0.42); }
-.dwu-lore b { display: block; font: 600 13px/1.3 "Segoe UI", system-ui, sans-serif; color: var(--dwu-accent); }
-.dwu-lore p { margin: 4px 0 0; font: italic 400 13px/1.5 "Segoe UI", system-ui, sans-serif; color: rgba(225, 240, 250, 0.88); }
+.dwu-lore b { display: block; font: 600 13px/1.3 var(--f-read); color: var(--dwu-accent); }
+.dwu-lore p { margin: 4px 0 0; font: italic 400 13px/1.5 var(--f-read); color: rgba(225, 240, 250, 0.88); }
 .dwu-lore.insc p { font-style: normal; letter-spacing: 0.06em; font-variant: small-caps; }
-.dwu-lore.lock { opacity: 0.4; }
+.dwu-lore.lock { opacity: 0.86; background: none; border-style: dashed; padding: 6px 12px; }
+.dwu-lore.lock b { color: rgba(225, 238, 247, 0.78); display: inline; margin-right: 10px; }
+.dwu-lore.lock i { font: 500 12.5px/1.45 var(--f-read); font-style: normal; color: rgba(205, 228, 244, 0.78); }
+.dwu-lore.lock.next { border-color: var(--dwu-accent); border-style: solid; }
+.dwu-lore.lock.next b { color: var(--dwu-accent); }
+.dwu-far { padding: 10px 14px; margin-bottom: 6px; border-radius: 8px; border: 1px dashed rgba(174, 212, 238, 0.35); }
+.dwu-far b { display: block; font: 600 14px/1.4 var(--f-read); }
+.dwu-far i { display: block; margin-top: 3px; font: 500 12.5px/1.45 var(--f-read); font-style: normal; color: rgba(205, 228, 244, 0.78); }
+.dwj-face { flex: none; width: 58px; height: 58px; border-radius: 8px; background-size: 200% 100%; background-position: 0 0; border: 1px solid var(--dwu-accent); }
+.dwj-face.unmet { filter: grayscale(0.85) brightness(0.6) blur(3.5px); border-color: rgba(174, 212, 238, 0.6); }
+.dwj-far { display: flex; gap: 14px; align-items: center; }
 .dwu-lore.chron { border-color: rgba(255, 214, 140, 0.45); background: rgba(40, 30, 14, 0.35); }
 .dwu-lore.chron b { color: #ffd98a; }
 .dwu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .dwu-stat { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(160, 205, 235, 0.14);
   background: rgba(10, 16, 24, 0.45); }
-.dwu-stat i { display: block; font: 600 10px/1 "Segoe UI", system-ui, sans-serif; font-style: normal;
+.dwu-stat i { display: block; font: 600 10px/1 var(--f-read); font-style: normal;
   letter-spacing: 0.16em; text-transform: uppercase; color: rgba(205, 228, 244, 0.6); }
-.dwu-stat b { display: block; margin-top: 6px; font: 600 20px/1.1 "Segoe UI", system-ui, sans-serif;
+.dwu-stat b { display: block; margin-top: 6px; font: 600 20px/1.1 var(--f-read);
   font-variant-numeric: tabular-nums; }
-.dwu-stat small { display: block; margin-top: 3px; font: 500 11px/1.3 "Segoe UI", system-ui, sans-serif;
+.dwu-stat small { display: block; margin-top: 3px; font: 500 11px/1.3 var(--f-read);
   color: rgba(205, 228, 244, 0.6); }
 .dwu-bar { height: 6px; border-radius: 3px; margin-top: 8px; overflow: hidden;
   background: rgba(6, 10, 15, 0.7); border: 1px solid rgba(160, 205, 235, 0.2); }
 .dwu-bar div { height: 100%; background: linear-gradient(90deg, #6cc3ea, var(--dwu-accent)); }
-.dwu-note { font: 500 12.5px/1.45 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.7); }
+.dwu-note { font: 500 12.5px/1.45 var(--f-read); color: rgba(205, 228, 244, 0.7); }
 .dwj { margin-bottom: 18px; }
 .dwj-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin: 0 2px 10px; }
-.dwj-head b { font: 600 18px/1.2 "Segoe UI", system-ui, sans-serif; color: var(--dwu-accent); }
-.dwj-head em { font: 500 14px/1.2 "Segoe UI", system-ui, sans-serif; font-style: normal; margin-left: 10px; color: rgba(235, 245, 252, 0.9); }
-.dwj-head i { display: block; margin-top: 4px; font: 500 12.5px/1.45 "Segoe UI", system-ui, sans-serif; font-style: normal; color: rgba(205, 228, 244, 0.75); }
+.dwj-head b { font: 600 18px/1.2 var(--f-read); color: var(--dwu-accent); }
+.dwj-head em { font: 500 14px/1.2 var(--f-read); font-style: normal; margin-left: 10px; color: rgba(235, 245, 252, 0.9); }
+.dwj-head i { display: block; margin-top: 4px; font: 500 12.5px/1.45 var(--f-read); font-style: normal; color: rgba(205, 228, 244, 0.75); }
 .dwj-btn { flex: none; cursor: pointer; color: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--dwu-accent);
-  background: rgba(14, 22, 30, 0.6); font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif; }
+  background: rgba(14, 22, 30, 0.6); font: 600 12px/1.2 var(--f-read); }
 .dwj-btn:hover { background: rgba(40, 60, 78, 0.7); }
 .dwj-btn span { margin-left: 6px; padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(205, 228, 244, 0.4); font-size: 10.5px; }
 @media (max-height: 640px) { .dwu-card { padding-top: 12px; } .dwu-tabs { margin: 10px 0 6px; } }
@@ -421,21 +434,17 @@ export class Journal {
 
     _main(jn) {
         if (!jn) return '<div class="dwu-note">The journal is empty.</div>';
-        const locked = STORY.ui ? STORY.ui.locked : "???";
-        let h = "";
+        let h = this._mission();
         for (let r = 0; r < jn.realms.length; r++) {
             const R = jn.realms[r];
             const steps = R.steps;
             const done = Math.min(R.current, steps.length);
             h += '<div class="dwu-sec"><span>' + esc(realmLabel(this.ctx, R.realm)) + "</span><span><b>" +
                 done + "</b> / " + steps.length + (R.complete ? " · complete" : "") + "</span></div>";
+            if (!R.open && !R.complete && BEYOND[R.realm]) { h += this._beyond(R.realm); continue; }
             for (let i = 0; i < steps.length; i++) {
                 const s = steps[i];
-                if (!R.open && s.status !== "done") {
-                    h += '<div class="dwu-row lock"><div class="ic">·</div><div class="tx"><b>' +
-                        esc(locked) + "</b></div></div>";
-                    continue;
-                }
+                if (!R.open && s.status !== "done") continue;
                 const cls = s.status === "done" ? "done" : s.status === "current" ? "cur" : "lock";
                 const ic = s.status === "done" ? "✓" : s.status === "current" ? "◆" : "·";
                 h += '<div class="dwu-row ' + cls + '" data-step="' + esc(s.id) + '"><div class="ic">' + ic +
@@ -450,6 +459,28 @@ export class Journal {
                 esc(STORY.trackers && STORY.trackers.postGame ? STORY.trackers.postGame.text : "") + "</div>";
         }
         return h;
+    }
+
+    /** [M10 FACE] The one job, why, and the six strongholds of this land. */
+    _mission() {
+        const M = this.ctx.mission, V = M && M.view, S = this.ctx.strongholds;
+        if (!V || !V.title) return "";
+        let h = '<div class="dwu-sec"><span>' + esc(V.title) + "</span>" + (V.chapter ? "<span><b>" + V.done + "</b> of 7 anchors free</span>" : "") + "</div>" +
+            '<div class="dwu-row cur"><div class="tx"><b>' + esc(sayKeys(V.what)) + "</b><i>" + esc(V.why) + "</i></div></div>";
+        if (V.chapter && S && S.list) {
+            for (const q of S.list(V.realm)) {
+                const next = V.id === "anchor." + V.realm + "." + q.id;
+                h += '<div class="dwu-row ' + (q.state === "free" ? "done" : next ? "next" : "") + '"><div class="ic">' + (q.state === "free" ? "✓" : "◆") + '</div><div class="tx"><b>' + esc(q.name) + "</b><i>" +
+                    esc(q.state === "free" ? q.reward : q.why) + '</i></div><div class="rt">' + (q.state === "free" ? "Yours" : next ? "Next" : "Held") + "</div></div>";
+            }
+        }
+        return h;
+    }
+
+    /** A land still behind its gate. */
+    _beyond(realm) {
+        const b = BEYOND[realm];
+        return '<div class="dwu-far" data-beyond="' + realm + '"><b>' + esc(b.line) + "</b><i>" + esc(b.how) + "</i></div>";
     }
 
     /** The three deeds of a wait (quests/storyChapters.js), ticked as done. */
@@ -474,33 +505,46 @@ export class Journal {
         for (const J of K.journal().sort((a, b) => (b.realm === here) - (a.realm === here))) {
             const land = realmLabel(this.ctx, J.realm);
             if (J.state === "locked") {
-                h += '<div class="dwu-sec"><span>' + esc(land) + '</span></div><div class="dwu-row lock"><div class="ic">·</div><div class="tx"><b>' +
-                    esc(U.locked) + "</b><i>" + esc(fill(U.lockedHint, { realm: land })) + "</i></div></div>";
+                const id = J.id.replace(/\d+$/, "");
+                h += '<div class="dwu-sec"><span>' + esc(land) + '</span></div><div class="dwu-far dwj-far" data-unmet="' + esc(id) + '"><div class="dwj-face unmet" style="background-image:url(' + faceUrl(J.name) + ')"></div><div><b>' +
+                    esc(RUMOUR[id] || U.locked) + "</b><i>" + esc(fill(U.lockedHint, { realm: land })) + "</i></div></div>";
                 continue;
             }
             const n = J.parts.filter((p) => p.status === "done").length;
             h += '<div class="dwj" style="--dwu-accent:' + esc(J.tint) + '" data-journey="' + esc(J.id) + '"><div class="dwu-sec"><span>' + esc(land) + "</span><span>" +
-                (J.state === "done" ? "<b>" + esc(U.done) + "</b>" : "<b>" + n + "</b> / " + J.parts.length) + '</span></div>' +
-                '<div class="dwj-head"><div><b>' + esc(J.name) + "</b><em>" + esc(J.title) + "</em><i>" + esc(J.who) + "</i></div>" +
-                (J.state === "open" ? '<button class="dwj-btn" data-follow="' + J.realm + '">' + esc(J.following ? U.unfollow : U.follow) +
+                (J.state === "main" ? "Main quest · " : "") + (J.state === "done" ? "<b>" + esc(U.done) + "</b>" : "<b>" + n + "</b> / " + J.parts.length) + '</span></div>' +
+                '<div class="dwj-head"><div class="dwj-face" style="background-image:url(' + faceUrl(J.name) + ')"></div><div style="flex:1"><b>' + esc(J.name) + "</b><em>" + esc(J.title) + "</em><i>" + esc(J.who) + "</i></div>" +
+                (J.state === "open" ? '<button class="dwj-btn" data-follow="' + esc(J.book || J.realm) + '">' + esc(J.following ? U.unfollow : U.follow) +
                     (J.realm === here && device.kind !== "touch" ? " <span>" + (device.kind === "pad" ? "A" : "F") + "</span>" : "") + "</button>" : "") + "</div>";
             // how it ended comes first; the parts under it are the way there
             if (J.choice) {
                 h += '<div class="dwu-lore chron" data-choice="' + esc(J.id) + '"><b>' + esc(U.choice) + ": " + esc(J.choice.name) + "</b><p>" + esc(J.choice.outcome) +
                     '</p><p style="font-style:normal">' + esc(U.gave) + ": " + esc(J.choice.reward) + ". " + esc(J.choice.effect) + "</p></div>";
             }
+            const later = J.parts.filter((p) => p.status === "locked");
             for (const p of J.parts) {
-                if (p.status === "locked") { h += '<div class="dwu-row lock"><div class="ic">·</div><div class="tx"><b>' + esc(STORY.ui.locked) + "</b></div></div>"; continue; }
+                if (p.status === "locked") continue;
                 const cur = p.status === "current";
                 h += '<div class="dwu-row ' + (cur ? "cur" : "done") + '"><div class="ic">' + (cur ? "◆" : "✓") + '</div><div class="tx"><b>' + esc(p.title) + "</b>" +
                     (cur ? "<i>" + esc(J.realm === here ? p.tracker : fill(U.elsewhere, { realm: land })) + "</i>" : "") + "</div></div>";
+            }
+            if (later.length) {
+                h += '<div class="dwu-far"><b>Then: ' + esc(later[0].title) + "</b><i>" +
+                    (later.length > 1 ? (later.length - 1) + " more after that, and " + esc(J.name) + " has a question for you at the end." : "It ends here, and the choice is yours.") + "</i></div>";
             }
             h += "</div>";
         }
         return h;
     }
 
-    /** @param {string} r follow or put aside a realm's journey */
+    /** The open journey of this land (a land may have two books). */
+    _hereBook() {
+        const K = this.ctx.quests && this.ctx.quests.journeys, here = this.ctx.getRealm ? this.ctx.getRealm() : "cold";
+        const J = K ? K.journal().filter((j) => j.realm === here && j.state === "open") : [];
+        return J.length ? J[J.length - 1].book || here : here;
+    }
+
+    /** @param {string} r follow or put aside a journey, by its book */
     _follow(r) {
         const K = this.ctx.quests && this.ctx.quests.journeys;
         if (!K || !K.opened(r) || K.finished(r)) return;
@@ -530,6 +574,8 @@ export class Journal {
             const realm = realms[r];
             h += '<div class="dwu-sec"><span>' + esc(realmLabel(ctx, realm)) + "</span></div>";
             // Caches.
+            const told = (k) => !ctx.mission || !ctx.mission.known || ctx.mission.known(k);
+            if (!told("caches")) { h += '<div class="dwu-note">Nothing here yet. The Echo tells you of side work as you free anchors.</div>'; continue; }
             if (C && typeof C.counts === "function") {
                 const n = C.counts(realm);
                 h += '<div class="dwu-row"><div class="ic">◇</div><div class="tx"><b>' +
@@ -578,7 +624,6 @@ export class Journal {
         const ctx = this.ctx;
         const C = ctx.caches;
         const open = openRealms(ctx);
-        const locked = STORY.ui ? STORY.ui.locked : "???";
         let h = "";
         for (let r = 0; r < REALMS.length; r++) {
             const realm = REALMS[r];
@@ -587,7 +632,7 @@ export class Journal {
             h += '<div class="dwu-sec"><span>' + esc(realmLabel(ctx, realm)) + "</span><span><b>" +
                 got.length + "</b> / " + shards.length + "</span></div>";
             if (open.indexOf(realm) < 0 && got.length === 0) {
-                h += '<div class="dwu-note">' + esc(locked) + " — this shard of the world is still beyond the Drift.</div>";
+                h += this._beyond(realm);
                 continue;
             }
             const ch = STORY.chronicle ? STORY.chronicle[realm] : null;
@@ -595,10 +640,12 @@ export class Journal {
                 h += '<div class="dwu-lore chron" data-chronicle="' + realm + '"><b>' + esc(ch.title) + "</b>" +
                     ch.lines.map((l) => "<p>" + esc(l) + "</p>").join("") + "</div>";
             }
+            const left = loreHints(ctx, realm, got);
             for (let i = 0; i < shards.length; i++) {
                 const s = shards[i];
-                if (got.indexOf(s.id) < 0) {
-                    h += '<div class="dwu-lore lock"><b>' + esc(locked) + "</b></div>";
+                const n = left.findIndex((q) => q.id === s.id);
+                if (n >= 0) {
+                    h += '<div class="dwu-lore lock' + (n === 0 ? " next" : "") + '"><b>' + esc(s.title) + "</b><i>" + esc(left[n].where) + "</i></div>";
                     continue;
                 }
                 h += '<div class="dwu-lore' + (s.voice === "inscription" ? " insc" : "") + '" data-lore="' +
@@ -698,7 +745,7 @@ export class Journal {
         }
         const d = /^Digit([1-5])$/.exec(c);
         if (d) { this.setTab(TABS[+d[1] - 1]); return; }
-        if (c === "KeyF" && this.tab === "journeys") { this._follow(this.ctx.getRealm ? this.ctx.getRealm() : "cold"); return; }
+        if (c === "KeyF" && this.tab === "journeys") { this._follow(this._hereBook()); return; }
         const i = TABS.indexOf(this.tab);
         if (c === "ArrowLeft" || c === "KeyA" || c === "KeyQ") { this.setTab(TABS[(i + TABS.length - 1) % TABS.length]); return; }
         if (c === "ArrowRight" || c === "KeyD" || c === "KeyE" || c === "Tab") { this.setTab(TABS[(i + 1) % TABS.length]); return; }

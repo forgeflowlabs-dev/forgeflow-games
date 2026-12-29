@@ -32,11 +32,12 @@ import { shader } from "../core/glsl.js";
 import { S } from "../core/settings.js";
 import { emissionGain } from "../shaders/worldact.glsl.js";
 import {
-    landmarkVertex, landmarkFragment, landmarkDepthVertex, landmarkPrepassVertex,
+    landmarkVertex, landmarkFragment, landmarkDepthVertex, landmarkPrepassVertex, landmarkPrepassFragment,
 } from "../shaders/landmark.glsl.js";
 import { REALM_ORDER, realmToken } from "./realms.js";
 import { gradeAt } from "./shrine.js";
 import { Sculpt } from "./wondersSculpt.js";
+import { solidsOf, standSolids } from "./solidForms.js";
 import { LANDMARK_TYPES, WONDERS } from "./wondersForms.js";
 
 export { LANDMARK_TYPES, WONDERS };
@@ -83,6 +84,7 @@ const LOOK = {
             [[0.090, 0.120, 0.140], [0.34, 0.40, 0.44], [0.42, 0.8, 0.10, 0.4]],
             [[0.042, 0.029, 0.021], [0.130, 0.092, 0.066], [0.82, 0, 0.22, 0.8]],
         ],
+        cloth: [[[0.050, 0.020, 0.040], [0.150, 0.055, 0.100]], [[0.300, 0.190, 0.060], [0.720, 0.500, 0.190]]],
         cap: [0.80, 0.84, 0.91], capP: [0.50, 0.96, 2.6, 1],
         glowA: [0.05, 0.42, 0.95], glowB: [0.55, 0.95, 1.10], gain: 0.62, speed: 0.95, travel: 0.085, run: 1,
         haze: [0.55, 30, 0.90, 0.60], facet: 0.42,
@@ -94,6 +96,7 @@ const LOOK = {
             [[0.230, 0.115, 0.034], [0.78, 0.49, 0.170], [0.34, 0.95, 0.05, 0.25]],
             [[0.200, 0.030, 0.022], [0.400, 0.080, 0.045], [0.90, 0, 0.40, 0.4]],
         ],
+        cloth: [[[0.110, 0.012, 0.012], [0.300, 0.045, 0.032]], [[0.030, 0.110, 0.120], [0.100, 0.290, 0.290]]],
         cap: [0.60, 0.485, 0.330], capP: [0.66, 0.92, 2.2, 0],
         glowA: [1.0, 0.42, 0.07], glowB: [1.25, 0.86, 0.36], gain: 0.62, speed: 0.7, travel: 0.07, run: 0.75,
         haze: [0.50, 30, 0.90, 0.60], facet: 0.22,
@@ -105,6 +108,7 @@ const LOOK = {
             [[0.022, 0.022, 0.027], [0.150, 0.135, 0.128], [0.48, 0.85, 0.08, 0.5]],
             [[0.014, 0.010, 0.008], [0.050, 0.036, 0.028], [0.90, 0, 0.20, 0.8]],
         ],
+        cloth: [[[0.060, 0.008, 0.006], [0.190, 0.026, 0.016]], [[0.220, 0.180, 0.110], [0.520, 0.440, 0.290]]],
         cap: [0.075, 0.072, 0.074], capP: [0.72, 0.85, 1.6, 0],
         glowA: [0.95, 0.10, 0.012], glowB: [1.45, 0.56, 0.12], gain: 0.85, speed: 1.1, travel: 0.10, run: 0.55,
         haze: [0.62, 24, 0.86, 0.50], facet: 0.40,
@@ -212,6 +216,8 @@ export class Landmarks {
         this._seatY = new Float32Array(this._seats.length);
         /** The active realm's solid pieces for `pushOut`: x, z, r, top y. */
         this._solid = new Float32Array(this.prismCount * 4);
+        /** ctx.solids, once main.js hands it over: the stones themselves, piece by piece. */
+        this.solids = null;
         /** What stands between the landmarks (wondersField.js), once it is built. */
         this.field = null;
         /** Is the rider against stone this frame? (quests/teachSystem.js) */
@@ -231,12 +237,13 @@ export class Landmarks {
         geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
 
         const base = this._base = crystals.material.uniforms;
-        const v3 = () => new THREE.Vector3(), v4 = () => new THREE.Vector4();
+        const v3 = () => new THREE.Vector3(), v4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d);
         /** Shared with the moving props (wondersRide.js). */
         this.look = {
-            uLmLo: { value: [v3(), v3(), v3(), v3()] },
-            uLmHi: { value: [v3(), v3(), v3(), v3()] },
-            uLmPar: { value: [v4(), v4(), v4(), v4()] },
+            // rows 4 and 5 are banners: theirs, and the rider's own (world/formMesh.js)
+            uLmLo: { value: [v3(), v3(), v3(), v3(), v3(), v3()] },
+            uLmHi: { value: [v3(), v3(), v3(), v3(), v3(), v3()] },
+            uLmPar: { value: [v4(), v4(), v4(), v4(), v4(0.9, 0, 0.45, 0.25), v4(0.9, 0, 0.45, 0.25)] },
             uLmCap: { value: v3() }, uLmCapP: { value: v4() },
             uLmGlowA: { value: v3() }, uLmGlowB: { value: v3() }, uLmGlowP: { value: v4() },
             uLmHaze: { value: v4() }, uLmHazeSun: { value: 1 }, uLmFacet: { value: 0.3 },
@@ -272,7 +279,7 @@ export class Landmarks {
 
     /** Join the depth prepass, so the resolve can reproject the stones. */
     registerPrepass(depth) {
-        const m = depth.makeCasterMaterial(landmarkPrepassVertex, { uTime: this._base.uTime, uLmLift: this._lift });
+        const m = depth.makeCasterMaterial(landmarkPrepassVertex, { uTime: this._base.uTime, uLmLift: this._lift }, { fragmentSource: landmarkPrepassFragment });
         this._depthMats.push(m);
         depth.registerCaster(this.mesh, m);
     }
@@ -394,7 +401,7 @@ export class Landmarks {
             S0.reset(); S0.seed = ri * 1000 + n * 17 + 5; n++;
             (inst.wonder ? WONDERS[token] : LANDMARK_TYPES[inst.type]).build(S0, inst.nth);
             parts.push({ inst, pos: Float32Array.from(S0.pos), nrm: Float32Array.from(S0.nrm),
-                mat: Uint8Array.from(S0.mat), seat: Uint16Array.from(S0.vSeat), v0: nv });
+                mat: Uint8Array.from(S0.mat), stone: solidsOf(S0), seat: Uint16Array.from(S0.vSeat), v0: nv });
             const I = S0.idx;
             const idx = new Uint32Array(I.length);
             for (let i = 0; i < I.length; i++) idx[i] = I[i] + nv;
@@ -412,6 +419,7 @@ export class Landmarks {
     /** Stand the baked forms on the ground and hand them to the GPU. */
     _place(token) {
         const B = this._bake(token), T = this.terrain;
+        if (this.solids) this.solids.removeTag("landmark");
         const P = this._aP.array, N = this._aN.array, M = this._aM.array, I = this._aI.array;
         let ii = 0;
         for (const part of B.parts) {
@@ -433,6 +441,10 @@ export class Landmarks {
                 M[o] = part.mat[i * 4]; M[o + 1] = part.mat[i * 4 + 1]; M[o + 2] = part.mat[i * 4 + 2]; M[o + 3] = part.mat[i * 4 + 3];
             }
             I.set(part.idx, ii); ii += part.idx.length;
+            if (this.solids) standSolids(this.solids, part.stone, inst.x, inst.z, inst.yaw, 1, (k) => {
+                const q = this._seats[inst.seat0 + k];
+                return q ? seatY(T, inst.x + q[0] * c - q[1] * s, inst.z + q[0] * s + q[1] * c, q[2]) + q[3] : inst.y;
+            }, "landmark", token, T);
         }
         for (const a of [this._aP, this._aN, this._aM]) {
             a.clearUpdateRanges(); a.addUpdateRange(0, B.nv * 4); a.needsUpdate = true;
@@ -451,6 +463,7 @@ export class Landmarks {
             u.uLmHi.value[i].fromArray(L.rows[i][1]);
             u.uLmPar.value[i].fromArray(L.rows[i][2]);
         }
+        for (let i = 0; i < 2; i++) { u.uLmLo.value[4 + i].fromArray(L.cloth[i][0]); u.uLmHi.value[4 + i].fromArray(L.cloth[i][1]); }
         u.uLmCap.value.fromArray(L.cap);
         u.uLmCapP.value.fromArray(L.capP);
         u.uLmGlowA.value.fromArray(L.glowA);
@@ -469,6 +482,7 @@ export class Landmarks {
         this.realm = t;
         this.mesh.visible = false;
         this._solidN = 0;
+        if (this.solids) this.solids.removeTag("landmark");
         this._applyLook(t);
         this._settled = false;
         this._regroundIn = REGROUND_FRAMES;
@@ -477,7 +491,7 @@ export class Landmarks {
     /** @param {number} dt @returns {void} */
     update(dt) {
         if (this._regroundIn > 0 && --this._regroundIn === 0) {
-            if (this._placed !== this.realm + ":" + (this.terrain.rebakeCount || 0)) {
+            if (this._solidN === 0 || this._placed !== this.realm + ":" + (this.terrain.rebakeCount || 0)) {
                 this._layout(this.realm);
                 this._place(this.realm);
             }
@@ -488,31 +502,8 @@ export class Landmarks {
         void dt;
     }
 
-    /**
-     * Stone is solid: slide a body out of any standing piece it has entered.
-     * @param {{x:number, y:number, z:number}} p @param {{x:number, z:number}|null} v
-     * @returns {boolean} touched
-     */
-    pushOut(p, v) {
-        const A = this._solid, n = this._solidN;
-        let hit = false;
-        for (let i = 0; i < n; i++) {
-            const o = i * 4, dx = p.x - A[o], dz = p.z - A[o + 1], r = A[o + 2] + 0.35;
-            if (dx > r || dx < -r || dz > r || dz < -r) continue;
-            const d2 = dx * dx + dz * dz;
-            if (d2 >= r * r || p.y > A[o + 3]) continue;
-            const d = Math.sqrt(d2) || 1e-3, nx = dx / d, nz = dz / d;
-            p.x = A[o] + nx * r; p.z = A[o + 1] + nz * r;
-            if (v) {
-                const vn = v.x * nx + v.z * nz;
-                if (vn < 0) { v.x -= nx * vn; v.z -= nz * vn; }
-            }
-            hit = true;
-        }
-        if (this.field && this.field.pushOut(p, v)) hit = true;
-        this.touching = hit;
-        return hit;
-    }
+    /** The stones as solids, now and after every crossing. @param {any} Z ctx.solids */
+    setSolids(Z) { this.solids = Z; this._place(this.realm); }
 
     /**
      * How much of the camera's arm is clear of standing stone, 0..1: the first

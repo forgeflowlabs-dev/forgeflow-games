@@ -99,6 +99,7 @@ in vec2 vLocal;
 in vec2 vAnim;
 in vec3 vCol;
 
+uniform float uFxGain;   // see burst.glsl.js
 layout(location = 0) out vec4 outColor;
 
 void main() {
@@ -123,6 +124,6 @@ void main() {
 
     // Additive: colour carries the energy, alpha scales it (SrcAlpha, One).
     // 2.6 compensates the spawn-time saturation square (vfx/shockwave.js).
-    outColor = vec4(vCol * (band * 2.6 + haze * 1.1), alpha);
+    outColor = vec4(vCol * (band * 2.6 + haze * 1.1) * uFxGain, alpha);
 }
 `;

@@ -10,16 +10,13 @@
  * Loaded once by the first block that needs it. Every rule starts with `html`, so
  * it wins over the block's own sheet whichever is added first.
  */
-const FACE = '"Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, "Noto Serif", serif';
 const TICK = "linear-gradient(var(--wk), var(--wk))";
 
 const THEME = `
 :root {
-  --f-book: ${FACE};
-  --f-read: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --t-title: 26px; --t-name: 18px; --t-body: 14px; --t-small: 12.5px; --t-label: 12px;
+  --t-title: 30px; --t-name: 21px; --t-body: 17px; --t-small: 15.5px; --t-label: 14.5px;
   --ink-0: rgba(7, 12, 19, 0.94); --ink-1: rgba(12, 20, 30, 0.90); --ink-2: rgba(20, 32, 45, 0.72);
-  --tx-1: rgba(243, 249, 253, 0.96); --tx-2: rgba(212, 229, 241, 0.80); --tx-3: rgba(196, 218, 234, 0.62);
+  --tx-1: #f3ead8; --tx-2: rgba(232, 224, 208, 0.84); --tx-3: rgba(222, 216, 202, 0.68);
   --hair: rgba(168, 206, 230, 0.24); --hair-2: rgba(168, 206, 230, 0.12);
   --brass: #e8c078; --wake: #8fe0ff;
 }
@@ -29,8 +26,8 @@ html .dwu-panel, html .dwr-modal { font-family: var(--f-read); color: var(--tx-1
 /* Panels are not scaled as blocks: their type follows the text size instead. */
 html .dwu-panel, html .dwr-modal {
   --pk: clamp(1, var(--dw-ui, 1), 1.5);
-  --t-title: calc(26px * var(--pk)); --t-name: calc(18px * var(--pk)); --t-body: calc(14px * var(--pk));
-  --t-small: calc(12.5px * var(--pk)); --t-label: calc(12px * var(--pk));
+  --t-title: calc(30px * var(--pk)); --t-name: calc(21px * var(--pk)); --t-body: calc(17px * var(--pk));
+  --t-small: calc(15.5px * var(--pk)); --t-label: calc(14.5px * var(--pk));
 }
 html .dwu-kicker, html .dwu-foot, html .dwu-sec, html .dwu-sub, html .dwu-row .rt, html .dwu-pill, html .dwu-stat i, html .dwu-tab span,
 html .dwr-kicker, html .dwr-foot, html .dwr-key, html .dwr-rowlabel, html .dwr-chip i, html .dwr-navb span,
@@ -117,45 +114,6 @@ html .dwr-key { border-radius: 2px; right: 14px; top: 14px; padding: 4px 8px; bo
 /* nothing there yet: say so, quietly, in the same place every time */
 html .dw-empty { padding: 18px 14px; border: 1px dashed var(--hair-2); text-align: center;
   font: 500 var(--t-small)/1.5 var(--f-read); color: var(--tx-3); }
-
-/* ---- the riding HUD ---- */
-html .hud-bar { height: 18px; border-radius: 2px; border-color: rgba(180, 214, 236, 0.34); background: rgba(6, 11, 17, 0.72); }
-html .hud-fill { border-radius: 1px; }
-html .hud-health { height: 20px; }
-html .hud-bar::after { display: none; }
-html #hud .hud-health .hud-fill { background: linear-gradient(180deg, #f0a468, #c4582e 55%, #963b20); }
-html #hud .hud-mana .hud-fill { background: linear-gradient(180deg, #b8e8ff, #58a8d6 55%, #357aa6); }
-html .hud-val { font: 600 var(--t-label)/1 var(--f-read); font-variant-numeric: tabular-nums; }
-html .hud-glass { border-radius: 2px; height: 22px; border-color: var(--hair-2); background: rgba(6, 11, 17, 0.62); }
-html .hud-glass .hud-glass-l { color: var(--tx-2); }
-html .sb-slot { border-radius: 3px; border-color: rgba(180, 214, 236, 0.32);
-  background: linear-gradient(180deg, rgba(20, 32, 44, 0.72), rgba(7, 12, 18, 0.84)); }
-html .sb-cd { border-radius: 2px; }
-html .sb-slot svg { stroke: #e2f1fb; opacity: 1; stroke-width: 1.6; }
-html .sb-bind { color: var(--tx-1); right: 0; bottom: 0; padding: 2px 4px 1px; background: rgba(5, 9, 14, 0.72); border-top-left-radius: 2px; }
-html .sb-slot[data-spell="6"], html .sb-slot[data-spell="0"] { border-color: rgba(190, 226, 246, 0.5); }
-html #minimap { border: 0; box-shadow: 0 0 0 1px rgba(8, 14, 20, 0.9), 0 0 0 3px rgba(186, 214, 232, 0.55), 0 0 0 4px rgba(8, 14, 20, 0.75), 0 4px 14px rgba(0, 0, 0, 0.5); }
-html #minimap .mm-n { font: 700 var(--t-label)/1 var(--f-read); color: #fff; }
-
-/* the quest card, hints and prompts: the same ink, hairline and corners */
-html #dw-tracker { border-radius: 3px; border: 0; border-left: 2px solid var(--qt-accent); padding: 11px 14px 12px;
-  background: linear-gradient(270deg, rgba(8, 14, 21, 0.80), rgba(10, 18, 27, 0.66)); box-shadow: none; }
-html #dw-tracker .qt-title { font: 400 18px/1.2 var(--f-book); }
-html #dw-tracker .qt-text { font: 500 13px/1.4 var(--f-read); }
-html .dw-hint { border-radius: 3px; }
-/* the opening list of keys: two short lines under the bar, never through it */
-html #hint { text-transform: none; letter-spacing: 0.01em; line-height: 1.25 !important; bottom: 5px !important;
-  max-width: calc((100vw - 270px) / var(--dw-ui)) !important; color: rgba(226, 236, 246, 0.66); }
-@media (max-width: 860px) { html #hint { display: none; } }
-
-/* nothing on the riding screen is set smaller than this */
-html #dw-tracker .qt-kicker, html #dw-dialogue .dl-who, html #dw-banner .tb-kick, html .dw-toast .tt-kick {
-  font: 600 11.5px/1.1 var(--f-read); letter-spacing: 0.14em; }
-html #dw-dialogue .dl-more { font: 600 11px/1 var(--f-read); letter-spacing: 0.02em; }
-html .dw-toast .tt-sub { font-size: 12px; }
-html #enemybars .eb-name { font: 600 11.5px/1 var(--f-read); }
-html #enemybars .st-slow { font-size: 11px; }
-html #wa-trial .wa-t-name, html #wa-trial .wa-t-sub { font-size: 12px; letter-spacing: 0.08em; }
 
 /* An errand's panel: two thin lines on the bar, not a box over the rider's legs */
 html #dw-act { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: center; row-gap: 4px;

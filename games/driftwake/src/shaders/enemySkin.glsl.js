@@ -190,13 +190,24 @@ void main() {
     float away = smoothstep(5.0, 24.0, vViewDist);
     float apart = cold * mix(0.45, 1.0, away) * (0.35 + 0.65 * pale);
     albedo *= mix(vec3(1.0), vec3(0.16, 0.30, 0.38), apart);
-    // THE ASH is the other way round: rust bodies on black rock cut by orange
-    // light. There they wear pale cinder. THE SAND: a shade darker, no more.
+    // THE ASH: rust bodies on brown rock cut by orange light were lost at any
+    // distance, and washed pale they were bare grey figures. They are coal: near
+    // black, with the embers in their skin burning hotter than the ground's and
+    // a cold thin edge.
+    // THE SAND [M10 CLEAR]: they wore the ground's own ochre and were gone at
+    // twenty metres. Their cloth is indigo and near black, what was bright on
+    // them stays bone and red, and a pale edge cuts them out of the dune.
     float ash = 1.0 - smoothstep(0.15, 0.40, uGlowUnit);
-    float cinder = ash * mix(0.40, 0.85, away);
-    float grey = dot(albedo, vec3(0.30, 0.59, 0.11));
-    albedo = mix(albedo, vec3(0.86, 0.96, 1.04) * (0.20 + 1.7 * grey), cinder);
-    albedo *= mix(vec3(1.0), vec3(0.55, 0.47, 0.42), (1.0 - cold) * (1.0 - ash) * away);
+    float ember = ash * smoothstep(0.10, 0.32, albedo.r - albedo.b);
+    albedo *= mix(vec3(1.0), vec3(0.30, 0.33, 0.40), ash);
+    float dry = (1.0 - cold) * (1.0 - ash);
+    float gear = smoothstep(0.16, 0.34, albedo.r - albedo.g) ;
+    float bone = smoothstep(0.50, 0.72, dot(albedo, vec3(0.30, 0.59, 0.11)));
+    float lum = dot(albedo, vec3(0.30, 0.59, 0.11));
+    vec3 cloth = mix(albedo, vec3(lum), 0.55) * vec3(0.26, 0.27, 0.42);
+    cloth = mix(cloth, albedo * vec3(0.85, 0.16, 0.12), gear * 0.75);
+    cloth = mix(cloth, albedo * vec3(0.92, 0.84, 0.72), bone * (1.0 - 0.55 * away));
+    albedo = mix(albedo, cloth, dry * mix(0.70, 1.0, away));
     float roughness = clamp(uEnemyMR.x, 0.06, 1.0);
     float metallic = uEnemyMR.y;
 
@@ -250,12 +261,15 @@ void main() {
     vec3 behind = skyIrradiance(-V) * INV_PI;
     float lift = max(smoothstep(0.0, 0.30, (behind.b - behind.r) / max(behind.b, 1e-5)),
                      smoothstep(1.35, 2.1, behind.r / max(behind.g, 1e-5)));
-    lift *= 1.0 - 0.85 * apart;
+    lift *= (1.0 - 0.85 * apart) * (1.0 - 0.9 * ash);
     color += lift * diffColor * behind * 1.05 * (0.40 + 0.60 * NdotV);
     color += lift * behind * pow(1.0 - NdotV, 2.6) * 0.46 * (0.65 + 0.35 * N.y);
 
     // A thin pale edge, for when the dark body stands in blue shade instead.
-    color += (apart * 0.75 + cinder * 0.55) * behind * pow(1.0 - NdotV, 3.5);
+    color += apart * 0.75 * behind * pow(1.0 - NdotV, 3.5);
+    color += ember * vec3(1.0, 0.46, 0.12) * uGlowUnit * 7.0;
+    color += dry * vec3(1.0, 0.90, 0.72) * uGlowUnit * 0.75 * pow(1.0 - NdotV, 4.0);
+    color += ash * vec3(0.72, 0.86, 1.0) * uGlowUnit * 3.0 * pow(1.0 - NdotV, 3.0);
 
     vec3 R = reflect(-V, N);
     color += skySpecular(R, roughness) * envBRDFApprox(f0, roughness, NdotV)
@@ -280,8 +294,9 @@ ${spells ? `
     color += uTell.rgb * flash * pulse * (0.62 * rim + uTell.a * flash);
 
     // A hit taken: the whole body answers for an eighth of a second, whatever
-    // hit it. White, so it can never be read as the tell above.
-    color += vec3(1.0, 0.97, 0.92) * uGlowUnit * uEnemyTint.a * uEnemyTint.a * (0.16 + 0.5 * rim);
+    // hit it. White, so it can never be read as the tell above; mostly its edge,
+    // or a foe beside the camera is a blank grey figure for that eighth.
+    color += vec3(1.0, 0.97, 0.92) * uGlowUnit * uEnemyTint.a * uEnemyTint.a * (0.08 + 0.66 * rim);
 
     // Death: the light goes out of it. The BODY's motion is the death clip
     // plus the root sink in meshEnemies.js (which the cascades and the prepass

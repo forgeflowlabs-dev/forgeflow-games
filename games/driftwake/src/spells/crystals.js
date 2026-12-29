@@ -51,8 +51,9 @@ export class CrystalField {
      * @param {import("../render/shadows.js").ShadowSystem} shadows
      * @param {import("./spellLights.js").SpellLights} lights
      * @param {Record<string, {value:any}>} globals `lib/common`'s shared block
+     * @param {Record<string, {value:any}>} realm the land's palette, shared by reference
      */
-    constructor(scene, sky, shadows, lights, globals) {
+    constructor(scene, sky, shadows, lights, globals, realm) {
         this.scene = scene;
         this.sky = sky;
         this.shadows = shadows;
@@ -96,13 +97,14 @@ export class CrystalField {
             glslVersion: THREE.GLSL3,
             vertexShader: shader(vertex),
             fragmentShader: shader(fragment),
+            defines: { SPELL_STONE: 1 },
             uniforms: Object.assign(
                 {}, globals,
                 { crystalTex: this._crystalTex },
                 this._shading,
                 sky.uniforms,
                 shadows.receiverUniforms(SHADOW_SOFTNESS, SHADOW_BIAS),
-                lights.uniforms
+                lights.uniforms, realm
             ),
             // A prism is a closed solid, but a dead crystal's triangles are
             // degenerate and a growing one is very thin — culling buys nothing and
@@ -314,6 +316,9 @@ export class CrystalField {
      * Retire the warm-up crystal, after the warm-up frames have drawn it. It must
      * not be standing in the first frame the player sees.
      */
+    /** Every formation goes, now. */
+    clear() { this.finishWarmUp(); }
+
     finishWarmUp() {
         for (let i = 0; i < CRYSTAL_MAX; i++) this.alive[i] = 0;
         this._texData.fill(0);

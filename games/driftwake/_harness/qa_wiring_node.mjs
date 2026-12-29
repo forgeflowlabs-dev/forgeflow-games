@@ -183,9 +183,12 @@ check("S8 main.js: no Math.random; every event it emits is in the bus catalogue"
     !/Math\.random/.test(MAIN) && mainEmits.length > 0 && mainEmits.every((t) => catalogue.indexOf("'" + t + "'") >= 0),
     { emits: mainEmits });
 
-const hintLine = readFileSync(join(HERE, "..", "index.html"), "utf8").split("\n").find((l) => l.indexOf('id="hint"') >= 0) || "";
-check("S9 index.html hint line names the new keys (e interact, j journal, m map) before f1 settings",
-    /e interact.*j journal.*m map.*f1 settings/.test(hintLine), hintLine.trim().slice(0, 60) + " ...");
+// [M10 FACE] was: "index.html hint line names the new keys". The owner called that strip plain and
+// it is gone; the keys must still be named somewhere a player looks (ui/howTo.js).
+const indexHtml = readFileSync(join(HERE, "..", "index.html"), "utf8");
+const howText = readFileSync(join(HERE, "..", "src", "ui", "howTo.js"), "utf8");
+check("S9 no key strip along the bottom; How to play names map, journal and interact",
+    indexHtml.indexOf('id="hint"') < 0 && /k\("map"\)[^]*k\("journal"\)[^]*k\("interact"\)/.test(howText), indexHtml.indexOf('id="hint"'));
 
 // ================================================================ the Node world
 {   // descendant selectors, as qa_ui_node.mjs adds them

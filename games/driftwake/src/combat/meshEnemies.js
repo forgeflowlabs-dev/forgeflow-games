@@ -196,13 +196,17 @@ import {
 // whole module graph, which only stayed invisible while nothing imported this
 // file yet.
 import { UNITS, BOLT_MAX } from "./enemies.js";
+import { ENEMY_MAX } from "./pool.js";
+import { coarse } from "./lod.js";
 import { ROSTER, BY_REALM, bodyForKey, clipSlotsFor, KEY_BY_SLUG } from "./roster.js";
 
 /** Slot pool — must cover enemies.js ENEMY_MAX (24). The bolt pool size is
  * IMPORTED from enemies.js rather than restated: the two pools index each
  * other one-to-one, and a restated `16` here against a raised `32` there made
  * `Enemies.clear()` throw on bolt 16 (audit 2026-08-10, observed live). */
-const SLOT_MAX = 24;
+const SLOT_MAX = ENEMY_MAX;
+/** Body heights away from which a body is drawn from its coarser index. */
+const FAR_M = 9;
 
 /**
  * Asset locations. `ENEMY_GLB_V` MUST be bumped on every asset rebuild, for the
@@ -268,16 +272,49 @@ const CASCADES_BOSS = 2;
  * depthPass.js grow an `unregisterCaster(mesh)` — `_releaseInstance` already
  * feature-detects and calls one.
  */
-const INSTANCE_MAX = 40;
+const INSTANCE_MAX = 60;
 
 /** Mixers stepped per frame, by preset. Contract §5.5 caps this at 8. */
 const MIXER_BUDGET = {
-    ultra: 8, high: 8, balanced: 6, performance: 4,
+    ultra: 16, high: 14, balanced: 10, performance: 6,
 };
 
 /** Locomotion blend break points on `speed01`. */
 const SPEED_WALK = 0.02;
 const SPEED_RUN = 0.50;
+
+/** Hips over the ground when a body lies, as a share of its standing height. */
+const LIES = 0.10;
+
+/**
+ * The borrowed fall was fitted to these bodies with its hips a third of a leg too
+ * high, all the way through: a small foe hovered a little, a Warden two metres.
+ * It now begins where he stands and ends with him on the ground.
+ * @param {THREE.AnimationClip|null} clip the fall
+ * @param {THREE.AnimationClip|null} stand the idle, for the standing height
+ * @param {THREE.Object3D} root its world matrices are current
+ * @param {number} minY the soles, in the root's space @param {number} tall
+ * @returns {boolean} was there a track to mend
+ */
+export function groundFall(clip, stand, root, minY, tall) {
+    const track = (c) => c && c.tracks.find((q) => /Hips\.position$/.test(q.name));
+    const t = track(clip), w = track(stand);
+    if (!t || t.values.length < 6) return false;
+    let hips = null;
+    root.traverse((o) => { if (!hips && /Hips$/.test(o.name)) hips = o; });
+    if (!hips || !hips.parent) return false;
+    const e = hips.parent.matrixWorld.elements, up = [e[1], e[5], e[9]];   // world up along each local axis
+    let a = 0;
+    for (let k = 1; k < 3; k++) if (Math.abs(up[k]) > Math.abs(up[a])) a = k;
+    const v = t.values, first = v[a], at = w ? w.values[a] : hips.position.getComponent(a);
+    let last = first;
+    for (let i = a; i < v.length; i += 3) if ((v[i] - last) * up[a] < 0) last = v[i];
+    const lies = (minY + tall * LIES - e[13]) / up[a];
+    if (Math.abs(first - last) < 1e-4) return false;
+    const k = (at - lies) / (first - last);
+    for (let i = a; i < v.length; i += 3) v[i] = at + (v[i] - first) * k;
+    return true;
+}
 
 /** Manual crossfade times, seconds. A death is not a crossfade. */
 const FADE = 0.15;
@@ -409,6 +446,9 @@ function _writeBoltState(renderer, scene, camera, geometry, material) {
 }
 
 // ------------------------------------------------------------- bolt stages
+/** Metres from a shot's head to the end of its tail. */
+const BOLT_LONG = 1.15;
+const _boltUp = new THREE.Vector3(0, 1, 0), _boltTail = new THREE.Vector3();
 //
 // The projectile pool is unrelated to skinning and the contract still owes it
 // (MESH_ENEMY_CONTRACT §1.5): `driveBolt` is called from enemies.js:380, :992
@@ -444,9 +484,10 @@ uniform vec4 uBoltState;   // x seed, y fade 0..1, z,w spare
 
 layout(location = 0) out vec4 outColor;
 
-/// The colour the telegraph uses (enemySkin.glsl.js uTell): an incoming bolt
-/// and an incoming melee windup are the same warning.
-uniform vec4 uTell;
+/// One red for every land: on pale sand and on lava a white splinter read as
+/// a scrap of paper. Red coming at you is always a foe's shot.
+const vec3 SHOT = vec3(1.05, 0.07, 0.15);
+uniform float uGlowUnit;    // keeps the shot its own colour under every land's exposure
 
 void main() {
     vec3 V = normalize(uCameraPos - vWorld);
@@ -456,10 +497,14 @@ void main() {
     if (dot(N, V) < 0.0) { N = -N; }
 
     float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 1.6);
-    float core = 1.0 - 0.55 * vUp;
+    float core = 1.0 - 0.75 * vUp;    // hot at the head, dying down the tail
     float flick = 0.88 + 0.12 * sin(uTime * 31.0 + uBoltState.x * 37.0);
 
-    vec3 color = uTell.rgb * (2.4 * core + 1.6 * rim) * flick * uBoltState.y;
+    // A coal, not a chip of paper: a white-hot point at the head, the warning
+    // colour kept full behind it, and facets that catch and lose the light.
+    float facet = 0.55 + 0.45 * clamp(dot(N, V), 0.0, 1.0);
+    float hot = smoothstep(0.55, 0.0, vUp);
+    vec3 color = (SHOT * (0.8 + 13.0 * core * core) * facet + SHOT * 3.0 * rim + vec3(26.0, 21.0, 15.0) * hot * hot) * flick * uBoltState.y * uGlowUnit;
     color = aerial(color, vWorld);
     outColor = vec4(color, 1.0);
 }
@@ -616,6 +661,11 @@ export class MeshEnemies {
         this.dissolve = new Float32Array(SLOT_MAX);
         /** Hit-flinch, 1 at impact -> 0; drives the CL_HIT overlay. */
         this.flinch = new Float32Array(SLOT_MAX);
+        /** The swing of a blow: world lean in radians toward x and z, and metres up
+         *  (combat/weight.js). */
+        this.leanX = new Float32Array(SLOT_MAX);
+        this.leanZ = new Float32Array(SLOT_MAX);
+        this.drop = new Float32Array(SLOT_MAX);
 
         /** Resolved combatData key per slot, or null. @type {(string|null)[]} */
         this._slotKey = new Array(SLOT_MAX).fill(null);
@@ -679,7 +729,7 @@ export class MeshEnemies {
             fragmentShader: shader(BOLT_FRAG),
             uniforms: Object.assign({}, globals, sky.uniforms, {
                 uBoltState: { value: new Float32Array(4) },
-                uTell: this._tell,
+                uGlowUnit: this._glowUnit,
             }),
             side: THREE.DoubleSide,
             transparent: false,
@@ -695,7 +745,7 @@ export class MeshEnemies {
             const m = new THREE.Mesh(this._boltGeo, this.boltMaterial);
             m.visible = false;
             m.renderOrder = 1;
-            m.scale.setScalar(0.12);
+            m.scale.set(0.085, BOLT_LONG, 0.085);
             m.raycast = _noRaycast;
             m._state = new Float32Array([h01(200 + b * 5.9), 1, 0, 0]);
             m.onBeforeRender = _writeBoltState;
@@ -742,9 +792,12 @@ export class MeshEnemies {
 
         this.realm = realm;
         const tc = TELL_BY_REALM[realm] || TELL_BY_REALM.cold;
-        this._tell.value.set(tc[0], tc[1], tc[2], 0.2);
-        this._tellBoss.value.set(tc[0], tc[1], tc[2], 0.04);
         this._glowUnit.value = Math.min(1, 0.105 / Math.max(0.02, REALMS[realm].vfx.exposure));
+        const fill = realm === "ash" ? this._glowUnit.value : 1;
+        // The fill follows the Ash's exposure: at full strength it
+        // washed a foe about to strike into a blank grey figure. The edge stays.
+        this._tell.value.set(tc[0], tc[1], tc[2], 0.2 * fill);
+        this._tellBoss.value.set(tc[0], tc[1], tc[2], 0.04 * fill);
         // A realm switch starts a fresh background walk: the old `streaming`
         // promise belongs to the old realm's slug list, and holding on to it
         // made stream() a boot-only one-shot (audit 2026-08-10 — the other
@@ -882,6 +935,9 @@ export class MeshEnemies {
         std.dispose();   // textures survive material disposal
         type.map = map;
         type.geometry = mesh.geometry;
+        // [M10 WAR] Fewer triangles where nobody can count them (lod.js).
+        type.shadowGeo = coarse(type.geometry, 44);
+        type.farGeo = coarse(type.geometry, 88, 24);
         type.proto = gltf.scene;
         type.protoMesh = mesh;
         type.yawFront = this._measureFront(mesh);
@@ -911,6 +967,8 @@ export class MeshEnemies {
             const cg = await this._gltf.loadAsync(
                 ENEMY_DIR + anims.file + "?v=" + ENEMY_GLB_V);
             type.clips = cg.animations || null;
+            const named = (n) => (type.clips && type.clipNames[n] ? THREE.AnimationClip.findByName(type.clips, type.clipNames[n]) : null);
+            groundFall(named(CL_DEATH), named(CL_IDLE), gltf.scene, type.bindMinY, bb.max.y - bb.min.y);
         }
 
         type.material = this._buildMaterial(type);
@@ -1138,6 +1196,12 @@ export class MeshEnemies {
         // done by hand in update(), against the camera, with the result written
         // to `mesh.visible` — the one flag both caster systems honour.
         mesh.frustumCulled = false;
+        // The sort asks every skinned mesh for a sphere once, and works it out by
+        // posing each vertex on the CPU: a hitch for every body that stood up.
+        // The rest pose's own is shared by the type and is all a sort needs.
+        const geo = mesh.geometry;
+        if (geo.boundingSphere === null) geo.computeBoundingSphere();
+        mesh.boundingSphere = geo.boundingSphere;
         mesh.raycast = _noRaycast;
         mesh.renderOrder = 1;        // terrain/crystal band (dummies.js:274-276)
         mesh.visible = false;
@@ -1199,6 +1263,7 @@ export class MeshEnemies {
              *  over every caster in the game. Built once, never on a frame.
              *  @type {THREE.Mesh[]} */
             proxies: [],
+            prepass: null,
         };
         inst.state[2] = h01(this._insts.length * 13.7);
 
@@ -1313,6 +1378,8 @@ export class MeshEnemies {
         proxy._inst = inst;
         proxy.onBeforeRender = _writeCasterSkin;
         inst.proxies.push(proxy);
+        if (what === "prepass") inst.prepass = proxy;
+        else if (inst.type.shadowGeo) proxy.geometry = inst.type.shadowGeo;   // the warm-up body has none
     }
 
     // ====================================================================
@@ -1389,7 +1456,10 @@ export class MeshEnemies {
 
         // Nothing left to draw with them.
         type.state = 0;
-        if (type.geometry) { type.geometry.dispose(); type.geometry = null; }
+        if (type.geometry) {
+            type.geometry.dispose(); type.shadowGeo.dispose(); type.farGeo.dispose();
+            type.geometry = type.shadowGeo = type.farGeo = null;
+        }
         if (type.map) { type.map.dispose(); type.map = null; }
         if (type.material) {
             const mi = this.materials.indexOf(type.material);
@@ -1704,6 +1774,9 @@ export class MeshEnemies {
         inst.dying = false;
         inst.flinching = false;
         this.flinch[i] = 0;   // never inherit the last tenant's flinch
+        this.leanX[i] = this.leanZ[i] = this.drop[i] = 0;
+        inst.root.rotation.order = "YXZ";
+        inst.root.rotation.x = inst.root.rotation.z = 0;
 
         if (inst.mixer) {
             inst.targets.fill(0);
@@ -1779,12 +1852,15 @@ export class MeshEnemies {
      * @param {boolean} on
      * @returns {void}
      */
-    driveBolt(b, x, y, z, on) {
+    driveBolt(b, x, y, z, on, vx = 0, vy = 0, vz = 0) {
         const m = this._boltMeshes[b];
         m.visible = on;
         if (on) {
             m.position.set(x, y, z);
-            m.rotation.y = this._time * 9 + b;
+            // A splinter flies head first with its tail behind it. Lying level
+            // and spinning, it read as a pale plate hanging over the ground.
+            const v = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            if (v > 0.01) m.quaternion.setFromUnitVectors(_boltUp, _boltTail.set(-vx / v, -vy / v, -vz / v));
         }
     }
 
@@ -1828,6 +1904,9 @@ export class MeshEnemies {
         // The round-robin start point, so a pool larger than the budget shares
         // the mixer time out evenly instead of starving the tail slots.
         const start = this._mixCursor;
+        // Whoever is first left out is first next frame, and gets the time it
+        // missed: a crowd moves in coarser steps, never in slow motion.
+        let next = -1;
         for (let n = 0; n < SLOT_MAX; n++) {
             const i = (start + n) % SLOT_MAX;
             if (!this.used[i]) continue;
@@ -1851,13 +1930,23 @@ export class MeshEnemies {
             const root = inst.root;
             root.position.set(
                 this.x[i] + fx * lungeM,
-                this.y[i] - sink - dSink + (inst.footLift || 0),
+                this.y[i] - sink - dSink + (inst.footLift || 0) + this.drop[i],
                 this.z[i] + fz * lungeM
             );
             // Port frame: forward at facing f is (sin f, 0, −cos f), and
             // R_y(yawFront − f) maps the model's measured front onto it. For a
             // +Z-front mixamorig body yawFront is PI, i.e. meshChar.js:653.
-            root.rotation.y = type.yawFront - yaw;
+            const turn = type.yawFront - yaw;
+            root.rotation.y = turn;
+            // Leaning toward (lx, lz) is a turn about (lz, 0, -lx), taken into the
+            // body's own frame. A blow on its way keeps the pose: a third is enough.
+            const hush = inst.atk >= 0 && !inst.striking ? 0.35 : 1;
+            const lx = this.leanX[i] * hush, lz = this.leanZ[i] * hush;
+            if (lx !== 0 || lz !== 0) {
+                const ct = Math.cos(turn), st = Math.sin(turn);
+                root.rotation.x = lz * ct + lx * st;
+                root.rotation.z = lz * st - lx * ct;
+            } else root.rotation.x = root.rotation.z = 0;
 
             // ---- visibility: distance + frustum, one flag for three passes ----
             let dist = 0;
@@ -1880,6 +1969,12 @@ export class MeshEnemies {
             inst.mesh.visible = show;
             root.visible = show;
             if (!show) continue;
+            // The picture and its depth change over together, or they would disagree.
+            const far = dist > FAR_M * h ? inst.type.farGeo : inst.type.geometry;
+            if (inst.mesh.geometry !== far) {
+                inst.mesh.geometry = far;
+                if (inst.prepass) inst.prepass.geometry = far;
+            }
             visible++;
 
             // ---- (b) clips + mixer --------------------------------------------
@@ -1890,11 +1985,14 @@ export class MeshEnemies {
                 let step = 0;
                 if (dist < SPLITS[0]) step = 1;
                 else if (dist < SPLITS[1]) step = (this._frame & 1) === inst.parity ? 2 : 0;
-                if (step && stepped >= budget) step = 0;
+                inst.owed = Math.min(0.25, (inst.owed || 0) + dt);
+                if (step && stepped >= budget) { step = 0; if (next < 0) next = i; }
 
                 if (step) {
-                    this._clips(inst, i, dt * step);
-                    inst.mixer.update(dt * step);
+                    const h = inst.owed;
+                    inst.owed = 0;
+                    this._clips(inst, i, h);
+                    inst.mixer.update(h);
                     stepped++;
                 }
             }
@@ -1908,14 +2006,7 @@ export class MeshEnemies {
             root.updateMatrixWorld(true);
             inst.skeleton.update();
         }
-        this._mixCursor = (this._mixCursor + 1) % SLOT_MAX;
-
-        // Bolts spin off the shared clock; `_time` only advances in here, so a
-        // frozen game is pixel-stable (enemies.js:391 never calls us at dt 0).
-        for (let b = 0; b < BOLT_MAX; b++) {
-            const m = this._boltMeshes[b];
-            if (m.visible) m.rotation.y = this._time * 9 + b;
-        }
+        this._mixCursor = next >= 0 ? next : (this._mixCursor + 1) % SLOT_MAX;
 
         // S-driven shading refresh, as enemyVis.js:433-434 and terrain.js:449-453.
         this._shading.sssStrength.value = S.sssStrength;

@@ -5,7 +5,7 @@
  */
 
 import { input, analog, press, release } from "./input.js";
-import { options, setDevice } from "./bindings.js";
+import { options, setDevice, touchLayout, onControlsChange } from "./bindings.js";
 
 const LOOK_PER_PX = 0.0052;
 const STICK_R = 56;
@@ -18,17 +18,21 @@ export function isTouchDevice() {
     return w.navigator.maxTouchPoints > 0 && w.matchMedia("(pointer: coarse)").matches;
 }
 
-/** [action, label, class] */
+/** [action, label] */
 const BUTTONS = [
-    ["bolt", "Bolt", "big bolt"], ["jump", "Jump", "jump"], ["dodge", "Dodge", "dodge"],
-    ["surf", "Surf", "surf"], ["lock", "Lock", "lock"], ["interact", "Use", "use"],
+    ["bolt", "Bolt"], ["jump", "Jump"], ["dodge", "Dodge"],
+    ["surf", "Surf"], ["lock", "Lock"], ["interact", "Use"],
 ];
+/** A sideways swipe this long, px, moves the lock to the next foe that way. */
+const SWIPE_PX = 38;
+/** What core/lockOn.js reads as a flick of the view, rad. */
+const FLICK = 0.2;
 /** Spellbar slot (internal spell id) -> action. The bar itself is the spell
  *  buttons on a phone: it already shows cooldowns and locks. */
 const SLOT_ACTION = { 6: "bolt", 7: "spell1", 1: "spell2", 3: "spell3", 4: "spell4", 5: "spell5" };
 
 export class TouchControls {
-    /** @param {{pause:()=>void, look?:()=>void}} hooks */
+    /** @param {{pause:()=>void, locked?:()=>boolean}} hooks */
     constructor(hooks) {
         this.hooks = hooks;
         this.shown = false;
@@ -41,12 +45,29 @@ export class TouchControls {
             '<div class="tc-stick"><i></i></div>' +
             '<div class="tc-top"><button data-ui="pause">Menu</button>' +
             '<button data-act="map">Map</button><button data-act="journal">Journal</button></div>' +
-            BUTTONS.map((b) => '<button class="tc-btn ' + b[2] + '" data-act="' + b[0] + '">' + b[1] + "</button>").join("");
+            BUTTONS.map((b) => '<button class="tc-btn ' + (b[0] === "interact" ? "use" : b[0]) + '" data-act="' + b[0] + '">' + b[1] + "</button>").join("");
         document.body.appendChild(root);
         this.root = root;
         this._ring = root.querySelector(".tc-stick");
         this._nub = this._ring.firstElementChild;
+        this._place();
+        onControlsChange((what) => { if (what === "touch") this._place(); });
         this._wire();
+    }
+
+    /** Each button to the place the player gave it. */
+    _place() {
+        const at = touchLayout();
+        for (const b of this.root.querySelectorAll(".tc-btn")) b.dataset.at = String(at.indexOf(b.dataset.act));
+    }
+
+    /** What the moment calls for: nothing to use, no foe near, no button. Event-rate.
+     *  @param {boolean} use @param {boolean} foe */
+    offer(use, foe) {
+        if (use === this._use && foe === this._foe) return;
+        this._use = use; this._foe = foe;
+        this.root.classList.toggle("has-use", use);
+        this.root.classList.toggle("has-foe", foe);
     }
 
     _wire() {
@@ -85,15 +106,25 @@ export class TouchControls {
 
         // Turning the view: on open ground, and by dragging on a held button.
         const drag = (el, act) => {
-            let id = -1, x = 0, y = 0;
+            let id = -1, x = 0, y = 0, x0 = 0, swiped = false;
+            const lock = act === "lock";
             el.addEventListener("pointerdown", (e) => {
                 if (id >= 0) return;
                 grab(el, e);
-                id = e.pointerId; x = e.clientX; y = e.clientY;
-                if (act) { press(act, "touch"); el.classList.add("down"); }
+                id = e.pointerId; x = x0 = e.clientX; y = e.clientY; swiped = false;
+                // Lock answers when the finger lifts: a swipe on it means "the next one".
+                if (act && !lock) press(act, "touch");
+                if (act) el.classList.add("down");
             });
             el.addEventListener("pointermove", (e) => {
                 if (e.pointerId !== id) return;
+                if (this.hooks.locked && this.hooks.locked()) {
+                    // The lock holds the view. One swipe, one step.
+                    const d = e.clientX - x0;
+                    if (Math.abs(d) > SWIPE_PX) { input.lookX += Math.sign(d) * FLICK; x0 = e.clientX; swiped = true; }
+                    x = e.clientX; y = e.clientY;
+                    return;
+                }
                 const k = LOOK_PER_PX * options.mouseSens;
                 input.lookX += (e.clientX - x) * k;
                 input.lookY += (e.clientY - y) * k * (options.invertY ? -1 : 1);
@@ -102,6 +133,7 @@ export class TouchControls {
             const end = (e) => {
                 if (e.pointerId !== id) return;
                 id = -1;
+                if (lock && !swiped && e.type === "pointerup") press(act, "touch");
                 if (act) { release(act, "touch"); el.classList.remove("down"); }
             };
             el.addEventListener("pointerup", end);

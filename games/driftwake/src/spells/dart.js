@@ -135,6 +135,10 @@ export class Dart {
          *         dy:number,dz:number,speed:number)=>Float32Array}|null}
          */
         this.assist = null;
+        /** world/solids.js, or null, and who hears a bolt break on stone. */
+        this.solids = null;
+        /** @type {((x:number,y:number,z:number)=>void)|null} */
+        this.onStone = null;
 
         // ---- the pool's texture --------------------------------------------
         // Rows: (x,y,z,scale) / (dx,dy,dz,age01) / (len,wid,kind,spin)
@@ -278,6 +282,19 @@ export class Dart {
     hitAt(i) {
         if (!this.alive[i]) return;
         this._terminate(i);
+        if (this.own[i] === 1) return;
+        // A body was struck: the bolt bursts on it and throws splinters back.
+        const ctx = this.ctx, p = ctx.realm, x = this.x[i], y = this.y[i], z = this.z[i];
+        if (ctx.fx) ctx.fx.burst.spawn(x, y, z, 0.8 * this.size[i], 0.2, 1, p);
+        this._flash[i] = FLASH_LIFE * 1.5;
+        const sp = ctx.spray, l = Math.hypot(this.vx[i], this.vz[i]) || 1;
+        if (!sp) return;
+        const bx = -this.vx[i] / l, bz = -this.vz[i] / l;
+        for (let k = (16 * ctx.sprayScale) | 0; k > 0; k--) {
+            const v = 2 + rand() * 5, s = (rand() - 0.5) * 7;
+            sp.emit(x, y, z, bx * v - bz * s, 1 + rand() * 4.5, bz * v + bx * s,
+                (0.022 + rand() * 0.032) * p.spray.sizeMul, 0.35 + rand() * 0.35, 1, 0.9);
+        }
     }
 
     /**
@@ -333,6 +350,17 @@ export class Dart {
             this.age[i] += dt;
             this.left[i] -= step;
 
+            if (this.solids !== null) {
+                const f = this.solids.ray(this.px[i], this.py[i], this.pz[i], this.x[i], this.y[i], this.z[i]);
+                if (f < 1) {
+                    this.x[i] = this.px[i] + vx * dt * f; this.y[i] = this.py[i] + vy * dt * f; this.z[i] = this.pz[i] + vz * dt * f;
+                    this._trail(i, dt);
+                    this._terminate(i);
+                    if (this.onStone !== null) this.onStone(this.x[i], this.y[i], this.z[i]);
+                    continue;
+                }
+            }
+
             this._trail(i, dt);
 
             // Terminate on the ground, or at the end of the leash. No gravity:
@@ -368,6 +396,11 @@ export class Dart {
                 p.flashR, p.flashG, p.flashB, p.flashK * k
             );
             break;
+        }
+        // The newest bolt carries its own light over the ground it crosses.
+        if (live > 0 && ctx.lights.count < 2) {
+            const i = (this._next + BOLT_MAX - 1) % BOLT_MAX, p = ctx.realm.bolt;
+            if (this.alive[i]) ctx.lights.add(this.x[i], this.y[i], this.z[i], 3.6, p.flashR, p.flashG, p.flashB, p.flashK * 0.45);
         }
 
         this.mesh.visible = live > 0 && S.showSpells !== false;

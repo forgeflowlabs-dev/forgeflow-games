@@ -5,7 +5,8 @@
  * rest from `quests.journeys`.
  */
 import { S as CoreS } from "../core/settings.js";
-import { ACT_PANEL, JOURNEY_UI } from "./journeysText.js";
+import { ACT_PANEL as PANEL1, JOURNEY_UI } from "./journeysText.js";
+import { PANEL2 } from "./journeysText2.js";
 import { hudShown, fill } from "../ui/questTracker.js";
 import { ensureRewardsCss, modalOpen, modalClose, anyModalOpen, esc } from "../ui/boonPick.js";
 
@@ -15,14 +16,14 @@ const CSS = `
   padding: 9px 16px 11px; border-radius: 10px; text-align: center; opacity: 0; transition: opacity 200ms ease, transform 200ms ease;
   background: linear-gradient(180deg, rgba(14,22,30,.66), rgba(8,13,19,.78)); border: 1px solid rgba(160,205,235,.24);
   box-shadow: 0 6px 20px rgba(0,0,0,.4); color: rgba(240,248,253,.95); text-shadow: 0 1px 2px rgba(0,0,0,.95);
-  font-family: "Segoe UI", system-ui, sans-serif; --ja: #a8dcf5; }
+  font-family: var(--f-read); --ja: #a8dcf5; }
 #dw-act.show { opacity: 1; transform: translate(-50%, 0); }
 #dw-act .ja-top { display: flex; justify-content: space-between; align-items: baseline; }
-#dw-act .ja-name { font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ja); }
-#dw-act .ja-num { font: 700 15px/1.2 "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#dw-act .ja-name { font: 600 12px/1.2 var(--f-read); letter-spacing: .14em; text-transform: uppercase; color: var(--ja); }
+#dw-act .ja-num { font: 700 15px/1.2 var(--f-read); font-variant-numeric: tabular-nums; }
 #dw-act .ja-bar { height: 7px; margin: 7px 0 6px; border-radius: 4px; background: rgba(120,170,205,.2); overflow: hidden; }
 #dw-act .ja-fill { height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); border-radius: 4px; background: var(--ja); }
-#dw-act .ja-help { font: 500 13.5px/1.3 "Segoe UI", system-ui, sans-serif; }
+#dw-act .ja-help { font: 500 13.5px/1.3 var(--f-read); }
 #dw-act.bad { border-color: rgba(255,168,120,.75); }
 #dw-act.bad .ja-fill { background: #ffab78; }
 #dw-act.bad .ja-help { color: #ffd0ae; font-weight: 600; }
@@ -35,15 +36,15 @@ body.dw-contrast #dw-act * { color: #fff; }
 @media (max-width: 520px) { #dw-journeypick .dwr-cards { grid-template-columns: 1fr; } }
 @media (max-height: 600px) { #dw-journeypick .dwr-panel { padding-top: 16px; padding-bottom: 14px; } }
 #dw-journeypick .dwr-title { margin-bottom: 6px; }
-#dw-journeypick .jp-ask { font: 400 14px/1.45 "Segoe UI", system-ui, sans-serif; color: rgba(220,237,247,.86); margin: 0 0 16px; }
+#dw-journeypick .jp-ask { font: 400 14px/1.45 var(--f-read); color: rgba(220,237,247,.86); margin: 0 0 16px; }
 #dw-journeypick .dwr-cflav { font-style: normal; font-size: 13.5px; color: rgba(225,240,250,.88); }
 #dw-journeypick .dwr-ceff { margin: 12px 0 0; font-size: 13px; }
 #dw-jend { position: fixed; left: 50%; top: 85.7vh; transform: translateX(-50%); z-index: 96; pointer-events: none;
-  width: min(760px, 92vw); text-align: center; opacity: 0; transition: opacity 900ms ease; font-family: "Segoe UI", system-ui, sans-serif;
+  width: min(760px, 92vw); text-align: center; opacity: 0; transition: opacity 900ms ease; font-family: var(--f-read);
   color: #f3f9fd; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 16px rgba(0,0,0,.6); }
 #dw-jend.show { opacity: 1; }
-#dw-jend b { display: block; font: 600 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .08em; margin-bottom: 7px; }
-#dw-jend span { font: 400 clamp(16px, 1.8vw, 25px)/1.34 "Segoe UI", system-ui, sans-serif; }
+#dw-jend b { display: block; font: 600 12px/1 var(--f-read); letter-spacing: .08em; margin-bottom: 7px; }
+#dw-jend span { font: 400 clamp(16px, 1.8vw, 25px)/1.34 var(--f-read); }
 `;
 let _css = false;
 function ensureCss() {
@@ -53,6 +54,8 @@ function ensureCss() {
     s.id = "dw-journeys-css"; s.textContent = CSS;
     document.head.appendChild(s);
 }
+
+const ACT_PANEL = { ...PANEL1, ...PANEL2 };
 
 export class ActPanel {
     constructor(ctx) {

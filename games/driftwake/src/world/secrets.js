@@ -145,6 +145,7 @@ export class WorldSecrets {
     _lift(k) {
         const d = SECRETS[this.realm][k].buried || 0, u = this.up[k];
         this.props.lift.value[k + 1] = -d * (1 - u * u * (3 - 2 * u));
+        if (u >= 1) this.props.rise(k + 1);
     }
 
     /** @param {number} dt */

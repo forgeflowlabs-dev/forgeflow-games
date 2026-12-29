@@ -79,6 +79,7 @@ export const fragment = /* glsl */`
 in vec2 vLocal;
 in vec2 vAnim;
 in vec3 vCol;
+uniform float uTeleUnit;        // 1 / exposure: as bright on screen in every land
 
 layout(location = 0) out vec4 outColor;
 
@@ -112,15 +113,22 @@ void main() {
     // Urgency: everything brightens as the strike arrives.
     float urg = 0.55 + 0.45 * fill * fill;
 
-    float alpha = (band * (0.5 + 0.5 * fill)
-                 + wash * (0.10 + 0.24 * fill)
-                 + front * 0.85
-                 + tick * 0.40
-                 + sweep * 0.35) * urg;
-    if (alpha < 0.004) discard;
-
-    vec3 col = vCol * (band * 2.4 + wash * 1.1 + tick * 1.4 + sweep * 0.8)
-             + mix(vCol, vec3(1.0), 0.65) * front * 2.2;
-    outColor = vec4(col, saturate(alpha));
+    // [M10 CLEAR] Laid OVER the ground, never added to it: added red on lit snow
+    // or sand is pale pink. A dark bed first, then the red, then the hot front.
+    float U = uTeleUnit;
+    vec4 acc = vec4(0.0);
+    float inA = interior * (0.34 + 0.16 * fill);
+    acc = vec4(mix(acc.rgb, vCol * 0.05 * U, inA), inA);
+    float red = clamp(wash * (0.30 + 0.30 * fill) + sweep * 0.22, 0.0, 1.0);
+    acc = vec4(mix(acc.rgb, vCol * 0.42 * U, red), acc.a + (1.0 - acc.a) * red);
+    // a dark line on both sides of the edge, so that it shows on any ground
+    float dark = smoothstep(0.34 + aa, 0.16, abs(d - R)) * 0.72;
+    acc = vec4(mix(acc.rgb, vCol * 0.03 * U, dark), acc.a + (1.0 - acc.a) * dark);
+    float edge = clamp(band + tick * 0.7, 0.0, 1.0) * (0.78 + 0.22 * fill);
+    acc = vec4(mix(acc.rgb, vCol * (0.62 + 0.30 * fill * fill) * U, edge), acc.a + (1.0 - acc.a) * edge);
+    float f = front * 0.92;
+    acc = vec4(mix(acc.rgb, vec3(1.0, 0.46, 0.10) * 0.95 * U, f), acc.a + (1.0 - acc.a) * f);
+    if (acc.a < 0.004) discard;
+    outColor = acc;
 }
 `;

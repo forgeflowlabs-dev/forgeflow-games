@@ -54,6 +54,7 @@ const { Landmarks, LANDMARK_TYPES } = await import("../src/world/landmarks.js");
 const C = await import("../src/world/caches.js");
 const T = await import("../src/world/trials.js");
 const B = await import("../src/world/bounties.js");
+const { MIN_LEVEL } = B;
 const W = await import("../src/world/beacon.js");
 const G = await import("../src/shaders/worldact.glsl.js");
 
@@ -482,9 +483,27 @@ for (const realm of ["cold", "sand", "ash"]) {
     }
 
     // ---------------------------------------------------------- trial runs (real controller)
+    // [M10] The owner: "challenges that are just randomly around". A course is chosen at its
+    // post with E before any ring stands or any crossing counts.
+    const choose = (k) => {
+        const tr = tl[k];
+        tp(w, tr.px, tr.pz); step(w, 2);
+        const reach = w.trials.interactTarget === k;
+        input.interactPressed = true; step(w, 1); input.interactPressed = false;
+        return reach && w.trials.picked === k;
+    };
+    {
+        const tr = tl[0], i0 = w.log.length;
+        tp(w, tr.gx[0] - tr.nx[0] * 30, tr.gz[0] - tr.nz[0] * 30, Math.atan2(tr.nx[0], -tr.nz[0])); step(w, 2);
+        const drawn = w.trials.mesh.visible;
+        pinSurf(true); until(w, () => false, 5, () => { rig.yaw = Math.atan2(tr.nx[0], -tr.nz[0]); }); pinSurf(false);
+        check(realm + ": [M10] surfing through a first ring nobody chose starts nothing, and no ring is drawn",
+            !drawn && since(w, i0, "trial:started").length === 0 && w.trials.activeIdx === -1, { drawn });
+    }
     const runs = [];
     for (let k = 0; k < tl.length; k++) {
         const tr = tl[k];
+        const chosen = choose(k);
         const i0 = w.log.length;
         tp(w, tr.gx[0] - tr.nx[0] * 45, tr.gz[0] - tr.nz[0] * 45, Math.atan2(tr.nx[0], -tr.nz[0]));
         step(w, 2);
@@ -503,7 +522,7 @@ for (const realm of ["cold", "sand", "ash"]) {
         const fin = evs.find((e) => e.t === "trial:finished");
         const fail = evs.find((e) => e.t === "trial:failed");
         const gates = evs.filter((e) => e.t === "trial:gate").map((e) => r2(e.p.time));
-        runs.push({ id: tr.id, done, gates: tr.n, gateEvents: gates.length, par: r2(tr.par),
+        runs.push({ id: tr.id, chosen, done, gates: tr.n, gateEvents: gates.length, par: r2(tr.par),
             time: fin ? r2(fin.p.time) : null, medal: fin ? fin.p.medal : null, firstMedal: fin ? fin.p.firstMedal : null,
             failed: fail ? fail.p.reason : null, meanSpeed: n ? r2(sum / n) : null,
             rewards: evs.filter((e) => e.t === "reward").map((e) => [e.p.kind, e.p.id, e.p.amount]),
@@ -525,7 +544,7 @@ for (const realm of ["cold", "sand", "ash"]) {
             && (rel.length === 0 || rel[0][1] === C.relicFor(realm, "trial").id);
     });
     check(realm + ": trials surfed with pinned surf input (real controller, real ground) -> medals + tier rewards",
-        medals.length >= 1 && rewardOK && runs.every((r) => r.done && (r.failed || r.gateEvents === r.gates)),
+        medals.length >= 1 && rewardOK && runs.every((r) => r.chosen && r.done && (r.failed || r.gateEvents === r.gates)),
         { medals: medals.length + "/" + runs.length, rewardsMatchTiers: rewardOK,
             summary: runs.map((r) => [r.id, r.time, r.medal, r.failed]) });
 
@@ -548,6 +567,7 @@ for (const realm of ["cold", "sand", "ash"]) {
         {
             const tr = tl[0];
             const k = 0;
+            choose(k);
             const i0 = w.log.length;
             tp(w, tr.gx[0] - tr.nx[0] * 45, tr.gz[0] - tr.nz[0] * 45, Math.atan2(tr.nx[0], -tr.nz[0]));
             step(w, 2);
@@ -574,6 +594,7 @@ for (const realm of ["cold", "sand", "ash"]) {
         // Crossing gate 1 on foot does not start a trial.
         {
             const tr = tl[1];
+            choose(1);
             const i0 = w.log.length;
             pinSurf(false);
             tp(w, tr.gx[0] - tr.nx[0] * 20, tr.gz[0] - tr.nz[0] * 20); step(w, 20);
@@ -590,6 +611,16 @@ for (const realm of ["cold", "sand", "ash"]) {
     for (let k = 0; k < 3; k++) {
         const def = STORY.bounties[realm][k];
         const sx = w.bounties.sx[k], sz = w.bounties.sz[k];
+        // M9: Old Hoarback keeps away from a rider below its level, then comes.
+        const minL = MIN_LEVEL[def.id] || 0;
+        if (w.progression.level < minL) {
+            tp(w, sx + 20, sz); step(w, 10);
+            check(realm + ": bounty " + (k + 1) + " keeps away from a rider below level " + minL,
+                w.bounties.liveId[k] === -1 && w.bounties.list(realm).some((b) => b.id === def.id && b.lastSeen.includes(String(minL))),
+                { level: w.progression.level, live: w.bounties.liveId[k] });
+            w.progression.level = minL; w.progression.xp = 0; w.progression._applyLevelStats(true);
+            w.progression.xpNeed = combatData.xpToNext(minL);
+        }
         const rr = Math.hypot(sx, sz) || 1;
         const ux = sx / rr, uz = sz / rr;
         tp(w, sx - ux * 110, sz - uz * 110);
@@ -716,6 +747,7 @@ for (const realm of ["cold", "sand", "ash"]) {
 // ------------------------------------------------ draw budget (busy: gates + glints + beacon + bounty)
 {
     const tr = w.trials.trials[0];
+    w.trials.pick(0);
     tp(w, tr.gx[0] - tr.nx[0] * 20, tr.gz[0] - tr.nz[0] * 20);
     bus.emit("quest:waypoint", { x: tr.gx[tr.n - 1], z: tr.gz[tr.n - 1], realm: "cold" });
     step(w, 3);
@@ -802,12 +834,11 @@ until(w, () => ready(w, "cold"), 60);
     step(w, 120);   // past the 1.2 s rise
     const s0 = opened.cold[0];
     const s1 = w.caches.list("cold").find((e) => !e.opened).site;
-    const PR = 15 * 8 * 4;
-    const row2 = (s) => ({ coreGrow: r2(w.caches._texData[2 * PR + (s * 8) * 4]),
-        coreGlow: r2(w.caches._texData[2 * PR + (s * 8) * 4 + 2]), glint: r2(w.caches._glB[s * 4 + 3]) });
+    // [M10 PLACE] the boxes are sculpted now, not crystals: read how each one is posed (risen, lid, light)
+    const row2 = (s) => ({ risen: r2(w.caches.shown[s * 3]), lid: r2(w.caches.shown[s * 3 + 1]), light: r2(w.caches.shown[s * 3 + 2]), glint: r2(w.caches._glB[s * 4 + 3]) });
     const o = row2(s0), u = row2(s1);
-    check("reload: an opened cache is DRAWN opened (core shattered to 0.28, dark, no glint) vs unopened",
-        o.coreGrow === 0.28 && o.coreGlow === 0 && o.glint === 0 && u.coreGrow === 1 && u.coreGlow >= 1 && u.glint > 1,
+    check("reload: an opened cache is DRAWN opened (lid thrown back, dark, no glint) vs unopened",
+        Math.abs(o.lid - 1.95) < 0.02 && o.light === 0 && o.glint === 0 && u.risen === 1 && u.lid === 0 && u.light > 0 && u.glint > 1,
         { opened: Object.assign({ site: s0 }, o), unopened: Object.assign({ site: s1 }, u) });
     const i0 = w.log.length;
     for (let k = 0; k < 3; k++) { tp(w, w.bounties.sx[k] + 8, w.bounties.sz[k]); step(w, 90); }

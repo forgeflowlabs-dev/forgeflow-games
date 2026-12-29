@@ -104,7 +104,7 @@ No other third-party **code**. There is no build step and no bundler. Third-part
 
 ## Assets
 
-**Twenty-one audio files, and nothing else.** This section previously read "There are none",
+**Twenty-one audio files at first; the spell and battle set came later (below).** This section previously read "There are none",
 and said that both the sound effects and the music were synthesised at runtime. That stopped
 being true on 2026-08-03, when the no-asset-files constraint was lifted on purpose: a
 microphone simply *has* a boot breaking snow crust, and a filtered-noise burst only
@@ -112,6 +112,14 @@ approximates one. On 2026-08-04 the same judgement was extended to the rest of t
 the spells, the jump, and the three beds (wind, surf, ribbon stream) — with recordings cut
 from the Sonniss GDC 2024 bundle. Everything you can **see** is still generated on the GPU
 at load.
+
+**The spell and battle sounds (new set 2026-12-28):** 220 files in `assets/sfx/set/`, rendered
+offline by `src/audio/render_sfx.py` from CC0 recordings layered with sounds the script makes
+itself. Recordings: **Kenney** ("Impact Sounds", "RPG Audio", "Sci-fi Sounds", https://kenney.nl)
+and **lentikula** ("Basic", "Druid" and "Healing Spell Impacts", https://lentikula.itch.io), the
+last four packs by way of "150 Combat Sound Effects" by **untamedpixels**
+(https://opengameart.org/content/150-combat-sound-effects). All CC0 1.0. Which recording is in
+which file: `assets/sfx/LICENSES.md`.
 
 ### Almost nothing visual is an asset file
 
@@ -124,7 +132,15 @@ As in the original:
   step audio key off it)
 - the fabric weave and the fur strands are evaluated in the fragment shader
 
-**The one visual asset (added 2026-08-04):** `assets/char/driftwake_char_web.glb`
+**The four riders (added 2026-12-28):** `assets/char/people/{echo,sera,idris,maren}.glb`
+(900,320 bytes) and their dialogue portraits `assets/ui/people/*.webp`, which are frames of
+the same bodies taken in the game. Built from two **Quaternius** packs, "Universal Base
+Characters [Standard]" and "Modular Character Outfits - Fantasy [Standard]"
+(<https://quaternius.com>), both released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recoloured, reshaped, fitted to
+the hero's 41-bone rig and packed for this game. CC0 asks for no credit; given anyway.
+
+**The first visual asset (added 2026-08-04):** `assets/char/driftwake_char_web.glb`
 (834 KiB) — the rigged hero character that renders in the figure's place by default
 (`S.meshCharacter` toggles back). Meshy-generated model and textures (owner's account),
 41-bone Mixamo rig and clips, Draco-compressed with WebP maps. Its `GLTFLoader` /
@@ -132,13 +148,13 @@ As in the original:
 `assets/vendor/three/`. It ships with a custom skinned `RawShaderMaterial` — the scene
 has no Three lights, so it is relit by the port's own sun/sky/shadow/spell-light stack.
 
-No other image files, no fonts beyond the system stack.
+No fonts beyond the system stack.
 
 ### Audio files that do ship
 
-Thirty-five files under `assets/audio/`, **7,813,952 bytes** in total: nine Kenney
+Thirty-five files under `assets/audio/`, **7,775,709 bytes** in total: nine Kenney
 sound effects (38,382 B), eleven Sonniss GDC 2024 cuts (429,577 B), one recorded music track
-(480,707 B) and fourteen pieces of the game's own score (6,865,286 B).
+(480,707 B) and fourteen pieces of the game's own score (6,827,043 B).
 
 #### Sound effects — Kenney, CC0
 
@@ -244,3 +260,14 @@ at −0.04, so the phrase restarts rather than continues. On an ambient bed at t
 plays, that is a seam you have to be listening for. The decoded file peaks at **+0.45 dBFS** —
 marginally over full scale, as re-encoded mp3s often are; harmless here, since Web Audio is
 floating-point and the default MUSIC setting of 30 % puts it near −20 dBFS anyway.
+
+### Interface art and letters (`assets/ui/face/`)
+
+**Fonts, SIL Open Font License 1.1.** The licence texts ship beside the files.
+
+- `cinzel-600.woff2`: Cinzel, copyright the Cinzel Project Authors. Cut down to the letters used. `OFL-Cinzel.txt`.
+- `driftwake-cut.woff2`: a changed version of Cinzel (wind cuts through the strokes), renamed "Driftwake Cut" as the licence asks. `OFL-Cinzel.txt`.
+- `barlow-500/600/700.woff2`: Barlow Condensed, copyright the Barlow Project Authors. Cut down to the letters used. `OFL-BarlowCondensed.txt`.
+
+**Pictures, original work.** The logo, panels, keys, lamps, banners and the thirty painted spell and relic
+pictures (`*.webp`) were drawn by our own code (numpy, seeded). No outside pictures and no image service.

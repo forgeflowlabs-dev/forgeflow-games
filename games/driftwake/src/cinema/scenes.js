@@ -24,7 +24,9 @@ import { S } from "../core/settings.js";
 import { input as coreInput, openPanel, closePanel } from "../core/input.js";
 import { bus as coreBus } from "../quests/events.js";
 import { anyModalOpen } from "../ui/boonPick.js";
-import { Cast, CAST } from "./cast.js";
+import { Cast, CAST, CAST_IDS } from "./cast.js";
+import { loadPeople } from "./people.js";
+import { Talk } from "./talk.js";
 import { SceneStage } from "./stage.js";
 import { Breaking } from "./breaking.js";
 import { SPEAKER } from "./sceneText.js";
@@ -49,6 +51,9 @@ export class Scenes {
         this.bus = ctx.bus || coreBus;
         this.input = ctx.input || coreInput;
         this.cast = new Cast(ctx);
+        this.talk = new Talk(ctx);
+        /** Their bodies come down with the rest of the boot. */
+        this._people = ctx.scene ? loadPeople(CAST_IDS) : null;
         this.stage = null;
         this.available = false;
         this.id = "";
@@ -110,17 +115,18 @@ export class Scenes {
 
     /**
      * The rest of the game, once the rider is loaded. Before the warm-up.
-     * @param {{meshChar:any, bossIntro:any, audio?:any, weather?:any, landmarks?:any}} d
+     * @param {{meshChar:any, bossIntro:any, audio?:any, weather?:any, landmarks?:any, depthPass?:any, people?:any}} d
      */
-    attach(d) {
+    async attach(d) {
+        const people = d.people || await this._people;
         const c = this.ctx;
         this.d = Object.assign({
             scene: c.scene, terrain: c.terrain, character: c.character, rig: c.rig, sky: c.sky, spells: c.spells,
             lights: c.spells && c.spells.lights, shrine: c.shrine, landmarks: c.landmarks, wake: c.wake,
-        }, d);
+        }, d, { people });
         if (!this.cast.attach(this.d)) return false;
         this.stage = new SceneStage();
-        this.stage.onLine = (who) => this.bus.emit("dialogue:line", { speaker: who, bark: false });
+        this.stage.onLine = (who, n) => this.bus.emit("dialogue:line", { speaker: who, bark: false, n });
         if (d.bossIntro) d.bossIntro.scenes = this;
         if (!this._seen.opening || (c.progression && !c.progression.testMode)) this._makeBreaking();
         if (typeof addEventListener === "function") addEventListener("pointerdown", this._onClick, true);
@@ -341,6 +347,7 @@ export class Scenes {
 
     /** After the fight, before the draw. @param {number} dt */
     update(dt) {
+        this.talk.update(dt);
         if (!this.available) return;
         if (this._breakSeed) { this._breakSeed = false; this.breaking.quiet(); this.breaking.show(false); this.cast.clear(); }
         this.cast.update(dt);

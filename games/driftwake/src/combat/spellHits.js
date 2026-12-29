@@ -145,8 +145,13 @@ export class SpellHits {
         /** [LANE R] reward modifiers (progression/modifiers.js) - null =
          *  identity. Every damage() below multiplies by `_rm(slot, kind)`. */
         this.mods = null;
+        /** Fighting from the board (ridingStyle.js), or null. Stepped here, before
+         *  any blow of the frame is worth anything. */
+        this.riding = null;
         /** progression/arts.js, or null: the seven Arts. */
         this.arts = null;
+        /** world/solids.js, or null: stone between you and a body shelters it. */
+        this.solids = null;
 
         const cap = registry.x.length;
 
@@ -510,6 +515,7 @@ export class SpellHits {
         if (this.controller.speed > D.bolt.speedGate) {
             this._fastUntil = this.registry.time + D.bolt.regrace;
         }
+        if (this.riding !== null) this.riding.update(dt);
 
         this._bolt();
         this._frostArc();
@@ -684,7 +690,7 @@ export class SpellHits {
         // rejected a ground-standing imp 3.6 m uphill at 8 m
         // (`_harness/qa_arcdiag.py`, 2026-08-11).
         const gy = this.spells.ctx.terrain.heightAt(reg.x[slot], reg.z[slot]);
-        if (reg.y[slot] > gy + D.arc.heightGate) return;
+        if (reg.y[slot] > gy + D.arc.heightGate || this._sheltered(slot)) return;
         const c0 = reg.chill[slot];                            // [LANE R]
         const dmg = D.damage * (1 + (rand() * 2 - 1) * D.variance)
                   * this.damageMult * this._rm(slot, 0);
@@ -756,7 +762,7 @@ export class SpellHits {
                     break;
                 }
             }
-            if (!touched) continue;
+            if (!touched || this._sheltered(i)) continue;
 
             // Nudge away from the caster — the whip pushes, never pulls.
             let nx = ex - ch.position.x;
@@ -892,6 +898,13 @@ export class SpellHits {
         this._waveApply(slot, id, bell(u), this._qKx, this._qKz);
     }
 
+    /** Is there stone between the caster and this body? */
+    _sheltered(slot) {
+        if (this.solids === null) return false;
+        const p = this.controller.position, reg = this.registry;
+        return this.solids.ray(p.x, p.y + 1.1, p.z, reg.x[slot], reg.y[slot] + reg.height[slot] * 0.7, reg.z[slot]) < 0.96;
+    }
+
     /** The wave's damage+CC, shared by the travelling-crest and birth-swell
      *  geometries. `cx/cz` is the radial origin the knockback pushes away
      *  from: the arc centre for the travelling crest, the caster for the
@@ -910,7 +923,7 @@ export class SpellHits {
         const ex = reg.x[slot], ez = reg.z[slot];
         const crestBase =
             this.spells.ctx.terrain.heightAt(ex, ez) - D.sink;
-        if (reg.y[slot] > crestBase + D.peak * this._qEnv) return;
+        if (reg.y[slot] > crestBase + D.peak * this._qEnv || this._sheltered(slot)) return;
 
         const dx = ex - cx;
         const dz = ez - cz;
@@ -1267,11 +1280,13 @@ export class SpellHits {
         const m = this.mods;
         // Slipstream: the reward window of a well-timed dodge (controller.js).
         const slip = this.controller.slipT > 0 ? SLIP_DMG : 1;
-        if (m === null) return slip;
+        // Blows thrown on a run of close passes are worth more (ridingStyle.js).
+        const ride = this.riding ? this.riding.mult : 1;
+        if (m === null) return slip * ride;
         // The out-slot form: no boxed double crosses the call if V8 does
         // not inline it (modifiers.js hitMultInto).
         m.hitMultInto(this.registry, slot, kind);
-        return m.hm[0] * slip;
+        return m.hm[0] * slip * ride;
     }
 
     // =====================================================================

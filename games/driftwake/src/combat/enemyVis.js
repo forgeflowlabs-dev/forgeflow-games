@@ -44,9 +44,10 @@ import * as THREE from "three";
 
 import { S } from "../core/settings.js";
 import { shader } from "../core/glsl.js";
+import { ENEMY_MAX } from "./pool.js";
 
 /** Pool sizes — must cover combat/enemies.js (ENEMY_MAX 24, bolt pool 16). */
-const SLOT_MAX = 24;
+const SLOT_MAX = ENEMY_MAX;
 const BOLT_MAX = 16;
 /** Shards per construct (max) + 1 core child per group. */
 const SHARD_MAX = 10;

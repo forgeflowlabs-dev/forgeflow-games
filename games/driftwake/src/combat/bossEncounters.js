@@ -285,6 +285,8 @@ export class BossEncounters {
         this.introT = 0;
         this.startedAt = 0;
         this._met = Object.create(null);
+        /** What the rider carries (progression/modifiers.js), set by main.js. */
+        this.mods = null;
         /** Falls to each boss this session: help grows with them (fight.lend). */
         this._falls = Object.create(null);
         this._awayT = 0;
@@ -971,6 +973,7 @@ export class BossEncounters {
             this.introT = again ? INTRO_AGAIN_S : INTRO_S;
             // Not for a Warden called back: the Undertow is meant to be hard.
             const falls = this._recall > 0 ? 0 : Math.min(MERCY_MAX, this._falls[key] || 0);
+            if (this._recall <= 0) this.fight.match(this.mods);
             if (falls > 0) this.fight.lend(falls);
             this.startedAt = this.time;
             this._awayT = 0;
@@ -1375,12 +1378,13 @@ export class BossEncounters {
         return pct > PHASE2_FLOOR ? pct : PHASE2_FLOOR;
     }
 
-    /** Spawn level: the row's fixed capstone, else the realm band.
+    /** Spawn level: the row's capstone, or the rider's own past it (the Sand's Warden
+     *  stood at 19 before a rider of 29 and lasted forty seconds), else the realm band.
      *  @param {object} row @returns {number} */
     _bossLevel(row) {
         const b = BOSS_ROW[row.bossKey];
         if (this._recall > 0) return Math.min(40, this._level() + this._recall);
-        if (b && b.fixedLevel > 0) return b.fixedLevel;
+        if (b && b.fixedLevel > 0) return Math.max(b.fixedLevel, Math.min(30, this._level()));
         const kind = row.bossKind === "realm_boss" ? "boss" : "miniboss";
         const lv = this.data && this.data.enemyLevelFor
             ? this.data.enemyLevelFor(this.realm, this._level(), 0.5, kind)

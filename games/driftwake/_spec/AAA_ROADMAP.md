@@ -117,3 +117,9 @@ Missed: Ash at 1920x1080 on Intel is 1-2 ms a frame slower than before; first lo
 4. People: the riders are see-through copies of the hero with no readable face.
 5. The path between landmarks: long empty stretches; empty "???" pages for a new player.
 6. Boss music jumps 4-6 dB where it loops; late reward banners; loose stones you can ride through.
+
+## M9 and M10 (released together 2026-12-29)
+- M9: longer campaign (journeys in two acts, the way home), people with bodies and faces, three difficulties, tighter fights.
+- M10, the owner's playtest of 2026-12-28: one mission told at every moment (take back seven anchors a land), 18 strongholds with 18 twists, garrisons and captains, larger groups, solid scenery, per-land shrines, portals and caches, a new recorded sound set, new interface.
+- Fresh judge's scores: purpose 8, first ten minutes 8, combat 7, surfing 8, world 7, look 7, menus 8, phone 6, pad 7, overall 7.5. Nobody but automated riders has played it.
+- Next, M11: three level zones in each land, new creatures, a fight of its own for every boss, livelier idles.

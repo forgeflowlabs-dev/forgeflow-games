@@ -41,6 +41,7 @@ import { ensureTheme } from "./theme.js";
 import { STORY } from "../quests/storyText.js";
 import { PAIR_KEYS, PAIR_LABEL } from "../progression/boons.js";
 import { ART_SLOTS } from "../progression/arts.js";
+import { artPic, boonPic, pic } from "./face/pictures.js";
 
 /** An Art is queued as "art.<slot>"; a boon pair as "<realm>.<kind>". */
 const isArt = (key) => key.indexOf("art.") === 0;
@@ -65,7 +66,7 @@ const CSS = `
 .dwr-modal {
   position: fixed; inset: 0; z-index: 90;
   display: none; align-items: center; justify-content: center;
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--f-read);
   color: rgba(240, 248, 253, 0.94);
   --dwr-accent: #9fd8f5;
 }
@@ -90,19 +91,19 @@ const CSS = `
   background: rgba(230, 245, 255, 0.28); border-radius: 1px;
 }
 .dwr-kicker {
-  font: 600 11px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 11px/1 var(--f-read);
   letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--dwr-accent);
 }
 .dwr-title {
-  font: 600 22px/1.25 "Segoe UI", system-ui, sans-serif;
+  font: 600 22px/1.25 var(--f-read);
   margin: 7px 0 16px; letter-spacing: 0.01em;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 .dwr-side { margin-bottom: 9px; opacity: 0.8; }
 .dwr-foot {
   margin-top: 14px; text-align: center;
-  font: 500 11px/1.4 "Segoe UI", system-ui, sans-serif;
+  font: 500 11px/1.4 var(--f-read);
   letter-spacing: 0.04em; color: rgba(205, 228, 244, 0.62);
 }
 .dwr-cards { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
@@ -120,18 +121,18 @@ const CSS = `
   transform: translateY(-3px);
   box-shadow: 0 0 20px rgba(160, 225, 255, 0.30), inset 0 0 16px rgba(160, 225, 255, 0.10);
 }
-.dwr-cname { font: 600 19px/1.2 "Segoe UI", system-ui, sans-serif; }
+.dwr-cname { font: 600 19px/1.2 var(--f-read); }
 .dwr-ceff {
-  font: 600 14px/1.35 "Segoe UI", system-ui, sans-serif;
+  font: 600 14px/1.35 var(--f-read);
   color: var(--dwr-accent); margin: 10px 0 12px;
 }
 .dwr-cflav {
-  font: italic 400 12.5px/1.5 "Segoe UI", system-ui, sans-serif;
+  font: italic 400 12.5px/1.5 var(--f-read);
   color: rgba(205, 228, 244, 0.72);
 }
 .dwr-key {
   position: absolute; right: 10px; top: 9px;
-  font: 700 10px/1 "Segoe UI", system-ui, sans-serif;
+  font: 700 10px/1 var(--f-read);
   color: rgba(205, 228, 244, 0.85);
   border: 1px solid rgba(160, 205, 235, 0.35); border-radius: 4px; padding: 3px 6px;
 }
@@ -139,7 +140,7 @@ const CSS = `
 .dwr-row { display: flex; align-items: center; gap: 10px; }
 .dwr-rowlabel {
   width: 150px; flex: none;
-  font: 600 11px/1.3 "Segoe UI", system-ui, sans-serif;
+  font: 600 11px/1.3 var(--f-read);
   letter-spacing: 0.08em; text-transform: uppercase; color: rgba(205, 228, 244, 0.7);
 }
 .dwr-chip {
@@ -149,11 +150,14 @@ const CSS = `
   border: 1px solid rgba(160, 205, 235, 0.22);
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
-.dwr-chip b { display: block; font: 600 13px/1.25 "Segoe UI", system-ui, sans-serif; }
+.dwr-chip b { display: block; font: 600 13px/1.25 var(--f-read); }
 .dwr-chip i {
-  display: block; font: 500 11.5px/1.35 "Segoe UI", system-ui, sans-serif;
+  display: block; font: 500 11.5px/1.35 var(--f-read);
   font-style: normal; color: rgba(205, 228, 244, 0.72); margin-top: 2px;
 }
+.dwr-chip.far { border-style: dashed; background: none; cursor: default; }
+.dwr-chip.far b { color: rgba(225, 238, 247, 0.72); }
+.dwr-chip.far i + i { color: var(--dwr-accent); opacity: 0.9; margin-top: 3px; }
 .dwr-chip.on { border-color: var(--dwr-accent); box-shadow: inset 0 0 12px rgba(160, 225, 255, 0.14); }
 .dwr-chip.on b { color: var(--dwr-accent); }
 .dwr-chip.dim { opacity: 0.42; cursor: default; }
@@ -161,7 +165,7 @@ const CSS = `
   outline: 1px solid rgba(234, 250, 255, 0.85); outline-offset: 2px;
 }
 .dwr-note {
-  font: 500 12px/1.4 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.7);
+  font: 500 12px/1.4 var(--f-read); color: rgba(205, 228, 244, 0.7);
 }
 
 /* The Driftmark toast — non-modal. POSITION (lane F3, measured in the live
@@ -175,7 +179,7 @@ const CSS = `
 #dw-driftmark {
   position: fixed; left: 18px; top: 50%; transform: translate(0, calc(-50% + 8px));
   z-index: 56; display: none; opacity: 0;
-  font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.94);
+  font-family: var(--f-read); color: rgba(240, 248, 253, 0.94);
   padding: 10px 12px 11px; border-radius: 10px;
   background: linear-gradient(180deg, rgba(14, 22, 30, 0.80), rgba(8, 13, 19, 0.88));
   border: 1px solid rgba(160, 205, 235, 0.30);
@@ -410,6 +414,7 @@ export class BoonPick {
         this._body.innerHTML = '<div class="dwr-cards">' + pair.map((p, i) =>
             '<button class="dwr-card" data-pick="' + i + '">' +
             '<span class="dwr-key">' + (i + 1) + "</span>" +
+            pic(art ? artPic(keyOf(key), this._land()) : boonPic(p.id, key.split(".")[0])) +
             (art ? '<div class="dwr-kicker dwr-side">' + (i === 0 ? "Ride" : "Stand") + "</div>" : "") +
             '<div class="dwr-cname">' + esc(p.name) + "</div>" +
             '<div class="dwr-ceff">' + esc(p.effect) + "</div>" +
@@ -442,6 +447,8 @@ export class BoonPick {
         this._show("boon");
         return true;
     }
+
+    _land() { const r = this.ctx.getRealm ? this.ctx.getRealm() : null; return typeof r === "string" ? r : "cold"; }
 
     /** Close without choosing (Esc): an offer stays pending. */
     close() {

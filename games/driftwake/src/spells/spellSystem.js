@@ -40,7 +40,7 @@ import { ShockwaveRings } from "../vfx/shockwave.js";
 import { ImpactBursts } from "../vfx/burst.js";
 import { CastRing } from "../vfx/castRing.js";
 import { ArcDecal } from "../vfx/arcDecal.js";
-import { aimPoint, expDamp } from "./bending.js";
+import { aimPoint, expDamp, rand } from "./bending.js";
 import { sfx } from "../audio/sfx.js";
 import { ART_FX } from "../progression/arts.js";
 
@@ -117,6 +117,16 @@ const BOLT_CYCLE = 0.45;
 const BOLT_SPEED = 21;
 const BOLT_RANGE = 40;
 const BOLT_FALLBACK = 18;
+
+/**
+ * What a cast does to the caster's side of the screen: [view kick up, muzzle
+ * light over the realm's own bolt flash, muzzle seconds], by key. The free ones are small: they come twice a
+ * second. The player's shake setting scales the kick.
+ */
+const KICK = {
+    6: [-0.011, 1.2, 0.11], 7: [-0.026, 1.7, 0.16], 1: [-0.050, 2.2, 0.22],
+    3: [-0.034, 1.8, 0.20], 4: [0.046, 1.8, 0.20], 5: [-0.060, 2.2, 0.30],
+};
 
 /**
  * The cold FROST ARC's geometry, transcribed from `combatData.bolt.arc` the
@@ -325,6 +335,7 @@ export class SpellSystem {
         };
 
         this.lights = new SpellLights();
+        this._muzzT = 0; this._muzzS = 1; this._muzzK = 0; this._kicks = 0;
         /**
          * The 4-slot light block, for `new Terrain(..., { spellUniforms })` and
          * any other material that would rather share the pool by reference than
@@ -388,7 +399,8 @@ export class SpellSystem {
 
         this.water = new WaterBody(scene, sky, shadows, this.lights, this.globals,
             this.realmUniforms);
-        this.crystals = new CrystalField(scene, sky, shadows, this.lights, this.globals);
+        this.crystals = new CrystalField(scene, sky, shadows, this.lights, this.globals,
+            this.realmUniforms);
 
         /** @type {SpellContext} */
         this.ctx = {
@@ -703,6 +715,15 @@ export class SpellSystem {
             if (ch.mana <= 0) this.holdRibbon(false);
         }
 
+        // The palm lights the caster and the ground for a moment.
+        if (this._muzzT > 0) {
+            this._handPosition(1, _hand, 0);
+            const p = ctx.realm.bolt;
+            this.lights.add(_hand[0], _hand[1], _hand[2], 5.2, p.flashR, p.flashG, p.flashB,
+                p.flashK * this._muzzK * this._muzzT / this._muzzS);
+            this._muzzT -= dt;
+        }
+
         // Everything that answers a spell light, after the LAST declaration and
         // before anything renders.
         this.lights.commit();
@@ -790,7 +811,7 @@ export class SpellSystem {
             // the whole body while standing and would re-trigger 2.2 times a
             // second. See the report for the one-line meshChar addition that
             // replaces this with a proper additive-layer row.
-            ctx.controller.castWave = 3;
+            ctx.controller.castWave = 6;
             // LMB is ALWAYS the bolt again (owner 2026-08-12: "LMB was fine
             // as a bolt" — the arc moved to ARC_KEY below; the palette's
             // boltArc flag is retired from this path).
@@ -799,6 +820,7 @@ export class SpellSystem {
             // for it would be a lie 2.2 times a second.
             if (this._fireBolt() >= 0) {
                 sfx.trigger("spell_bolt");
+                this._kick(BOLT_KEY);
                 if (this.arts !== null && this.arts.shard &&
                     ++this._shardN % ART_FX.shardEvery === 0) this._fireShards();
             }
@@ -813,8 +835,9 @@ export class SpellSystem {
             if (this._time < (this._cdUntil[ARC_KEY] || 0)) return;
             this._cdUntil[ARC_KEY] = this._time + this._cd(ARC_KEY, ARC_COOLDOWN);
             this._lastCast = this._time;
-            ctx.controller.castWave = 3;
+            ctx.controller.castWave = 6;
             this._fireArc();
+            this._kick(ARC_KEY);
             sfx.trigger("spell_arc");
             return;
         }
@@ -955,15 +978,41 @@ export class SpellSystem {
         return slot;
     }
 
+    /** The cast answers the hand: a flash and thrown grit at the palm, a kick of
+     *  the view. @param {number} key */
+    _kick(key) {
+        const K = KICK[key], ctx = this.ctx, sp = ctx.spray, p = ctx.realm;
+        if (!K) return;
+        this._muzzT = this._muzzS = K[2]; this._muzzK = K[1];
+        this._kicks = (this._kicks + 1) | 0;
+        if (ctx.rig.punch) ctx.rig.punch(K[0], (this._kicks & 1 ? 0.35 : -0.35) * Math.abs(K[0]));
+        this._handPosition(1, _hand, 0);
+        const big = key !== BOLT_KEY;
+        this.burst.spawn(_hand[0], _hand[1], _hand[2], big ? 0.85 : 0.42, big ? 0.24 : 0.15, 1, p);
+        if (!sp) return;
+        const a = this.aim, n = ((big ? 26 : 9) * ctx.sprayScale) | 0;
+        for (let k = 0; k < n; k++) {
+            const v = 3 + rand() * (big ? 9 : 6);
+            sp.emit(_hand[0], _hand[1], _hand[2],
+                a.x * v + (rand() - 0.5) * 3.2, a.y * v + (rand() - 0.3) * 2.6, a.z * v + (rand() - 0.5) * 3.2,
+                (0.016 + rand() * 0.024) * p.spray.sizeMul, 0.18 + rand() * 0.22, p.bolt.trailKind, 3.2);
+        }
+    }
+
     /** Third Shard: two half-strength bolts, one either side of the last one. */
     _fireShards() {
         const d = this._boltDir;
         const l = Math.hypot(d[0], d[2]) || 1;
         const rx = -d[2] / l, rz = d[0] / l;
         for (let s = -1; s <= 1; s += 2) {
+            // They close on the point the throw was aimed at, so both can land.
+            const hx = _hand[0] + rx * 0.55 * s, hz = _hand[2] + rz * 0.55 * s;
+            const far = Math.max(6, Math.hypot(_aim[0] - _hand[0], _aim[1] - _hand[1], _aim[2] - _hand[2]));
+            const tx = _hand[0] + d[0] * far - hx, ty = d[1] * far - 0.3, tz = _hand[2] + d[2] * far - hz;
+            const tl = Math.hypot(tx, ty, tz);
             const i = this.bolt.fire(
-                _hand[0] + rx * 0.55 * s, _hand[1], _hand[2] + rz * 0.55 * s,
-                d[0], d[1], d[2],
+                hx, _hand[1] + 0.3, hz,
+                tx / tl, ty / tl, tz / tl,
                 BOLT_SPEED, BOLT_RANGE * (this.mods === null ? 1 : this.mods.boltRange), 0, 0.7
             );
             if (i >= 0) this.bolt.power[i] = ART_FX.shardFrac;
@@ -1115,6 +1164,7 @@ export class SpellSystem {
         const key = p.key;
         p.key = 0;
         const rig = this.ctx.rig;
+        this._kick(key);
         // A placed spell comes down where the locked body IS, not where it was
         // when the key went down.
         if ((key === 3 || key === 4) && this.lockOn !== null && this.lockOn.groundAt(_aim, 22)) {
@@ -1254,6 +1304,16 @@ export class SpellSystem {
         } else if (this.ribbon.held) {
             this.ribbon.release();
         }
+    }
+
+    /** Everything the spells have standing in the world goes, now: used at a cut
+     *  to a staged scene, where nothing of the fight belongs in the picture. */
+    settle() {
+        // A cast whose hands are still moving would otherwise go off in the scene.
+        this._pending.key = 0; this._queued = 0;
+        this._cancelAll();
+        this.crystals.clear();
+        this.burst.clear(); this.shockwave.clear(); this.castRing.clear(); this.arcDecal.clear();
     }
 
     _cancelAll() {

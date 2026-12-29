@@ -56,6 +56,17 @@ uniform float uTime;
 void main() { prepassEmit(viewProjection * vec4(lmPoint(uTime), 1.0), 0.0); }
 `;
 
+/** The same thinning for the prepass, or the stone would still shade what is behind it. */
+export const landmarkPrepassFragment = /* glsl */`
+in float vViewZ;
+in float vMask;
+layout(location = 0) out vec4 outColor;
+void main() {
+    if (vViewZ < 2.5) discard;
+    outColor = vec4(vViewZ, vMask, 0.0, 1.0);
+}
+`;
+
 /** The shading, shared with the small moving props (world/wondersRide.js). */
 export const LM_SHADE = /* glsl */`
 #include "lib/common"
@@ -65,9 +76,9 @@ export const LM_SHADE = /* glsl */`
 #include "lib/atmosphere"
 #include "lib/shadowLookup"
 
-uniform vec3 uLmLo[4];
-uniform vec3 uLmHi[4];
-uniform vec4 uLmPar[4];     // roughness, metal, wrap, bump
+uniform vec3 uLmLo[6];     // 4 theirs and 5 yours are banner cloth
+uniform vec3 uLmHi[6];
+uniform vec4 uLmPar[6];     // roughness, metal, wrap, bump
 uniform vec3 uLmCap;        // the realm's ground, lying on it
 uniform vec4 uLmCapP;       // ledge threshold, amount, foot height m, ice amount
 uniform vec3 uLmGlowA;      // low heat
@@ -81,7 +92,7 @@ vec3 lmShade(vec4 P, vec3 Nin, vec4 M, float facet) {
     vec3 V = normalize(uCameraPos - world);
     vec3 L = uSunDir;
     float dist = distance(world, uCameraPos);
-    int mi = int(clamp(M.z + 0.5, 0.0, 3.0));
+    int mi = int(clamp(M.z + 0.5, 0.0, 5.0));
     vec4 par = uLmPar[mi];
 
     vec3 Nf = normalize(cross(dFdx(world), dFdy(world)));
@@ -183,5 +194,9 @@ in vec3 vN;
 in vec4 vM;
 uniform float uLmFacet;
 layout(location = 0) out vec4 outColor;
-void main() { outColor = vec4(lmShade(vP, vN, vM, uLmFacet), 1.0); }
+void main() {
+    // A stone the eye passes through thins out: it must never hide the rider.
+    if (shadowIGN(gl_FragCoord.xy) >= smoothstep(1.6, 3.4, distance(vP.xyz, uCameraPos))) discard;
+    outColor = vec4(lmShade(vP, vN, vM, uLmFacet), 1.0);
+}
 `;

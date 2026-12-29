@@ -1,0 +1,90 @@
+/**
+ * THE LAST PART (lane CAMPAIGN): after the third Warden the way leads back to
+ * the first stone, and everyone the rider helped has come through the gates to
+ * help with it. Six parts on the Cold land; each is led by one of the four, and
+ * what was decided on the way here changes them. The ending waits for it.
+ * Same shape as journeysText2.js; `by` names who leads a part, `after` a main
+ * step of the land in `from`, `whenOf` the book whose choice `when` answers.
+ * A `during` line may be [who, line].
+ */
+export const HOME = {
+    home: {
+        id: "home", cast: "echo", realm: "cold", from: "ash", second: true, last: true, name: "The Echo", title: "Everyone Home", tint: "",
+        who: "All three lands, one tear, and nobody willing to wait at home.",
+        after: "ash.5",
+        call: ["That was the last one. Come back to the first stone. Come back to the Cold.",
+            "And rider, hurry a little. People have been coming through the gates. All of them say you sent for them."],
+        parts: [
+            { id: "home.1", kind: "meet", by: "echo", title: "Company", tracker: "Find the Echo at the First Wake.",
+                at: ["firstWake"],
+                close: ["There you are. Look behind me. I have been alone out here a long time, and now there is a queue.",
+                    "The Drift is a tear. With the Wardens gone it can be sewn shut. But things have come loose along the edge.",
+                    "Sera has a plan. I am told it is mostly riding."] },
+            { id: "home.2", kind: "loop", n: 6, by: "sera", title: "Needle and Thread", tracker: "Ride a circle right round each loose light.",
+                at: ["waitingRiders"], whenOf: "cold2",
+                when: { melt: { line: "The lake is up to my knees back home. Best thing I ever did. Right, needle and thread!", less: 1 },
+                    wall: { line: "I left the new gate open and a note on it. Back soon. Right, needle and thread!", less: 1 } },
+                open: ["See the thread behind your board? Ride right round a light and cross your own line. Stitched!",
+                    "Keep the thorns out of it. A thorn inside the loop cuts the thread."],
+                during: ["Stitched! It tickles, does it not?", "You can take two in one loop. I did three once. Nobody saw.", "Nearly all of them. They are getting quicker, though."],
+                trouble: ["Thread is cut. Keep moving and go round again."],
+                close: ["That is the edge tidy. It looks awful. It will hold.",
+                    "Idris has forty people and a pot of soup at the Lost Keel. He will not leave any of them. Obviously."] },
+            { id: "home.3", kind: "convoy", by: "idris", title: "The Long Table", tracker: "Bring the sledges to the First Wake. Feed the lamps.",
+                at: ["lostKeel", "firstWake"], whenOf: "sand2",
+                when: { roofs: { line: "The roof people brought a table. A whole table. They say it comes, or they stay.", ease: 0.8 },
+                    gate: { line: "Some of these I never met. They came in at the gate. They are on the list now.", ease: 0.8 } },
+                open: ["Every light helps, she says. So we have brought all of ours. Same rule as before. Nobody is left in the dark."],
+                during: ["They have never seen snow. Benn has eaten some. He says it needs salt.", "Something under the drifts. It does not like lamps. Good.",
+                    "Halfway. I am in front this time, and I am not counting. I looked back only twice."],
+                trouble: ["A lamp is out. We stop. We wait. Ride to it."],
+                close: ["All here. The table too. It took six people and one goat.",
+                    "The smith is shouting at the ground by the Leaning Watch. I believe that is where you are needed."] },
+            { id: "home.4", kind: "vents", n: 6, by: "maren", title: "Three Lands, One Leak", tracker: "Shut every vent before it bursts.",
+                at: ["leaningWatch"], whenOf: "ash2",
+                when: { bank: { line: "I brought a coal from our forge, to show this lot what good fire looks like. Now shut the bad ones." },
+                    out: { line: "I put out the fire at home and came here for a rest. Look at this. LOOK at it. Shut those." } },
+                open: ["Pull a tear shut and whatever is in it comes out of the sides. Fire, in snow. It is a disgrace. Go!"],
+                during: ["One! Now it will push harder. You remember.", "That is the first lot. Here is the rest. Of course there is a rest.", "Good. Good! I am not crying, that is steam."],
+                trouble: ["That one blew! Shut it before it does it again!"],
+                close: ["Shut. All of it. Cold feet, warm hands. That is the right way round.",
+                    "So it is just the last seam now. The long one. They tell me you have to outrun it.",
+                    "Do not be brave about it. Be fast."] },
+            { id: "home.5", kind: "front", by: "echo", hard: 1, title: "The Last Seam", tracker: "It closes behind you. Stay ahead, and jump.",
+                at: ["waitingRiders", "firstWake"],
+                open: ["When I pull, the seam shuts from the far end, and it does not stop for anyone. You will be the needle.",
+                    "I broke it going the other way, along this very line. Ride it back for me."],
+                during: [["sera", "FASTER! That is all. That is my advice."], ["idris", "I have opened a page for you. It has one line on it. It says: came back."],
+                    ["maren", "If you fall over now I will never let you forget it. Ride!"], "I can see the first stone. I can see you. Come home."],
+                trouble: ["It caught your heels. Up, and on. I am still pulling."],
+                close: ["It is shut. Listen. No, listen. There is nothing there.",
+                    "I had forgotten quiet. Come and sit with us a moment. There is one small thing left to decide."] },
+            { id: "home.6", kind: "choice", by: "echo", title: "One Small Light", tracker: "Sit with them at the First Wake.",
+                at: ["firstWake"],
+                ask: "One light is left over, no bigger than a hand. The Echo asks you what it is for.",
+                options: [
+                    { id: "lamp", name: "Leave it burning", effect: "Maximum health +5%",
+                        say: "Set it on the first stone and leave it lit. Someone will be lost out here again one day. Someone always is.",
+                        fx: { maxHp: 1.05 }, reward: "A Light Left On", aid: "heal",
+                        after: ["Then I will leave it on. Idris has already written a list of who will trim it.",
+                            "It is ready. Touch the first stone when you are. Take your time. We have some, now."],
+                        echo: "I came this way with a light once, and broke the world with it. This is a better use for one.",
+                        later: { who: "The Echo", warden: ["Well ridden."], on: ["The lamp is still lit."] },
+                        outcome: "A small light burns on the first stone, for whoever is lost next.", ending: "" },
+                    { id: "stars", name: "Let it go up", effect: "Maximum mana +5%",
+                        say: "Let it go. There has been so much light in the way. I do not think any of them have seen the stars.",
+                        fx: { maxMana: 1.05 }, reward: "Stars", aid: "mana",
+                        after: ["There it goes. Oh. Oh, look at Sera's face.",
+                            "It is ready. Touch the first stone when you are. Take your time. We have some, now."],
+                        echo: "I used to know their names. The bright one is new. I think I will call it Rider.",
+                        later: { who: "The Echo", warden: ["Well ridden."], on: ["There is one more star than there was."] },
+                        outcome: "The last light went up, and the sky over the Cold has one more star in it.", ending: "" },
+                ] },
+        ],
+    },
+};
+/** Those who lead a part that is not their own journey's. */
+export const VOICE = {
+    echo: { name: "The Echo", tint: "" }, sera: { name: "Sera", tint: "#c9bcff" },
+    idris: { name: "Idris", tint: "#f0c987" }, maren: { name: "Maren", tint: "#ff9d78" },
+};

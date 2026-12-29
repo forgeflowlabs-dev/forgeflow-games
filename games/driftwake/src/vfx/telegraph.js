@@ -28,6 +28,7 @@
 import * as THREE from "three";
 
 import { shader } from "../core/glsl.js";
+import { S } from "../core/settings.js";
 import { vertex, fragment } from "../shaders/telegraph.glsl.js";
 import { ENEMY_MAX, ATTACK_KIND, STRIKE_PAD_M } from "../combat/enemies.js";
 import { buildGroundFxGrid } from "./groundfxGrid.js";
@@ -76,12 +77,15 @@ export class TelegraphRings {
                 terrain.clipUniforms, terrain.deformUniforms, {
                 uTeleA: { value: this.a },
                 uTeleB: { value: this.b },
+                uTeleUnit: (this._unit = { value: 1 }),
             }),
             side: THREE.DoubleSide,
             transparent: true,
             depthTest: true,
             depthWrite: false,
-            blending: THREE.AdditiveBlending,
+            // premultiplied: it covers, and so stays red on snow and sand
+            blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+            blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
         });
 
         this.mesh = new THREE.Mesh(this.geometry, this.material);
@@ -103,10 +107,10 @@ export class TelegraphRings {
         if (this.enabled && e) {
             // Warning tint: the realm's flash hue pulled 65% toward red-hot,
             // so a hostile ring never reads as one of the player's own.
-            const p = this.spells.ctx.realm.bolt;
-            const wr = p.flashR + (1.35 - p.flashR) * 0.65;
-            const wg = p.flashG + (0.30 - p.flashG) * 0.65;
-            const wb = p.flashB + (0.16 - p.flashB) * 0.65;
+            // [M10 CLEAR] one red in every land: the realm's own light in it was
+            // what turned it pink on snow and cream on sand.
+            const wr = 1.35, wg = 0.10, wb = 0.07;
+            this._unit.value = 1 / Math.max(0.02, S.exposure);
 
             for (let i = 0; i < ENEMY_MAX && j < TELE_MAX; i++) {
                 if (!e.alive[i]) continue;

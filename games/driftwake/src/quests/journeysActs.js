@@ -12,6 +12,8 @@
  * the companion waits, the light lies a few metres back, the ring keeps most of
  * its warmth, a cut cord stays cut the second time round.
  *
+ * The second acts' eleven are in journeysMore.js; they run on the same clock.
+ *
  * One runs at a time. `update` allocates nothing; routes are found a few cells
  * a frame. The owner listens through `tell(what, n)`:
  *   'start' 'at' (n = share of the way, 0..1) 'stop' (n = stop index) 'touch'
@@ -20,6 +22,7 @@
 import { PLAY_RADIUS } from "../terrain/terrain.js";
 import { enemyLevelFor } from "../combat/combatData.js";
 import { rngNext, rngSeed } from "../core/rng.js";
+import { begin as beginMore, step as stepMore, setUp, clearUp } from "./journeysMore.js";
 
 const len2 = (x, z) => Math.sqrt(x * x + z * z);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -29,7 +32,7 @@ export const ACT = Object.freeze({
     RIDE_NEAR: 16, RIDE_FAR: 26, RIDE_UP_S: 11, RIDE_DOWN_S: 9, RIDE_AHEAD: 7,
     CARRY_SLOW: 6.0, CARRY_FAST: 8.5, CARRY_DOWN_S: 7, CARRY_UP_S: 5, CARRY_MERCY: 3,
     CHASE_TOUCH: 3.8, CHASE_HOME: 105, CHASE_TIRE_S: 5,
-    HOLD_R: 13, HOLD_S: 38, HOLD_LEAK: 0.55,
+    HOLD_R: 13, HOLD_S: 38, HOLD_LEAK: 0.55, HOLD_FELL_S: 3.5, HOLD_FELL_R: 42, HOLD_FELL_MOST: 0.5,
     CUT_IN: 7, CUT_OUT: 30, CUT_S: 42, CUT_MORE_S: 12, CUT_SPEED: 4.5, CUT_NEAR: 48,
 });
 export const CORDS_MAX = 5;
@@ -127,6 +130,7 @@ export class Router {
                     const m = nz * N + nx, wx = at(nx), wz = at(nz);
                     if (this._shut[m] || len2(wx, wz) > PLAY_RADIUS - 25) continue;
                     if (m !== goal && this.solid(wx, wz, 7)) continue;
+                    if (this.solid((wx + at(cx)) / 2, (wz + at(cz)) / 2, 3)) continue;      // a stone between the two
                     const d = CELL * (k >= 8 ? 1.4142 : 1), up = (high(m) - h0) / d;
                     // a climb is paid for dearly, a cliff is as good as a wall
                     const cost = d * (1 + (up > 0.06 ? (up - 0.06) * 9 : 0) + (up > 0.42 ? 30 : 0) + (up < -0.75 ? 12 : 0));
@@ -223,6 +227,8 @@ export class Acts {
         this._seen = 0;
         this._kept = { x: 0, z: 0, realm: "", m: 0 };
         this.stats = { started: 0, done: 0, fails: 0, byKind: {} };
+        this.last = -1; this.home = null; this.ease = 1;
+        setUp(this);
     }
 
     /**
@@ -232,14 +238,15 @@ export class Acts {
     start(s) {
         this.stop();
         this.kind = s.kind; this.realm = s.realm; this.stops = s.stops;
-        this.on = true; this.phase = "wait"; this.t = 0; this.fails = 0;
+        this.on = true; this.phase = "wait"; this.t = 0; this.fails = 0; this._fed = 0;
         this.meter = 0; this.clock = -1; this.bad = false; this.have = 0; this.need = 0;
         this.arrive = s.arrive || ACT.ARRIVE_R;
         this.seconds = s.seconds || 0;
         this.rounds = s.rounds || 1; this.round = 0;
         this.foes = s.foes !== false;
         this.leg = 1; this.s = 0; this._far = 0; this._cool = 0; this._near = 0; this._along = 0; this._mark = 0;
-        this._tn = 0; this._wave = 0; this._shake = 0;
+        this._tn = 0; this._wave = 0; this._shake = 0; this.share = 1; this.last = -1;
+        clearUp(this);
         this._rng[0] = rngSeed(Math.round(s.stops[0].x), Math.round(s.stops[0].z), s.kind.length, 91);
         const a = s.stops[0], it = this.it;
         it.x = a.x; it.z = a.z; it.v = 0; it.held = false; it.on = s.kind !== "hold" && s.kind !== "cut";
@@ -247,6 +254,7 @@ export class Acts {
         if (s.kind === "ride" || s.kind === "carry") this.route.plan(s.stops);
         if (s.kind === "chase") { this.need = s.touches || 1; if (s.from) { it.x = s.from.x; it.z = s.from.z; } }
         if (s.kind === "cut") { this.need = Math.min(CORDS_MAX, s.cords || 3); this._string(); }
+        beginMore(this, s);
         const k = this._kept;
         if (s.kind === "hold" && k.m > 0 && k.realm === s.realm && k.x === a.x && k.z === a.z) { this.meter = k.m; this._wave = Math.floor(k.m * 3); }
         k.m = 0;
@@ -259,6 +267,24 @@ export class Acts {
         if (this.on && this.kind === "hold" && this.phase === "live") { const k = this._kept; k.x = this.stops[0].x; k.z = this.stops[0].z; k.realm = this.realm; k.m = this.meter; }
         this.on = false; this.it.on = false; this.kind = ""; this.phase = "wait";
         this._goHome(0);
+    }
+
+    /** @param {{x:number,z:number}[]} stops */
+    plan(stops) { this.route.plan(stops); }
+
+    /** The nearest free ground to (x, z). Allocates. */
+    near(x, z) {
+        for (let r = 0; r <= 18; r += 3) for (let k = 0; k < (r ? 8 : 1); k++) {
+            const a = k * Math.PI / 4, px = x + Math.sin(a) * r, pz = z - Math.cos(a) * r;
+            if (!this.route.solid(px, pz, 2.5)) return { x: px, z: pz };
+        }
+        return { x, z };
+    }
+
+    /** Free ground some way behind the rider. */
+    _aside_(x, z) {
+        const v = this.ctx.character.velocity, l = v ? len2(v.x, v.z) : 0;
+        return this.near(x - (l > 1 ? v.x / l : 0) * 22, z - (l > 1 ? v.z / l : 1) * 22);
     }
 
     _live() { this.phase = "live"; this.t = 0; this.tell("start", 0); }
@@ -296,6 +322,7 @@ export class Acts {
             case "chase": this._chase(dt, c, dead); break;
             case "hold": this._hold(dt, c, dead); break;
             case "cut": this._cut(dt, c, dead); break;
+            default: stepMore(this, dt, c, dead);
         }
     }
 
@@ -431,6 +458,20 @@ export class Acts {
         if (this.foes && this._wave < 3 && this.meter > this._wave * 0.33 && inside) { this._send(a.x, a.z, this._wave, 25, 3); this._wave++; }
         this._tellAt(this.meter);
         if (this.meter >= 1) this._done();
+    }
+
+    /** Something fell near a kindling ring: the light takes it, and catches sooner.
+     *  @returns {boolean} did it count */
+    felled(x, z) {
+        if (!this.on || this.kind !== "hold" || this.phase !== "live" || this.bad) return false;
+        const a = this.stops[0];
+        if (len2(x - a.x, z - a.z) > ACT.HOLD_FELL_R) return false;
+        // half of it at most: the rest is standing by it
+        const k = Math.min(ACT.HOLD_FELL_S / (this.seconds || ACT.HOLD_S), ACT.HOLD_FELL_MOST - this._fed);
+        if (k <= 0) return false;
+        this._fed += k;
+        this.meter = clamp(this.meter + k, 0, 1);
+        return true;
     }
 
     /* ---- cut ---- */

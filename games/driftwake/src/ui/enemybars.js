@@ -100,7 +100,7 @@ const CSS = `
   position: absolute; left: 50%; top: 9px;
   transform: translateX(-50%);
   white-space: nowrap;
-  font: 600 10px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 10px/1 var(--f-read);
   color: rgba(226, 244, 255, 0.95);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
   display: none;
@@ -134,7 +134,7 @@ const CSS = `
 #enemybars .eb.break   .st-break   { display: block; }
 #enemybars .st-slow {
   display: none;
-  font: 700 9px/1 "Segoe UI", system-ui, sans-serif;
+  font: 700 9px/1 var(--f-read);
   color: #9fdcff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
 }
@@ -181,7 +181,7 @@ const CSS = `
 #enemybars .bossbar.on { opacity: 0.96; }
 #enemybars .boss-name {
   text-align: center;
-  font: 600 14px/1.2 "Segoe UI", system-ui, sans-serif;
+  font: 600 14px/1.2 var(--f-read);
   letter-spacing: 0.12em;
   color: rgba(240, 248, 253, 0.94);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 8px rgba(150, 210, 255, 0.3);
@@ -340,7 +340,7 @@ export class EnemyBars {
         boss.innerHTML =
             '<div class="boss-name"></div>' +
             '<div class="boss-hp"><div class="eb-fill"></div></div>' +
-            '<div class="boss-stance"><div class="eb-fill"></div></div>';
+            '<div class="boss-stance"><div class="eb-fill"></div></div><div class="boss-hint"></div>';
         el.appendChild(boss);
         this._boss = boss;
         this._bGuard = false;
@@ -373,6 +373,8 @@ export class EnemyBars {
         /** Cached boss-frame state. */
         this._bOn = false;
         this._bNameTxt = "";
+        /** [M10 FACE] combat/captains.js: a captain has the big bar too, with how to beat him. */
+        this.captains = null; this._bHint = ""; this._bossHint = boss.querySelector(".boss-hint");
         this._bHp = -1;
         this._bStance = -1;
 
@@ -522,6 +524,15 @@ export class EnemyBars {
         for (let s = 0; s < reg.count; s++) {
             if (reg.kind[s] === "boss") { bossSlot = s; break; }
         }
+        // [M10 FACE] no Warden here: the captain of the hold being fought for.
+        const caps = this.captains && this.captains.live;
+        let cap = null;
+        if (bossSlot < 0 && caps) {
+            for (let i = 0; i < caps.length && !cap; i++) if (caps[i].on && caps[i].id >= 0 && reg.slot(caps[i].id) >= 0) cap = caps[i];
+            if (cap) bossSlot = reg.slot(cap.id);
+        }
+        const hint = cap && cap.def && cap.def.hint ? cap.def.hint : "";
+        if (hint !== this._bHint) { this._bHint = hint; this._bossHint.textContent = hint; }
         const bOn = bossSlot >= 0;
         if (bOn !== this._bOn) {
             this._bOn = bOn;

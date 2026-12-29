@@ -106,6 +106,24 @@ layout(location = 0) out vec4 outColor;
  */
 const vec3 ICE_ABSORB = vec3(2.35, 0.60, 0.24);
 
+/** The land's own stone, for the SPELL only (crystals.js defines SPELL_STONE):
+ *  the shrines and the gate draw with this stage too, and stay ice. surface.w
+ *  is 0 in the Cold, where nothing below changes; Sand grows burnt glass, Ash
+ *  basalt with fire in it. */
+#ifdef SPELL_STONE
+uniform vec3 uRealmAbsorb;
+uniform vec3 uRealmScatter0;
+uniform vec3 uRealmScatter1;
+uniform vec3 uRealmBody;
+uniform vec3 uRealmLitTint;
+uniform vec3 uRealmEmissive;
+uniform vec4 uRealmSurface;
+#else
+const vec3 uRealmAbsorb = vec3(0.0), uRealmScatter0 = vec3(0.0), uRealmScatter1 = vec3(0.0);
+const vec3 uRealmBody = vec3(0.0), uRealmLitTint = vec3(0.0), uRealmEmissive = vec3(0.0);
+const vec4 uRealmSurface = vec4(0.0);
+#endif
+
 void main() {
     vec3 world = vWorldH.xyz;
     float vHeight01 = vWorldH.w;
@@ -156,7 +174,8 @@ void main() {
         (0.16 + 0.42 * (1.0 - vHeight01)) * (0.7 + 2.0 * (1.0 - NdotV)),
         0.02, 1.4
     );
-    vec3 transmit = exp(-ICE_ABSORB * path);
+    float land = step(0.001, uRealmSurface.w);
+    vec3 transmit = exp(-mix(ICE_ABSORB, uRealmAbsorb, land) * path);
 
     // ---- refraction, with dispersion ---------------------------------------
     // Same construction as the spell water, tighter IORs and a sharper mip: ice
@@ -181,7 +200,8 @@ void main() {
     // enters the far facet, scatters off inclusions, and leaves toward the eye,
     // tinted by everything it did not survive.
     float through = backScatter(N, L, V, 0.42, 2.2, 1.0);
-    vec3 deepTint = mix(vec3(0.42, 0.74, 1.0), vec3(0.86, 0.95, 1.0),
+    vec3 deepTint = mix(mix(vec3(0.42, 0.74, 1.0), uRealmScatter0, land),
+                        mix(vec3(0.86, 0.95, 1.0), uRealmScatter1, land),
                         exp(-path * 2.5));
     color += sun * INV_PI * deepTint * through * sssStrength * 1.6
            * mix(0.25, 1.0, shadow);
@@ -193,7 +213,7 @@ void main() {
 
     // ---- frosted skin --------------------------------------------------------
     if (frost > 0.002) {
-        vec3 fa = vec3(0.88, 0.915, 0.965);
+        vec3 fa = mix(vec3(0.88, 0.915, 0.965), uRealmBody, land);
         vec3 fc = fa * INV_PI * sun * wrapDiffuse(NdotL, 0.62) * shadow;
         fc += fa * INV_PI * skyIrradiance(N);
         fc += snowSubsurface(N, L, V, sun, 0.4, sssStrength, 1.3)
@@ -201,10 +221,22 @@ void main() {
         color = mix(color, fc, frost * 0.9);
     }
 
+    // ---- stone ---------------------------------------------------------------
+    // Basalt is not glass: a dark solid, split by seams still hot from the ground.
+    float stone = land * clamp(uRealmEmissive.r, 0.0, 1.0);
+    if (stone > 0.0) {
+        vec3 rock = uRealmBody * (0.55 + 0.45 * grain);
+        vec3 rc = rock * INV_PI * (sun * wrapDiffuse(NdotL, 0.25) * shadow + skyIrradiance(N));
+        color = mix(color, rc, 0.94 * stone);
+        float seam = abs(noise2(vec2(world.x + world.z, world.y * 0.45) * 3.1 + vSeed * 31.0));
+        float hot = (1.0 - smoothstep(0.0, 0.10, seam)) * (1.0 - 0.75 * vHeight01) + 0.5 * frost;
+        color += uRealmEmissive * hot * stone;
+    }
+
     // ---- surface -------------------------------------------------------------
     // Fresnel is NOT capped here — the water caps at 0.72; ice is allowed to go
     // to a full mirror at grazing. Reflection mip is driven by roughness.
-    float rough = mix(0.045, 0.42, frost);
+    float rough = mix(mix(0.045, uRealmSurface.x, land), 0.42, frost);
     vec3 F = fresnelSchlick(NdotV, vec3(0.021));
     vec3 skyRefl = textureLod(uSkyLUT, dirToLatLong(mirror), rough * 6.0).rgb;
     color = mix(color, skyRefl, F * (1.0 - frost * 0.75));
@@ -229,7 +261,7 @@ void main() {
 
     if (spellLightCount > 0.5) {
         color += spellLightingSurface(
-            world, N, V, mix(vec3(0.3, 0.6, 0.85), vec3(0.88), frost),
+            world, N, V, mix(mix(vec3(0.3, 0.6, 0.85), mix(uRealmLitTint, uRealmBody, stone), land), mix(vec3(0.88), uRealmBody, land), frost),
             vec3(0.021), rough, 0.5
         );
     }
@@ -246,7 +278,7 @@ void main() {
     // The 0.46 floor is high enough that a crystal never disappears against the
     // field behind it.
     float alpha = clamp(
-        0.46 + 0.34 * (1.0 - exp(-path * 2.2)) + 0.26 * (1.0 - NdotV) + frost * 0.55,
+        0.46 + 0.34 * (1.0 - exp(-path * 2.2)) + 0.26 * (1.0 - NdotV) + frost * 0.55 + stone,
         0.0, 1.0
     );
 

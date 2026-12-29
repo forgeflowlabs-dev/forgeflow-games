@@ -55,6 +55,7 @@ export class Vortex {
 
         this.t = 0;
         this.x = 0;
+        this.y = 0;      // ground height: the sound is placed by it
         this.z = 0;
         this.spin = 0;
         this._stripOwed = 0;
@@ -111,6 +112,7 @@ export class Vortex {
         // would be the single most effect-like thing it could do.
         this.x = this.pinned ? this._pinX : ctx.controller.position.x;
         this.z = this.pinned ? this._pinZ : ctx.controller.position.z;
+        this.y = ctx.terrain.heightAt(this.x, this.z);
 
         const env = smooth01(this.t / RAMP) * (1 - smooth01((this.t - RAMP - HOLD) / FADE));
         // Spins up and KEEPS SPINNING: the rotation does not ease out with the
@@ -127,7 +129,7 @@ export class Vortex {
         // IS the light source. One call, three realms, no branch.
         const L = ctx.realm.light;
         ctx.lights.add(
-            this.x, ctx.terrain.heightAt(this.x, this.z) + 1.3, this.z,
+            this.x, this.y + 1.3, this.z,
             9.0, 0.46 * L.r, 0.74 * L.g, 1.0 * L.b, 9.0 * env * L.mult
         );
     }

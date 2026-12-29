@@ -125,10 +125,13 @@ import { Hazards } from "./combat/bosses/hazards.js";
 import { ArenaProps } from "./combat/bosses/props.js";
 import { BossIntro } from "./ui/bossIntro.js";
 import { HazardFx } from "./vfx/hazardFx.js";
+import { RidingStyle } from "./combat/ridingStyle.js";   // [M9 FIGHT]
+import { teachRiding } from "./ui/difficulty.js";   // [M9 FIGHT]
+import { NAMES as DIFFICULTIES, challenge, setDifficulty } from "./core/difficulty.js";   // [M9 FIGHT]
 import { ArenaPropsFx } from "./world/arenaProps.js";
 import { ArenaRing } from "./vfx/arenaRing.js";
 import { sfx } from "./audio/sfx.js";
-import { SpawnShrine } from "./world/shrine.js";
+import { SpawnShrine, startYaw } from "./world/shrine.js";
 // [laneL] The realm landmark layer (world/landmarks.js) — three procedural
 // monument types per realm in one mesh, three draws for the whole layer.
 import { Landmarks } from "./world/landmarks.js";
@@ -137,6 +140,8 @@ import { MeshEnemies } from "./combat/meshEnemies.js";
 import { WeatherField } from "./vfx/weather.js";
 import { TelegraphRings } from "./vfx/telegraph.js";
 import * as realms from "./world/realms.js";
+import { Captains } from "./combat/captains.js";
+import { Garrisons } from "./combat/garrisons.js";
 import { Encounters } from "./combat/encounters.js";
 // [LANE B] the arena director + the gate a realm boss opens.
 import { BossEncounters } from "./combat/bossEncounters.js";
@@ -156,6 +161,7 @@ import { audio } from "./audio/audio.js";
 // player-facing UI (lane U). They never import each other; they meet on ONE
 // event bus (quests/events.js — its header is the event catalogue) and ONE
 // shared ctx object (`mctx`, built in the construction block below).
+import { Place } from "./world/place.js";   // [M10 PLACE]
 import { bus as questBus } from "./quests/events.js";
 import { QuestSystem } from "./quests/questSystem.js";
 import { RelicCaches } from "./world/caches.js";
@@ -532,8 +538,9 @@ async function boot() {
     // fire on `showCharacter` — the figure's own (registered in its
     // constructor) and this one; this one is registered later, so it runs
     // after and owns the final state.
+    let riderOff = false;                                    // out of the ending's picture
     const applyBodyVisibility = () => {
-        const show = S.showCharacter !== false;
+        const show = S.showCharacter !== false && !riderOff;
         const meshOn = !!S.meshCharacter;
         figure.setVisible(show && !meshOn);
         meshChar.setVisible(show && meshOn);
@@ -583,6 +590,7 @@ async function boot() {
     // Placed 7.5 m along the BOOT camera bearing (rig.yaw starts 2.4), so
     // the monument stands in the opening frame.
     const shrine = new SpawnShrine(terrain, spells.crystals, 5.0, 5.5);
+    rig.yaw = character.facing = startYaw(shrine.positions, "cold");
     // ---- [LANE B] the realm portal (world/portal.js) --------------------
     // Constructed HERE, beside the shrine, for one reason: its material is a
     // second variant of the crystal pipeline and this is the last point
@@ -724,8 +732,11 @@ async function boot() {
     // other without importing each other.
     /** @type {Record<string, any>} */
     const mctx = {};
+    mctx.depthPass = depthPass; mctx.spray = spray;   // [M10 PLACE]
     // ------------------------------------------------- [MEANING LAYER] END
 
+    /** [M10 FACE] made once the game systems stand. @type {any} */
+    let face = null;
     const realmVeil = new RealmVeil();
     /** Every crossing goes behind the veil (ui/realmVeil.js). Time is held for
      *  it, or the rider falls and is hit in a world nobody can see. */
@@ -757,6 +768,9 @@ async function boot() {
         // the gate all drop here, before the runtime sweep below removes the
         // body underneath them.
         bossEncounters.setRealm(token);
+        // [M10 WAR] a garrison belongs to its land
+        if (mctx.garrisons) mctx.garrisons.clear();
+        // [/M10 WAR]
         enemies.clear();
         // [LANE-M motes] the old realm's drops do not follow the player across
         // — same rule the enemy sweep above enforces, same reason.
@@ -821,7 +835,7 @@ async function boot() {
         // schedules lands on the NEW heightfield: the old realm's monuments
         // sink, the new realm's rise, and every prism base is re-sampled three
         // frames later once the re-bake has run inside terrain.update().
-        landmarks.setRealm(token);
+        landmarks.setRealm(token); mctx.solids && place.setRealm(token);   // [M10 PLACE]
         hazardFx.clear(); arenaPropsFx.setRealm(token);
         arenaRing.clear(); arenaRing.setRealm(token);
         // ----------------------- [MEANING LAYER] lane W: world activities
@@ -1002,7 +1016,22 @@ async function boot() {
     rig.clearHook = (ax, az, bx, bz) => bossEncounters.clearArm(ax, az, bx, bz);
     // The portal's own realm change goes through the ONE enterRealm above, so
     // a gate can never half-apply a realm.
-    bossEncounters.enterRealm = (token) => enterRealm(token);
+    bossEncounters.enterRealm = async (token) => {
+        const fresh = !progression.isShrineLit(token, "cold_spawn");
+        const done = await enterRealm(token);
+        // [M10] A land seen for the first time begins at its first anchor, as
+        // the game itself does. Where the old land's gate stood may be the yard
+        // of a stronghold here, and the siege began before the land had a word.
+        const s = shrine.positions[0];
+        if (fresh && s) {
+            const c = character, yaw = startYaw(shrine.positions, token);
+            c.position.set(0, terrain.heightAt(0, 0), 0);
+            c.velocity.set(0, 0, 0); c.vertVel = 0; c.airborne = false; c.airHeight = 0;
+            c.facing = yaw; rig.yaw = yaw; rig._first = true;
+            if (rig.pivotVel) rig.pivotVel.set(0, 0, 0);
+        }
+        return done;
+    };
     // ------------------------------- [INTEGRATOR] boss payout: laneB -> laneM
     // `motes.update` deliberately SKIPS TIER.BOSS kills (motes.js:279) so the
     // arena director owns its own payout, and motes.js:23/:230 pins that
@@ -1039,6 +1068,9 @@ async function boot() {
         getRealm: () => realmToken, input, S, set, bus: questBus,
         sky, shadows, overlay, hud, minimap, motes, wake,
     });
+    // [M10 PLACE] what stands is solid; the shrines, the gate and the strongholds of each land
+    const place = new Place(mctx);
+    // [/M10 PLACE]
     // ---- lane Q: the main quest (20 steps), onboarding, gating, waypoint.
     const quests = new QuestSystem(mctx);                    // -> mctx.quests
     // ---- lane W: relic caches, wake trials, bounties, the waypoint column.
@@ -1049,7 +1081,6 @@ async function boot() {
     const trials = new WakeTrials(mctx);
     mctx.trials = trials;
     bossEncounters.landmarks = landmarks;
-    rig.stoneHook = (px, py, pz, ex, ey, ez) => landmarks.armClear(px, py, pz, ex, ey, ez);
     bossEncounters.trials = trials;      // arenas keep off the surf courses
     const bounties = new Bounties(mctx);
     mctx.bounties = bounties;
@@ -1065,6 +1096,8 @@ async function boot() {
     // ---- lane R: rewards and the shrine hub. Modifiers FIRST (every other
     // reward writes into it), Relics before Shop (the shop sells slot 3).
     const mods = new Modifiers(mctx);                        // -> mctx.mods
+    bossEncounters.mods = mods;
+    mctx.showRider = (v) => { riderOff = !v; applyBodyVisibility(); };
     const relics = new Relics(mctx);                         // -> mctx.relics
     const boons = new Boons(mctx);                           // -> mctx.boons
     const shop = new Shop(mctx);                             // -> mctx.shop
@@ -1108,12 +1141,45 @@ async function boot() {
 
     living.attach({ weather, depthPass });   // [LANE WORLD]
     // [M8 SCENES] story figures wear the rider's own mesh; main's calls to bossIntro drive the scenes
-    mctx.scenes.attach({ meshChar, bossIntro, audio });
+    await mctx.scenes.attach({ meshChar, bossIntro, audio, depthPass });    // [M9 PEOPLE] waits for their bodies
     // [/M8 SCENES]
     // [M8 CAMPAIGN] the three journeys and the ways the ring stones wake; the quest engine runs them
     const [{ Journeys }, journeysUi] = await Promise.all([import("./quests/journeys.js"), import("./quests/journeysUi.js")]);
     new Journeys(mctx, journeysUi);
     // [/M8 CAMPAIGN]
+    // [M9 FIGHT] fighting from the board; a staged scene starts on a clean field
+    const riding = new RidingStyle(enemies, registry, character, spellHits);
+    questBus.on("scene:begin", () => { spells.settle(); hazards.clear(); hazardFx.clear(); });
+    teachRiding(mctx, riding);
+    // [/M9 FIGHT]
+    // [M9 CAMPAIGN] what the second acts stand on the ground shades like the rest of the land
+    mctx.journeys.fx.props.registerPrepass(depthPass);
+    mctx.journeys.wayside.props.registerPrepass(depthPass);
+    // [/M9 CAMPAIGN]
+    // [M10 WAR] captains and garrisons (combat/garrisons.js); before the strongholds: they start them
+    mctx.captains = new Captains(enemies, { solids: () => mctx.solids || null, hooks: bossEncounters.fight.hooks });
+    mctx.motes = motes;                    // [M10 CLEAR] a broken burrow or cage gives a little life back
+    mctx.garrisons = new Garrisons({ enemies, registry, controller: character, bus: questBus, captains: mctx.captains,
+        solids: () => mctx.solids || null, view: () => rig.forward });
+    encounters.garrisons = mctx.garrisons;
+    encounters.view = () => rig.forward;
+    encounters.mission = () => (mctx.mission ? mctx.mission.view : null);
+    const onStone = (x, y, z) => questBus.emit("bolt:stone", { x, y, z });
+    enemies.onStone = onStone; spells.bolt.onStone = onStone;
+    // [/M10 WAR]
+    // [M10 MISSION] the held anchors, and the one mission every other system answers to
+    mctx.hazards = hazards;
+    const [{ Strongholds }, { StrongholdsFx }, { Mission }] = await Promise.all([import("./world/strongholds.js"), import("./world/strongholdsFx.js"), import("./quests/mission.js")]);
+    const strongholds = new Strongholds(mctx), strongholdsFx = new StrongholdsFx(mctx), mission = new Mission(mctx);
+    strongholdsFx.registerPrepass(depthPass);
+    // [/M10 MISSION]
+    // [M10 FACE] title scene, front door, goal mark, great cards (ui/face/)
+    const [{ Face }, { NOTES: foeNotes }, { HOLDS: holdNames }] = await Promise.all([import("./ui/face/face.js"), import("./core/difficulty.js"), import("./quests/strongholdData.js")]);
+    face = new Face({ mctx, audio, enterRealm, rig, character, terrain, sky, notes: foeNotes,
+        savedLand: () => (progression.hasSave() && progression.savedPos && progression.savedPos.realm) || "cold",
+        nameOf: (r, id) => (holdNames[r] && holdNames[r][id] ? holdNames[r][id].name : "") });
+    enemyBars.captains = mctx.captains;
+    // [/M10 FACE]
     initInput(canvas, { onToggleOverlay: () => overlay.toggle() });
     // [LANE CONTROLS] runs from pollInput from here on.
     const controlsLayer = initControls();
@@ -1175,7 +1241,7 @@ async function boot() {
         wake.mesh, spray.mesh, fxTelegraph.mesh,
         keeper,
         motes.mesh,   // [LANE-M motes]
-        portal.mesh,  // [LANE B] the gate's crystal variant, compiled hidden
+        ...place.warmUpMeshes,   // [M10 PLACE] shrines, the gate and its sheet, strongholds, storm
         hazardFx.mesh, ...arenaPropsFx.warmUpMeshes, ...arenaRing.warmUpMeshes,
         // [MEANING LAYER] lane W's three pipelines (seeded above).
         ...caches.warmUpMeshes, ...trials.warmUpMeshes, ...beacon.warmUpMeshes,
@@ -1263,7 +1329,9 @@ async function boot() {
         // [HITSTOP] the one dt hook: impact frames dilate the whole clock.
         relock.update(dtMs / 1000);
         const dt = S.freezeTime ? 0 : hitstop.scale(dtMs / 1000);
-        time += dt;
+        // [M10 FACE] the title is alive: things that are only seen move, the game does not.
+        const vdt = dt || (face !== null ? face.title.vis(dtMs / 1000) : 0);
+        time += vdt;
 
         pollInput();
         bossIntro.hold();
@@ -1287,7 +1355,7 @@ async function boot() {
         }
         // -------------------------------------------- [LANE-E storm edge] END
         terrain.clampToPlayArea(character.position);
-        if (dt > 0) landmarks.pushOut(character.position, character.velocity);   // [LANE WORLD] stone is solid
+        place.update(dt);   // [M10 PLACE] stone is solid (world/solids.js)
         // Pose and simulate before the contact pass: the footprints are stamped
         // at the boot's actual planted position, which only exists once the
         // figure has been solved.
@@ -1295,7 +1363,8 @@ async function boot() {
         // The mesh rider's mixer + pose layer. After the controller, so it
         // reads this frame's motion; before the shadow render, because its
         // skeleton texture is consumed first by the cascades.
-        meshChar.update(dt);
+        meshChar.calm = !mctx.stage.combat || !!(mctx.scenes && mctx.scenes.active);   // [M9 JUDGE] stand up straight
+        meshChar.update(vdt);
         contact.update(dt);
         const tChar = performance.now();
 
@@ -1311,6 +1380,7 @@ async function boot() {
         // the ending is in its flyover / card / credits phase.
         ending.drive();
         bossIntro.drive(dt);
+        if (face !== null) face.title.drive(dtMs / 1000);   // [M10 FACE]
 
         // Jitters the projection and republishes everything the screen-space
         // passes derive from the camera. Must be after the rig has moved and
@@ -1335,7 +1405,7 @@ async function boot() {
         // ticks, the dodge-surf window, Undying Wake, mote heal bonus. Right
         // after the damage pass, so this frame's hits are what it reads.
         mods.update(dt);
-        shrine.update(dt);
+        shrine.update(dt); place.looks(vdt);   // [M10 PLACE] vdt: the storms turn on the title too
         // [LANE-L landmarks] Growth / realm cross-fade / post-swap re-ground.
         // A settled, un-swapped layer is a strict no-op — no upload, no uniform
         // write, no allocation.
@@ -1354,6 +1424,10 @@ async function boot() {
         // life dilate with everything else during a hit-stop.
         motes.update(dt);
         encounters.update(dt);
+        // [M10 WAR] whoever holds a stronghold, and the stone everybody walks round
+        enemies.solids = spellHits.solids = spells.bolt.solids = mctx.solids || null;
+        mctx.garrisons.update(dt);
+        // [/M10 WAR]
         // [LANE B] the arena director, after the pack director so a boss that
         // arms this frame sees the field the packs just left, and after
         // `enemies.update` so the registry positions its leash reads are this
@@ -1380,7 +1454,7 @@ async function boot() {
         // the live uniform, so the boost lands without compounding across
         // frames. Also after the rig moved, so its billboards face this frame's
         // camera rather than last frame's.
-        weather.update(dt, rig.camera);
+        weather.update(vdt, rig.camera);
         living.update(dt);   // [LANE WORLD] after weather: its moods scale this frame's haze
         // After the bodies moved: the cycle sorts by CURRENT distance and
         // drops a target that died or left range this frame.
@@ -1399,6 +1473,11 @@ async function boot() {
                 () => { realmSwitching = false; },
                 () => { realmSwitching = false; });
         }
+        // [M10 MISSION] before the quest engine: it asks the mission where to point
+        strongholds.update(dt);
+        mission.update(dt);
+        strongholdsFx.update(dt);
+        // [/M10 MISSION]
         progression.update(dt);
         // ------------------------------------ [MEANING LAYER] frame: logic
         // AFTER progression.update: progression drains the registry's kill
@@ -1496,6 +1575,7 @@ async function boot() {
         dialogue.update(dt);
         toasts.update(dt);
         storyCards.update(dt);   // [LANE STORY]
+        if (mctx.face) mctx.face.update(dt);   // [M10 FACE]
         journal.update(dt);
         worldMap.update(dt);
         introCard.update(dt);
@@ -1509,6 +1589,7 @@ async function boot() {
         hurtFx.update();
         lockReticle.update();
         xpHud.update();
+        audio.blows(dt);                     // [M9 PEOPLE] the sound of each blow, by size
         // Event ring drains ABOVE (floaters/xp read it); clear it last.
         registry.endFrame();
 
@@ -1680,7 +1761,8 @@ async function boot() {
                 edge: "#a8dcf5", glow: "rgba(120,205,245,.40)" },
             canContinue: () => progression.hasSave(),
             continueNote: () => progression.saveSummary(),
-            onContinue: () => {
+            onContinue: (d) => {
+                setDifficulty(d);   // [M9 FIGHT]
                 progression.continueRun();
                 // Resume the exact stand (v3 `pos`). Realm first — a
                 // position means nothing on the wrong ground — then the
@@ -1733,15 +1815,16 @@ async function boot() {
             },
             music: MUSIC_URL,
             score: audio.score,   // [LANE SOUND] the shell stands aside for it
-            // Difficulty is deliberately absent. There is nothing to be harder
-            // or easier at, and a control that changes nothing is worse than no
-            // control.
+            // [M9 FIGHT] core/difficulty.js; the choice is remembered by itself.
+            difficulties: DIFFICULTIES,
+            defaultDifficulty: challenge.name,
             // "auto" fits the picture to the machine (core/autoQuality.js).
             qualities: ["auto", "performance", "balanced", "high", "ultra"],
             defaultQuality: "auto",
             // Rows written when the page opens: ui/howTo.js.
             get howTo() { return howToPlay(); },
-            onPlay: () => {
+            onPlay: (d) => {
+                setDifficulty(d);   // [M9 FIGHT]
                 // PLAY is a NEW RUN: wipe the save and reset to level 1. The
                 // shell already made the overwrite deliberate when a run existed.
                 progression.newGame();
@@ -1806,6 +1889,7 @@ async function boot() {
             }
         });
 
+        face.dress(shell);   // [M10 FACE]
         shell.start();
     }
 
@@ -1941,6 +2025,8 @@ async function boot() {
         meaning: mctx,
         quests,
         world: { caches, trials, bounties, beacon, living /* [LANE WORLD] */ },
+        mission, strongholds, strongholdsFx,   // [M10 MISSION]
+        place, solids: place.solids,   // [M10 PLACE]
         rewards: { mods, relics, boons, shop, boonPick, driftToast, shrineMenu },
         ui: { flowMeter, questTracker, compass, dialogue, toasts, interact, journal,
             worldMap, introCard, ending,

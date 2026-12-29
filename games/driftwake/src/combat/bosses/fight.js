@@ -26,6 +26,7 @@
 
 import { HAZ, HAZ_TINT } from "./hazards.js";
 import { rngSeed, rngNext } from "../../core/rng.js";
+import { challenge } from "../../core/difficulty.js";
 
 /** Seconds of untouchable phase change. */
 const PHASE_S = 2.2;
@@ -36,7 +37,7 @@ const GAP_S = [0.75, 0.55, 0.4];
  *  however hasty the boss has become. */
 const MIN_WARN_S = 0.8;
 /** Per fall to this boss: he deals this much less, and takes this much more. */
-const MERCY_TAKE = 0.14, MERCY_GIVE = 0.14;
+const MERCY_TAKE = 0.16, MERCY_GIVE = 0.14;
 /** Metres past the ring's edge from which nothing hurts him. */
 const OUTSIDE_M = 2;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -96,6 +97,8 @@ export class BossFight {
         this.sealed = 0;
         // An authored fight is longer than the field body's hit points.
         if (def.hp) { this.reg.hpMax[this.s] *= def.hp; this.reg.hp[this.s] = this.reg.hpMax[this.s]; }
+        // How hard he hits against the field's own scale. Later Wardens hit harder.
+        if (def.bite) this.e.dmgScale[i] *= def.bite;
         this.adds = [];
         this._cd = Object.create(null);
         this._last = null;
@@ -129,6 +132,17 @@ export class BossFight {
     lend(n) {
         this.mercy = n;
         this.e.dmgScale[this.i] *= 1 - MERCY_TAKE * n;
+    }
+
+    /** The last Warden has watched the rider gather it all, and matches a share of it:
+     *  with every gift and boon he fell in a minute and never came close. A rider
+     *  who carries nothing meets him as he was written. @param {any} m the modifiers */
+    match(m) {
+        const k = this.def.match;
+        if (!k || !m) return;
+        this.reg.hpMax[this.s] *= 1 + k * Math.max(0, (m.dmgAll || 1) / (m.cdMult || 1) - 1);
+        this.reg.hp[this.s] = this.reg.hpMax[this.s];
+        this.e.dmgScale[this.i] *= 1 + k * Math.max(0, (m.maxHp || 1) / (m.heavyTaken || 1) - 1);
     }
 
     /** The intro is over: fight. */
@@ -203,7 +217,8 @@ export class BossFight {
         this._mode("stun");
         this.stats.breaks++;
         this.shake(0.5);
-        this.drop(3);
+        // Whoever keeps falling to him also finds more light in each opening.
+        this.drop(1 + Math.min(3, this.mercy) + challenge.light);
     }
     /** Summon helpers around the arena, never more than `cap` alive. */
     summon(key, n, cap, r = 12) {
@@ -279,7 +294,8 @@ export class BossFight {
             this.phase++;
             this.stats.phases++;
             this._mode("shift");
-            this.drop(5);
+            // One good rest a phase: more than this and no mistake ever counted.
+            this.drop(3);
             this.hazards.clear();
             if (def.onPhase) def.onPhase(this, this.phase);
             this.sound("boss_phase");
@@ -383,7 +399,7 @@ export class BossFight {
         this._cd[name] = this.t;
         this.stats.moves[name] = (this.stats.moves[name] || 0) + 1;
         this.teleS = typeof m.tele === "function" ? m.tele(this) : m.tele;
-        this.teleS = Math.max(MIN_WARN_S, this.teleS * this.haste);
+        this.teleS = Math.max(MIN_WARN_S, this.teleS * this.haste * challenge.warn);
         this.e.clipPick(this.i, m.clip);
         this._committed = false;
         this._mode("tele");

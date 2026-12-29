@@ -53,6 +53,10 @@ const FADE_S = 0.35;
  *  others may still join it. */
 export const STAGE_TOAST_S = 3.2;
 const JOIN_S = 0.9;
+/** A reward unseen for this long goes to the quick line; its banner is old news after STALE_S. */
+export const LATE_S = 0.5;
+export const STALE_S = 9.5;
+const FLASH_S = 3.2, FLASH_MAX = 3;
 /** Wake Glass gains this close together share one toast. */
 export const GLASS_MERGE_S = 2.5;
 const STACK_MAX = 4;
@@ -69,7 +73,7 @@ const CSS = `
   background: linear-gradient(180deg, rgba(16, 26, 36, 0.80), rgba(8, 13, 19, 0.86));
   border: 1px solid var(--tb-accent, rgba(160, 205, 235, 0.5));
   box-shadow: 0 0 22px rgba(150, 215, 255, 0.22), 0 6px 22px rgba(0, 0, 0, 0.45);
-  font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.96);
+  font-family: var(--f-read); color: rgba(240, 248, 253, 0.96);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   opacity: 0; transition: opacity 240ms ease, transform 240ms ease;
   --tb-accent: #a8dcf5;
@@ -80,12 +84,12 @@ const CSS = `
 @media (max-height: 480px) { #dw-banner.staged { padding: 7px 16px 8px; } #dw-banner.staged .tb-title { font-size: 15px; margin-top: 4px; } }
 #dw-banner.show { opacity: 1; transform: translate(-50%, 0); }
 #dw-banner .tb-kick {
-  font: 600 10px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.26em;
+  font: 600 10px/1 var(--f-read); letter-spacing: 0.26em;
   text-transform: uppercase; color: var(--tb-accent);
 }
-#dw-banner .tb-title { font: 600 19px/1.25 "Segoe UI", system-ui, sans-serif; margin-top: 6px; }
+#dw-banner .tb-title { font: 600 19px/1.25 var(--f-read); margin-top: 6px; }
 #dw-banner .tb-rew {
-  margin-top: 6px; font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif;
+  margin-top: 6px; font: 600 12px/1.2 var(--f-read);
   color: rgba(214, 236, 248, 0.85); letter-spacing: 0.04em;
 }
 #dw-banner .tb-rew:empty { display: none; }
@@ -102,7 +106,7 @@ const CSS = `
   background: linear-gradient(180deg, rgba(14, 22, 30, 0.78), rgba(8, 13, 19, 0.86));
   border: 1px solid rgba(160, 205, 235, 0.26);
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
-  font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.95);
+  font-family: var(--f-read); color: rgba(240, 248, 253, 0.95);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   animation: dw-toast-in 220ms ease-out;
   transition: opacity 300ms ease;
@@ -114,17 +118,37 @@ const CSS = `
   background: var(--tt-accent, #a8dcf5);
 }
 .dw-toast .tt-kick {
-  font: 600 9.5px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.2em;
+  font: 600 9.5px/1 var(--f-read); letter-spacing: 0.2em;
   text-transform: uppercase; color: var(--tt-accent, #a8dcf5);
 }
-.dw-toast .tt-main { font: 600 13.5px/1.3 "Segoe UI", system-ui, sans-serif; margin-top: 4px; }
-.dw-toast .tt-sub { font: 500 11.5px/1.35 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.78); margin-top: 2px; }
+.dw-toast .tt-main { font: 600 13.5px/1.3 var(--f-read); margin-top: 4px; }
+.dw-toast .tt-sub { font: 500 11.5px/1.35 var(--f-read); color: rgba(205, 228, 244, 0.78); margin-top: 2px; }
 .dw-toast .tt-sub:empty { display: none; }
 .dw-toast.relic, .dw-toast.m3 { --tt-accent: #ffd98a; border-color: rgba(255, 214, 140, 0.45); }
 .dw-toast.m2 { --tt-accent: #d9e6f0; }
 .dw-toast.m1 { --tt-accent: #e3a877; }
 .dw-toast.bounty { --tt-accent: #ff9a6e; }
 .dw-toast.deed { --tt-accent: #9fe3b0; }
+/* [M9 PEOPLE] A reward that would have to wait for the stage is said at once, in
+   one line under the health bars, where it covers neither the rider nor a foe. */
+#dw-flash {
+  position: fixed; left: calc(14px + env(safe-area-inset-left)); top: var(--st-hud, 92px);
+  z-index: 56; pointer-events: none; display: flex; flex-direction: column; gap: 5px; align-items: flex-start;
+  scale: var(--dw-ui, 1); transform-origin: 0 0;
+}
+#dw-flash > div {
+  max-width: min(300px, 40vw); padding: 5px 11px 6px 12px; border-radius: 7px;
+  background: linear-gradient(90deg, rgba(10, 18, 26, 0.86), rgba(10, 18, 26, 0.58));
+  border-left: 3px solid var(--tb-accent, #a8dcf5);
+  font: 600 13px/1.25 var(--f-read); color: #f2f8fc; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  animation: dw-toast-in 160ms ease-out; transition: opacity 260ms ease;
+}
+#dw-flash > div i { font-style: normal; color: var(--tb-accent, #a8dcf5); margin-right: 7px; }
+#dw-flash > div.out { opacity: 0; }
+body.dw-contrast #dw-flash > div { background: #000; }
+/* a phone keeps its Menu, Map and Journal buttons there */
+body.dw-touch #dw-flash { top: calc(var(--st-hud, 92px) + 42px); }
+@media (max-height: 480px) { #dw-flash > div { font-size: 11.5px; padding: 3px 8px 4px 9px; } }
 #dw-hints {
   position: fixed; left: 50%; top: calc(50% - 116px);
   transform: translateX(-50%);
@@ -138,7 +162,7 @@ const CSS = `
   background: linear-gradient(180deg, rgba(14, 22, 30, 0.62), rgba(8, 13, 19, 0.74));
   border: 1px solid rgba(174, 232, 255, 0.42);
   box-shadow: 0 0 14px rgba(150, 215, 255, 0.16), 0 1px 6px rgba(0, 0, 0, 0.45);
-  font: 600 13px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.05em;
+  font: 600 13px/1.2 var(--f-read); letter-spacing: 0.05em;
   color: rgba(235, 248, 255, 0.96); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   animation: dw-hint-in 300ms ease-out;
 }
@@ -190,6 +214,7 @@ export class Toasts {
         /** Pending banners: {kick, title, rew}. */
         this._bq = [];
         this._bT = 0;            // remaining on the banner on screen (0 = none)
+        this._bNow = null;       // and which one it is
 
         // Stack.
         const st = document.createElement("div");
@@ -198,6 +223,14 @@ export class Toasts {
         this.stack = st;
         /** Live toasts, oldest first: {el, t, kind, glass}. */
         this.live = [];
+
+        // The quick line.
+        const f = document.createElement("div");
+        f.id = "dw-flash";
+        document.body.appendChild(f);
+        this.flashEl = f;
+        /** Quick lines on screen, oldest first: {el, t}. */
+        this.flashes = [];
 
         // Hints.
         const h = document.createElement("div");
@@ -220,7 +253,11 @@ export class Toasts {
             stage.add({ name: "banner", rank: 10, long: true,
                 wants: () => this._bT > 0 || this._bq.length > 0,
                 // Read already when the fight broke in: not shown twice.
-                broken: () => { if (this._bT > 0 && this._bT < BANNER_S - 1.3) this._bT = 0; },
+                // Broken off sooner: back in the queue, where it grows old like the rest.
+                broken: () => {
+                    if (this._bT > BANNER_S - 1.3 && this._bNow) this._bq.unshift(this._bNow);
+                    this._bT = 0; this._bNow = null;
+                },
                 skip: () => { if (this._bT > 0.25) this._bT = 0.25; return true; } });
             stage.add({ name: "toasts", rank: 30, long: false,
                 // Holding it, only what is on screen counts. One that came too late
@@ -230,7 +267,7 @@ export class Toasts {
                 granted: () => this._admit() });
         }
         /** Probe surface: counts per kind, the last texts. */
-        this.stats = { banners: 0, toasts: 0, hints: 0, byKind: {}, lastBanner: "", lastToast: "" };
+        this.stats = { flashes: 0, banners: 0, toasts: 0, hints: 0, byKind: {}, lastBanner: "", lastToast: "" };
 
         const B = this.bus;
         this._offs = [
@@ -311,6 +348,46 @@ export class Toasts {
         return t;
     }
 
+    /**
+     * One line, now, whatever holds the stage. Event-rate.
+     * @param {string} kick @param {string} text
+     */
+    flash(kick, text) {
+        const el = document.createElement("div"), k = document.createElement("i");
+        k.textContent = kick;
+        el.appendChild(k);
+        el.appendChild(document.createTextNode(text || ""));
+        this.flashEl.appendChild(el);
+        this.flashes.push({ el, t: FLASH_S });
+        this.stats.flashes++;
+        if (this.flashes.length > FLASH_MAX) this.flashes.shift().el.remove();
+    }
+
+    /** What has waited longer than a moment is said on the quick line. */
+    _late(dt) {
+        for (let i = 0; i < this._bq.length; i++) {
+            const b = this._bq[i];
+            b.age += dt;
+            if (!b.told && b.age > LATE_S) { b.told = true; this.flash("Done", b.title + (b.rew ? "  " + b.rew : "")); }
+            if (b.told && b.age > STALE_S) { this._bq.splice(i, 1); i--; }     // said; old news by now
+        }
+        // Between two parts the stage is only changing over: a toast is next, not late.
+        const st = this.stage, h = st.holder;
+        const kept = st.combat || (h !== null && h.name !== "toasts");
+        for (let i = 0; kept && i < this._wait.length; i++) {
+            const w = this._wait[i];
+            if (w.kind === "glass" || this._now - w.at < LATE_S * 2) continue;
+            this._wait.splice(i, 1); i--;
+            this.flash(w.kick.textContent, w.text);
+        }
+        for (let i = this.flashes.length - 1; i >= 0; i--) {
+            const q = this.flashes[i], was = q.t;
+            q.t -= dt;
+            if (was > FADE_S && q.t <= FADE_S) q.el.classList.add("out");
+            if (q.t <= 0) { q.el.remove(); this.flashes.splice(i, 1); }
+        }
+    }
+
     /** Anything waiting that is worth the stage now? Wake Glass alone waits
      *  until the fight is over. */
     _ready() {
@@ -336,6 +413,7 @@ export class Toasts {
         if (tOn !== this._show) { this._show = tOn; this.stack.classList.toggle("show", tOn); }
         if (dt > 0) {
             this._now += dt;
+            if (st.open) this._late(dt);
             if (bOn) {
                 if (this._bT > 0) { this._bT -= dt; if (this._bT < 0) this._bT = 0; }
                 if (this._bT === 0 && this._bq.length > 0) { this._bShow = false; this._showBanner(this._bq.shift()); }
@@ -410,12 +488,13 @@ export class Toasts {
     /** @param {string} token */
     setRealm(token) {
         this.banner.style.setProperty("--tb-accent", realmAccent(this.ctx, token));
+        this.flashEl.style.setProperty("--tb-accent", realmAccent(this.ctx, token));
         this.stack.style.setProperty("--tt-accent", realmAccent(this.ctx, token));
     }
 
     dispose() {
         for (let i = 0; i < this._offs.length; i++) this._offs[i]();
-        for (const el of [this.banner, this.stack, this.hintsEl]) {
+        for (const el of [this.banner, this.stack, this.hintsEl, this.flashEl]) {
             if (el.parentNode) el.parentNode.removeChild(el);
         }
     }
@@ -425,6 +504,8 @@ export class Toasts {
     /** @param {any} p 'quest:complete' */
     _onQuest(p) {
         if (!p) return;
+        // [M10 FACE] the great cards say what was done; here only what it gave.
+        const V = this.ctx && this.ctx.mission && this.ctx.mission.view;
         const parts = [];
         if (p.xp > 0) parts.push("+" + p.xp + " XP");
         const rw = Array.isArray(p.rewards) ? p.rewards : [];
@@ -434,6 +515,7 @@ export class Toasts {
             parts.push((r.amount > 1 ? "+" + r.amount + " " : "") + (r.name || r.kind));
         }
         const b = {
+            age: 0, told: false,
             // The template's head ("Quest Complete — {title}" -> "Quest
             // Complete"): the banner sets the title on its own line.
             kick: tpl("questComplete", "Quest Complete — {title}", { title: "" }).replace(/\s*—\s*$/, ""),
@@ -441,6 +523,7 @@ export class Toasts {
             rew: parts.join("  ·  "),
             full: tpl("questComplete", "Quest Complete — {title}", { title: p.title || "" }),
         };
+        if (V) { if (parts.length) this.push("deed", parts.join(", "), "", ""); return; }
         this.stats.banners++;
         this.stats.lastBanner = b.full + (b.rew ? " | " + b.rew : "");
         if (this.stage) {
@@ -456,6 +539,7 @@ export class Toasts {
     }
 
     _showBanner(b) {
+        this._bNow = b;
         this._bKick.textContent = b.kick;
         this._bTitle.textContent = b.title;
         this._bRew.textContent = b.rew;

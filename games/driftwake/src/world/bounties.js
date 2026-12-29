@@ -95,6 +95,16 @@ const TINTS = {
     "bounty.ash.3": [1.65, 0.50, 0.32],      // Slagmaw: molten red
 };
 const TINT_MIX = 0.85;
+// [M9 FIGHT] who rides with each (the two great brutes need nobody), and the level below which one keeps away. Old
+// Hoarback haunts the road the first light is carried down, and used to meet
+// riders there who had no answer to him.
+const GUARDS = {
+    "bounty.cold.1": ["rimeImp", 3], "bounty.cold.2": ["rimeImp", 3],
+    "bounty.sand.1": ["duneImp", 3], "bounty.sand.2": ["duneImp", 3], "bounty.sand.3": ["duneImp", 2],
+    "bounty.ash.1": ["cinderImp", 4], "bounty.ash.2": ["cinderImp", 4],
+};
+export const MIN_LEVEL = { "bounty.cold.3": 6 };
+// [/M9 FIGHT]
 
 /* ------------------------------------------------------------------ *
  * The system
@@ -232,7 +242,7 @@ export class Bounties {
             out.push({
                 id: d.id, name: d.name, desc: d.desc, unit: d.unit,
                 place: s ? s.place : "",
-                lastSeen: s ? STORY.trackers.bountyLastSeen.text.replace("{place}", s.place) : "",
+                lastSeen: this._waits(d.id) ? "Shows itself to riders of level " + MIN_LEVEL[d.id] + "." : s ? STORY.trackers.bountyLastSeen.text.replace("{place}", s.place) : "",
                 x: s ? s.x : null, z: s ? s.z : null,
                 killed: !!this.killed[d.id],
                 live: t === this.realm && this.liveId[k] >= 0,
@@ -279,7 +289,7 @@ export class Bounties {
             const id = this.liveId[k];
             if (id < 0) {
                 if (this._retry[k] > 0) { this._retry[k] -= dt; continue; }
-                if (!dead && d2 < REVEAL_R * REVEAL_R) this._spawn(k, def);
+                if (!dead && d2 < REVEAL_R * REVEAL_R && !this._waits(def.id)) this._spawn(k, def);   // [M9 FIGHT]
                 continue;
             }
             const s = reg.slot(id);
@@ -309,6 +319,13 @@ export class Bounties {
     _def(k) {
         const a = STORY.bounties[this.realm];
         return a ? a[k] || null : null;
+    }
+
+    /** [M9 FIGHT] Does this one keep away from a rider of the present level? */
+    _waits(id) {
+        const P = this.progression, min = MIN_LEVEL[id] || 0, M = this.ctx.mission;
+        if (M && !M.known("bounties")) return true;           // [M10 MISSION] none walks the land before it is spoken of
+        return !!P && typeof P.level === "number" && P.level < min;
     }
 
     _sitable() {
@@ -431,6 +448,8 @@ export class Bounties {
             if (reg.tier[s] < TIER.ELITE) reg.tier[s] = TIER.ELITE;
         }
         this.liveId[k] = id;
+        const gd = GUARDS[def.id];   // [M9 FIGHT]
+        if (gd && en.champion) en.champion(id, gd[0], gd[1]);
         this.stats.spawned++;
         this._applyTint(id, def.id);
         this.bus.emit("bounty:revealed", {

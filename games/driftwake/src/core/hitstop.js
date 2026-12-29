@@ -34,6 +34,9 @@
  *   kill        60 ms at timeScale 0.05   (+ camera punch + micro-trauma)
  *   heavy hit   40 ms at 0.25             (registry.isHeavy, or a poise break)
  *   player hit  45 ms at 0.30             (+ camera punch away from source)
+ *   stance broken  80 ms at 0.08 on a big body: the one beat that says "now"
+ *   A kill's punch and shake grow with the size of what fell: clearing imps from
+ *   the board must not rattle the view.
  *   - Ease-out: the scale recovers along a smoothstep over the envelope, so
  *     the release is a ramp, not a snap.
  *   - Never stacks past 90 ms: triggers landing mid-envelope may extend it
@@ -61,6 +64,9 @@ import { S } from "./settings.js";
 // ------------------------------------------------------------- the numbers
 const KILL_S = 0.060, KILL_SCALE = 0.05;
 const HEAVY_S = 0.040, HEAVY_SCALE = 0.25;
+const BREAK_S = 0.080, BREAK_SCALE = 0.08, BREAK_TRAUMA = 0.16;
+/** Kill shake and punch by tier, imp .. Warden. */
+const KILL_SIZE = [0.45, 0.6, 0.9, 1.3, 1.5, 2.2];
 const PLAYER_S = 0.045, PLAYER_SCALE = 0.30;
 /** A single burst of stop may never exceed this, however many triggers. */
 const STACK_CAP_S = 0.090;
@@ -170,8 +176,14 @@ export class HitStop {
             const type = reg.evType[e];
             if (type === 1) {
                 if (this._trigger("kill", KILL_S, KILL_SCALE) && this.rig) {
-                    this.rig.punch(KILL_KICK_PITCH, 0);
-                    this.rig.addTrauma(KILL_TRAUMA);
+                    const z = KILL_SIZE[reg.evTier[e]] || 1;
+                    this.rig.punch(KILL_KICK_PITCH * Math.min(1.4, z), 0);
+                    this.rig.addTrauma(KILL_TRAUMA * z);
+                }
+            } else if (type === 2 && reg.evTier[e] >= 3) {
+                if (this._trigger("heavy", BREAK_S, BREAK_SCALE) && this.rig) {
+                    this.rig.punch(KILL_KICK_PITCH * 0.8, 0);
+                    this.rig.addTrauma(BREAK_TRAUMA);
                 }
             } else if (type === 2 || reg.isHeavy(e)) {
                 this._trigger("heavy", HEAVY_S, HEAVY_SCALE);

@@ -192,7 +192,7 @@ function step(realm, index, s) {
 
 const COLD = [
     // ---- §6 onboarding --------------------------------------------------
-    { id: "cold.1", title: "The Last Wakecaster", tracker: "Touch the shrine.",
+    { id: "cold.1", title: "The Last Wakecaster", tracker: "Touch the first anchor.",
         rule: { type: RULE.SHRINE, shrine: SPAWN_SHRINE },
         waypoint: WAYPOINT.SPAWN_SHRINE },
     { id: "cold.2", title: "Carve Your Wake",
@@ -205,8 +205,8 @@ const COLD = [
         waypoint: WAYPOINT.NEAREST_PACK, hints: ["hint.bolt", "hint.arc"],
         forcePack: true },
     // ---- the realm shape: kindle 3 -> mini -> all 6 -> realm -> portal ---
-    { id: "cold.4", title: "Kindle the Ring",
-        tracker: "Awaken 3 of the 6 ring shrines.",
+    { id: "cold.4", title: "Free Three Anchors",
+        tracker: "Take 3 of the 6 held anchors.",
         rule: { type: RULE.RING, count: 3 },
         waypoint: WAYPOINT.DORMANT_SHRINE, unlocks: "mini",
         hints: ["hint.journal"] },
@@ -214,8 +214,8 @@ const COLD = [
         tracker: "Find its arena and break it.",
         rule: { type: RULE.BOSS, kind: "mini" },
         waypoint: WAYPOINT.BOSS_ARENA, xpFrac: XP.warden },
-    { id: "cold.6", title: "Wake the Anchors",
-        tracker: "Awaken all 6 ring shrines.",
+    { id: "cold.6", title: "Free the Whole Ring",
+        tracker: "Take all 6 held anchors.",
         rule: { type: RULE.RING, count: 6 },
         waypoint: WAYPOINT.DORMANT_SHRINE, unlocks: "realm" },
     { id: "cold.7", title: "The Shrinebreaker",
@@ -230,11 +230,11 @@ const COLD = [
 
 const SAND = [
     { id: "sand.1", title: "Where the Sand Remembers",
-        tracker: "Touch the first shrine of the Sand.",
+        tracker: "Touch the first anchor of the Sand.",
         rule: { type: RULE.SHRINE, shrine: SPAWN_SHRINE },
         waypoint: WAYPOINT.SPAWN_SHRINE },
-    { id: "sand.2", title: "Lamps of the Gate City",
-        tracker: "Light 3 of the 6 ring shrines, as the gate-watch did.",
+    { id: "sand.2", title: "Three Fires on the Dunes",
+        tracker: "Take 3 of the 6 held anchors.",
         rule: { type: RULE.RING, count: 3 },
         waypoint: WAYPOINT.DORMANT_SHRINE, unlocks: "mini" },
     { id: "sand.3", title: "The Gatekeeper of Brass",
@@ -242,7 +242,7 @@ const SAND = [
         rule: { type: RULE.BOSS, kind: "mini" },
         waypoint: WAYPOINT.BOSS_ARENA, xpFrac: XP.warden },
     { id: "sand.4", title: "The Whole Watch",
-        tracker: "Light all 6 ring shrines before he counts them.",
+        tracker: "Take all 6 held anchors.",
         rule: { type: RULE.RING, count: 6 },
         waypoint: WAYPOINT.DORMANT_SHRINE, unlocks: "realm" },
     { id: "sand.5", title: "Warden of the Sundered Gate",
@@ -257,11 +257,11 @@ const SAND = [
 
 const ASH = [
     { id: "ash.1", title: "The Burning Shard",
-        tracker: "Touch the first shrine of the Ash.",
+        tracker: "Touch the first anchor of the Ash.",
         rule: { type: RULE.SHRINE, shrine: SPAWN_SHRINE },
         waypoint: WAYPOINT.SPAWN_SHRINE },
     { id: "ash.2", title: "Stones That Still Burn",
-        tracker: "Awaken 3 of the 6 ring shrines. They run hot.",
+        tracker: "Take 3 of the 6 held anchors.",
         rule: { type: RULE.RING, count: 3 },
         waypoint: WAYPOINT.DORMANT_SHRINE, unlocks: "mini" },
     { id: "ash.3", title: "The Furnace Guardian",
@@ -269,7 +269,7 @@ const ASH = [
         rule: { type: RULE.BOSS, kind: "mini" },
         waypoint: WAYPOINT.BOSS_ARENA, xpFrac: XP.warden },
     { id: "ash.4", title: "What the Light Costs",
-        tracker: "Awaken all 6 ring shrines. Each one costs the Echo.",
+        tracker: "Take all 6 held anchors.",
         rule: { type: RULE.RING, count: 6 },
         waypoint: WAYPOINT.DORMANT_SHRINE, unlocks: "realm" },
     { id: "ash.5", title: "The Volcanic Plate Knight",
@@ -283,7 +283,7 @@ const ASH = [
     // same array as ending.echo "so play it once" — so the engine does not
     // also emit it as ordinary dialogue.
     { id: "ash.6", title: "Mend the Drift",
-        tracker: "Pass through the portal. Touch the first shrine.",
+        tracker: "Go through the portal. Touch the first anchor.",
         rule: { type: RULE.ENDING },
         waypoint: WAYPOINT.ENDING },
 ];

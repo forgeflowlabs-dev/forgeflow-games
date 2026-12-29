@@ -32,7 +32,7 @@ const CSS = `
 #dw-veil i + i { opacity: .22; animation-duration: 3.1s;
   background: repeating-linear-gradient(97deg, transparent 0 90px, var(--va) 128px, transparent 170px 310px); }
 #dw-veil div { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: var(--vi);
-  font-family: "Segoe UI", system-ui, sans-serif; }
+  font-family: var(--f-read); }
 #dw-veil b { display: block; font-weight: 300; font-size: clamp(26px, 4.4vw, 58px); letter-spacing: .16em; }
 #dw-veil span { display: block; margin-top: 14px; font-size: clamp(14px, 1.4vw, 19px); opacity: .85; }
 @keyframes dw-veil-a { from { transform: translate3d(-20%, 0, 0); } to { transform: translate3d(20%, 0, 0); } }

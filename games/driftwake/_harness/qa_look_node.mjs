@@ -22,6 +22,7 @@ const { Heightfield } = await import("../src/terrain/heightfield.js");
 const { shadeRelief } = await import("../src/ui/relief.js");
 const { WorldMap } = await import("../src/ui/worldMap.js");
 const { WorldField } = await import("../src/world/wondersField.js");
+const { Solids } = await import("../src/world/solids.js");
 const H = {};
 for (const r of ["cold", "sand", "ash"]) {
     const hf = Object.create(Heightfield.prototype), b = readFileSync(join(HDIR, r + ".f32"));
@@ -80,6 +81,7 @@ function world(r) {
         bounties: { list: () => [{ x: 300, z: 300 }, { x: null, z: null }] },
         living: { ride: { ln: lines, clear: (x, z, p) => lines.every((l) => Math.hypot(x - l.x, z - l.z) > p + 6), _nearLines: (x, z, p) => lines.some((l) => Math.hypot(x - l.x, z - l.z) < p) } },
         crystals: { material: { uniforms: {} }, scene: { add() {} }, shadows: { makeCasterMaterial: () => ({}), registerCaster() {} } } };
+    ctx.solids = new Solids();
     const F = new WorldField(ctx);
     F.setRealm(r);
     for (const _ of F.build()) void _;
@@ -98,26 +100,39 @@ for (const r of ["cold", "sand", "ash"]) {
     for (let i = 0; i < F.stats.verts; i++) if (!Number.isFinite(F._P.array[i * 4 + 1])) low++;
     ok(low === 0, r + ": every point is a number");
 
-    // A rider sent at every solid from eight sides, always steering straight on
-    // (the board keeps only the speed along its nose): it must come out beyond.
-    let slowest = 1, stuck = 0, hits = 0, runs = 0, least = 99; const held = {};
-    const p = new THREE.Vector3(), v = new THREE.Vector3();
-    for (let i = 0; i < F.solidN; i++) for (let k = 0; k < 8; k++) {
-        const x = F.solid[i * 4], z = F.solid[i * 4 + 1], a = k * Math.PI / 4, ux = Math.sin(a), uz = Math.cos(a);
-        p.set(x - ux * 9, 0, z - uz * 9);
-        let sp = 20, touched = 0;
-        for (let q = 0; q < 200; q++) {
-            v.set(ux * sp, 0, uz * sp);
-            p.x += v.x / 60; p.z += v.z / 60; p.y = H[r](p.x, p.z); F._t += 1 / 60;
-            if (F.pushOut(p, v)) touched++;
-            sp = Math.max(0, v.x * ux + v.z * uz);
+    // Stone is stone now (the owner: "colisions didnt work"): a rider sent at every
+    // solid from eight sides is never inside one afterwards, and never held in one.
+    // Entry depth against the drawn shapes is measured in qa_m10place.
+    const p = new THREE.Vector3(), v = new THREE.Vector3(), Z = ctx.solids;
+    let deep = 0, hits = 0, runs = 0, through = 0, stay = 0;
+    // the rider's own way through stone, with the speed written fresh each frame
+    const c = { position: p, velocity: v, terrain: { heightAt: H[r] }, airborne: false, groundY: 0, surfing: true, vertVel: 0 };
+    const step = (x, z) => { v.set(x, 0, z); p.x += x / 60; p.z += z / 60; p.y = H[r](p.x, p.z); Z.mover(c, null, 1 / 60); };
+    for (const q of Z.list()) for (let k = 0; k < 8; k++) {
+        const g0 = H[r](q.x, q.z);
+        if (q.top < g0 + 0.6 || q.y0 > g0 + 0.4) continue;
+        const a = k * Math.PI / 4, ux = Math.sin(a), uz = Math.cos(a), back = 9;
+        p.set(q.x - ux * back, 0, q.z - uz * back); p.y = H[r](p.x, p.z);
+        if (!Z.free(p.x, p.z, p.y, 0.38)) continue;
+        let touched = 0;
+        Z._last[0] = 1e6; step(0, 0);
+        for (let n = 0; n < 90; n++) {
+            step(ux * 20, uz * 20);
+            if (Z.touching) touched++;
+            if (!(Z._hop.t > 0)) deep = Math.max(deep, Z._deepest(p.x, p.y, p.z, 0.38));
         }
-        F._t += 1; runs++;
-        if (touched) { hits++; slowest = Math.min(slowest, sp / 20); }
-        const on = (p.x - x) * ux + (p.z - z) * uz;
-        least = Math.min(least, on); if (on < 4) { stuck++; const t = I.find((t) => i >= t[5] && i < t[5] + t[6]); held[t[7]] = (held[t[7]] || 0) + 1; }
+        runs++; if (touched) hits++;
+        // straight over the middle of it, as if it were not there
+        if (!touched && Math.abs((p.x - q.x) * uz - (p.z - q.z) * ux) < 0.05 && H[r](q.x, q.z) < q.top) through++;
+        // from where he ended, pushing round for 12 s must get him out
+        const ex = p.x, ez = p.z; let far = 0;
+        for (let d = 0; d < 24 && far < 2.5; d++) {
+            const b = a + Math.PI + d * Math.PI / 4;
+            for (let n = 0; n < 30; n++) { step(Math.sin(b) * 6, Math.cos(b) * 6); far = Math.max(far, Math.hypot(p.x - ex, p.z - ez)); }
+        }
+        if (far < 2.5) stay++;
     }
-    ok(slowest > 0.75 && stuck === 0, r + ": " + hits + " of " + runs + " rides hit a solid and all came out beyond it (slowest keeps " + (slowest * 100).toFixed(0) + "%, least way on " + least.toFixed(1) + " m, " + stuck + " held " + JSON.stringify(held) + ")");
+    ok(hits > 200 && deep < 0.02 && through === 0 && stay === 0, r + ": " + hits + " of " + runs + " rides met stone, none ended inside it (deepest " + deep.toFixed(3) + " m), " + through + " went through, " + stay + " were trapped");
 
     // an arena swallows what stands in it, and gives it back
     const before = F._P.array.slice(), at = I[(I.length / 2) | 0];
@@ -129,7 +144,7 @@ for (const r of ["cold", "sand", "ash"]) {
     if (globalThis.gc && r === "ash") {
         const cam = new THREE.PerspectiveCamera(60, 1.78, 0.1, 900); cam.position.set(50, 10, 50); cam.updateMatrixWorld();
         ctx.rig = { camera: cam }; p.set(40, 0, 40); v.set(9, 0, 3);
-        const spin = (n) => { for (let i = 0; i < n; i++) { F.update(); F.pushOut(p, v); } };
+        const spin = (n) => { for (let i = 0; i < n; i++) { F.update(); Z.push(p, v, 0.38); } };
         spin(20000); gc(); const m0 = process.memoryUsage().heapUsed; spin(20000); const grew = process.memoryUsage().heapUsed - m0;
         ok(grew < 200000, "20000 steady frames allocate nothing to speak of (" + grew + " bytes)");
         ok(F.stats.drawn > 0 && F.stats.drawn < 40, "only the squares in view are drawn (" + F.stats.drawn + " of 64)");

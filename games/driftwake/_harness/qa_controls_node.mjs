@@ -120,7 +120,7 @@ const pads = new G.Gamepads({ mode: () => mode, nav: (x) => navs.push(x), pause:
 pads.present = true;
 pads.start();
 
-test("controller: move, look, buttons, spells with RB", () => {
+test("controller: move, look, buttons, each spell in one press", () => {
     fakePad = mkPad(); I.endFrame();
     fakePad.axes = [0, -1, 1, 0]; I.pollInput();
     assert.equal(B.device.kind, "pad");
@@ -130,10 +130,13 @@ test("controller: move, look, buttons, spells with RB", () => {
     set(0, 1); I.pollInput(); assert.equal(input.jumpPressed, true); set(0, 0); I.pollInput(); assert.equal(input.jump, false);
     set(6, 1); I.pollInput(); assert.equal(input.surf, true); set(6, 0); I.pollInput(); assert.equal(input.surf, false);
     set(7, 1); I.pollInput(); assert.equal(input.boltHeld, true); set(7, 0); I.pollInput(); assert.equal(input.boltHeld, false);
-    for (const [i, id] of [[0, 1], [1, 3], [2, 4], [3, 5]]) {
-        I.endFrame(); set(5, 1); set(i, 1); I.pollInput(); assert.equal(input.spellPressed, id); set(i, 0); set(5, 0); I.pollInput();
+    // [M9 PEOPLE] every spell is one press now (was RB + a face button; LB was lock, R3 still is)
+    for (const [i, id] of [[3, 7], [5, 1], [4, 3], [15, 5]]) {
+        I.endFrame(); set(i, 1); I.pollInput(); assert.equal(input.spellPressed, id); set(i, 0); I.pollInput();
     }
-    for (const [i, key] of [[1, "dodgePressed"], [2, "interactPressed"], [4, "lockPressed"], [8, "mapPressed"], [11, "lockPressed"], [12, "journalPressed"]]) {
+    pads.hooks.use = () => false; I.endFrame(); set(2, 1); I.pollInput(); assert.equal(input.spellPressed, 4, "X casts when nothing is in reach");
+    assert.equal(!!input.interactPressed, false); set(2, 0); I.pollInput(); pads.hooks.use = null;
+    for (const [i, key] of [[1, "dodgePressed"], [2, "interactPressed"], [8, "mapPressed"], [11, "lockPressed"], [12, "journalPressed"]]) {
         I.endFrame(); set(i, 1); I.pollInput(); assert.equal(input[key], true, key); set(i, 0); I.pollInput();
     }
     set(9, 1); I.pollInput(); set(9, 0); I.pollInput(); assert.equal(paused, 1);
