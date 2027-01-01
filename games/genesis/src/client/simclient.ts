@@ -42,7 +42,12 @@ export interface SimBackend {
 
 // ───────────────────────────── worker backend ─────────────────────────────
 
-class WorkerBackend implements SimBackend {
+/** the heartbeat: a look every BEAT_MS; this many silent looks in a row mean the simulation is gone … */
+export const BEAT_MS = 2000, BEAT_SILENT = 5;
+/** … and this many while something long is in hand (a save, a load, a rewind, a step) */
+export const BEAT_SILENT_BUSY = 60;
+
+export class WorkerBackend implements SimBackend {
   readonly kind = 'worker' as const;
   private worker: Worker;
   private nextId = 1;
@@ -58,7 +63,7 @@ class WorkerBackend implements SimBackend {
 
   constructor(worker: Worker) {
     this.worker = worker;
-    worker.onmessage = (ev: MessageEvent<FromWorker>) => this.onMessage(ev.data);
+    worker.onmessage = (ev: MessageEvent<FromWorker>) => { this.silent = 0; this.onMessage(ev.data); };
     worker.onerror = (ev: ErrorEvent) => {
       ev.preventDefault();
       const msg = ev.message || 'the sim worker failed to load';
@@ -70,6 +75,35 @@ class WorkerBackend implements SimBackend {
     };
     worker.onmessageerror = () => this.onFatal?.('a sim message could not be decoded');
   }
+
+  private silent = 0;
+  private beatTimer: ReturnType<typeof setInterval> | null = null;
+  /** calls in hand that may rightly keep the worker quiet for long */
+  private long = new Set<number>();
+
+  /** watch the running world (after 'ready'): a worker that dies without a word (out of memory) is noticed */
+  watch(): void {
+    this.beatTimer ??= setInterval(() => this.beat(typeof document === 'undefined' || !document.hidden), BEAT_MS);
+  }
+
+  /** one look. Counted in looks, not in time: a page stalled by a slow frame misses looks, it does not count them */
+  beat(visible: boolean): void {
+    if (!visible) { this.silent = 0; return; }
+    for (const id of this.long) if (!this.pending.has(id)) this.long.delete(id);
+    if (++this.silent <= (this.long.size ? BEAT_SILENT_BUSY : BEAT_SILENT)) {
+      // (asked here, not left to the frame loop: a still picture must not look like a dead world. Nothing waits on it)
+      this.post({ type: 'query', id: this.nextId++, q: 'ping' });
+      return;
+    }
+    this.stopWatching();
+    // (whatever waits on it would wait for ever, and block the saves behind it)
+    const waiting = [...this.pending.values()];
+    this.pending.clear();
+    for (const p of waiting) p.fail(new Error('the simulation stopped'));
+    this.onFatal?.('the simulation stopped answering');
+  }
+
+  private stopWatching(): void { if (this.beatTimer !== null) clearInterval(this.beatTimer); this.beatTimer = null; }
 
   /** every call still waiting fails with the reason; true when there was one (the boot's first message) */
   private failPending(msg: string): boolean {
@@ -87,7 +121,9 @@ class WorkerBackend implements SimBackend {
     const id = this.nextId++;
     return new Promise<T>((ok, fail) => {
       this.pending.set(id, { ok: ok as (v: unknown) => void, fail });
-      this.post(make(id), transfer);
+      const m = make(id);
+      if (m.type !== 'query' && m.type !== 'parse') this.long.add(id);
+      this.post(m, transfer);
     });
   }
 
@@ -147,6 +183,7 @@ class WorkerBackend implements SimBackend {
   // additive (UI lane, mods panel): a content pack for the running world (validated there; refused in words)
   mod(pack: unknown): Promise<CommandResult> { return this.call<CommandResult>((id) => ({ type: 'mod', id, pack })); }
   dispose(): void {
+    this.stopWatching();
     for (const p of this.pending.values()) p.fail(new Error('sim worker terminated'));
     this.pending.clear();
     this.worker.terminate();
@@ -242,6 +279,7 @@ export class SimClient {
           ? Promise.race([run(), new Promise<never>((_, fail) => setTimeout(() => fail(new Error(`no 'ready' from the sim worker in ${deadline} ms`)), deadline))])
           : run());
         wb.onFatal = (msg) => this.onFatal?.(msg);
+        wb.watch();
         this.backend = wb;
         this.source = 'worker';
       } catch (e) {

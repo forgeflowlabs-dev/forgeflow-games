@@ -63,10 +63,9 @@ test('talk: what gives it, by size: a free act, a basic, a paid power by its ban
   const of = (id: string) => talkOfPower(list.find((p) => p.id === id));
   assert.equal(of('stroke'), 1);
   for (const id of ['rain', 'gift', 'lightning']) assert.equal(of(id), 2, id);
-  assert.equal(of('forest'), 3);
-  assert.equal(of('fire-miracle'), 4);
-  assert.equal(of('heal-miracle'), 5);
-  assert.equal(of('disaster-meteor'), 6);
+  const paid = (tier: number) => talkOfPower({ id: 'x', command: 'x', tier } as never);
+  assert.deepEqual([0, 1, 2, 3, 4].map(paid), [3, 4, 5, 6, 6], 'a paid power by its band');
+  assert.equal(talkOfPower(list.find((p) => p.id === 'rain'), 'water.rain', 12), 3, 'a free one sent large and paid for: the first band');
   // the acts themselves, seen in the town
   let x = town();
   assert.ok(x.cast({ k: 'settlement.gift', settlement: x.st.id, items: { bread: 6 } }).ok);

@@ -796,7 +796,9 @@ function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0): P
     return finish(cx, [c], [`→ ${head}`]);
   }
   // 1b. plain words (god/freeform-plain.ts): "the village" by its name, and what a new player says in the parser's own words
-  const named0 = nameTheTown(u, p, text0, cx.live);
+  // (words that are a power's own name mean that power: "fair weather", "warmer", "rename the town")
+  const isPower = (t: string): boolean => powersByPhrase(u.content).has(phraseKey(t));
+  const named0: ReturnType<typeof nameTheTown> = isPower(text0) ? { text: text0 } : nameTheTown(u, p, text0, cx.live);
   if (named0.ask) return { ok: false, msg: named0.ask };
   let text0b = named0.text;
   let names = named0.name ? ` x ${named0.name}` : '';
@@ -804,8 +806,6 @@ function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0): P
   relive();
   const told = (q: Plain): ParseOut | null => (q.ask ? { ok: false, msg: q.ask } : q.answer ? { ok: true, msg: q.answer, resolved: [], ...(q.look ? { look: q.look } : {}) }
     : q.cmd ? finish(cx, [q.cmd.c], [`→ ${q.cmd.label}`]) : null);
-  // (words that are a power's own name mean that power: "fair weather", "warmer")
-  const isPower = (t: string): boolean => powersByPhrase(u.content).has(phraseKey(t));
   const whole = isPower(text0b) ? null : plainClause(u, p, text0b, cx.live);
   if (whole) {
     const out = told(whole);

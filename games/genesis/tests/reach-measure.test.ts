@@ -88,7 +88,7 @@ test('reach: in a bound world help does not wipe fear and a warned harm does not
 test('reach: standing rises one step at a time after the hold, falls one step after the grace, and says so', () => {
   const sim = world();
   const x = ctx(sim);
-  x.clear(); x.seen();
+  x.clear(); x.seen(); x.talk();
   sim.drainEvents();
   for (let i = 0; i < 3; i++) x.set(x.grown[i], 0.5);
   let v = x.day();

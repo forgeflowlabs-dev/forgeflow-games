@@ -391,7 +391,8 @@ function reachJson(r: ReachState): ReachState {
   for (const k of Object.keys(r.roads).sort()) roads[k] = sortKeys(r.roads[k]);
   const towns: ReachState['towns'] = {};
   for (const k of Object.keys(r.towns).sort()) towns[k] = r.towns[k];
-  return { ...r, seen: sortKeys(r.seen), towns, roads, peopled: sortKeys(r.peopled), ...(r.deeds ? { deeds: sortKeys(r.deeds) } : {}), ...(r.off ? { off: sortKeys(r.off) } : {}), ...(r.talk ? { talk: sortKeys(r.talk) } : {}) };
+  return { ...r, seen: sortKeys(r.seen), towns, roads, peopled: sortKeys(r.peopled), ...(r.deeds ? { deeds: sortKeys(r.deeds) } : {}), ...(r.off ? { off: sortKeys(r.off) } : {}), ...(r.talk ? { talk: sortKeys(r.talk) } : {}),
+    ...(r.worn ? { worn: Object.fromEntries(Object.keys(r.worn).sort().map((k) => [k, sortKeys(r.worn![k])])) } : {}) };
 }
 
 function relJson(rel: RelState): RelState {
@@ -523,6 +524,9 @@ export interface ReachState {
   /** stage 1 (reach.ts "the talk"): "<planet>:<settlement>" -> the tick until which that town has a fresh reason to speak
    *  of the god. Absent (a save from before): every town that has seen the god is taken as full */
   talk?: Record<string, number>;
+  /** stage 1 (reach.ts "the wear"): "<planet>:<settlement>" -> kind of act -> [the tick of the last one seen there, the one
+   *  before it, how worn it is (0 .. 3)]. Absent in older saves: nothing is worn */
+  worn?: Record<string, Record<string, [number, number, number]>>;
 }
 
 export function emptyRuntime(): RuntimeContent {

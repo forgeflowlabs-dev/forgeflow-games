@@ -275,3 +275,9 @@
 - Material rules (owner's list of 1 January 2027, records in the stores): open stores and SDK store = CC0 / CC BY, credit line on the credits page. Mixamo movements and the professional sounds only INSIDE the
   finished game, never as loose files and never in this repository, which is PUBLIC. Fab / Quixel scans: "not in a published browser game until Epic confirms": look only, nothing of them in the game, the
   CDN or this repository until the owner has that answer. The scan stores are read-only: another session is sorting them.
+
+- 2027-01-01 (owner): "Do we need to change the game repo to PRIVATE then? you can use whatever is needed for genesis without limits." -> everything in the owner's stores may be used for GENESIS, private sounds and movements included (inside the
+  built game only, not in this public repository). Told to the owner: Fab / Quixel scans still wait for Epic's answer, since a published browser game hands those files to players whether or not the repository is private.
+
+- 2027-01-01 (owner): "epic already game me permission to use things in a browser game" -> the hold on the Fab / Quixel scans is lifted for GENESIS. They go into the built game only (packed), never into this public repository. Conditions of Epic's
+  answer: none told so far; the owner was asked to paste any.

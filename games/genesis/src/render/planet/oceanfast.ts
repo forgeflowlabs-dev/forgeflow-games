@@ -885,6 +885,12 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
  * default water) if an anchor is not found.
  */
 export function fastOceanShaders(vert: string, frag: string, rippleMap: () => DataTexture, morph?: IUniform<Vector4>): { vert: string; frag: string; uniforms: Record<string, IUniform> } | null {
+  if (SEA_PIX) {
+    // (the noises of the displaced waves from the map the pixel reads; the pixel works at the wave's rest point)
+    const gw = /float gwW = gwWarpAt\(tPos, uTime\);\s*vec2 gwG = gwGroupAt\(tPos, uTime\);/;
+    if (!gw.test(vert) || !vert.includes('vBodyPos = tPos;')) { console.warn('seapix: ocean vertex anchors not found'); }
+    vert = vert.replace(gw, 'vec3 gwN = f3GwV(tPos, uTime); float gwW = gwN.x; vec2 gwG = gwN.yz;').replace('vBodyPos = tPos;', 'vBodyPos = tPos - disp;');
+  }
   const vMain = vert.indexOf('void main() {');
   const vEnd = vert.lastIndexOf('#include <logdepthbuf_vertex>');
   const fMain = frag.indexOf('void main() {');
@@ -894,12 +900,6 @@ export function fastOceanShaders(vert: string, frag: string, rippleMap: () => Da
     return null;
   }
   if (morph && !morphs.includes(morph)) morphs.push(morph);
-  if (SEA_PIX) {
-    // (the noises of the displaced waves from the map the pixel reads; the pixel works at the wave's rest point)
-    const gw = /float gwW = gwWarpAt\(tPos, uTime\);\s*vec2 gwG = gwGroupAt\(tPos, uTime\);/;
-    if (!gw.test(vert) || !vert.includes('vBodyPos = tPos;')) { console.warn('seapix: ocean vertex anchors not found'); }
-    vert = vert.replace(gw, 'vec3 gwN = f3GwV(tPos, uTime); float gwW = gwN.x; vec2 gwG = gwN.yz;').replace('vBodyPos = tPos;', 'vBodyPos = tPos - disp;');
-  }
   const f: F3Flags = {
     detail: !CUT.has('nodetail'), reflect: !CUT.has('noreflect'), ssr: !CUT.has('nossr'), refract: !CUT.has('norefract'),
     foam: !CUT.has('nofoam'), sky: !CUT.has('nosky'), landCut: frag.slice(fMain, fBody).includes('float landCut'),

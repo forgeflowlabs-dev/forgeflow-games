@@ -16,7 +16,7 @@ const BANNED = /\b(good|evil|kind|cruel|light|dark)\b/i;
 test('the standing and the next step, in plain words', () => {
   assert.equal(standingLine(R()), 'They call you the Whispered.');
   assert.equal(nextLine(R()), 'Known when 30 follow (14 now).');
-  assert.equal(nextLine(R({ next: { tier: 2, standing: 'Known', f: 30, share: 0.5, shareF: 20, held: 12, hold: 30 } })), 'Known when they have followed a season: 12 of 30 days.');
+  assert.equal(nextLine(R({ next: { tier: 2, standing: 'Known', f: 30, share: 0.5, shareF: 20, held: 12, hold: 30 } })), 'Known after 30 days of talk of you: 12 so far.');
   assert.equal(nextLine(R({ falling: 9 })), 'Fewer speak your name. Nine days.');
   assert.equal(nextLine(R({ next: null })), '');
 });

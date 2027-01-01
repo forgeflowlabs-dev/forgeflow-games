@@ -2,6 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // a game script that does not arrive (a broken deploy, a filter) is said at once, not after a minute
+  addEventListener('error', function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'SCRIPT' || t.type !== 'module') return;
+    var show = function () { if (window.__GN_BOOT__) window.__GN_BOOT__.fail('the game did not download', '', 'The game did not download. Check your connection and try again.'); };
+    if (window.__GN_BOOT__) show(); else addEventListener('DOMContentLoaded', show);
+  }, true);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GENESIS</title>
 <meta name="description" content="GENESIS — light a star, breathe air onto a dead world, pour seas, seed life, and watch a people find their own way from stone toward the stars. A multi-planet living-world god game.">
@@ -134,8 +143,13 @@
   <div class="gn-card">
     <h1 id="fatal-title">The world went still</h1>
     <h2 id="fatal-sub">something broke while it turned</h2>
-    <pre id="fatal-msg"></pre>
-    <button type="button" onclick="location.reload()">Begin again</button>
+    <p id="fatal-words" hidden></p>
+    <details id="fatal-details"><summary>Details</summary><pre id="fatal-msg"></pre><p><button type="button" class="gn-ghost" id="fatal-copy">Copy</button></p></details>
+    <div class="gn-acts">
+      <button type="button" id="fatal-return" hidden>Return to it</button>
+      <button type="button" class="gn-ghost" id="fatal-new" hidden>Begin a new world</button>
+      <button type="button" id="fatal-again" onclick="location.reload()">Try again</button>
+    </div>
   </div>
 </div>
 
@@ -149,12 +163,14 @@
   // src/main.ts takes over, show the fatal card instead of a dead page.
   (function () {
     var done = false;
-    function show(title, detail) {
+    function show(title, detail, words) {
       if (done) return;
       done = true;
       var f = document.getElementById('fatal'), m = document.getElementById('fatal-msg'), s = document.getElementById('fatal-sub');
       if (s && title) s.textContent = title;
       if (m) m.textContent = String(detail || 'unknown error');
+      var w = document.getElementById('fatal-words'), d = document.getElementById('fatal-details');
+      if (w && words) { w.textContent = words; w.hidden = false; if (d && !detail) d.hidden = true; }
       if (f) f.hidden = false;
       var b = document.getElementById('boot'); if (b) b.classList.add('gone');
     }
@@ -168,7 +184,7 @@
       fail: show,
     };
     var timer = setTimeout(function () {
-      if (!window.__GN_MAIN__) show('the world did not begin', 'src/main.ts never ran (60 s). Is the dev server up? Run: npm install && npm run dev');
+      if (!window.__GN_MAIN__) show('the game did not download', '', 'The game did not download. Check your connection and try again.');
     }, 60000);
   })();
 </script>

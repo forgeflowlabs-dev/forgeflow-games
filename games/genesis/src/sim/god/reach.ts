@@ -48,6 +48,9 @@ export const REACH = {
   /** the talk: game days a thing gives a town to speak of, counted on from what it already has, at most `talkMax`.
    *  small: a free act; basic: one of the old free basics; band: a paid power, by its band (0 .. 4) */
   talkMax: 12,
+  /** the wear (owner, 2027-01-01): the same kind of act before the same town counts in full twice in `season` days, then
+   *  this much of the faith, trust and fear it wins; in full again after `rest` days without it */
+  wear: { season: 3, rest: 6, share: [1, 3 / 4, 1 / 2, 1 / 3] },
   talk: { small: 1, basic: 2, band: [3, 4, 5, 6, 6], prayer: 3, kept: 4, failed: 2, choice: 6 },
   talkBasics: ['rain', 'heal-person', 'plant', 'gift', 'extinguish', 'lightning', 'ignite',
     'spring', 'forest', 'animals', 'cure', 'clear-skies', 'weather-thunderstorm', 'weather-hail', 'weather-cold-snap'] as readonly string[],
@@ -161,6 +164,8 @@ const ANSWERS = new Set(['prayer.answer', 'tower.confuse', 'tower.strike', 'towe
 
 /** the size (days of talk) of the god-0 command being carried out; set by chargeCheck, read when its act closes */
 let casting = 0;
+/** what kind of act that command is (the power's id, else the command); '' for an answer, which never wears off */
+let castKind = '';
 
 /** the days of talk a power gives where it is seen */
 export function talkOfPower(pw: PowerDef | undefined, command = pw?.command ?? '', price = 0): number {
@@ -211,6 +216,62 @@ export function reachActed(u: Universe, planet: number, sid: number, what: strin
   reachTalk(u, planet, sid, talkOfAct(u, what, key));
 }
 
+// ───────────────────────────── the wear (stage 1, POWERS-GROWTH §3.2c) ─────────────────────────────
+
+/** the kind of act under way: a command by its power, a disaster by the power that sends it, a thing thrown */
+function kindOfAct(u: Universe, what: string, key: string): string {
+  // (what a disaster throws is the disaster's)
+  if (what === 'thrown' && !key.startsWith('d')) return 'throw';
+  const d = what === 'thrown' ? u.god.disasters.find((q) => `d${q.id}` === key)?.kind : undefined;
+  if (!what.startsWith('disaster:') && !d) return castKind;
+  const kind = d ?? what.slice(9);
+  return u.content.powers.list.find((q) => q.command === 'disaster.spawn' && q.params?.kind === kind)?.id ?? what;
+}
+
+/**
+ * How much of the faith, trust and fear an act of god 0 wins in a town that sees it: 1, less when the town has seen the
+ * same kind too often of late. Counted once per act and town (the share is kept in the act's store, a disaster's in its
+ * own state); regard.ts witnessAct asks. It never touches what the act does, its price, or the trust a harm costs.
+ */
+export function reachWear(u: Universe, planet: number, sid: number, what: string, key: string, store: Record<string, number>): number {
+  const R = u.god.reach;
+  if (!R || !u.god.bound || sid < 0) return 1;
+  const at = `wn${planet}:${sid}`;
+  if (store[at] !== undefined) return store[at];
+  const kind = kindOfAct(u, what, key);
+  if (!kind) return 1;
+  const W = ((R.worn ??= {})[`${planet}:${sid}`] ??= {});
+  const w = W[kind];
+  let step = w?.[2] ?? 0;
+  // (a disaster seen being sent was counted then)
+  const d = key.startsWith('d') ? u.god.disasters.find((q) => `d${q.id}` === key) : undefined;
+  if (!(d && w && w[0] >= u.tick - d.age - 1)) {
+    if (w) {
+      if (u.tick - w[0] >= REACH.wear.rest * 1440) step = 0;
+      else if (w[1] >= 0 && u.tick - w[1] < REACH.wear.season * 1440) step = Math.min(3, step + 1);
+      else step = Math.max(0, step - 1);
+    }
+    W[kind] = [u.tick, w ? w[0] : -1, step];
+  }
+  const share = Math.round(REACH.wear.share[step] * 1000) / 1000;
+  store[at] = share;
+  return share;
+}
+
+/** the kind a town is most tired of now, with the share one more would win (undefined: nothing is worn) */
+function wornNow(u: Universe, R: ReachState, key: string): { power: string; name: string; share: number } | undefined {
+  const W = R.worn?.[key];
+  let best: string | undefined, step = 0, last = -1;
+  for (const k of Object.keys(W ?? {}).sort()) {
+    const [t, b, n] = W![k];
+    if (u.tick - t >= REACH.wear.rest * 1440) continue;
+    const next = u.tick - b < REACH.wear.season * 1440 && b >= 0 ? Math.min(3, n + 1) : n;
+    if (n > 0 && (next > step || (next === step && t > last))) { best = k; step = next; last = t; }
+  }
+  if (!best) return undefined;
+  return { power: best, name: u.content.powers.list.find((q) => q.id === best)?.name ?? '', share: Math.round(REACH.wear.share[step] * 1000) / 1000 };
+}
+
 /**
  * Until when enough of the god's people have a reason to speak of it (a tick; under now: they have none). Enough: the
  * towns with a reason hold as many of the Following as the next standing asks for, or half of all who follow.
@@ -218,10 +279,11 @@ export function reachActed(u: Universe, planet: number, sid: number, what: strin
 function talkUntil(u: Universe, R: ReachState): number {
   const need = Math.min(REACH.f[Math.min(4, R.tier + 1)], R.f / 2);
   const T = R.talk;
+  if (!T) return u.tick + REACH.talkMax * 1440; // (a save from before the talk: the banks are full)
   const rows: [number, number][] = [];
   for (const k of Object.keys(R.towns).sort()) {
-    const f = R.towns[k].tf ?? (T ? 0 : 1);
-    if (f > 0) rows.push([T ? T[k] ?? -1 : u.tick + REACH.talkMax * 1440, f]);
+    const f = R.towns[k].tf ?? R.towns[k].n ?? 1;
+    if (f > 0) rows.push([T[k] ?? -1, f]);
   }
   rows.sort((a, b) => b[0] - a[0]);
   let have = 0;
@@ -447,6 +509,13 @@ export function reachDaily(u: Universe): void {
   }
   const T = talkBank(u, R);
   for (const k of Object.keys(T)) if (T[k] < u.tick || R.seen[k] === undefined) delete T[k];
+  if (R.worn) {
+    for (const k of Object.keys(R.worn)) {
+      for (const q of Object.keys(R.worn[k])) if (u.tick - R.worn[k][q][0] >= REACH.wear.rest * 1440) delete R.worn[k][q];
+      if (R.seen[k] === undefined || !Object.keys(R.worn[k]).length) delete R.worn[k];
+    }
+    if (!Object.keys(R.worn).length) delete R.worn;
+  }
   if (R.off) { for (const k of Object.keys(R.off)) if (u.tick - R.off[k] > 1440) delete R.off[k]; if (!Object.keys(R.off).length) delete R.off; }
   if (R.deeds) for (const k of Object.keys(R.deeds)) { const [pid, sid] = k.split(':').map(Number); if (openQuestion(u, pid, sid) !== R.deeds[k]) delete R.deeds[k]; }
   measures(u, R, true);
@@ -682,6 +751,7 @@ function lockedWhy(R: ReachState, pw: PowerDef): string | null {
 export function chargeCheck(u: Universe, cmd: Command, pw: PowerDef | undefined, p: Planet | undefined): string | Charge | null {
   const R = u.god.reach;
   casting = talkOfPower(pw, cmd.k);
+  castKind = ANSWERS.has(cmd.k) ? '' : pw?.id ?? cmd.k;
   if (!R || !pw) return null;
   const tier = pw.tier ?? 0;
   const key = `0:${pw.id}`;
@@ -777,6 +847,8 @@ export interface TownReach {
   gaveYesterday: { total: number; trust: number; fear: number };
   /** how many more days this town has a fresh reason to speak of the god */
   talk?: number;
+  /** the act it has seen too often of late, and the share one more of it would win (absent: none) */
+  worn?: { power: string; name: string; share: number };
   /** a god-0 act was witnessed here in the last 3 days (else unseen: it gives half) */
   attended: boolean; unseen: boolean;
   /** "as the people connect": the multiplier 1.00 .. 1.45 and its parts, each 0 .. 1 */
@@ -801,6 +873,7 @@ function townView(u: Universe, R: ReachState, key: string): TownReach | undefine
     measure: t.m, given: t.g, left: r2(Math.max(0, t.m - t.g)),
     gaveYesterday: { total: yg, trust: r2(yg - yf), fear: yf },
     attended, unseen: !attended, talk: talkDays(u, R.talk ? R.talk[key] ?? -1 : u.tick + REACH.talkMax * 1440),
+    ...(R.worn?.[key] ? { worn: wornNow(u, R, key) } : {}),
     link: t.l ?? 1, linkParts: { trade: t.lt ?? 0, pilgrims: t.lp ?? 0, kin: t.lk ?? 0 },
     proud: !!(x & TOWN.proud), defiant: !!(x & TOWN.defiant), brokenCovenant: !!(x & TOWN.broken), givesHalf: !!(x & TOWN.brokenGive),
     freeDeed: q >= 0 && R.deeds?.[key] !== q,

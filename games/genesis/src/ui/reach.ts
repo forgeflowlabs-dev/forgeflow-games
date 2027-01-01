@@ -63,11 +63,21 @@ export function barTitle(r: ReachView, road: 'trust' | 'fear'): string {
 /** 0..1 -> a whole percent for a bar's width */
 export function pct(v: number): number { return Math.round(Math.max(0, Math.min(1, v)) * 100); }
 
+/** the tooltip of that line */
+export const WORN_TITLE = 'The same act before the same town counts in full twice in three days, then less, never under a third. Six days without it, and it counts in full again. Any other act counts in full.';
+
+/** the town that has seen one of the god's acts too often of late, in one line (the most worn of them; '' none) */
+export function wornLine(r: ReachView): string {
+  let t: { name: string; worn?: { name: string; share: number } } | undefined;
+  for (const q of r.towns ?? []) if (q.worn?.name && (!t || q.worn.share < t.worn!.share)) t = q;
+  return t ? `${t.name} has seen ${t.worn!.name} too often of late. For now it moves them less.` : '';
+}
+
 /** the god's-card pieces as plain data (the HUD draws them; a test reads them) */
-export function reachCard(r: ReachView): { stand: string; next: string; talk: string; talkOut: boolean; talkTitle: string; gauge: number; gaugeTitle: string; trust: number; fear: number; trustTitle: string; fearTitle: string; pool: number; cap: number } | null {
+export function reachCard(r: ReachView): { stand: string; next: string; talk: string; talkOut: boolean; talkTitle: string; worn: string; gauge: number; gaugeTitle: string; trust: number; fear: number; trustTitle: string; fearTitle: string; pool: number; cap: number } | null {
   if (!r.bound) return null;
   return {
-    stand: standingLine(r), next: nextLine(r), talk: talkLine(r), talkOut: (r.talk?.days ?? 1) <= 1, talkTitle: talkTitle(r), gauge: r.cap > 0 ? pct(r.pool / r.cap) : 0, gaugeTitle: gaugeTitle(r),
+    stand: standingLine(r), next: nextLine(r), talk: talkLine(r), talkOut: (r.talk?.days ?? 1) <= 1, talkTitle: talkTitle(r), worn: wornLine(r), gauge: r.cap > 0 ? pct(r.pool / r.cap) : 0, gaugeTitle: gaugeTitle(r),
     trust: pct(r.trustShare), fear: pct(r.fearShare), trustTitle: barTitle(r, 'trust'), fearTitle: barTitle(r, 'fear'), pool: r0(r.pool), cap: r0(r.cap),
   };
 }
@@ -161,7 +171,7 @@ export function costNumeral(p: Power): string {
 
 // ── the town ──
 
-export interface TownReach { talk?: number; pop?: number; believers?: number; trust?: number; fear?: number; gave?: number; spent?: boolean; trade?: boolean; unseen?: boolean; defiant?: boolean; proud?: boolean; broken?: boolean; freeDeed?: boolean }
+export interface TownReach { talk?: number; worn?: { power: string; name: string; share: number }; pop?: number; believers?: number; trust?: number; fear?: number; gave?: number; spent?: boolean; trade?: boolean; unseen?: boolean; defiant?: boolean; proud?: boolean; broken?: boolean; freeDeed?: boolean }
 
 /** trust and fear in words, never numbers */
 function roadWords(trust: number, fear: number): string {
@@ -178,6 +188,7 @@ export function townReachLines(t: TownReach): string[] {
   if (t.trade) out.push('Trade and pilgrims carry your name here.');
   if (t.unseen) out.push('You have not been seen here; they give less.');
   if (t.talk !== undefined && !t.defiant && (t.believers ?? 0) > 0) out.push(t.talk > 0 ? `They have reason to speak of you for ${t.talk === 1 ? 'one more day' : `${t.talk} more days`}.` : 'They have nothing new to say of you.');
+  if (t.worn?.name) out.push(`They have seen ${t.worn.name} too often of late. For now it moves them less.`);
   if (t.proud) out.push('They are proud of what they have made; each counts for one.');
   if (t.defiant) out.push('They count for nothing while they defy you.');
   if (t.broken) out.push('Your word to them was broken; only those on the road count, and they give half.');
@@ -191,7 +202,7 @@ export function townLines(t: SimTown | null | undefined, pop: number): string[] 
   return townReachLines({
     pop: Math.max(pop, t.believers), believers: t.believers, trust: t.trust, fear: t.fear, gave: t.gaveYesterday?.total,
     spent: t.measure > 0 && t.left <= 0.05, trade: (t.linkParts?.trade ?? 0) > 0 || (t.linkParts?.pilgrims ?? 0) > 0,
-    unseen: t.unseen, proud: t.proud && !t.defiant, defiant: t.defiant, broken: t.brokenCovenant, freeDeed: t.freeDeed, talk: t.talk,
+    unseen: t.unseen, proud: t.proud && !t.defiant, defiant: t.defiant, broken: t.brokenCovenant, freeDeed: t.freeDeed, talk: t.talk, worn: t.worn,
   });
 }
 export type SimTown = TownReach_;

@@ -27,7 +27,7 @@
 //
 // Natural disasters are read as the god's only by people whose faith in it is above 0.3.
 
-import { reachActed, reachSeen } from './reach.ts';
+import { reachActed, reachWear, reachSeen } from './reach.ts';
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
 import type { Settlement } from '../people/state.ts';
@@ -365,7 +365,7 @@ export function witnessAct(p: Planet, pos: ArrayLike<number>, radius: number, ki
   // provoked harm does not cost trust, and cruelty costs half the trust it does in an unbound world.
   const hand = !!u && g === 0 && u.god.bound;
   // what the act is to each settlement (decided once per call)
-  const cls = new Map<number, { kind: string; foretold: boolean; provoked: boolean; mercy: boolean; favour: boolean; kept: number; fK: number; tK: number }>();
+  const cls = new Map<number, { kind: string; foretold: boolean; provoked: boolean; mercy: boolean; favour: boolean; kept: number; fK: number; tK: number; w: number }>();
   const classify = (sid: number) => {
     let o = cls.get(sid);
     if (o) return o;
@@ -380,7 +380,9 @@ export function witnessAct(p: Planet, pos: ArrayLike<number>, radius: number, ki
     const kept = eff === 'help' && r && u ? keptBy(r, tick, yearOf(u, p.id), g) : 0;
     // ARC §0.4 / §3.1 (lead 2026-11-09): what the town remembers of the god's answers shapes how it takes a new harm
     const react = eff === 'harm' && g === 0 ? harmReaction(r?.memory) : null;
-    o = { kind: eff === 'help' ? (mercy ? 'mercy' : 'help') : eff === 'harm' ? 'harm' : 'sign', foretold, provoked, mercy, favour, kept, fK: react?.fear ?? 1, tK: react?.trust ?? 1 };
+    o = { kind: eff === 'help' ? (mercy ? 'mercy' : 'help') : eff === 'harm' ? 'harm' : 'sign', foretold, provoked, mercy, favour, kept, fK: react?.fear ?? 1, tK: react?.trust ?? 1,
+      // (POWERS-GROWTH, the wear: the same wonder too often before the same town wins less faith, trust and fear)
+      w: hand && u && ctx && !natural && sid >= 0 ? reachWear(u, p.id, sid, ctx.what, ctx.key, ctx.store) : 1 };
     cls.set(sid, o);
     return o;
   };
@@ -424,6 +426,7 @@ export function witnessAct(p: Planet, pos: ArrayLike<number>, radius: number, ki
         // makes of a disaster it survives is its rally afterwards (weathered), not the moment it sees it come
         if (o.favour && !wrathful) dT = 0.05 * Math.min(1, mk);
       }
+      if (o.w < 1) { dF *= o.w; if (dFe > 0) dFe *= o.w; if (dT > 0) dT *= o.w; }
     }
     _idx[n] = s;
     _d[n * 5] = dF; _d[n * 5 + 1] = dFe; _d[n * 5 + 2] = dT; _d[n * 5 + 3] = dL; _d[n * 5 + 4] = o.kind === 'harm' ? -mk : mk;

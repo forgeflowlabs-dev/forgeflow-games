@@ -4,6 +4,7 @@
 
 import { App, parseParams } from './app.ts';
 import { installTestSurface } from './testsurface.ts';
+import { showCard, stoppedWords, ago } from './ui/rescue.ts';
 
 declare global {
   interface Window {
@@ -25,17 +26,28 @@ function errText(err: unknown): string {
 }
 
 let fatalShown = false;
-export function showFatal(title: string, err: unknown): void {
+export function showFatal(title: string, err: unknown, app: App | null = null): void {
   console.error('[genesis] FATAL —', title, err);
   if (fatalShown) return;
   fatalShown = true;
-  const card = document.getElementById('fatal');
-  const sub = document.getElementById('fatal-sub');
-  const msg = document.getElementById('fatal-msg');
-  if (sub) sub.textContent = title;
-  if (msg) msg.textContent = errText(err);
-  if (card) card.hidden = false;
-  document.getElementById('boot')?.classList.add('gone');
+  if (title === 'the simulation stopped') showCard(stoppedWords(app?.ui?.saves.kept ?? null, Date.now(), errText(err)));
+  else showCard({ title: 'The world went still', sub: title, words: app?.ui?.saves.kept ? 'Your world was kept. You can return to it.' : '', detail: errText(err), back: app?.ui?.saves.kept ?? null, fresh: !!app?.ui, again: !app?.ui?.saves.kept });
+}
+
+/**
+ * The graphics card was reset (a driver restart, sleep, no memory left). Nothing drawn on it can be repaired in place:
+ * the clock stops, the world is kept (the simulation still lives), and the card returns to it in a fresh page.
+ */
+function graphicsLost(app: App): void {
+  if (fatalShown) return;
+  fatalShown = true;
+  app.setSpeed(0);
+  const head = { title: 'The graphics card was reset' };
+  showCard({ ...head, words: 'Keeping your world…' });
+  void app.ui.saves.rescue().catch(() => null).then((kept) => {
+    const fresh = kept !== null && Date.now() - kept.at < 60_000;
+    showCard({ ...head, words: fresh ? 'Your world is safe.' : kept ? `It could not be kept just now. Your world was kept ${ago(Date.now() - kept.at)}.` : '', back: kept, again: !kept });
+  });
 }
 
 function hasWebGL2(): boolean {
@@ -142,9 +154,11 @@ async function main(): Promise<void> {
     app = new App(canvas, opts);
     // dev tooling handle (renderer internals for probes); only with ?dev=1
     if (opts.dev) (window as unknown as { __GENESIS_APP__?: App }).__GENESIS_APP__ = app;
-    app.onFatal = (title, err) => showFatal(title, err);
+    app.onFatal = (title, err) => showFatal(title, err, app);
+    const lost = () => { if (booted && app) graphicsLost(app); };
     await app.start(bootProgress);
     booted = true;
+    canvas.addEventListener('webglcontextlost', lost);
     document.getElementById('boot')?.classList.add('gone');
     await app.waitFrames(2);
     readyOk();

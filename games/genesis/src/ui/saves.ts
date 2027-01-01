@@ -427,8 +427,10 @@ export class Saves {
   /** the running world's id: made here at its birth, or taken from the save it was opened from */
   private worldId = newWorldId();
   private autoSeq = 0;
-  /** the record the last autosave went into (null: none for this world in this page) */
-  autoSlot: string | null = null;
+  /** the running world's last kept moment: what a failure's card returns to (null: none) */
+  kept: { id: string; at: number } | null = null;
+  /** the graphics card is gone: no picture can be taken */
+  private noPicture = false;
   /** a write or a load is in hand (the next one waits for it) */
   private busy = false;
   private busyWhat: 'auto' | 'save' | 'load' | null = null;
@@ -629,7 +631,7 @@ export class Saves {
       // (a hidden page draws nothing: its picture would wait out the capture's timeout, so the last one, or the slot's own, serves)
       // A picture too late for the save (a starved GPU) is put on this save when it comes, never an earlier one's meanwhile.
       const late = (url: string): void => { void this.patchThumb(id, hdr.tick, date, url); };
-      const thumb = pageHidden() ? this.lastThumb ?? (await this.store.get(id).catch(() => undefined))?.thumb ?? null : await this.deps.thumb(late).catch(() => null);
+      const thumb = pageHidden() || this.noPicture ? this.lastThumb ?? (await this.store.get(id).catch(() => undefined))?.thumb ?? null : await this.deps.thumb(late).catch(() => null);
       if (thumb) this.lastThumb = thumb;
       const need = new Set(neededPacks(hdr));
       const packJson = this.deps.packs().filter((p) => need.has(p.id));
@@ -642,7 +644,8 @@ export class Saves {
         await this.store.del(older.id);
         await this.store.put(rec);
       }
-      if (auto) { this.autoSlot = id; await this.prune().catch(() => undefined); }
+      this.kept = { id, at: date };
+      if (auto) await this.prune().catch(() => undefined);
       this.last = { ok: true, msg: name };
       if (!quiet) { this.host.toast({ text: `Kept: ${name}.`, kind: 'info' }); this.host.sound('save.kept'); }
       if (this.isOpen) { this.alert('ok', `Kept: ${name}.`); void this.refresh(); }
@@ -663,13 +666,21 @@ export class Saves {
     for (const m of dropped) this.host.toast({ text: `Five worlds are kept on their own. The autosave of ${m.world || scenarioName(m.scenario)} made way; named saves stay.`, kind: 'info', ms: 9000 });
   }
 
+  /** the graphics card was reset: keep the world now (no picture). The moment to return to; null: nothing to keep */
+  async rescue(): Promise<{ id: string; at: number } | null> {
+    this.noPicture = true;
+    if (this.host.source !== 'worker' || !(this.deps.keepable?.() ?? true)) return null;
+    await this.autosave().catch(() => false);
+    return this.kept;
+  }
+
   /** the running world is now the one this save is of (opened in place, or the page was reloaded into it) */
-  adopt(r: { id: string; worldId?: string }): void {
+  adopt(r: { id: string; worldId?: string; date?: number }): void {
+    this.kept = { id: r.id, at: r.date ?? Date.now() };
     const worldId = r.worldId ?? newWorldId();
     if (!r.worldId) void this.store.setWorld(r.id, worldId).catch(() => undefined);
     if (worldId === this.worldId) return;
     this.worldId = worldId;
-    this.autoSlot = null;
     this.lastThumb = null;
   }
 
