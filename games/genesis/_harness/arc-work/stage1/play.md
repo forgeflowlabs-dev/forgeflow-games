@@ -1,5 +1,5 @@
 # Stage 1, lane PLAY: playing beats waiting (diff base af69910f)
-Status 2027-01-01 20:45 UTC: A, D in and tested; B and C coded and wired, tests being finished; pictures and the final table running.
+Status 2027-01-01 21:30 UTC: A, B, C, D coded, wired, each with passing tests; rerun of all touched tests, the final style table and the pictures wait in the queue (one ticket). Nothing had to be redone after the restart: all edits were in the tree.
 
 ## A. The talk (G3)
 A day adds to a standing's hold only while the god's people have a fresh reason to speak of it. Holds 1/30/150/360 and follower lines unchanged; bank at most 12 days.
@@ -18,3 +18,11 @@ defiance, two prayers, contact, sick, store (two forms), heir, lost child, word,
 
 ## C. Hints and easing
 - ui/whispers.ts (new), ui/decision.ts GreatEase, ui/toasts.ts hands events on, ui/shell.ts wires, hud.ts pool(). prayers.ts latePrayer + relationship.ts prayer.answer: a lapsed prayer can be answered by its id for 6 days. Tests: tests/play-hints.test.ts.
+
+## Numbers
+Known reached on day (before -> after): shore 1 once 20.75 -> never in 45; barren once 23.5 -> never; babel once 15.75 -> 15.75, because that script also answers the tower card on day 11.75 (an act, 6 days of talk); with no answer at all the count stops at 26 of 30 on day 13.7 and stands. Others after the queue.
+Same bolt a day, 8 days, faith/fear: 0.87/0.95 -> 0.73/0.90 (test), belief8 0.91/0.99 -> 0.82/0.91 (seed 5), 0.88/0.96 -> 0.79/0.93 (seed 7). Varied acts 0.81/0.52 -> 0.81/0.52.
+Choices in 60 days (before: 0): shore 1 13, shore 2 10, barren 20260 11, babel 14, neighbours 15. Cost of the hourly look: 0.37 ms in babel with 390 people, 0.42 % of the tick at most.
+
+## Words
+Every card word and Chronicle line: MOMENT_WORDS in src/sim/god/moments.ts. Hints: WHISPERS in src/ui/whispers.ts. God's card: nextLine, talkLine, talkTitle, wornLine, WORN_TITLE in src/ui/reach.ts. Settings: 'Slow down for great moments' note.

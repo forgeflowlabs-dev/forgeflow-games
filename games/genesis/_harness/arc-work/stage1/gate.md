@@ -48,3 +48,12 @@ sim.ts, types.ts, styles.css, arc.ts (one sentence), people/{hooks,people,lifecy
 world/planet.ts (one optional field), god/{acts,commands,relationship,state}.ts, client/arcstub.ts, ui/book.ts (one line),
 data/powers.json (the kill-area description). Tests of others changed: omnipotence (life.kill now asks for wrath 1),
 freeform-space ("kill everyone" now carries wrath 1).
+
+## Failures seen that come from other lanes (left alone)
+- living-relationship "default meteor ... roofs stove in": the base tree has 19 buildings in that town, the new town plan 37; none falls
+  (highest damage 0.99). Identical with mercy.ts switched off.
+- spells-start "two days of the free ones": under hail the town moves after 44 h and is counted as gone; 21 of 30 live.
+- ui-arc-covenant "the offer is silent": the audio table now plays moment.open.
+
+## Player-facing sentences
+The complete list is in the final message; in code: freeform-plain.ts, freeform.ts, powers.ts, worlds.ts, people/commands.ts, ui/book.ts.

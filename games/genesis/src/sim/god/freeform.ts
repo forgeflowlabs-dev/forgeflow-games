@@ -36,6 +36,7 @@
 import type { Command, CommandResult } from '../types.ts';
 import { WRATHFUL } from './wrath.ts';
 import { PROMISED } from './covenant.ts';
+import { lawPower } from './powers.ts';
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
 import type { CommandRegistry, CommandSchema } from './commands.ts';
@@ -814,6 +815,10 @@ function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0, as
     if (first.ok) return first;
     whole = plainClause(u, p, text0b, cx.live);
     if (!whole?.text) return first;
+    // (the question the power asks is kept when the plain words would do another thing: "more children" is the law, not a birth)
+    const said = parseText(u, reg, whole.text, depth, true);
+    const pws = powersByPhrase(u.content).get(phraseKey(text0b)) ?? [];
+    if (first.resolved?.length && !said.resolved?.some((c) => pws.some((pw) => powerEquivalent(reg, c, pw)))) return first;
   }
   if (whole) {
     const out = told(whole);
@@ -1172,7 +1177,8 @@ function sensible(c: Clause, out: Command[]): Command[] {
   if (!MADE_UP.test(cx.raw.toLowerCase())) {
     const made = out.find((q) => q.k === 'content.item' || q.k === 'content.idea' || (q.k === 'settlement.introduce' && typeof q.substance === 'string' && Array.isArray(q.tags) && q.tags.every((t) => t === 'material')));
     if (made) {
-      const name = String(made.name ?? made.substance);
+      const name = String(made.name ?? made.substance ?? '');
+      if (!name) { const q = { ...made }; refuse(askWith('What should be made?', ['invent a flute'])); cx.asked.push(q); return out; }
       return refuse(reservedWords(cx.u.content).has(name) || name.includes(' ') && !new RegExp(`\\b(?:a|an|some)\\s+${esc(name)}\\b`).test(full) ? nothing(cx, full).msg! : askWith(`There is no "${name}" in this world.`, [`invent ${name}`]));
     }
   }
@@ -1184,12 +1190,13 @@ function sensible(c: Clause, out: Command[]): Command[] {
   // (the moon there is: made no bigger, and no second one hung beside it)
   if (/\bthe moon\b/.test(full) && out.some((q) => q.k === 'world.moon-add')) return refuse(nothing(cx, full).msg!);
   // (a thing said of them is not a thing asked: "the village is cold" never makes it colder)
-  if (/^(?:the |my |their |this |that |it |its |it's |he |she |they |we |i am |i'm )?(?:[a-z'-]+ )?(?:is|are|was|were|am|feels?|seems?|looks?)\b/.test(full) && !/\b(?:be|shall|let|must|should|will|over|ended|done)\b/.test(full) && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
+  if (/^(?:the |my |their |this |that |it |its |it's |he |she |they |we |i am |i'm )?(?:[a-z'-]+ )?(?:is|are|was|were|am|feels?|seems?|looks?)\b/.test(full) && !/\b(?:be|shall|let|must|should|will|over|ended|done|no longer (?:my|a|our))\b/.test(full) && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
     return refuse(askWith('What should be done?', town ? [`give ${town.name} food`, `cure ${town.name}`, `make it rain on ${town.name}`] : []));
   }
   const brought = out.find((q) => BRINGS.has(q.k) && q.kind !== 'clear');
   if (!brought) return out;
-  if (AWAY.test(full)) {
+  // ("a drought that never ends" is one that stays, not one sent away)
+  if (AWAY.test(full.replace(/\b(?:that |which )?(?:never|does not|doesn't|without) (?:an )?ends?\b/g, ''))) {
     const near = c.mods.place?.settlement !== undefined ? ` near ${c.mods.place.label.replace(/^[a-z]/, (q) => q.toUpperCase())}` : '';
     const sp = brought.k === 'life.spawn-animal' ? cx.u.content.animals.find(String(brought.species))?.name.toLowerCase() : undefined;
     return refuse(sp ? askWith(`They will not be told to go.`, [`kill the ${plural(sp)}${near}`]) : 'I am not sure which way you mean that. Say what should happen.');
@@ -3507,6 +3514,8 @@ function actKey(k: string, kind: unknown): string[] {
 export function powerEquivalent(reg: CommandRegistry, cmd: Command, pw: PowerDef): boolean {
   void reg;
   if (cmd.k === 'time.edit-past') return true;
+  // (a law set is the power it is priced as: "warmer" moves the climate's own law)
+  if (cmd.k === 'set' && typeof cmd.path === 'string' && lawPower(cmd.path) === pw.id) return true;
   const pk = pw.params?.kind;
   if (cmd.k === pw.command) {
     for (const [k, v] of Object.entries(pw.params ?? {})) if (cmd[k] !== undefined && typeof v !== 'object' && cmd[k] !== v && k !== 'kind') return false;

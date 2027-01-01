@@ -9,6 +9,14 @@ Cut off 2026-12-22, continued 2027-01-01. Nothing had to be redone; all edits we
 | forest | 2.79 / 5.10 / 2.47 | 8.32 / 12.87 / 9.89 |
 | city | 1.96 / 0.07 / 1.85 | 6.57 / 0.16 / 7.40 |
 
+## After (same harness, build with everything on, 2027-01-01 21:10; the "before" includes the sea bed that fps-water's `bedhide` now hides in the colour pass)
+| view | scene ground / trees / far trees | shadow ground / trees / far trees |
+|---|---|---|
+| land | 1.82 / 0.05 / 0.19 | 1.62 / 0.28 / 0.25 |
+| town | 1.92 / 0.18 / 0.07 | 2.91 / 0.50 / 0.27 |
+| forest | 2.78 / 1.14 / 0.27 | 4.12 / 3.53 / 0.65 |
+| city | 1.67 / 0.00 / 0.52 | 3.09 / 0.02 / 0.91 |
+
 ## 1a. Sea bed as a shadow caster — built, proof running
 New `src/render/planet/shadowcull.ts`; `ChunkLOD.updateBounds/seenFloor/seenFloorNear/shadowCascade`, `Renderer.perCascade`.
 Switches: `?bedcast=0` (bed casts again), `?shcull=0` (no swept-shadow test per cascade).
@@ -41,8 +49,14 @@ Each landing is 130 kB copied + uploaded and every 16th a 2 MB page (that was `p
 New `src/render/planet/shadowlattice.ts` (`?shstep=0` = before): a cascade draws a patch with every 2nd / 4th / 8th point where that moves its ground by less than
 a QUARTER of the cascade's own texel (the caster's vertex shader worked out on the CPU, 1.5 ms a frame at most; unknown or changed patches cast in full).
 `PatchPage.caster` in `chunks.ts`, `ChunkLOD.planCasters`. `tests/fps-land-shadowlattice.test.ts`: worst 0.242 texels, triangles -37 % on a hilly world.
-Colour pass: NOT done. A test count gave at most -36 % of its ground triangles by height alone, but the shading normal still comes from the vertices
-(tcache stores only the detail on top), so the real gain is smaller and the picture would change.
+Pixel proof (Ultra, 480x270, clock held, noise 0): land, landlow, coastlow: 0 pixels differ; land 1.225 -> 0.704 M.
+Colour pass: NOT done. Gain: by height alone at most 36 % of its ground triangles on the hilly test world (about 0.8 of 2.3 M in the landing view), less in truth.
+Cost: the shading normal and the field values still come from the vertices (tcache stores only the detail on top), so a coarser patch also shades differently; it
+needs the normal in the tile (terrainmat/tcache) or a second limit on normals, a second error set per patch on the CPU, and its own pixel proof.
+
+## Handed over
+`terrainmat.ts` is free for lane surfaces from 2027-01-01 21:30. My only change there: `DEEPBED` is exported (shadowcull/renderer use it: keep). NOTE: `shadowlattice.ts`
+repeats DEPTH_VERT and `terrainvert.glsl.ts` on the CPU: whoever changes how the ground's HEIGHT is made must change both (or set `?shstep=0`).
 
 ## 5. Better picture — first part built
 - `?occfade=0` = before: a tree between camera and subject dissolves in 12 cm specks, crown, branches and trunk together (was 3 m blocks, trunk later).

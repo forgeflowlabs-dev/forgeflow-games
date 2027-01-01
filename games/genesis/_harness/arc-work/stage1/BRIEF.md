@@ -145,3 +145,7 @@ clones beside them (without files: take single files with `git -C STORE show HEA
 - Rules: private files only in `games/genesis/private/`, fetched by `_harness/fetch-private.mjs` (path + sha256), packed into the build, never in this public repository; without them the CC0 fallback. Colours are matched to the biome colours we have, so the worlds keep their look.
 - Cost: pictures as compressed GPU textures (KTX2 / Basis if the decoder fits, else WebP), 2K arrays with mips, loaded after the first picture in order of need; at most +150 MB on the graphics card and 30 MB download together with everything else new; the ground keeps its number of texture reads per
   pixel (new pictures REPLACE the generated ones, they are not added on top). Proof: pictures side by side at 2 m, 20 m, 200 m and orbit, texture reads and memory before and after.
+
+## QUEUE (lead, 2027-01-01 21:25) — the computer (4 cores) is the bottleneck: 20 runs waiting, some for 40 minutes
+At most ONE running and ONE waiting ticket per lane. Cancel your own superseded tickets, join small test files into one ticket, pictures only of the views that prove the change, a simulation run only as long as the claim needs. Never touch another lane's ticket, never go around slot.sh.
+No check is skipped for this: the lead runs the full gate at the end. While you wait, write code, the report and the sentences. Do not start optional extras; finish with your final message as soon as the ordered items are proven.

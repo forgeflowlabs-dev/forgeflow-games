@@ -51,6 +51,8 @@ export function powerOf(c: Content, cmd: Command): PowerDef | undefined {
 /** laws of the world that are settings or names, not powers over it: free however they are set (owner 2026-11-16) */
 const FREE_LAW = /^(god\.wrath|disasters\.natural|sim\.|restraint\.|reach\.|(planet|star)\.name$)/;
 /** a law that a power of its own also changes costs what that power costs (the inspector's sliders, `set gravity to 3`) */
+/** the power a law is priced as, by its path (undefined: the general one) */
+export const lawPower = (path: string): string | undefined => LAW_AS[path];
 const LAW_AS: Record<string, string> = {
   'planet.gravity': 'gravity', 'planet.magnetism': 'magnetism', 'planet.dayHours': 'day-length', 'planet.yearDays': 'year-length', 'planet.axialTilt': 'axial-tilt',
   'planet.sunFrozen': 'freeze-sun', 'planet.seasonPinned': 'hold-season', 'planet.hour': 'set-hour', 'star.luminosity': 'star-brightness', 'star.kind': 'star-kind',

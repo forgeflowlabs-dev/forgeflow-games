@@ -215,6 +215,7 @@ function rules(P: string, T: string): Rule[] {
     [r('(?:split|divide) <P>(?: (?:up|apart))?(?: (?:in|into) .*)?'), (_m, k) => `split ${k.T}`],
     [r('(?:send|give|bring|make|create|summon|call|raise|grant|find)(?: me)?(?: <P>)? (?:a |an |the |my |some |another )?(?:new |great |strong )?(?:hero|heroes|saviou?r|messiah|jesus|christ|angels?|saint|champion|king|queen|leader|chief|ruler|wise man|teacher|warriors?|soldiers?|army|genius|god king)(?: (?:to|for|in|from) (?:<P>|heaven|above))?'), (_m, k) => ask('Nobody comes from outside the world; the great are found among them.', `make ${k.leader} my prophet`, `inspire ${k.leader}`)],
     [/\b(?:resurrect|revive|raise|bring back|wake|restore)\b.*\b(?:dead|died|fallen)\b.*/, () => ask('The dead do not come back.', 'rewind a day')],
+    [r('(heat|warm|cool)(?: (?:up|down))? the (?:world|planet|whole world)'), (m) => `make the world ${m[1] === 'cool' ? 'colder' : 'warmer'}`],
     [r('(?:end|destroy|ruin|break) (?:it all|the world|everything|all of it|all)'), () => ask('All of it?', 'erase the world', 'crack the world')],
     [r('(?:make|become|be) (?:friends|allies|peace) with <P>|befriend <P>'), (_m, k) => `make ${k.T} love me`],
     [r('how (?:many|much) (?:believers?|worship|followers?|faithful|power|belief)\\b.*|who (?:believes in|worships|follows|loves) me'), (_m, k) => {
@@ -310,6 +311,8 @@ export function plainClause(u: Universe, p: Planet | undefined, clause: string, 
   let t = clause.trim().replace(/[.,;:]+$/, '').replace(/\s+please$/, '').trim();
   const polite = t.replace(POLITE, '');
   if (polite && polite !== t && !/^(there|be)\b/.test(polite)) t = polite;
+  // (the builders' tongues are the tower's own words: god/freeform-signs.ts)
+  if (/\btongues?\b/.test(t)) return t !== clause ? { text: t } : null;
   const towns = live.filter((l) => l.kind === 'settlement');
   const T = towns.map((l) => esc(l.name)).join('|') || '\\b\\B';
   // (a town of a long name is known by its first word too: one town, said once)

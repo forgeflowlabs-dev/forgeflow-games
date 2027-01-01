@@ -6,3 +6,7 @@
 - After wave 1: (a) attack review of each lane, whole gate; (b) wave 2: sky line, night light, rain and storms, people / animals / buildings up close, sound (sea bed,
   audio that never comes back after a system pause, sounds for the small spells); (c) build, CDN `genesis-next`, Mac round.
 - To put to the owner: every new sentence and card text; upscaler side by side; Auto preset; repeated wonders fading.
+- 2027-01-01 21:22 UTC: computer saturated (4 cores, 20 waiting runs): queue rule written in BRIEF.md and sent to all six. No new builder until one is done; next in line: spells, then life, town, surfaces.
+- Lead review of the cut-off spells diff (part A: data, wheel, palette, reach limits): 229 powers before and after, none added; 21 `start` as ordered; freeBasics and freeCooldown match the data. Read only, not run. Still open: proof of part A, all of part B (consequences).
+- 2027-01-01: fps-land handed terrainmat.ts over to lane surfaces. Keep DEEPBED exported. src/render/planet/shadowlattice.ts repeats the ground's HEIGHT shader (DEPTH_VERT, terrainvert.glsl.ts) on the CPU: colours and pictures may change freely, a change of height must be made in both.
+- Do not build or upload from a commit before about 21:05 UTC of 2027-01-01: far trees could be missing (partly uploaded texture, fixed since; picture proof is ticket #188, not run yet). The lead looks at a distant island's trees before any upload.

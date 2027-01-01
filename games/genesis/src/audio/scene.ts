@@ -554,7 +554,7 @@ export class SceneProbe {
     sc.waves = waves;
     // waves break at the waterline: as loud as it is near (a lake laps, the sea pounds); the sea's own swell still
     // breaks softly on a windless day
-    const edge = Number.isFinite(shoreD) ? attenuate(Math.hypot(shoreD, alt), 70 + 0.4 * alt) * (wetN > 1 || c0wet ? 1 : 0.5) : 0;
+    const edge = Number.isFinite(shoreD) ? attenuate(Math.hypot(shoreD, alt), 70 + 0.25 * alt) * (wetN > 1 || c0wet ? 1 : 0.5) : 0;
     const salt = clamp01(saline);
     lay.surf = inAir * clamp01(edge * 1.3) * (0.3 * salt + (0.1 + 0.9 * salt) * 0.9 * Math.pow(waves, 1.3));
     const shallow = Number.isFinite(shoreD) ? attenuate(Math.hypot(shoreD, alt), 45 + 0.3 * alt) : 0;

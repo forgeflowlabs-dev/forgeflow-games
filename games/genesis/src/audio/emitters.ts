@@ -192,7 +192,7 @@ class EmitterVoice {
         return this.layers([['rec', 'fire', 1.5, 1, ['lowpass', 9000], 'crackle'], ['loop', 'crackle', 0.22, 0.9, ['lowpass', 3000]], ['noise', 'pink', Math.min(0.5, 0.12 + this.size * 0.05), ['bandpass', 260 + Math.min(260, this.size * 30), 0.6], ['gain', 0.3, 0.08]]]);
       case 'crowd':
         // talk, and a hearth by night; what the people are at comes from the tick below, blow by blow
-        if (!this.layers([['loop', big ? 'murmur2' : 'murmur', 0, 0.96, ['lowpass', 2300, 0.6]]])) return false;
+        if (!this.layers([['loop', big ? 'murmur2' : 'murmur', 0, 1, ['bandpass', 1050, 0.6]]])) return false;
         this.knobs.talk = new Knob(this.last!.gain);
         if (!this.layers([['loop', 'crackle', 0, 0.85, ['lowpass', 2200]]])) return false;
         this.knobs.hearth = new Knob(this.last!.gain);
@@ -303,7 +303,7 @@ class EmitterVoice {
     const T = this.town;
     if (!T) return;
     this.knobs.talk?.set(0.02 + 0.5 * Math.pow(T.awake, 1.3), now, 1.2);
-    this.knobs.hearth?.set(0.26 * night, now, 2);
+    this.knobs.hearth?.set(0.5 * night, now, 2);
     this.knobs.mill?.set(0.28 * (0.1 + 0.9 * T.awake), now, 2);
   }
 

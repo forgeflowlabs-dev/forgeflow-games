@@ -286,7 +286,7 @@ export class Ambience {
     });
     // leaves and standing crops: what a breeze is heard in
     const rustle = (layer: string, clip: string, gain: number, lp: number, synth: [BiquadFilterType, number, number]): void => {
-      this.bed(layer, gain * 0.6, 1.6, (b, now) => {
+      this.bed(layer, gain * 1.3, 1.6, (b, now) => {
         const a = b.loop('pink', 0, 0.9, synth, now);
         if (!a) return false;
         b.knobs.g = new Knob(a.g.gain);
@@ -299,7 +299,7 @@ export class Ambience {
         return true;
       }, (b, _l, now, dt) => { const g = this.gust(b, 'L', now, dt); b.knobs.g?.set(0.12 + 1.1 * g * g, now, 0.4); b.knobs.f?.set(lp * (0.45 + 0.55 * g), now, 0.5); });
     };
-    rustle('leaves', 'wind.leaves', 0.46, 7000, ['bandpass', 1900, 0.7]);
+    rustle('leaves', 'wind.leaves', 0.85, 7000, ['bandpass', 1900, 0.7]);
     rustle('crops', 'wind.crops', 0.45, 8000, ['bandpass', 3600, 0.8]);
     // ── surf: waves rising, breaking and hissing back, from the direction of the shore ──
     this.bed('surf', 0.6, 1.5, (b, now) => {
@@ -337,19 +337,19 @@ export class Ambience {
     // between the first
     this.realBed('surf', 'sea.surf', 0.42, 1.8, (b, now) => {
       const so = this.placed(b);
-      const a = b.clip('sea.surf', 1, { filters: [['lowpass', 2500], ['highpass', 150], ['highshelf', 1400, 0.7, 8]], dest: so.input, now });
-      const c = b.clip('sea.surf', 0, { rate: 1.07, heads: 2, filters: [['lowpass', 6000], ['highpass', 200], ['highshelf', 1400, 0.7, 6]], now });
+      const a = b.clip('sea.surf', 1, { filters: [['lowpass', 2500], ['highpass', 190], ['highshelf', 1100, 0.7, 12]], dest: so.input, now });
+      const c = b.clip('sea.surf', 0, { rate: 1.07, heads: 2, filters: [['lowpass', 6000], ['highpass', 220], ['highshelf', 1100, 0.7, 9]], now });
       if (!a || !c) return false;
       b.knobs.f = new Knob(a.f[0].frequency); b.knobs.more = new Knob(c.g.gain);
       b.place = (t) => this.toShore(so, t);
       return true;
     }, (b, _l, now) => {
       b.place?.(now);
-      b.knobs.f?.set(1100 + 9000 * this.waves, now, 1);
+      b.knobs.f?.set(2600 + 9000 * this.waves, now, 1);
       b.knobs.more?.set(0.75 * this.waves * this.waves, now, 1);
     });
     // small water against a bank: a lake on a quiet day
-    this.bed('lap', 0.14, 1.8, (b, now) => {
+    this.bed('lap', 0.8, 1.8, (b, now) => {
       const so = this.placed(b);
       const a = b.loop('babble', 0.5, 0.55, ['bandpass', 700, 0.7], now, so.input);
       if (!a) return false;
@@ -364,7 +364,7 @@ export class Ambience {
       return true;
     }, (b, _l, now) => b.place?.(now));
     // ── open sea: waves all around, rising and falling; nothing at all on a mirror ──
-    this.bed('sea', 0.5, 2.5, (b, now) => {
+    this.bed('sea', 0.9, 2.5, (b, now) => {
       const hp = bq(ctx, 'highpass', 130, 0.6);
       hp.connect(b.out); b.nodes.push(hp);
       const g = b.loop('pink', 0.3, 0.85, ['lowpass', 700, 0.7], now, hp);
@@ -378,8 +378,9 @@ export class Ambience {
       if (!a) return false;
       b.knobs.f = new Knob(a.f[0].frequency);
       return true;
-    }, (b, _l, now) => b.knobs.f?.set(900 + 5000 * this.waves, now, 1.5));
+    }, (b, _l, now) => b.knobs.f?.set(700 + 2500 * this.waves, now, 1.5));
     // ── running water, where it runs ──
+    // (the low end is the sea's: what runs is heard by its babble)
     const running = (layer: string, clip: string, gain: number, synth: [string, number, number, [BiquadFilterType, number, number]][]): void => {
       this.bed(layer, gain * 0.9, 1.5, (b, now) => {
         const so = this.placed(b);
@@ -389,13 +390,13 @@ export class Ambience {
       }, (b, _l, now) => b.place?.(now));
       this.realBed(layer, clip, gain, 1.5, (b, now) => {
         const so = this.placed(b);
-        if (!b.clip(clip, 1, { dest: so.input, now })) return false;
+        if (!b.clip(clip, 1, { filters: [['highpass', 420]], dest: so.input, now })) return false;
         b.place = (t) => this.toRiver(so, t);
         return true;
       }, (b, _l, now) => b.place?.(now));
     };
     running('stream', 'water.stream', 0.25, [['babble', 0.9, 1, ['highpass', 300, 0.7]]]);
-    running('river', 'water.river', 0.28, [['babble', 0.6, 0.7, ['highpass', 200, 0.7]], ['pink', 0.35, 1, ['bandpass', 900, 0.6]]]);
+    running('river', 'water.river', 0.24, [['babble', 0.6, 0.7, ['highpass', 200, 0.7]], ['pink', 0.35, 1, ['bandpass', 900, 0.6]]]);
     // ── birds: calls scheduled by the biome palette (the bed itself is silent; calls play through the budget) ──
     this.bed('birds', 1, 2.2, () => true, (b, level, now, dt) => {
       const pal = this.birds;
@@ -422,7 +423,7 @@ export class Ambience {
     // owls by night, where there are trees
     this.bed('owls', 1, 3, () => true, (_b, level, now, dt) => {
       if (level < 0.02 || host.rand() > level * 0.12 * dt) return;
-      this.call('bird.night', level * 0.8, now, 0.7, this.input);
+      this.call('bird.night', level * 0.4, now, 0.7, this.input);
     });
     // ── insects, frogs ──
     this.bed('insects', 0.2, 2.5, (b, now) => {
@@ -496,8 +497,8 @@ export class Ambience {
       b.lfo(g.g.gain, 0.17, 0.25, now);
       return true;
     });
-    this.bed('crowd', 0.2, 2, (b, now) => !!b.loop('murmur', 0.8, 0.97, ['lowpass', 2400, 0.6], now));
-    this.bed('underwater', 0.45, 0.4, (b, now) => !!b.loop('brown', 0.8, 0.8, ['lowpass', 320, 0.8], now) && !!b.loop('babble', 0.35, 0.45, ['lowpass', 900], now));
+    this.bed('crowd', 0.2, 2, (b, now) => !!b.loop('murmur', 1, 1, ['bandpass', 1000, 0.6], now));
+    this.bed('underwater', 0.22, 0.4, (b, now) => !!b.loop('brown', 0.8, 0.8, ['lowpass', 320, 0.8], now) && !!b.loop('babble', 0.35, 0.45, ['lowpass', 900], now));
     this.realBed('underwater', 'sea.under', 0.25, 0.5, (b, now) => !!b.clip('sea.under', 1, { heads: 2, now }) && !!b.loop('babble', 0.2, 0.4, ['lowpass', 700], now));
     this.bed('quake', 0.65, 0.5, (b, now) => {
       const g = b.loop('brown', 0.9, 0.7, ['lowpass', 70, 1], now);
