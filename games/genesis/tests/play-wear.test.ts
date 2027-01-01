@@ -71,7 +71,7 @@ test('wear: the act itself, its price and the trust a harm costs are not touched
   assert.ok(h[4].fear < h[0].fear * 0.5, `fear won: ${h.map((q) => q.fear.toFixed(3))}`);
   assert.ok(h[4].trust < 0 && Math.abs(h[4].trust) > Math.abs(h[0].trust) * 0.85, `trust lost: ${h.map((q) => q.trust.toFixed(3))}`);
   // the price of a paid act is the same the fifth time
-  const spend = () => { x.sim.u.god.cooldowns = {}; x.pool(1000); assert.ok(x.cast({ k: 'miracle.water', pos: x.at }).ok); return 1000 - x.pool(); };
+  const spend = () => { x.sim.u.god.cooldowns = {}; x.pool(1000); const r = x.sim.applyNow({ k: 'miracle.water', pos: x.at } as never); assert.ok(r.ok, r.msg); return 1000 - x.pool(); };
   const p1 = spend(); for (let i = 0; i < 4; i++) spend();
   assert.equal(spend(), p1);
   const o = setup(false);
