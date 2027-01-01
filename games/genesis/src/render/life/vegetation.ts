@@ -609,7 +609,8 @@ ${OCC_FADE ? `    nearK = max(nearK, smoothstep(0.1, 0.8, vOccK));
     if (barkAA > 0.001 && vLeaf < 0.5) {
       float bl = floor(vLeafUv.x * 0.125);
       barkPic = textureGrad(uScanBark, vec3(vLeafUv, clamp(bl, 0.0, 3.0)), bDx, bDy).rgb * 4.0;
-      barkH = clamp(dot(barkPic, vec3(0.25, 0.65, 0.1)) * 0.5, 0.0, 1.2);
+      // (the relief of its plates; a fifth of the drawn furrows': the picture changes from pixel to pixel, they did not)
+      barkH = clamp(dot(barkPic, vec3(0.25, 0.65, 0.1)) * 0.5, 0.0, 1.0) * 0.2;
       barkPic = mix(vec3(1.0), barkPic, barkAA);
     }
   } else

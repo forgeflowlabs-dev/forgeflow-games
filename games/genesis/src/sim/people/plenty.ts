@@ -32,13 +32,15 @@ export function plenty(x: PCtx, st: Settlement, it: number, P = people(x, st)): 
 /** room (units) a people of this size needs: its goods, and its food — a harvest keeps a farming people through the year */
 export function roomNeeded(x: PCtx, st: Settlement): number {
   const P = people(x, st);
-  return 120 + P * (st.fields.length ? 34 : 22);
+  return 120 + P * (st.fields.length ? 46 : 28);
 }
 
 /** another store is wanted: the ones there are filling and there is less room than the people need */
 export function storeWanted(x: PCtx, st: Settlement): boolean {
   const cap = capacity(x, st);
-  return stored(st) > cap * 0.75 && cap < roomNeeded(x, st);
+  // (what stands outside a full store rots, food first: a people whose goods overflow builds beyond its need)
+  const have = stored(st), need = roomNeeded(x, st);
+  return (have > cap * 0.75 && cap < need) || (have > cap * 0.95 && cap < need * 1.6);
 }
 
 const give = (x: PCtx, st: Settlement, b: Building, share: number): void => {

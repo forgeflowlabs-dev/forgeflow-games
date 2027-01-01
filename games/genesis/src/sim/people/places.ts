@@ -50,7 +50,7 @@ export function doorSpot(x: PCtx, s: number, st: Settlement, salt: number): numb
   const out = [0, 0, 0];
   if (!b) {
     offsetPoint(_p, 0.6 + 2.2 * h1, h2 * Math.PI * 2, x.p.st.radius, out);
-    return outOfWalls(x, st, out);
+    return freeSpot(x, st, s, outOfWalls(x, st, out));
   }
   // (the household's order decides the place in the row; a second row behind when they are many)
   const hh = st.households.find((h) => h.id === A.household[s]);
@@ -59,7 +59,7 @@ export function doorSpot(x: PCtx, s: number, st: Settlement, salt: number): numb
   const side = (i % 5 === 0 ? 0 : i % 5 < 3 ? 1 : 2) * (i % 2 ? 1 : -1) * 1.5 + (h1 - 0.5) * 0.5;
   const ahead = fp + 1.5 + Math.floor(i / 5) * 1.5 + h2 * 0.9;
   offsetPoint(b.pos, Math.hypot(side, ahead), ang(b.rot + Math.atan2(side, ahead)), x.p.st.radius, out);
-  return outOfWalls(x, st, out);
+  return freeSpot(x, st, s, outOfWalls(x, st, out));
 }
 
 /**
@@ -78,6 +78,23 @@ export function circleSpot(x: PCtx, st: Settlement | undefined, at: ArrayLike<nu
     }
     k -= seats; row++;
   }
+}
+
+const DEVOUT = new Set<number>([TASK.pray, TASK.worship, TASK.offer]);
+
+/** `p`, or the nearest free spot by it: nobody of the town who prays (or is on the way to it) stands within a step of it */
+export function freeSpot(x: PCtx, st: Settlement | undefined, s: number, p: number[]): number[] {
+  if (!st) return p;
+  const A = x.A, R = x.p.st.radius, near: number[] = [];
+  for (const m of x.ps.members.get(st.id) ?? []) {
+    if (m === s || !DEVOUT.has(A.task[m])) continue;
+    _p[0] = A.gx[m]; _p[1] = A.gy[m]; _p[2] = A.gz[m];
+    if (distM(x.p, _p, p) < 6) near.push(_p[0], _p[1], _p[2]);
+  }
+  let q = p;
+  const clear = (): boolean => { for (let i = 0; i < near.length; i += 3) { _p[0] = near[i]; _p[1] = near[i + 1]; _p[2] = near[i + 2]; if (distM(x.p, _p, q) < 0.75) return false; } return true; };
+  for (let k = 1; k < 14 && !clear(); k++) q = outOfWalls(x, st, offsetPoint(p, 0.8 * Math.sqrt(k), k * 2.39996 + x.A.id[s], R, [0, 0, 0]));
+  return q;
 }
 
 /** how many of the town are at (or on the way to) a task of this kind at this target now: the next seat */

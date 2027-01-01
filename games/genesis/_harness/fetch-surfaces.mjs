@@ -39,7 +39,7 @@ const SIZE = [2048, 2048];
  *  bark are seen smaller than the ground at the viewer's feet */
 const Q = { ground: 130, leaves: 160, bark: 90, walls: 90 };
 /** the CC0 set lies in the repository: at most 15 MB */
-const OPEN_Q = 0.72;
+const OPEN_Q = 0.66;
 const BU = { url: 'https://codeload.github.com/BinomialLLC/basis_universal/tar.gz/refs/tags/1.16.4', sha: 'e5740fd623a2f8472c9700b9447a8725a6f27d65b0b47c3e3926a60db41b8a64' };
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');

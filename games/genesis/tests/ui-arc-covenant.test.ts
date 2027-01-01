@@ -123,9 +123,11 @@ test('Promises: the vow in words, kept so many years or broken in year N, the ho
   assert.equal(Object.keys(VOW_LABEL).length, 4);
 });
 
-test('audio: the covenant cues stay new SFX (never an authored stinger), the offer is silent, a refusal is ui.deny', () => {
+test('audio: the covenant cues stay new SFX (never an authored stinger), the offer is heard as any choice put to the god, a refusal is ui.deny', () => {
   const at = { planet: 0, tick: 1 };
-  assert.equal(cueFor({ ...at, t: 'covenant.offered', data: {} } as never), null);
+  // (stage 1, lane sound: a question put to the god has one soft cue, the same for a vow and a moment; was silent)
+  assert.equal(cueFor({ ...at, t: 'covenant.offered', data: {} } as never)?.cue, 'moment.open');
+  assert.equal(cueFor({ ...at, t: 'moment.open', data: {} } as never)?.cue, 'moment.open');
   assert.equal(cueFor({ ...at, t: 'covenant.bow', data: {} } as never)?.cue, 'covenant.chime');
   assert.equal(cueFor({ ...at, t: 'covenant.broken', data: {} } as never)?.cue, 'covenant.chime.broken');
   assert.equal(cueFor({ ...at, t: 'covenant.kept', data: {} } as never)?.cue, 'ui.great');

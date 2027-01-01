@@ -75,7 +75,7 @@ test('a game saved in the middle of a battle goes on with the same battle', () =
 
 test('the dead lie where they fell, are carried to the town\'s ground and get a grave; old saves without them load', () => {
   const sim = pair(), x = ctx(sim), ps = x.ps, st = ps.settlements[0];
-  const s = (ps.members.get(st.id) ?? []).find((q) => x.A.inside[q] < 0 && !x.A.flags[q])!, id = x.A.id[s];
+  const s = (ps.members.get(st.id) ?? []).find((q) => x.A.inside[q] < 0 && !(x.A.flags[q] & 1))!, id = x.A.id[s];
   assert.ok(die(x, s, DEATH.age));
   const b = ps.bodies?.find((q) => q.id === id);
   assert.ok(b, 'a body lies there');

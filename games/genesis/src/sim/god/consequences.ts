@@ -59,9 +59,9 @@ const NEAR = 400;
 
 export const USE: Record<string, Use> = {
   // ── the land ──
-  raise: { now: { need: { rest: -0.08 }, crop: 0.8, give: { stone: 0.6 } }, h: 24, hour: { need: { rest: -0.012 } }, line: 'The ground rose at {town}. Paths are steeper, and loose stone lies for the taking.' },
+  raise: { now: { need: { rest: -0.08 }, crop: 0.8, give: { stone: 1 } }, h: 24, hour: { need: { rest: -0.012 } }, line: 'The ground rose at {town}. Paths are steeper, and loose stone lies for the taking.' },
   lower: { now: { give: { clay: 0.4 }, wet: 0.12, crop: 0.9 }, h: 24, hour: { need: { safety: -0.006 } }, line: 'The ground sank at {town}. Water gathers there, and there is clay to dig.' },
-  flatten: { now: { need: { rest: 0.1, safety: 0.05 } }, h: 48, hour: { need: { rest: 0.008 } }, line: 'The land lies level at {town}, and the walk to work is easier.' },
+  flatten: { now: { need: { rest: 0.1, safety: 0.05 }, give: { roots: 0.9, wood: 0.3 } }, h: 48, hour: { need: { rest: 0.014 } }, line: 'The land lies level at {town}, the walk to work is easier, and they bring more home.' },
   smooth: { now: { need: { rest: 0.12 }, give: { roots: 0.5, wood: 0.35 } }, h: 36, hour: { need: { rest: 0.012 } }, line: 'The rough ground at {town} is worn smooth, and they carry more home in a day.' },
   roughen: { now: { need: { rest: -0.1 }, give: { flint: 0.5, stone: 0.4 } }, h: 36, hour: { need: { rest: -0.012, safety: 0.008 } }, line: 'Crags broke the land at {town}. Walking is hard, and there is good flint.' },
   mountains: { far: 1200, now: { need: { safety: 0.1 }, give: { stone: 0.5 } }, h: 72, hour: { need: { rest: -0.004, safety: 0.01 } }, line: 'Mountains rose near {town}. Strangers must go the long way round, and so must they.' },
@@ -136,7 +136,7 @@ export const USE: Record<string, Use> = {
   'move-person': { now: { need: { safety: -0.18, belonging: -0.15 }, food: 0.03 }, h: 36, hour: { need: { belonging: -0.006 } }, line: 'One of {town} was lifted from among them. They searched, and the work lay undone.' },
   'heal-person': { now: { need: { belonging: 0.12, safety: 0.1 } }, h: 48, hour: { need: { belonging: 0.005 } } },
   'age-person': { now: { need: { curiosity: 0.1, safety: -0.15, rest: -0.06 }, fear: 0.03 }, h: 48, hour: { need: { safety: -0.005 } }, line: 'At {town} someone woke with years they had not lived. The others look at their own hands.' },
-  inspire: { now: { need: { curiosity: 0.25, belonging: 0.1 }, give: { cordage: 0.5 } }, h: 48, hour: { need: { curiosity: 0.014 } }, line: 'Someone at {town} cannot stop making things, and shows the others how.' },
+  inspire: { now: { need: { curiosity: 0.25, belonging: 0.1 }, give: { cordage: 0.9 } }, h: 48, hour: { need: { curiosity: 0.014 } }, line: 'Someone at {town} cannot stop making things, and shows the others how.' },
   role: { now: { need: { belonging: 0.18, safety: 0.15, status: 0.12 } }, h: 72, hour: { need: { belonging: 0.005, safety: 0.005 } }, line: '{town} knows whom to ask now, and the work is better shared.' },
   found: { now: { need: { curiosity: 0.1 } }, h: 24, hour: { need: { belonging: 0.005 } } },
   gift: { now: { need: { belonging: 0.1, food: 0.15 } }, h: 48, hour: { need: { belonging: 0.004 } } },
@@ -148,7 +148,7 @@ export const USE: Record<string, Use> = {
   peace: { now: { need: { safety: 0.35, rest: 0.15, belonging: 0.1 } }, h: 72, hour: { need: { safety: 0.01 } }, line: 'The spears are put away at {town}.' },
   war: { now: { need: { safety: -0.3, rest: -0.1 }, food: 0.06, wood: 0.06 }, h: 72, hour: { need: { safety: -0.01 } }, line: 'At {town} they sharpen wood for spears and sleep in turns.' },
   'give-law': { now: { need: { safety: 0.12, belonging: 0.08, curiosity: -0.06 } }, h: 72, hour: { need: { safety: 0.012, belonging: 0.008 } }, line: 'A law stands at {town}. They know better what is asked of them.' },
-  repeal: { now: { need: { curiosity: 0.2, safety: -0.12, rest: 0.1 } }, h: 60, hour: { need: { curiosity: 0.014, safety: -0.008 } }, line: 'A law was lifted at {town}. They do again what they had stopped doing.' },
+  repeal: { now: { need: { curiosity: 0.2, safety: -0.12, rest: 0.14 } }, h: 60, hour: { need: { curiosity: 0.014, safety: -0.02, rest: 0.014 } }, line: 'A law was lifted at {town}. They do again what they had stopped doing.' },
   forbid: { now: { need: { curiosity: -0.2, safety: -0.06 }, fear: 0.02 }, h: 72, hour: { need: { curiosity: -0.016, safety: -0.01 } }, line: 'One thing is forbidden at {town}, and it is spoken of in low voices.' },
   // ── ideas ──
   forget: { now: { need: { curiosity: -0.15, belonging: -0.12, safety: -0.08 }, fear: 0.03 }, h: 48, hour: { need: { belonging: -0.014, safety: -0.008 } }, line: 'Someone at {town} began a sentence and did not know its end. The others finish the work without them.' },
@@ -165,12 +165,13 @@ export const USE: Record<string, Use> = {
   'invent-idea': { now: { need: { curiosity: 0.25, belonging: 0.12 } }, h: 72, hour: { need: { belonging: 0.005 } }, line: 'A thought nobody had before goes from fire to fire at {town}.' },
   withdraw: { now: { need: { belonging: -0.1, safety: -0.12 }, fear: 0.03 }, h: 48, hour: { need: { safety: -0.005 } }, line: 'Something is gone from {town}, and each thinks the other took it.' },
   'teach-miracle': { now: { need: { curiosity: 0.3, belonging: 0.1 } }, h: 72, hour: { need: { curiosity: 0.008 } }, line: 'They see how it is done at {town}, all of them at once.' },
+  teach: { now: { need: { curiosity: 0.25, belonging: 0.06 }, give: { stone: 0.4, cordage: 0.5 } }, h: 72, hour: { need: { curiosity: 0.012 } }, line: 'They try what was taught at {town}, and the first pieces are in the store.' },
   'sway-belief': { now: { need: { faith: 0.25, belonging: 0.08 } }, h: 48, hour: { need: { faith: 0.006 } }, line: 'Something turned in the hearts at {town}.' },
   // ── fire ──
   extinguish: { now: { need: { safety: 0.2, warmth: -0.05 } }, h: 36, hour: { need: { safety: 0.006 } }, line: 'The fires are out at {town}, and they go to see what can be saved.' },
   'fire-miracle': { now: { need: { warmth: 0.35, safety: 0.15, belonging: 0.08 }, give: { charcoal: 0.3 } }, h: 72, hour: { need: { warmth: 0.01 } }, line: 'Every hearth burns at {town}. They cook, and they sit together late.' },
   // ── signs ──
-  'sacred-place': { far: 500, now: { need: { faith: 0.3, belonging: 0.12 }, food: 0.03 }, h: 120, hour: { need: { faith: 0.006, belonging: 0.003 } }, line: 'The people of {town} walk to the sacred place, and leave food there.' },
+  'sacred-place': { far: 500, now: { need: { faith: 0.3, belonging: 0.12 }, food: 0.16 }, h: 120, hour: { need: { faith: 0.006, belonging: 0.014 } }, line: 'The people of {town} walk to the sacred place, and leave food there.' },
   'sacred-animal': { now: { need: { faith: 0.3, belonging: 0.1 }, food: 0.14 }, h: 120, hour: { need: { faith: 0.006 } }, line: 'No one at {town} hunts the sacred beast now. The pots are emptier and the songs are longer.' },
   'omen-rainbow': { now: { need: { safety: 0.15, faith: 0.15, belonging: 0.1 } }, h: 36, hour: { need: { safety: 0.005 } } },
   'prophet-call': { now: { need: { faith: 0.25, curiosity: 0.2, belonging: 0.12 } }, h: 72, hour: { need: { faith: 0.006, curiosity: 0.012, belonging: 0.008 } } },

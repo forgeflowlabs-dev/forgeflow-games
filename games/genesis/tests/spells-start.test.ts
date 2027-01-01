@@ -5,7 +5,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/sim.ts';
-import { AgentFlag } from '../src/sim/types.ts';
 import { REACH } from '../src/sim/god/reach.ts';
 import { PowerBook, STARTING } from '../src/ui/powers.ts';
 import { distM } from '../src/sim/people/world.ts';
@@ -102,16 +101,18 @@ test('start: the six open sigils work at a small, useful size for the first god,
 });
 
 test('start: two days of the free ones cast as often as they can be: the town stands, and the world is not flooded', () => {
-  for (const [id, more] of [['weather-hail', {}], ['weather-thunderstorm', {}], ['spring', {}], ['animals', { species: 'wolf' }]] as [string, Record<string, unknown>][]) {
+  for (const [id, more] of [['weather-hail', {}], ['weather-thunderstorm', {}], ['spring', {}], ['animals', { species: 'wolf' }], ['lightning', { every: 60 }]] as [string, Record<string, unknown>][]) {
     const sim = world(true, 5);
     const x = ctx(sim);
     x.cast({ k: 'set', path: 'disasters.natural', value: 0 });
     x.pool(0);
-    const living = () => (x.ps.members.get(x.st.id) ?? []).filter((s) => x.A.alive[s] && !(x.A.flags[s] & AgentFlag.child)).length;
+    // (the people, not the place: a town may move)
+    const living = () => x.A.count;
     const before = living(), wet = () => { let n = 0; for (let c = 0; c < x.p.count; c++) if (x.p.f.water[c] > 0.1) n++; return n; };
     const w0 = wet();
-    for (let h = 0; h < 24; h++) { x.cast({ ...casts(x.at)[id], ...more }); sim.step(120); }
-    assert.ok(living() >= before * 0.6 && x.st.fallen < 0, `${id}: ${before} grown before, ${living()} after`);
+    const { every = 120, ...args } = more as { every?: number };
+    for (let t = 0; t < 2880; t += every) { x.cast({ ...casts([...x.st.pos])[id], ...args }); sim.step(every); }
+    assert.ok(living() >= before * 0.6 && x.st.fallen < 0, `${id}: ${before} before, ${living()} after`);
     assert.ok(wet() - w0 < x.p.count * 0.02, `${id}: ${wet() - w0} more cells under water`);
     if (id === 'spring') assert.ok(x.p.springs.filter((s) => s.god).length <= 12, 'the god keeps a dozen springs at most');
   }

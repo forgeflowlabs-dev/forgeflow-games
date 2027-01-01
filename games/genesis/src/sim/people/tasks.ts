@@ -11,7 +11,7 @@ import type { PCtx } from './ctx.ts';
 import type { Settlement } from './state.ts';
 import { AgentFlag, AnimState } from '../types.ts';
 import { flowPath, findPath } from '../grid/pathfind.ts';
-import { PATH_MAX, PHASE, TASK, NS, SKILL } from './defs.ts';
+import { PATH_MAX, PHASE, TASK, NEED, NEED_N, NS, SKILL } from './defs.ts';
 import { cellPos, distM, spotInCell, stepFactor, walkSpeed } from './world.ts';
 import { STORM_BREAK, stormSeverity } from './shelter.ts';
 import { itemIdx, pathOptsFor } from './resources.ts';
@@ -119,7 +119,8 @@ export function startTask(x: PCtx, s: number, t: TaskSpec): void {
   A.t0[s] = x.tick; A.t1[s] = x.tick;
   // out of the shelter, unless staying in the very same one (a second sleep, warming up at home)
   if (A.inside[s] >= 0 && !(t.target === A.inside[s] && (t.kind === TASK.sleep || t.kind === TASK.warm || t.kind === TASK.shelter))) leaveShelter(x, s);
-  if (!t.goal || distM(x.p, _a, t.goal) < 2.5) {
+  // (prayer: on the very spot, or those who stood together would pray in one body)
+  if (!t.goal || distM(x.p, _a, t.goal) < (t.kind === TASK.pray || t.kind === TASK.worship || t.kind === TASK.offer ? 0.4 : 2.5)) {
     if (t.goal) { A.gx[s] = t.goal[0]; A.gy[s] = t.goal[1]; A.gz[s] = t.goal[2]; A.gcell[s] = A.cell[s]; }
     beginWork(x, s);
     return;
@@ -184,6 +185,8 @@ function fireCost(p: PCtx['p']): (c: number) => number {
 function townLeg(x: PCtx, s: number, goal: number[]): number {
   const A = x.A, p = x.p;
   if (A.boat[s] >= 0 || HURRY.has(A.task[s]) || x.info[A.species[s]].def.fly || legOf(x, MAX_LEG, A.task[s]) !== MAX_LEG) return -1;
+  // (a parched or starving body takes the shortest way there is)
+  if (A.needs[s * NEED_N + NEED.water] < 0.3 || A.needs[s * NEED_N + NEED.food] < 0.12) return -1;
   const st = x.ps.settlement(A.settlement[s]);
   if (!st || !inTown(x, st, _a)) return -1;
   const base = s * PATH_MAX;

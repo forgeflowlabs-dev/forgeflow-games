@@ -14,13 +14,17 @@ import type { Planet } from '../world/planet.ts';
 import { DEATH } from '../people/defs.ts';
 import { AgentFlag } from '../types.ts';
 import { distM } from '../people/world.ts';
-import { relOf, relKey } from './regard.ts';
+import { relOf, relKey, currentAct } from './regard.ts';
 import { deathShare } from './wrath.ts';
 
 /** disasters that end worlds: theirs is no toll to bound */
 export const WORLD_ENDERS: ReadonlySet<string> = new Set(['moon-fall', 'supervolcano', 'impact-winter', 'ice-age', 'rogue-flyby', 'comet']);
 
 const OF_THE_BLOW: ReadonlySet<number> = new Set([DEATH.disaster, DEATH.fire, DEATH.cold, DEATH.heat, DEATH.injury, DEATH.suffocation, DEATH.drowning]);
+
+/** nothing free may wipe out a town (owner 2026-12-22): all the free strokes on a town share one toll until three quiet days
+ *  have passed, where every act that is paid for has its own. One stroke an hour left 3 of 30 alive in two days. */
+export const FREE_KEY = 'free';
 
 /** how near a town must lie to an act to be under it (m beyond the act's own reach and the town's land) */
 const NEAR = 300;
@@ -53,9 +57,12 @@ export function holdTowns(u: Universe, p: Planet, pos: ArrayLike<number>, reach:
 /** would this death be one more than the act over the town may take? Then it is stayed: hurt to the edge, alive. */
 export function stayed(u: Universe, p: Planet, s: number, cause: number): boolean {
   const all = u.god.rel?.mercy;
-  if (!all || !p.people || !(OF_THE_BLOW.has(cause) || cause === DEATH.disease)) return false;
+  // (a free stroke of lightning that is itself the death: counted with all the other free ones, see FREE_KEY)
+  const bolt = cause === DEATH.god && currentAct()?.what === 'miracle.lightning';
+  if (!all || !p.people || !(OF_THE_BLOW.has(cause) || cause === DEATH.disease || bolt)) return false;
   const A = p.people.agents;
   const r = all[relKey(p.id, A.settlement[s])];
+  if (bolt && r?.act !== FREE_KEY) return false;
   if (!r || (cause === DEATH.disease && !r.sick)) return false;
   if (r.until <= u.tick) { delete all[relKey(p.id, A.settlement[s])]; return false; }
   if (r.dead < r.may) { r.dead++; return false; }

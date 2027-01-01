@@ -25,7 +25,7 @@ import { fireSourceNear, meltsSnowAgent } from './fire.ts';
 import { boatSwim, missionOf, planMission } from './missions.ts';
 import { fightTask } from './battle.ts';
 import { buryTask, buryUtility, mournSpot } from './burial.ts';
-import { circleSpot, doorSpot, seatAt } from './places.ts';
+import { circleSpot, doorSpot, freeSpot, seatAt } from './places.ts';
 import { sacredAnimal } from './culture.ts';
 import { offsetPoint } from './world.ts';
 import { godHooks } from './hooks.ts';
@@ -1243,7 +1243,7 @@ function planPray(x: PCtx, s: number, st: Settlement): TaskSpec | null {
   const t = templeOf(x, st);
   const kind = t ? TASK.worship : TASK.pray;
   // (a place of their own in the half circle before it, or before their own door: places.ts)
-  const goal = t ? circleSpot(x, st, t.pos, x.c.buildings.list[t.type].footprint, t.rot, seatAt(x, st, kind, t.id, s), x.A.id[s]) : doorSpot(x, s, st, 1);
+  const goal = t ? freeSpot(x, st, s, circleSpot(x, st, t.pos, x.c.buildings.list[t.type].footprint, t.rot, seatAt(x, st, kind, t.id, s), x.A.id[s])) : doorSpot(x, s, st, 1);
   return t ? { kind, goal, goalCell: x.p.cellAt(goal), work: 60, target: t.id } : { kind, goal, goalCell: x.p.cellAt(goal), work: 40 };
 }
 

@@ -1,5 +1,5 @@
-// GENESIS — the things that stand about a village (stage 1 TOWN, item 7): barrels, jars, sacks, baskets, a cart, a well, a
-// stall, a plough, a smith's bellows and anvil, logs and stumps... 22 models by others (CC BY 4.0, named on the credits page),
+// GENESIS — the things that stand about a village (stage 1 TOWN, item 7): barrels, jars, sacks, baskets, a cart, a
+// stall, a plough, a smith's bellows and anvil, logs and stumps... 20 models by others (CC BY 4.0, named on the credits page),
 // made smaller and laid on ONE sheet by _harness/village-things.mjs.
 //
 //   * They are geometry of the BUILDING batches (bldbatch.ts) with a surface code of their own (SURF_THING: colour, normal and
@@ -17,7 +17,7 @@ import type { BuildingKind } from './catalog.ts';
 /** the surface code of a face painted from the things' sheet (beside catalog.ts SURF) */
 export const SURF_THING = 60;
 
-export const THING_IDS = ['barrel', 'rowboat', 'cart', 'well', 'campfire', 'jar', 'sack', 'basket', 'bucket', 'boulder', 'mossrock', 'log', 'stump', 'trough', 'stall', 'jetty', 'plough', 'anvil', 'bellows', 'shield', 'drum', 'spear'] as const;
+export const THING_IDS = ['barrel', 'rowboat', 'cart', 'campfire', 'jar', 'sack', 'basket', 'bucket', 'boulder', 'mossrock', 'log', 'stump', 'trough', 'stall', 'plough', 'anvil', 'bellows', 'shield', 'drum', 'spear'] as const;
 export type ThingId = (typeof THING_IDS)[number];
 export interface ThingMesh { near: BufferGeometry; far: BufferGeometry; /** the longest side, metres */ long: number }
 

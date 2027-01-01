@@ -50,6 +50,17 @@ speed: a third of the bytes; at 1x they were never the cost. Tests: `tests/fps-w
 `tests/render-pagenormal.test.ts` changed: the water sheet now has its own shared index, so the test checks that every
 vertex buffer is still the page's own (was: the same geometry object).
 
+Since 21:09:
+- Resize, in the browser: 30 resize events made the render targets 30 times before, once now (after the last event).
+- Storm (20 m, gale): old = one white sheet, new = dark sea with patches of foam. Looked at.
+- Ultra, wooded shore: the black discs of the old picture are gone. Looked at.
+- 54 tests of the files touched pass (fps-water-*, render, water, pagenormal, field*, upload, bufring, chunkpool, gpumem, zcons).
+- Upscaler, Ultra 640x360: at rest close to full size (forest, town, shore); in a pan (1.2 degrees a frame) thin branches
+  break into combs. A second version of the resolve did not cure it.
+- River: the new pictures show wavy banks, a pinched river and a straight-edged polygon in the lake. They stay with
+  `shorebite=0`, `bedhide=0`, `fieldrows=0&freshrange=0&aowater=0`: not caused by those. CAUSE NOT FOUND YET. So no picture
+  proves `shorebite` either.
+
 ## New words for the player
 None.
 

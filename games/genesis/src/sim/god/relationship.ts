@@ -15,8 +15,8 @@
 //   views        SettlementView.regard / prayers / prophet / sacred, MoverBlock.flags2 (prophet, sheltering, pilgrim,
 //                called), Snapshot.regard / wrath; queries regard, prayers, prophets, sacred, omens, sigils
 
-import { circleSpot, doorSpot, seatAt } from '../people/places.ts';
-import { credit, fearTown, offersToday, reachPrice, reachView, townReach } from './reach.ts';
+import { circleSpot, freeSpot, doorSpot, seatAt } from '../people/places.ts';
+import { REACH, credit, fearTown, offersToday, reachPrice, reachView, townReach } from './reach.ts';
 import type { CommandRegistry, Args, ParamSchema } from './commands.ts';
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
@@ -55,7 +55,7 @@ import { SIGILS } from './miracles.ts';
 import { animalDef } from '../life/herds.ts';
 import { duskKeep, heartsDaily, heartSigns, heartsQuery, heartView, personHeart, registerArcCommands } from './arc.ts';
 import { DEFY, carryMemory, defianceHourly, defianceQuery, defiantView, noteGodStorm, registerDefianceCommands } from './defiance.ts';
-import { holdTowns, stayed } from './mercy.ts';
+import { FREE_KEY, holdTowns, stayed } from './mercy.ts';
 import { actClosed, breakByCast, covenantDaily, covenantHourly, covenantPrecheck, covenantRefusal, covenantSnap, covenantsQuery, covenantTownView, PROMISED, registerCovenantCommands, underKept } from './covenant.ts';
 import { storyHooks, agesQuery, noteGodAct, noteWandering, registerStoryCommands, storyDaily, storyQuery, storySnap } from './story.ts';
 import { legendsDaily, toldLine, wordFor } from './legends.ts';
@@ -117,7 +117,7 @@ export function registerRelationship(r: CommandRegistry): void {
       }
       pushWrath(wrathOf(ctx.u, a));
       castWarning.push(typeof a.warning === 'number' ? a.warning : undefined);
-      if (k !== 'disaster.spawn' && Array.isArray(a.pos)) holdTowns(ctx.u, ctx.p, a.pos as number[], typeof a.radius === 'number' ? a.radius * 1.3 : 60, wrathOf(ctx.u, a), currentAct()?.key ?? `c${ctx.u.tick}`);
+      if (k !== 'disaster.spawn' && Array.isArray(a.pos)) holdTowns(ctx.u, ctx.p, a.pos as number[], typeof a.radius === 'number' ? a.radius * 1.3 : 60, wrathOf(ctx.u, a), k === 'miracle.lightning' && actor(ctx.cmd) === 0 && ctx.u.god.bound && (wrathOf(ctx.u, a) ?? 1) <= REACH.wrathFree ? FREE_KEY : currentAct()?.key ?? `c${ctx.u.tick}`);
       try {
         const res = h(ctx, a);
         if (pre && res.ok) breakByCast(ctx.u, ctx.p, pre, k, currentAct()?.key ?? '');
@@ -521,7 +521,7 @@ function worshipPlace(x: PCtx, st: Settlement): { id: number; cell: number } {
 /** the next place in the loose half circle before it (people/places.ts) */
 function worshipSpot(x: PCtx, s: number, st: Settlement, place: { id: number; cell: number }, n: number): number[] {
   const b = place.id >= 0 ? x.ps.building(place.id) : undefined;
-  return b ? circleSpot(x, st, b.pos, x.c.buildings.list[b.type].footprint, b.rot, n, x.A.id[s]) : circleSpot(x, st, st.pos, 2, 0, n, x.A.id[s]);
+  return freeSpot(x, st, s, b ? circleSpot(x, st, b.pos, x.c.buildings.list[b.type].footprint, b.rot, n, x.A.id[s]) : circleSpot(x, st, st.pos, 2, 0, n, x.A.id[s]));
 }
 
 /** the place's weight for belief income: hearth 0.5, shrine 1, temple 2, the open ground 0.3 */

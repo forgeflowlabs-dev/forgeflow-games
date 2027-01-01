@@ -78,10 +78,9 @@ const WORKS: Work[] = [
 
 /** the village things (lane town, render/life/things.ts): title, author, the id of its page on sketchfab.com */
 const THINGS: [string, string, string][] = [
-  ['Old Barrel', 'Alex Krush', '3a43551344fb4ef58c2fe9dc83efb627'],
+  ['Wooden Barrel Game Ready PBR Textures 3D model', 'Zahir', 'f4c63d81596c454a9f9f5fcb703d94df'],
   ['Rowboat', 'sofiemhoffmann', '496e7294637b43dd8979898745056137'],
   ['Medieval wooden cart', 'rakutin', 'c4ee19920e9b45aaa6ebe37839b1ad2a'],
-  ['Medieval Well', 'GetDeadEntertainment', 'a418c9a0d9344ff5ac698b991c4b268f'],
   ['Campfire', 'Mandrake', '1f6834effb514d4c8a0fd34accb88251'],
   ['Ancient Clay Pot', 'AO-INTERACTIVE', 'd43e8a36001043c99e7e6c8549a4d7a7'],
   ['Sack Model and Texture', 'mAB_d', '6096e553446f4e21a232e1b0dcbe9ea2'],
@@ -93,7 +92,6 @@ const THINGS: [string, string, string][] = [
   ['Wooden stump photogrammetry low poly', 'Control Shifté', 'ba9db574f58947d592a08c2a4d94547b'],
   ['Wooden Trough With Stone Stand. Lowpoly', 'Hakan Unlu', '673baf17c3bb43e8affd610eaf31cc8a'],
   ['Medieval stall', 'Cyril43', '4a5a40e78e4b481bafbb576303f992cd'],
-  ['Rustic Wooden Dock', 'Evan16', 'a2d3be37c4184bc79480912a625a50f1'],
   ['Medieval Plough', 'Andy Woodhead', 'cd6921ec6eae484b93a31919d7fb106d'],
   ['Anvil', 'Josué Borghi', 'acd8d49956d544ce88a1d9cdfcad4ba5'],
   ['Bellows', 'Josué Borghi', '3fa6246868c94c38b4ba7e5ef586bdce'],
@@ -102,7 +100,7 @@ const THINGS: [string, string, string][] = [
   ['Tribal spear (Game ready)', 'PT34', '9fad84bca52d44a8ad66cfaf77c6a54d'],
 ];
 WORKS.push({
-  name: 'Village things', what: 'the barrels, jars, sacks, baskets, carts, wells, stalls, boats and tools that stand about the towns', licence: 'CC BY 4.0',
+  name: 'Village things', what: 'the barrels, jars, sacks, baskets, carts, stalls, boats and tools that stand about the towns', licence: 'CC BY 4.0',
   notice: `models by ${[...new Set(THINGS.map((t) => t[1].replace(/ \(.*/, '')))].join(', ')}; made smaller and laid on one picture for GENESIS`,
   url: 'https://creativecommons.org/licenses/by/4.0/',
   text: () => Promise.resolve(`${THINGS.map(([t, by, id]) => `“${t}” by ${by}\nhttps://sketchfab.com/3d-models/${id}`).join('\n\n')}\n\nEach is licensed under the Creative Commons Attribution 4.0 International licence: https://creativecommons.org/licenses/by/4.0/\n\nChanged for GENESIS: fewer triangles, real sizes, all their pictures on one sheet, some colours toned down.`),

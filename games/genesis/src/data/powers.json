@@ -151,7 +151,7 @@
     "plane",
     "even out"
    ],
-   "desc": "Level the land: people tire less on the way to work.",
+   "desc": "Level the land: people tire less on the way to work and bring more home.",
    "cost": 3,
    "witness": {
     "wonder": 0.15,
@@ -1412,7 +1412,7 @@
     "thunder",
     "storm clouds"
    ],
-   "desc": "A thunderstorm over one place: water for the ground, fear, and bolts that can burn.",
+   "desc": "A storm over one place: wet ground, fear, bolts that burn.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -2309,7 +2309,7 @@
     "end the storm",
     "sunny"
    ],
-   "desc": "Clear the weather from one place: what storm, snow or heat did to the people there ends.",
+   "desc": "Clear one place: what storm, snow or heat did there ends.",
    "cost": 5,
    "witness": {
     "help": 0.1,
@@ -2477,7 +2477,7 @@
     "sigil of lightning",
     "fork"
    ],
-   "desc": "Strike with lightning: one tree, one roof, one person (fire, fear, glass in the dunes).",
+   "desc": "Strike one tree, one roof, one person: fire, fear, glass.",
    "cost": 10,
    "cooldown": 60,
    "sigil": "fork",
@@ -3657,7 +3657,7 @@
     "grove",
     "jungle"
    ],
-   "desc": "Grow a forest: firewood and nuts close by, and shade on the fields.",
+   "desc": "Grow a forest: firewood and nuts, and shade on the fields.",
    "cost": 8,
    "witness": {
     "wonder": 0.3,
@@ -3798,7 +3798,7 @@
     "send",
     "release"
    ],
-   "desc": "Make a herd: meat for the hunters, hoof marks in the fields. Hunting beasts keep people indoors.",
+   "desc": "Make a herd: meat, and trampled fields. Beasts of prey: fear.",
    "cost": 6,
    "witness": {
     "wonder": 0.25,

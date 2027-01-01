@@ -1,4 +1,4 @@
-// The village things (stage 1 TOWN, item 7): 22 models by others (CC BY 4.0, credited on the credits page) made into one mesh
+// The village things (stage 1 TOWN, item 7): 20 models by others (CC BY 4.0, credited on the credits page) made into one mesh
 // file and one 4096 sheet (two pictures: colour with baked shade, and normal + roughness) for src/render/life/things.ts.
 //
 //   node _harness/village-things.mjs --stores=/home/user --work=<scratch folder> --basisu=<encoder of fetch-surfaces.mjs>
@@ -20,10 +20,9 @@ mkdirSync(join(WORK, 'src'), { recursive: true });
 // id, store, path, size in metres: [axis, metres] of the finished thing, cell size on the sheet, [near, far] triangles, options
 // (up: 'z' stands a lying model up, sink: metres set into the ground, skip: names of parts left out, tint)
 const T = [
-  ['barrel', '-2', 'props/old-barrel-3a4355', ['y', 0.95], 512, [700, 245], {}],
+  ['barrel', '-3', 'props/wooden-barrel-game-ready-pbr-textures-3d-f4c63d', ['y', 0.95], 512, [1490, 248], {}],
   ['rowboat', '-2', 'vehicles/rowboat-496e72', ['max', 4.2], 1024, [1400, 220], {}],
   ['cart', '-3', 'buildings/medieval-wooden-cart-c4ee19', ['max', 3.4], 1024, [1500, 245], {}],
-  ['well', '-3', 'buildings/medieval-well-a418c9', ['y', 3.1], 512, [1500, 245], {}],
   ['campfire', '-4', 'props/campfire-1f6834', ['max', 1.7], 512, [1500, 220], {}],
   ['jar', '-2', 'props/ancient-clay-pot-d43e8a', ['y', 0.72], 512, [620, 110], {}],
   ['sack', '-2', 'props/sack-model-and-texture-6096e5', ['y', 0.72], 512, [620, 110], {}],
@@ -35,7 +34,6 @@ const T = [
   ['stump', '-6', 'nature/wooden-stump-photogrammetry-low-poly-ba9db5', ['y', 0.55], 512, [520, 110], { sink: 0.1 }],
   ['trough', '-3', 'props/wooden-trough-with-stone-stand-lowpoly-673baf', ['max', 1.9], 512, [560, 130], { tint: [0.86, 0.88, 0.92] }],
   ['stall', '', 'props/medieval-stall-4a5a40', ['y', 2.5], 1024, [1500, 245], {}],
-  ['jetty', '', 'buildings/rustic-wooden-dock-a2d3be', ['max', 9], 1024, [1500, 245], { tint: [0.72, 0.68, 0.62] }],
   ['plough', '-2', 'vehicles/medieval-plough-cd6921', ['max', 2.7], 512, [1400, 220], { tint: [0.84, 0.8, 0.76] }],
   ['anvil', '-3', 'props/anvil-acd8d4', ['max', 0.62], 512, [420, 90], {}],
   ['bellows', '-3', 'props/bellows-3fa624', ['max', 1.1], 512, [700, 245], {}],
