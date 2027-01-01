@@ -1356,6 +1356,13 @@ body.gn-reduce-motion .gn-open-ring-o { animation: none; }
 .gn-insp-tower-opts .gn-decision-opt { height: auto; }
 .gn-insp-tower-opts .gn-decision-says { -webkit-line-clamp: 3; }
 .gn-toasts.gn-toasts-yield { overflow: hidden; justify-content: flex-end; }
+/* the quiet hints after the opening (ui/whispers.ts) */
+.gn-whisper { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%) scale(var(--gn-ui-scale)); transform-origin: bottom center; max-width: min(520px, 62vw); display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 12px;
+  border-radius: 10px; background: rgba(12, 15, 25, .8); border: 1px solid var(--gn-line); font: italic 500 12.5px/16px var(--gn-serif); color: var(--gn-ivory); z-index: 4; pointer-events: auto; animation: gnFade .6s ease; }
+.gn-whisper[hidden] { display: none; }
+.gn-whisper button { flex-shrink: 0; background: none; border: 0; padding: 2px 4px; font: 500 10.5px var(--gn-sans); color: var(--gn-ivory-dim); cursor: pointer; white-space: nowrap; }
+.gn-whisper button:hover, .gn-whisper button:focus-visible { color: var(--gn-gold-hi); }
+.gn-whisper .gn-whisper-x { font-size: 15px; line-height: 14px; }
 .gn-decision-pills { position: absolute; top: calc(var(--gn-time-b, 120px) + 8px); left: 50%; transform: translateX(-50%) scale(var(--gn-ui-scale)); transform-origin: top center; display: flex; gap: 6px; z-index: 5; }
 .gn-decision-pill { padding: 3px 10px; border-radius: 12px; font: 600 11.5px var(--gn-serif); color: var(--gn-gold-hi); background: rgba(12, 15, 25, .82); border: 1px solid var(--gn-line-gold); animation: gnLamp 2.4s ease-in-out infinite; }
 .gn-decision-pill-i { display: inline-flex; } .gn-decision-pill-i svg { width: 13px; height: 13px; fill: none; stroke: currentColor; }

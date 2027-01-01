@@ -28,7 +28,7 @@ import { GATHER_KIND } from '../people/gatherings.ts';
 import { clanOf } from '../chronicle.ts';
 import { paintWeather } from '../fields/weather.ts';
 import { foretoldAt, meansNow, moveSettlement, peekRel, relOf, relStat, srel } from './regard.ts';
-import { wrathOf } from './wrath.ts';
+import { WRATHFUL, wrathOf } from './wrath.ts';
 import { emptyMemory } from './arc.ts';
 import { pushArc } from './tower.ts';
 import { fail, ok } from './util.ts';
@@ -41,8 +41,8 @@ export const COVENANT = {
   naturalYears: 30,
   /** spare-the-many: never more than this many dead in one act */
   spareMax: 10,
-  /** gentle: never above this wrath */
-  gentleMax: 0.3,
+  /** gentle: never above this wrath; and nothing above `gentleAt` that falls on a promised town itself */
+  gentleMax: 0.3, gentleAt: 0.2,
   /** warn-first: covenant towns within this (m, plus the cast's radius) of the cast are its target */
   warnReach: 2500,
   /** the bow: sin of 5° and 40° */
@@ -71,8 +71,71 @@ export const VOW_SAYS: Record<Vow, string> = {
 };
 const FLOOD_KINDS = new Set(['flood', 'tsunami', 'rogue-wave']);
 const FIRE_KINDS = new Set(['wildfire', 'firestorm', 'meteor', 'meteor-shower', 'volcano', 'supervolcano']);
-const FLOOD_CMDS = new Set(['water.flood', 'water.tsunami']);
+const FLOOD_CMDS = new Set(['water.flood', 'water.tsunami', 'water.add', 'water.sea-level', 'terrain.dig-sea']);
 const FIRE_CMDS = new Set(['fire.firestorm', 'miracle.fireball', 'miracle.meteor', 'miracle.lightning', 'tower.strike']);
+
+/**
+ * Stage 1 (audit G6): acts outside the wrath law that fall on a town as harm, or bring water over it, and so must answer
+ * to the promise too (relationship.ts gives them the `covenant` word the wrathful casts have).
+ */
+export const PROMISED: readonly string[] = ['agent.kill', 'fire.ignite', 'life.curse', 'life.extinct', 'terrain.dig-sea', 'terrain.paint-material', 'water.add', 'water.sea-level'];
+/** of them and the wrathful: those that kill or bring down what stands wherever they fall, at any wrath */
+const SURE_HARM = new Set(['settlement.raze', 'life.kill', 'terrain.crater', 'agent.kill', 'fire.ignite', 'life.curse', 'life.extinct', 'terrain.dig-sea', 'terrain.paint-material', 'water.add', 'water.sea-level']);
+/** of them: the ones that drown */
+const DROWNS = new Set(['terrain.dig-sea', 'water.add', 'water.sea-level']);
+
+/** does this act, as it was asked for, harm people or houses at all? (a poured bucket, a layer of soil, a culled herd do not) */
+function harmful(k: string, a: Record<string, unknown>): boolean {
+  const what = String(a.what ?? 'all');
+  if (k === 'life.kill') return what === 'all' || what === 'people' || typeof a.species === 'string';
+  if (k === 'terrain.paint-material') return a.material === 'lava' && !(typeof a.depth === 'number' && a.depth <= 0);
+  if (k === 'water.add') return (typeof a.volume === 'number' ? a.volume / (Math.PI * Math.max(1, Number(a.radius) || 1) ** 2) : Number(a.depth ?? 0)) >= 1;
+  return true;
+}
+
+/** the towns of a covenant an act falls on: someone of theirs, or something they built, lies within its reach */
+function townsStruck(u: Universe, p: Planet, cov: Covenant, k: string, a: Record<string, unknown>): number[] {
+  const ps = p.people;
+  if (!ps) return [];
+  const A = ps.agents;
+  const live = cov.settlements.filter((sid) => { const st = ps.settlement(sid); return !!st && st.fallen < 0; });
+  const named = (v: unknown): number => {
+    if (typeof v === 'number') return v;
+    const n = String(v).toLowerCase();
+    return (ps.settlements.find((s) => s.name.toLowerCase() === n) ?? ps.settlements.find((s) => s.name.toLowerCase().startsWith(n)))?.id ?? -1;
+  };
+  if (k === 'agent.kill') { const s = typeof a.id === 'number' ? A.slotOf(a.id) : -1; return s >= 0 ? live.filter((sid) => sid === A.settlement[s]) : []; }
+  if (a.settlement !== undefined && a.settlement !== null) { const at = named(a.settlement); return live.filter((sid) => sid === at); }
+  if (typeof a.species === 'string') {
+    const sp = makeCtx(u, p).c.species.idx(a.species);
+    return live.filter((sid) => (ps.members.get(sid) ?? []).some((s) => A.alive[s] && A.species[s] === sp));
+  }
+  if (k === 'water.sea-level') {
+    const to = typeof a.value === 'number' ? a.value : p.st.seaLevel + (typeof a.delta === 'number' ? a.delta : 0);
+    if (to <= p.st.seaLevel) return [];
+    return live.filter((sid) => ps.buildings.some((b) => b.settlement === sid && !(b.flags & BuildingFlag.ruined) && p.alt(p.cellAt(b.pos)) < to - p.st.seaLevel));
+  }
+  const at = targetOf(u, p, a);
+  if (!at) return [];
+  const st0 = k === 'settlement.raze' ? ps.settlements.filter((s) => s.fallen < 0).sort((x, y) => distM(p, x.pos, at) - distM(p, y.pos, at) || x.id - y.id)[0] : undefined;
+  if (k === 'settlement.raze') return live.filter((sid) => sid === st0?.id);
+  const R = (typeof a.radius === 'number' ? a.radius : 0) * (k === 'terrain.crater' ? 1.5 : 1);
+  const pt = [0, 0, 0];
+  return live.filter((sid) => {
+    const st = ps.settlement(sid)!;
+    // (a cast that gives no radius of its own — a bolt, a meteor — falls on the town when it is aimed inside it)
+    if (!R || k === 'disaster.spawn') return distM(p, st.pos, at) <= st.territory + R;
+    return ps.buildings.some((b) => b.settlement === sid && !(b.flags & BuildingFlag.ruined) && distM(p, b.pos, at) <= R)
+      || (ps.members.get(sid) ?? []).some((s) => { if (!A.alive[s]) return false; A.posAt(s, u.tick, pt); return distM(p, pt, at) <= R; });
+  });
+}
+
+/** was this act already under way when the promise was given? (the blow that led to the promise cannot break it) */
+function beganBefore(u: Universe, key: string, tick: number): boolean {
+  const d = /^d(\d+)$/.exec(key), c = /^c(\d+):/.exec(key);
+  if (d) { const q = u.god.disasters.find((x) => x.id === Number(d[1])); return !!q && u.tick - q.age <= tick; }
+  return !!c && Number(c[1]) < tick;
+}
 
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 /** numbers in words up to twelve, digits above (§0.3 rule 8) */
@@ -169,10 +232,20 @@ export function actClosed(u: Universe, ctx: ActCtx): void {
       }
       if (great) { S[`G${pl}`] = 1; greatDestruction(u, p, ctx, towns, total); }
     }
-    // §4.4 post-check: spare-the-many breaks at its eleventh death in one act
-    if (god && total > COVENANT.spareMax && !S[`S${pl}`]) {
+    // §4.4 post-check: spare-the-many breaks at its eleventh death in one act; gentle at the first death or the first
+    // thing they built brought down in a promised town (stage 1, audit G6: judged by what came of it); no-flood at the
+    // first death there by the god's water
+    if (god && !S[`S${pl}`]) {
       const cov = keptOn(u, pl);
-      if (cov?.vow === 'spare-the-many') { S[`S${pl}`] = 1; breakCovenant(u, p, cov, ctx.key, total, destructionKind(ctx.what)); }
+      const theirs = cov ? towns.filter((t) => cov.settlements.includes(t.sid)) : [];
+      const means = destructionKind(ctx.what);
+      const broke = !cov ? false : cov.vow === 'spare-the-many' ? total > COVENANT.spareMax
+        : cov.vow === 'gentle' ? theirs.some((t) => t.dead > 0 || t.ruined > 0)
+          : cov.vow === 'no-flood' ? means === 'flood' && theirs.some((t) => t.dead > 0) : false;
+      if (cov && broke && !beganBefore(u, ctx.key, cov.made)) {
+        S[`S${pl}`] = 1;
+        breakCovenant(u, p, cov, ctx.key, cov.vow === 'spare-the-many' ? total : theirs.reduce((n, t) => n + t.dead, 0), means);
+      }
     }
     // §4.2 natural doubt: a natural flood that kills in a no-flood town is no break, but they ask why
     if (ctx.natural && destructionKind(ctx.what) === 'flood') {
@@ -303,20 +376,32 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function covenantPrecheck(u: Universe, p: Planet, k: string, a: Record<string, unknown>): { cov: Covenant; msg: string } | null {
   const cov = keptOn(u, p.id);
   if (!cov) return null;
+  const wrathful = WRATHFUL.includes(k);
+  const sure = SURE_HARM.has(k);
+  if (sure && !harmful(k, a)) return null;
+  // (an act outside the cast list of §4.4, or one that falls only where it is sent, is weighed by whom it reaches; a
+  // crater in empty land breaks nothing)
+  const struck = sure ? townsStruck(u, p, cov, k, a) : [];
+  if (sure && !struck.length) return null;
   let breaks = false;
   if (cov.vow === 'no-flood') {
-    breaks = FLOOD_CMDS.has(k) || (k === 'disaster.spawn' && FLOOD_KINDS.has(String(a.kind)));
+    breaks = FLOOD_CMDS.has(k) || DROWNS.has(k) || (k === 'disaster.spawn' && FLOOD_KINDS.has(String(a.kind)));
   } else if (cov.vow === 'gentle') {
-    breaks = wrathOf(u, a) > COVENANT.gentleMax + 1e-6;
+    const w = wrathful ? wrathOf(u, a) : 1;
+    breaks = sure || w > COVENANT.gentleMax + 1e-6
+      || (w > COVENANT.gentleAt + 1e-6 && (k !== 'disaster.spawn' || (u.content.disasters.find(String(a.kind))?.witness?.harm ?? 1) >= 0.5) && townsStruck(u, p, cov, k, a).length > 0);
   } else if (cov.vow === 'warn-first') {
     if (!(typeof a.warning === 'number' && a.warning > 0)) {
-      const at = targetOf(u, p, a);
-      const reach = COVENANT.warnReach + (typeof a.radius === 'number' ? a.radius : 0);
       const day = dayTicksOf(p);
-      if (at) for (const sid of cov.settlements) {
-        const st = p.people?.settlement(sid);
-        if (!st || st.fallen >= 0 || distM(p, st.pos, at) > reach) continue;
-        if (!foretoldAt(u, p, sid, u.tick, day)) { breaks = true; break; }
+      if (sure) breaks = struck.some((sid) => !foretoldAt(u, p, sid, u.tick, day));
+      else {
+        const at = targetOf(u, p, a);
+        const reach = COVENANT.warnReach + (typeof a.radius === 'number' ? a.radius : 0);
+        if (at) for (const sid of cov.settlements) {
+          const st = p.people?.settlement(sid);
+          if (!st || st.fallen >= 0 || distM(p, st.pos, at) > reach) continue;
+          if (!foretoldAt(u, p, sid, u.tick, day)) { breaks = true; break; }
+        }
       }
     }
   }

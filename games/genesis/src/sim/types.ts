@@ -571,6 +571,15 @@ export interface PlanetSnap {
   covenantOffer?: { id: number; name: string; dead: number; towns: number[]; household?: string; until: number } | null;
   age?: { id: number; name: string; kind: string; since: number } | null;
   epithet?: string;
+  /** stage 1 (god/moments.ts): the choice the people have put to the god (null: none open) */
+  moment?: MomentView | null;
+}
+
+/** a choice put to the god, in words (god/moments.ts momentView; the decision card draws it) */
+export interface MomentView {
+  id: number; kind: string; settlement: number; title: string; pill: string; meta: string; why: string;
+  since: number; until: number; pos: [number, number, number];
+  options: { id: string; label: string; says: string }[];
 }
 
 export interface StarView {

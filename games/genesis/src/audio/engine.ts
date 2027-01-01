@@ -26,6 +26,7 @@
 
 import type { HandView, SimEvent, StarView, UnitVec } from '../sim/types.ts';
 import { BufferBank, PRELOAD } from './bank.ts';
+import { BUDGET_BYTES, FieldBank } from './field.ts';
 import { softClipCurve, rng } from './dsp.ts';
 import { CueGate, cueFor, touchVariant, type CueSpec } from './eventmap.ts';
 import { duckTarget, newsReach } from './duck.ts';
@@ -67,6 +68,8 @@ export interface AudioOptions {
    * for a page without an injected `context`
    */
   portal?: boolean;
+  /** use the recordings (field.ts); default true */
+  field?: boolean;
 }
 
 export interface ListenerPose {
@@ -106,6 +109,8 @@ export interface AudioState {
   music: MusicState;
   meter: { peak: number; rms: number };
   bank: { ready: number; pending: number; renderMs: number; worker: boolean };
+  /** the recordings (field.ts): clips known and decoded, bytes of memory and of download */
+  field: ReturnType<FieldBank['state']> | null;
   scene: { planet: number; alt: number; space: number; inAir: number; airless: boolean; day: number; temp: number } | null;
   events: { heard: number; played: number; dropped: number; stingers: number };
   /** the portal's own mute (null: no portal on this page) */
@@ -160,8 +165,13 @@ const PROBE_EVERY = 0.15;
 const EARLY_HOLD = 0.4;
 /** the same direct (non-interface) cue twice within this (s) plays once */
 const DIRECT_GAP = 0.03;
+/** seconds of sound over a world before the recordings are fetched: the game itself loads first */
+const FIELD_AFTER = 4;
 
 const wallSeconds = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+
+/** where a cue is heard: its level here, its place around the listener (none: in the head), metres, spread */
+interface Placed { level: number; local: number[] | undefined; dist: number; spread: number }
 
 interface Bus { input: GainNode; vol: GainNode; wetIn: GainNode; wetVol: GainNode; kVol: Knob; kWet: Knob }
 
@@ -170,6 +180,7 @@ interface Bus { input: GainNode; vol: GainNode; wetIn: GainNode; wetVol: GainNod
  * darker gust over a distant storm's rumble when they fear it; a brighter one with a high shimmer of light when they
  * trust it (HandView.regard, eased over a few seconds: a people's view of its god does not flip in a frame)
  */
+const HAND_TAU = 0.5;
 class HandAir {
   private readonly ctx: BaseAudioContext;
   private readonly bank: BufferBank;
@@ -184,6 +195,7 @@ class HandAir {
   /** the light of a trusted Touch: white noise, band-passed high (attached once the bank has it) */
   private kLight: Knob | null = null;
   private last: [number, number, number] | null = null;
+  /** m/s over the last half second */
   private speed = 0;
   /** eased regard, −1 feared … +1 trusted */
   regard = 0;
@@ -217,16 +229,17 @@ class HandAir {
     return new Knob(g.gain);
   }
   update(hand: AudioScene['hand'], local: number[] | null, now: number, dt: number): void {
-    let v = 0;
+    // the hand moves in steps (one every snapshot): each step's metres go into a store that empties over half a second, so
+    // the speed is the same at 10 frames a second as at 60 (a speed per frame made the gust 12 LU louder in a slow one)
+    let m = 0;
     if (hand && local) {
       const b = hand.body;
-      if (this.last && dt > 0) v = Math.hypot(b[0] - this.last[0], b[1] - this.last[1], b[2] - this.last[2]) / dt;
+      if (this.last) m = Math.min(250, Math.hypot(b[0] - this.last[0], b[1] - this.last[1], b[2] - this.last[2]));
       this.last = [b[0], b[1], b[2]];
     } else this.last = null;
-    // snapshots move the hand in steps: smooth the speed over ~150 ms
-    this.speed += (Math.min(400, v) - this.speed) * (1 - Math.exp(-dt / 0.15));
+    this.speed = Math.min(400, this.speed * Math.exp(-dt / HAND_TAU) + m / HAND_TAU);
     this.regard += ((hand?.regard ?? this.regard) - this.regard) * (1 - Math.exp(-Math.min(dt, 5) / 2.5));
-    const k = Math.max(0, Math.min(1, (this.speed - 6) / 60));
+    const k = Math.max(0, Math.min(1, (this.speed - 12) / 110));
     const fear = Math.max(0, -this.regard), trust = Math.max(0, this.regard);
     if (hand && fear > 0.05 && !this.kStorm) this.kStorm = this.layer('brown', bq(this.ctx, 'lowpass', 150, 0.8));
     if (hand && trust > 0.05 && !this.kLight) this.kLight = this.layer('white', bq(this.ctx, 'bandpass', 7200, 2.2));
@@ -234,7 +247,7 @@ class HandAir {
     const tint = 1 - 0.4 * fear + 0.25 * trust;
     this.kF.set((260 + Math.min(2600, this.speed * 22) * (hand?.held ? 0.6 : 1)) * tint, now, 0.08);
     this.kQ.set(0.8 + 1.5 * k, now, 0.1);
-    this.kGust.set(0.5 * k * k, now, 0.05);
+    this.kGust.set(0.3 * k * k, now, 0.12);
     // the storm grumbles a little even while the Touch rests and swells as it moves; the light only glints in motion
     this.kStorm?.set(hand ? fear * fear * (0.06 + 0.4 * k) : 0, now, 0.3);
     this.kLight?.set(hand ? trust * trust * 0.09 * k : 0, now, 0.15);
@@ -284,6 +297,8 @@ class AudioEngine implements GenesisAudio {
   /** the hall refused its impulse response once: play dry rather than fail every frame (and lose the audio) */
   private hallFailed = false;
   private starName = '';
+  private fieldAsked = false;
+  private fieldFrom = -1;
   private readonly uiMix = new UiCueMixer<CueOptions>();
   private uiStats = { played: 0, early: 0 };
   /** interface cues waiting for the context to open (the gesture that unlocks it) */
@@ -292,6 +307,21 @@ class AudioEngine implements GenesisAudio {
   private portalTarget: EventTarget | null = null;
   private onGesture = (): void => { void this.unlock(); };
   private onVisibility = (): void => { this.visibilityChanged(); };
+  /**
+   * The system can stop the sound under a page that stays in front (a phone call, another app taking the speakers, a
+   * device unplugged): the context is then 'suspended' or 'interrupted' and nobody had listened for the next click. Ask
+   * for it back at once, and again with the next click or key.
+   */
+  private onState = (): void => {
+    const ctx = this.ctx;
+    if (this.disposed || !(ctx instanceof AudioContext) || !this.visible || this.held) return;
+    if (ctx.state === 'running') { this.applyMaster(); return; }
+    if ((ctx.state as string) === 'closed') return;
+    this.armUnlock();
+    void this.unlock();
+  };
+  /** the caller suspended the sound himself (suspend()): it stays so until resume() */
+  private held = false;
   private onPortalMute = (e: Event): void => {
     const d = (e as CustomEvent<{ muted?: boolean }>).detail;
     const m = d && typeof d.muted === 'boolean' ? d.muted : this.muteSync.portalMuted();
@@ -342,8 +372,9 @@ class AudioEngine implements GenesisAudio {
     if (!this.ctx) this.createContext();
     const ctx = this.ctx;
     if (!ctx) return false;
-    if (ctx instanceof AudioContext && ctx.state !== 'running' && this.visible) {
-      try { await ctx.resume(); } catch { /* not allowed yet */ }
+    if (ctx instanceof AudioContext && ctx.state !== 'running' && this.visible && !this.held) {
+      // (a resume the system refuses can hang rather than fail: the next click must not wait behind it)
+      try { await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 1500))]); } catch { /* not allowed yet */ }
     }
     const ok = !(ctx instanceof AudioContext) || ctx.state === 'running';
     if (ok) { this.disarmUnlock(); this.playEarly(); } else this.armUnlock();
@@ -376,12 +407,12 @@ class AudioEngine implements GenesisAudio {
       this.kMaster.set(0, now, 0.05);
       setTimeout(() => { if (!this.visible && ctx.state === 'running') void ctx.suspend(); }, 300);
     } else {
-      void ctx.resume().then(() => this.applyMaster());
+      void this.unlock().then(() => this.applyMaster());
     }
   }
 
-  async suspend(): Promise<void> { if (this.ctx instanceof AudioContext) await this.ctx.suspend(); }
-  async resume(): Promise<void> { await this.unlock(); }
+  async suspend(): Promise<void> { this.held = true; if (this.ctx instanceof AudioContext) await this.ctx.suspend(); }
+  async resume(): Promise<void> { this.held = false; await this.unlock(); }
 
   dispose(): void {
     if (this.disposed) return;
@@ -391,6 +422,7 @@ class AudioEngine implements GenesisAudio {
     this.portalTarget = null;
     this.early.length = 0;
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility);
+    if (this.ctx instanceof AudioContext) this.ctx.removeEventListener('statechange', this.onState);
     this.music?.stop();
     this.emitters?.stop();
     this.ambience?.stop();
@@ -415,6 +447,7 @@ class AudioEngine implements GenesisAudio {
     this.ownsContext = owned;
     const bank = new BufferBank(ctx);
     this.bank = bank;
+    if (this.opts.field !== false) bank.field = new FieldBank({ budget: this.hrtf ? BUDGET_BYTES : BUDGET_BYTES * 0.6 });
     this.pool = new VoicePool(ctx, this.hrtf ? 40 : 24);
     // master chain
     const sum = ctx.createGain();
@@ -476,6 +509,7 @@ class AudioEngine implements GenesisAudio {
     this.applyMaster();
     if (owned && (this.opts.pauseWhenHidden ?? true) && typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisibility);
+      (ctx as AudioContext).addEventListener('statechange', this.onState);
       this.visible = !document.hidden;
     }
   }
@@ -539,7 +573,9 @@ class AudioEngine implements GenesisAudio {
   update(view: SceneWorld & { pendingEvents?: SimEvent[]; star?: StarView }, dtIn: number): void {
     if (this.disposed) return;
     this.view = view;
-    const dt = Math.max(0, Math.min(0.25, Number.isFinite(dtIn) ? dtIn : 0));
+    // (a slow picture hands over long frames: the sound keeps to the clock, or a town at one frame a second would take a
+    // minute to fade in and its birds would call a quarter as often)
+    const dt = Math.max(0, Math.min(1.5, Number.isFinite(dtIn) ? dtIn : 0));
     // hear the events the mirror holds (non-consuming; the toasts drain them after us)
     const pe = view.pendingEvents;
     if (pe && pe.length) for (const e of pe) this.onEvent(e);
@@ -558,6 +594,11 @@ class AudioEngine implements GenesisAudio {
       try { this.scene = this.probe.probe(view, this.listener); } catch (err) { console.warn('[genesis audio] probe failed', err); }
     }
     const sc = this.scene;
+    // the recordings come once play has begun
+    if (!this.fieldAsked && sc && sc.planet >= 0) {
+      if (this.fieldFrom < 0) this.fieldFrom = now;
+      if (now - this.fieldFrom > FIELD_AFTER && this.ownsContext) { this.fieldAsked = true; void this.bank!.field?.load(); }
+    }
     // the shore, re-projected with this frame's camera
     let coast: [number, number, number] | null = null;
     const pv = sc ? this.planetOf(sc.planet) : undefined;
@@ -569,7 +610,7 @@ class AudioEngine implements GenesisAudio {
       coast = [v[0] / l, v[1] / l, v[2] / l];
     }
     this.drainEvents();
-    this.ambience!.update(sc, coast, star?.activity ?? 0, now, dt);
+    this.ambience!.update(sc, coast, star?.activity ?? 0, now, dt, sc?.riverBody && pv ? toLocal(pv, this.listener, sc.riverBody) : null);
     this.emitters!.update(sc, now, dt);
     // the ignition holds the music back, then lets the orbital score rise out of it
     if (this.musicHoldUntil > 0) {
@@ -646,14 +687,16 @@ class AudioEngine implements GenesisAudio {
       if (called != null && e.planet != null) this.probe.markCalled(e.planet, called);
       const spec = cueFor(e);
       if (!spec) continue;
-      const n = this.gate.admit(spec, now);
-      if (!n) continue;
-      this.placeAndPlay(spec, e.planet, e.pos, n, now);
+      // where it is and how loud, first: what cannot be heard here must not close the gate for what can
+      const at = this.place(spec, e.planet, e.pos);
+      if (!at) continue;
+      const n = this.gate.admit(spec, now, at.level);
+      if (n) this.playAt(spec, at, n, now);
     }
   }
 
-  /** where and how loud a cue is heard from the listener, then play it */
-  private placeAndPlay(spec: CueSpec, planet: number | undefined, pos: ArrayLike<number> | undefined, count: number, now: number, delayExtra = 0): void {
+  /** where and how loud a cue is heard from the listener (null: not at all) */
+  private place(spec: CueSpec, planet: number | undefined, pos: ArrayLike<number> | undefined): Placed | null {
     const sc = this.scene;
     const alt = sc?.alt ?? this.listener.altitude;
     let level = spec.gain;
@@ -682,12 +725,12 @@ class AudioEngine implements GenesisAudio {
         spread = 0.1;
         break;
       case 'world': {
-        if (!local || !samePlanet) return;
+        if (!local || !samePlanet) return null;
         const big = spec.size > 50 || spec.cue === 'launch' || spec.cue === 'eruption' || spec.cue === 'quake';
         // no air, no sound — except what the ground carries
         const carrier = Math.max(inAir, big ? 0.25 : 0.05);
         level *= carrier * attenuate(dist, hearingRef(spec.reach, alt));
-        if (level < 0.012) return;
+        if (level < 0.012) return null;
         break;
       }
       case 'news':
@@ -700,9 +743,14 @@ class AudioEngine implements GenesisAudio {
       default:
         local = undefined;
     }
+    return { level, local, dist, spread };
+  }
+
+  private playAt(spec: CueSpec, at: Placed, count: number, now: number, delayExtra = 0): void {
+    const { level, local, dist, spread } = at;
     const delay = spec.travel && local && dist > 120 && spec.cls === 'world' ? soundDelay(dist) : 0;
     // the Touch's acts sound as its people see the god: storm when feared, warm light when trusted
-    const variant = spec.variant || (spec.cue.startsWith('hand.') ? touchVariant(this.view?.hand?.regard ?? this.view?.hand?.alignment) : '');
+    const variant = spec.variant || (spec.cue === 'thunder' && local ? (dist < 700 ? 'near' : dist > 1500 ? 'far' : '') : '') || (spec.cue.startsWith('hand.') ? touchVariant(this.view?.hand?.regard ?? this.view?.hand?.alignment) : '');
     const end = this.play(spec.cue, { t: now + 0.01 + delay + delayExtra, level, size: spec.size, count, variant, pri: spec.pri, local, spread });
     if (!end) return;
     if (spec.cue === 'thunder') this.ambience?.heardThunder();
@@ -773,7 +821,8 @@ class AudioEngine implements GenesisAudio {
       this.music?.setMaster(0);
       this.duckUntil = now + 9;
     }
-    this.placeAndPlay(spec, o.planet ?? this.scene?.planet, o.pos, 1, now, Math.max(0, o.delay ?? 0));
+    const at = this.place(spec, o.planet ?? this.scene?.planet, o.pos);
+    if (at) this.playAt(spec, at, 1, now, Math.max(0, o.delay ?? 0));
   }
 
   /** give the hall its impulse response once the bank has it (a buffer at another rate throws: the hall stays dry) */
@@ -829,6 +878,7 @@ class AudioEngine implements GenesisAudio {
       music: this.music?.state() ?? { culture: '', players: [] },
       meter: { peak: Math.round(peak * 1000) / 1000, rms: Math.round(rms * 10000) / 10000 },
       bank: { ready: this.bank?.ready() ?? 0, pending: this.bank?.pending() ?? 0, renderMs: Math.round(this.bank?.renderMs ?? 0), worker: this.bank?.threaded ?? false },
+      field: this.bank?.field?.state() ?? null,
       scene: sc ? { planet: sc.planet, alt: Math.round(sc.alt), space: sc.space, inAir: sc.inAir, airless: sc.airless, day: sc.day, temp: sc.temp } : null,
       events: { ...this.stats },
       portalMuted: this.muteSync.portalMuted(),

@@ -85,6 +85,7 @@ export function gatePower(c: Content, cmd: Command): PowerDef | undefined {
     if (cmd.seaLevel !== undefined) return get('raise-seas');
     if (cmd.cloudiness !== undefined) return get('warmth');
   }
+  if (cmd.k === 'water.sea-level') return get(Number(cmd.delta) < 0 ? 'lower-seas' : 'raise-seas');
   // the gesture cast: the miracle it draws
   if (cmd.k === 'miracle.cast' && typeof cmd.kind === 'string') { const own = c.powers.list.find((q) => q.command === `miracle.${cmd.kind}`); if (own) return own; }
   if (CAST_AS[cmd.k]) return get(...CAST_AS[cmd.k]);

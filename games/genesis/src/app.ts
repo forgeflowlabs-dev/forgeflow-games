@@ -19,6 +19,7 @@ import { findPoi, type Poi } from './client/poi.ts';
 import type { PlanetView } from './client/worldview.ts';
 import { qRotate, qRotateInv } from './client/orbits.ts';
 import { tangentBasis } from './sim/core/vec3.ts';
+import { ResizeGate, watchPixelRatio } from './render/resizer.ts';
 import { Renderer } from './render/renderer.ts';
 import { perfNum, perfSwitchNote } from './render/perfswitch.ts';
 import { showGpuNotice } from './ui/gpunotice.ts';
@@ -287,6 +288,7 @@ export class App implements UiHost {
     this.applyGraphics();
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    watchPixelRatio(() => this.resize());
     // (LOADTIME) the full-screen passes' shaders start compiling now, in the browser's own threads, while the world is made
     if (bootCompileOn()) requestPasses(this.renderer.three, this.renderer.post.hdr);
     progress('Waking the simulation…', 0.1);
@@ -752,9 +754,11 @@ export class App implements UiHost {
     if (added) setPlantRegistry(added);
   }
 
+  /** (stage 1) the buffers follow a dragged window once it rests (render/resizer.ts) */
+  private readonly sizeGate = new ResizeGate({ shape: (w, h) => this.renderer.reshape(w, h), size: (w, h, dpr) => this.renderer.resize(w, h, dpr) });
   private resize(): void {
     const w = window.innerWidth, h = window.innerHeight;
-    this.renderer.resize(w, h, window.devicePixelRatio || 1);
+    this.sizeGate.want(w, h, window.devicePixelRatio || 1, performance.now());
     this.input.viewH = h;
   }
 
@@ -840,6 +844,7 @@ export class App implements UiHost {
     // the frame rate shown is the true one (dt is clamped for the camera and the clock, the rate is not)
     if (raw > 0) { this.frameSec = raw; this.fps = this.fps * 0.85 + (1 / raw) * 0.15; if (1 / raw < this.fps * 0.5) this.fps = 1 / raw; }
     perfmon.frameStart(now);
+    this.sizeGate.tick(now);
     // (PERF `?freeze=1`, ROADMAP step 2: render/freeze.ts) the sim runs at speed 0 throughout
     if (FREEZE.on && this.sim.view.speed !== 0) this.sim.setSpeed(0);
     try {

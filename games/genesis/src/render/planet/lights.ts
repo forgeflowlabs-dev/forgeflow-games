@@ -197,12 +197,27 @@ export class SunShadows {
    * Fit `count` cascades to the camera between `near` and `far` (view depth, m) for a sun travelling along `sunDir`
    * (world, pointing TO the sun). `casterReach` extends each light box toward the sun to catch distant casters.
    * `anchor`: a point fixed to the ground (the planet's centre, world = camera-relative): the texel grid hangs on it.
+   * plan() only works it out (stage 1: the casters are culled and their lists uploaded before any pass, and the terrain
+   * tiles baked between still read the maps of the frame before with ITS matrices); commit() gives it to the shaders.
    */
   fit(camera: PerspectiveCamera, sunDir: Vector3, count: number, near: number, far: number, casterReach: number, anchor?: Vector3): void {
+    this.plan(camera, sunDir, count, near, far, casterReach, anchor);
+    this.commit();
+  }
+  private readonly next = { count: 0, splits: new Vector4(), bias: new Vector4(), mat: [new Matrix4(), new Matrix4(), new Matrix4(), new Matrix4()] };
+  commit(): void {
+    const u = this.uniforms, n = this.next;
+    u.uShadowCount.value = n.count;
+    u.uShadowOn.value = n.count > 0 ? 1 : 0;
+    if (!n.count) return;
+    u.uShadowSplits.value.copy(n.splits);
+    u.uShadowBias.value.copy(n.bias);
+    for (let k = 0; k < n.count; k++) u.uShadowMat.value[k].copy(n.mat[k]);
+  }
+  plan(camera: PerspectiveCamera, sunDir: Vector3, count: number, near: number, far: number, casterReach: number, anchor?: Vector3): void {
     this.cascades = Math.max(0, Math.min(4, count));
-    const u = this.uniforms;
-    u.uShadowCount.value = this.cascades;
-    u.uShadowOn.value = this.cascades > 0 ? 1 : 0;
+    const u = this.next;
+    u.count = this.cascades;
     if (!this.cascades) return;
     // practical split scheme (λ = 0.75 toward logarithmic)
     const lambda = 0.75;
@@ -213,7 +228,7 @@ export class SunShadows {
       const lin = near + (far - near) * f;
       bounds.push(lambda * log + (1 - lambda) * lin);
     }
-    const sp = u.uShadowSplits.value;
+    const sp = u.splits;
     sp.set(bounds[1], bounds[2] ?? 1e9, bounds[3] ?? 1e9, bounds[4] ?? 1e9);
     for (let i = 0; i < 4; i++) this.splits[i] = bounds[i + 1] ?? 1e9;
     const tanY = Math.tan((camera.fov * Math.PI) / 360);
@@ -274,15 +289,15 @@ export class SunShadows {
         && this.shBox[k].w === r && Math.abs(this.shBox[k].x - _c.x) + Math.abs(this.shBox[k].y - _c.y) + Math.abs(this.shBox[k].z - _c.z) < 0.25 * texel
         && Math.acos(Math.min(1, this.shSun[k].dot(sunDir))) * SH_CACHE_H < 0.25 * texel;
       this.shKeep[k] = keep;
-      if (keep) { this.shAge[k]++; u.uShadowMat.value[k].copy(_tile).multiply(_bias).multiply(this.shPV[k]).multiply(camera.matrixWorld); }
+      if (keep) { this.shAge[k]++; u.mat[k].copy(_tile).multiply(_bias).multiply(this.shPV[k]).multiply(camera.matrixWorld); }
       else {
         this.shAge[k] = 0; this.shSig[k] = this.casterSig;
         this.shBox[k].set(_c.x, _c.y, _c.z, r); this.shSun[k].copy(sunDir);
         this.shPV[k].multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-      u.uShadowMat.value[k].copy(_tile).multiply(_bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(camera.matrixWorld);
+      u.mat[k].copy(_tile).multiply(_bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(camera.matrixWorld);
       }
       // normal-offset bias ≈ 1.5 texels of this cascade
-      (['x', 'y', 'z', 'w'] as const).forEach((key, i) => { if (i === k) u.uShadowBias.value[key] = texel * 1.5; });
+      (['x', 'y', 'z', 'w'] as const).forEach((key, i) => { if (i === k) u.bias[key] = texel * 1.5; });
     }
   }
 

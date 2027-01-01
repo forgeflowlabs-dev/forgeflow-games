@@ -12,3 +12,22 @@ Cut off 2026-12-22, continued 2027-01-01. Nothing had to be redone; all edits we
 ## 1a. Sea bed as a shadow caster — built, proof running
 New `src/render/planet/shadowcull.ts`; `ChunkLOD.updateBounds/seenFloor/seenFloorNear/shadowCascade`, `Renderer.perCascade`.
 Switches: `?bedcast=0` (bed casts again), `?shcull=0` (no swept-shadow test per cascade).
+Proof: `tests/fps-land-shadowcull.test.ts` (brute-force light rays; a coast world: patch draws into the cascades 7120 -> 3319, no blocked ray whose
+caster was left out). Bed hidden altogether in the colour pass by fps-water's `bedhide`, which uses `castMax` and `seenFloor`.
+Landing view counts: shadow ground 7.75 -> 3.71 M.
+
+## 1b + 2. Trees: every pass draws only the trees it can show — built
+New `src/render/life/treecull.ts` (data texture per tree once, one 4-byte list per pass), `vegetation.ts` `makeCull/buildLists`, `Renderer.planCascades/listTrees`,
+`SunShadows.plan/commit` (the cascades are laid out before the uploads; the shaders get them after the tile bakes). `?treecull=0` = the old buckets, `=2` both (proof only).
+Landing view: shadow trees + far trees 10.26 -> 0.57 M, colour pass 2.61 -> 0.26 M. No tree caps any more (1,200 / 3,000 / 6,000 a kind dropped trees in dense woods).
+Test: `tests/fps-land-treecull.test.ts` (stores hold exactly their trees through a flight; the view's list = every tree the shader would not collapse;
+79,000 light points: no caster missing, in or outside the view). The old buckets' tests now build `new Vegetation(SHARED, 0)`: same assertions.
+
+## Found on the way: shadows crawled while the camera moved (`lights.ts`, `?shsnap=0` = before)
+The light's direction was taken from LAST frame's box (`lookAt` before the matrix was updated) and the texel snap worked in a space centred on the box
+itself, so it never snapped. The grid now hangs on the planet: shadow edges stand still while the view pans or turns. No cost.
+
+## 4. Moving camera — built
+`ChunkLOD.landBest/sendAsks` (`?landcap=0` = before). The owner's zoom simulated (13 m -> 14 km -> back, 15 s at 15 fps, worker 60 patches a frame;
+`tests/fps-land-landing.test.ts`): patches landed 9,805 -> 6,961; most in one frame 60-112 -> 30; detail missing on screen over the flight 2,862 -> 1,415 (half).
+Each landing is 130 kB copied + uploaded and every 16th a 2 MB page (that was `post|bufferData`).

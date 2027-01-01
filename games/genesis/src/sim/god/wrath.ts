@@ -104,6 +104,16 @@ export function harmScale(): { L: number; R: number; B: number; w: number | null
   return { L: lethality(w), R: reach(w), B: ruination(w), w };
 }
 
+/**
+ * The share of those it passes over that a death sent over many takes (the kill-area power, stage 1 audit G5): a tenth at
+ * the gentlest, three in ten at the default 0.3, all of them at 1. Nature's own (null): all.
+ */
+export function deathShare(w: number | null): number {
+  if (w === null) return 1;
+  const x = Math.max(0, Math.min(1, w));
+  return x <= 0.3 ? lerp(0.1, 0.3, x / 0.3) : lerp(0.3, 1, (x - 0.3) / 0.7);
+}
+
 // ───────────────────────────── size words (free text) ─────────────────────────────
 
 /**
@@ -120,7 +130,8 @@ export function wrathWords(text: string): number | undefined {
 }
 
 /**
- * commands whose harm wrath scales (they take a `wrath` parameter: god/relationship.ts wraps them). A deliberate,
- * targeted act — smiting one named person, razing a town, a rebuke — is the god's choice and is not softened.
+ * commands whose harm wrath scales (they take a `wrath` parameter: god/relationship.ts wraps them). A strike at ONE
+ * named person (agent.kill) or a rebuke is the god's choice and is not softened. A crater, a death over an area and a razing
+ * fall on many: they come under the law too (stage 1, audit G5: at the default 0.3 each of them killed a town of thirty).
  */
-export const WRATHFUL = ['disaster.spawn', 'tower.strike', 'defiance.answer', 'miracle.lightning', 'miracle.fireball', 'miracle.storm', 'miracle.meteor', 'miracle.cast', 'fire.firestorm', 'water.flood', 'water.tsunami'];
+export const WRATHFUL = ['disaster.spawn', 'tower.strike', 'defiance.answer', 'miracle.lightning', 'miracle.fireball', 'miracle.storm', 'miracle.meteor', 'miracle.cast', 'fire.firestorm', 'water.flood', 'water.tsunami', 'terrain.crater', 'life.kill', 'settlement.raze'];

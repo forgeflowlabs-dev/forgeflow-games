@@ -109,7 +109,7 @@ test('talk: a disaster is one reason however long it lasts, and nature gives non
   assert.ok(x.cast({ k: 'disaster.spawn', kind: 'heat-wave', pos: x.at }).ok);
   const t0 = x.sim.u.tick;
   x.sim.step(DAY);
-  assert.ok(Math.abs(x.sim.u.god.reach!.talk![x.key] - t0 - 6 * DAY) < 10, 'six days from the day it was sent, not six a tick');
+  assert.ok(Math.abs(x.sim.u.god.reach!.talk![x.key] - t0 - 6 * DAY) < 120, 'six days from the hour it was felt, not six a tick');
   const y = town();
   const r = y.sim.applyNow({ k: 'disaster.spawn', kind: 'heat-wave', pos: y.at, god: 0 } as never);
   void r;

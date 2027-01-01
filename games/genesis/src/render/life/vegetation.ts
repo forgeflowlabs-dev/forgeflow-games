@@ -34,6 +34,8 @@ import {
   type IUniform, type Texture,
 } from 'three';
 import { FAR_HULL_TEXELS, farHullTable } from './farcrown.ts';
+import { SEL_PARS, TREECULL, TreeCull, VIEW_PASS } from './treecull.ts';
+import type { CullPass } from '../planet/shadowcull.ts';
 import type { PlanetView } from '../../client/worldview.ts';
 import type { BuildingBlock } from '../../sim/types.ts';
 import { buildingAt } from './catalog.ts';
@@ -169,8 +171,10 @@ attribute float aWind;
 attribute vec2 aLeafUv;
 attribute float aCard;
 attribute float aCrown;
+#ifndef VEG_SEL
 attribute vec4 iExtra;        // snow on the branches, char, leaf loss (winter), LOD role (1 plain, 2/3 fading out across
                               // LOD boundary 0/1, 4/5 fading in; a missing attribute reads 1)
+#endif
 uniform float uWindK;         // wind strength from the weather (calm 0.3 … gale 2.5)
 uniform vec4 uLodBand;        // LOD cross-fade bands (m from the camera): boundary 0 (x..y), boundary 1 (z..w)
 uniform mat3 uBodyToView;     // body → view rotation (planetview.ts): the camera's line of sight in the body frame
@@ -445,7 +449,9 @@ const VEG_AMBIENT = /* glsl */ `
  */
 const FAR_FETCH = /* glsl */ `
 #ifdef VEG_FAR
+#ifndef VEG_SEL
 attribute float iHull;
+#endif
 uniform highp sampler2D uFarHulls;
 vec3 fPos; vec3 fNrm; vec3 fCol; float fWind; float fCard; float fCrown;
 void farFetch() {
@@ -473,7 +479,7 @@ void farFetch() {
 #define aLeafUv vec2(0.0)
 #endif
 `;
-const FAR_MAIN = 'void main() {\n#ifdef VEG_FAR\n  farFetch();\n#endif\n';
+const FAR_MAIN = 'void main() {\n#ifdef VEG_SEL\n  selFetch();\n#endif\n#ifdef VEG_FAR\n  farFetch();\n#endif\n';
 /** the far hull table (made once, with the first Vegetation: it needs the leaf atlas' tile colours) */
 const FAR_HULLS: IUniform<Texture | null> = { value: null };
 let farTable: ReturnType<typeof farHullTable> | null = null;
@@ -493,9 +499,10 @@ export function makeVegZpreMaterial(src: MeshStandardMaterial): MeshStandardMate
   mat.customProgramCacheKey = () => `${src.customProgramCacheKey()}-zpre`;
   return mat;
 }
-export function makeVegMaterial(shared: Record<string, IUniform>, fade: IUniform<{ x: number; y: number }>, leafTex: IUniform, far?: { on: IUniform<number>; layer: boolean }): MeshStandardMaterial {
+export function makeVegMaterial(shared: Record<string, IUniform>, fade: IUniform<{ x: number; y: number }>, leafTex: IUniform, far?: { on: IUniform<number>; layer: boolean }, plants?: IUniform<Texture | null>): MeshStandardMaterial {
   const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: DoubleSide });
   if (far?.layer) mat.defines = { VEG_FAR: '' };
+  if (plants) mat.defines = { ...mat.defines, VEG_SEL: '' };
   mat.onBeforeCompile = (shader) => {
     for (const k of Object.keys(shared)) shader.uniforms[k] = shared[k];
     shader.uniforms.uFade = fade;
@@ -507,7 +514,8 @@ export function makeVegMaterial(shared: Record<string, IUniform>, fade: IUniform
     shader.uniforms.uLodBand = LOD_BAND;
     shader.uniforms.uGodWind = GOD_WIND;
     shader.uniforms.uFarHulls = FAR_HULLS;
-    shader.vertexShader = shader.vertexShader
+    if (plants) shader.uniforms.uPlants = plants;
+    shader.vertexShader = (plants ? SEL_PARS : '') + shader.vertexShader
       .replace('void main() {', `${FAR_FETCH}\n${FAR_MAIN}`)
       .replace('#include <clipping_planes_pars_vertex>', `#include <clipping_planes_pars_vertex>\n${VEG_VERT_PARS}\n${VEG_VERT_CLOUD}`)
       .replace('#include <begin_vertex>', VEG_WIND)
@@ -632,7 +640,7 @@ ${LEAF_ALPHA}
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${VEG_AMBIENT}`);
     if (VZPRE) shader.vertexShader = shader.vertexShader.replace('void main() {', ZPRE_INVARIANT);
   };
-  mat.customProgramCacheKey = () => (far?.layer ? 'genesis-veg-v13-far' : 'genesis-veg-v12') + VSHADE.key + (VZPRE ? '-inv' : '');
+  mat.customProgramCacheKey = () => (far?.layer ? 'genesis-veg-v13-far' : 'genesis-veg-v12') + (plants ? '-sel' : '') + VSHADE.key + (VZPRE ? '-inv' : '');
   return mat;
 }
 
@@ -648,6 +656,7 @@ export const FAR_BAND: IUniform<Vector4> = { value: new Vector4(FAR_PX.lod[0], F
 export const PX_PER_RAD: IUniform<number> = { value: 536 };
 
 const VEG_DEPTH_VERT = /* glsl */ `
+${SEL_PARS}
 #include <common>
 ${VEG_VERT_PARS}
 #include <logdepthbuf_pars_vertex>
@@ -940,7 +949,16 @@ export class Vegetation {
   stats = { instances: 0, cells: 0 };
   private shared: Record<string, IUniform>;
 
-  constructor(shared: Record<string, IUniform>) {
+  /** stage 1 (treecull.ts): the lists of trees each pass can show (null: the old buckets, `?treecull=0`) */
+  readonly cull: TreeCull | null = null;
+  private readonly mode: number;
+  /** (mode 2, the pixel proof) which of the two draws */
+  cullOn = true;
+  private selMat: [MeshStandardMaterial, MeshStandardMaterial] | null = null;
+  private selDepth: [ShaderMaterial, ShaderMaterial] | null = null;
+
+  constructor(shared: Record<string, IUniform>, mode = TREECULL) {
+    this.mode = mode;
     this.shared = shared;
     this.group.name = 'vegetation';
     this.group.matrixAutoUpdate = false;
@@ -956,6 +974,8 @@ export class Vegetation {
     // the far hulls' table (once per page: the leaf atlas' tile colours are the same for every world)
     farTable ??= farHullTable(KINDS, VARIANTS, (k) => SHRUB_KINDS.includes(k) || k === 'kelp', leafTex.value as Texture | null);
     FAR_HULLS.value = farTable.tex;
+    if (mode) this.cull = this.makeCull(depthUniforms);
+    if (mode === 1) return;
     // one far mesh from the start (hidden, empty) so the load-time warm-up links the far program and its depth twin
     this.farBucket(0, 0);
     for (let k = 0; k < KINDS.length; k++) {
@@ -984,6 +1004,47 @@ export class Vegetation {
         }
       }
     }
+  }
+
+  /** (treecull.ts) the plants' stores, one mesh per kind, variant and LOD and one per far hull lod, their materials */
+  private makeCull(depthUniforms: Record<string, IUniform>): TreeCull {
+    const near: BufferGeometry[] = [], keys = KINDS.length * VARIANTS;
+    for (let k = 0; k < KINDS.length; k++) for (let v = 0; v < VARIANTS; v++) for (let l = 0; l < LODS; l++) near.push(treeGeometry(KINDS[k], l, v));
+    const rho = new Float32Array(keys), T = farTable!.tex.image.data as unknown as Float32Array, W = farTable!.tex.image.width;
+    for (let k = 0; k < keys; k++) for (const l of [0, 1]) for (let x = 0; x < W; x += FAR_HULL_TEXELS) {
+      const o = ((k * 2 + l) * W + x) * 4;
+      rho[k] = Math.max(rho[k], Math.hypot(T[o], T[o + 1] - 0.5, T[o + 2]));
+    }
+    const shrub = Uint8Array.from({ length: keys }, (_, k) => (IS_SHRUB[Math.floor(k / VARIANTS)] ? 1 : 0));
+    const c = new TreeCull(near, LODS, farTable!.tpl, rho, shrub, this.material, this.farMat, this.nearGroup, this.farGroup);
+    this.selMat = [makeVegMaterial(this.shared, this.fade, this.leafTex, { on: this.farOn, layer: false }, c.near.uniform), makeVegMaterial(this.shared, this.fade, this.leafTex, { on: this.farOn, layer: true }, c.far.uniform)];
+    const depth = (far: boolean): ShaderMaterial => orthoDepth(new ShaderMaterial({ vertexShader: VEG_DEPTH_VERT, fragmentShader: VEG_DEPTH_FRAG, colorWrite: false, side: DoubleSide,
+      uniforms: { ...depthUniforms, uPlants: far ? c.far.uniform : c.near.uniform }, defines: far ? { VEG_SEL: '', VEG_FAR: '' } : { VEG_SEL: '' } }));
+    this.selDepth = [depth(false), depth(true)];
+    c.setMaterial(this.selMat[0], this.selMat[1]);
+    return c;
+  }
+
+  /**
+   * (treecull.ts) this frame's lists: `passes[0..3]` the shadow cascades, `passes[VIEW_PASS]` the view (body frame).
+   * Renderer calls it once a frame, after update() and before the frame's uploads.
+   */
+  buildLists(passes: (CullPass | null)[], camBody: Vector3): void {
+    const c = this.cull;
+    if (!c) return;
+    if (!this.cullOn) { c.hide(); for (const b of this.buckets) b.mesh.visible = b.count > 0; for (const b of this.far) if (b) b.mesh.visible = b.hi > 0; return; }
+    for (const b of this.buckets) b.mesh.visible = false;
+    for (const b of this.far) if (b) b.mesh.visible = false;
+    if (!this.group.visible || !(this.nearGroup.visible || this.farGroup.visible)) { c.hide(); return; }
+    const B = LOD_BAND.value, K = WIND_K.value, F = FAR_BAND.value;
+    c.build(passes, {
+      cx: camBody.x, cy: camBody.y, cz: camBody.z, range: this.fade.value.y, shrubRange: this.fade.value.y * 0.45, b0a: B.x, b0b: B.y, b1a: B.z, b1b: B.w,
+      farOn: this.farGroup.visible, inner: this.fade.value.x, pxPerRad: PX_PER_RAD.value, lodLo: F.x, lodHi: F.y, outLo: F.z, nearOn: this.nearGroup.visible,
+      // (VEG_WIND: the crown's lean, sway and flutter at aWind 1, and the god's wind round its body)
+      sway: (0.85 + 0.6 * Math.max(0, K - 0.5)) * 0.035 * K * 1.42 + 0.0085 * K + ((GOD_WIND.value as Vector4).w > 0 ? 0.22 * (GOD_WIND.value as Vector4).w : 0) + 0.005,
+    });
+    this.stats.instances = c.near.live;
+    c.show(VIEW_PASS);
   }
 
   /**
@@ -1037,6 +1098,7 @@ export class Vegetation {
     this.castShadows = on;
     for (const b of this.buckets) { if (on) b.mesh.layers.enable(1); else b.mesh.layers.disable(1); }
     for (const b of this.far) if (b) { if (on) b.mesh.layers.enable(1); else b.mesh.layers.disable(1); }
+    this.cull?.setLayer(1, on);
   }
 
   /** PERF s19 `?vzpre=1`: swap the trees to / from their depth-only twins (the colour pass's prepass, ZPRE_LAYER) */
@@ -1045,13 +1107,21 @@ export class Vegetation {
     this.zpreFar ??= makeVegZpreMaterial(this.farMat);
     for (const b of this.buckets) { b.mesh.layers.enable(ZPRE_LAYER); b.mesh.material = on ? this.zpreNear : this.material; }
     for (const b of this.far) if (b) { b.mesh.layers.enable(ZPRE_LAYER); b.mesh.material = on ? this.zpreFar : this.farMat; }
+    if (this.cull && this.selMat) {
+      this.zpreSel ??= [makeVegZpreMaterial(this.selMat[0]), makeVegZpreMaterial(this.selMat[1])];
+      this.cull.setLayer(ZPRE_LAYER, true);
+      const m = on ? this.zpreSel : this.selMat;
+      this.cull.setMaterial(m[0], m[1]);
+    }
   }
   private zpreNear: MeshStandardMaterial | null = null;
+  private zpreSel: [MeshStandardMaterial, MeshStandardMaterial] | null = null;
   private zpreFar: MeshStandardMaterial | null = null;
 
   swapDepth(depth: boolean): void {
     for (const b of this.buckets) b.mesh.material = depth ? b.depth : this.material;
     for (const b of this.far) if (b) b.mesh.material = depth ? this.farDepth : this.farMat;
+    if (this.cull) { const m = depth ? this.selDepth! : this.selMat!; this.cull.setMaterial(m[0], m[1]); }
   }
 
   /** plants of one cell (cached) */
@@ -1299,13 +1369,18 @@ export class Vegetation {
     // frame that first draws them finds them ready (it scattered every cell within range at once: a long frame)
     if (this.enabled && alt < range * 2.5) this.prefetch(pv, camBody, range);
     if (!visible) { this.stats.instances = 0; return; }
+    if (this.cull) {
+      // (the lists take the bands every frame, not at every rebuild)
+      const l0 = range * 0.16, l1 = range * 0.42;
+      LOD_BAND.value.set(l0 * 0.85, l0 * 1.15, l1 * 0.88, l1 * 1.12);
+    }
     const moved = camBody.distanceTo(this.lastCam);
     if (moved < range * 0.04 && frame - this.lastFrame < 240) return;
     this.lastCam.copy(camBody);
     this.lastFrame = frame;
     // gather from the cells around the point under the camera
     const dx = camBody.x / rc, dy = camBody.y / rc, dz = camBody.z / rc;
-    const cells = pv.grid.cellsWithin(dx, dy, dz, (range + 60) / R);
+    const cells = pv.grid.cellsWithin(dx, dy, dz, (range * (this.cull ? 1.04 : 1) + 60) / R);
     for (const b of this.buckets) { b.count = 0; b.eMax = 0; b.dMax = 0; }
     const lod0 = range * 0.16, lod1 = range * 0.42;
     const b0a = lod0 * 0.85, b0b = lod0 * 1.15, b1a = lod1 * 0.88, b1b = lod1 * 1.12;
@@ -1318,7 +1393,7 @@ export class Vegetation {
     // sampled four fields per plant each time. Re-made with the cell's plants, a season step, the camera changing
     // hemisphere, or a snow / fire / burnt / tree change around it (plantFieldsChanged).
     const envKey = `${this.seasonStep}|${dy >= 0 ? 1 : 0}`;
-    if (envKey !== this.nearEnv) { this.nearEnv = envKey; this.nearInst.clear(); }
+    if (envKey !== this.nearEnv) { this.nearEnv = envKey; this.nearInst.clear(); this.cull?.clear(0); }
     let total = 0;
     for (const c of cells) {
       const rec = this.cellPlants(pv, c);
@@ -1328,7 +1403,9 @@ export class Vegetation {
         ni = { rec, m: new Float32Array(np * 16), c: new Float32Array(np * 3), e: new Float32Array(np * 4), sx: new Float32Array(np) };
         for (let q = 0; q < np; q++) ni.sx[q] = plantInstance(pv, rec, q * REC, env, ni.m, q * 16, ni.c, q * 3, ni.e, q * 4);
         this.nearInst.set(c, ni);
+        this.cull?.setCell(0, c, np, ni.m, ni.c, ni.e, (q) => rec[q * REC + 6] * VARIANTS + rec[q * REC + 7]);
       }
+      if (this.mode === 1) { total += rec.length / REC; continue; }
       for (let i = 0; i < rec.length; i += REC) {
         const gr = rec[i + 3];
         _v.set(rec[i] * gr, rec[i + 1] * gr, rec[i + 2] * gr);
@@ -1377,7 +1454,7 @@ export class Vegetation {
     }
     this.stats.instances = total;
     this.stats.cells = cells.length;
-    if (this.nearInst.size > cells.length * 3 + 64) { const keep = new Set(cells); for (const c of [...this.nearInst.keys()]) if (!keep.has(c)) this.nearInst.delete(c); }
+    if (this.nearInst.size > cells.length * 3 + 64) { const keep = new Set(cells); for (const c of [...this.nearInst.keys()]) if (!keep.has(c)) { this.nearInst.delete(c); this.cull?.dropCell(0, c); } }
   }
 
   // ── PERF P2 (session 6): the FAR-TREE layer ────────────────────────────────────────────────────────────────────
@@ -1472,7 +1549,7 @@ export class Vegetation {
     if (tint) {
       const cur = grow(tint, 1);
       for (const [c, b] of this.blocks) if (cur[c]) b.stale = true;
-      for (const c of [...this.nearInst.keys()]) if (cur[c]) { this.nearInst.delete(c); this.lastFrame = -1e9; }
+      for (const c of [...this.nearInst.keys()]) if (cur[c]) { this.nearInst.delete(c); this.cull?.dropCell(0, c); this.lastFrame = -1e9; }
       this.farFrame = -1e9;
     }
   }
@@ -1685,7 +1762,7 @@ export class Vegetation {
       sc.ms += performance.now() - ts;
       if (k >= sc.cells.length) {
         // cells no longer above the horizon / in reach: unplaced (their blocks kept a while for a camera coming back)
-        for (const [c, cur] of this.placed) if (mark[c] !== stamp && cur.f) { this.unplace(cur.s0); this.unplace(cur.s1); this.placed.delete(c); }
+        for (const [c, cur] of this.placed) if (mark[c] !== stamp && cur.f) { this.unplace(cur.s0); this.unplace(cur.s1); this.placed.delete(c); this.cull?.dropCell(1, c); }
         if (this.blocks.size > sc.kept * 1.5 + 2000) for (const c of [...this.blocks.keys()]) if (mark[c] !== stamp && !this.placed.has(c)) this.blocks.delete(c);
         const order = sc.want.map((_, i) => i).sort((a, b) => sc.wantD[a] - sc.wantD[b]);
         this.farWant = order.map((i) => sc.want[i]);
@@ -1744,7 +1821,7 @@ export class Vegetation {
       if (b.hi > 4096 && b.live < b.hi * 0.25) this.compact(b);
     }
     if (this.farBoundsDirty) this.farBounds(camBody);
-    this.farStats.instances = inst;
+    this.farStats.instances = this.mode === 1 ? this.cull!.far.live : inst;
     this.farStats.cells = this.placed.size;
     this.farStats.blocks = this.blocks.size;
     this.farStats.built = built;
@@ -1759,6 +1836,19 @@ export class Vegetation {
   }
 
   private setPlacement(c: number, blk: FarBlock, need: number, cur: { f: number; s0: number[]; s1: number[]; band: number } | undefined, band: number): void {
+    const C = this.cull;
+    if (C) {
+      if (!need) C.dropCell(1, c);
+      else if (C.farCells.get(c)?.src !== blk) {
+        const key = new Uint16Array(blk.n);
+        for (let g = 0; g < blk.keys.length; g++) key.fill(blk.keys[g], blk.starts[g], blk.starts[g + 1]);
+        C.setCell(1, c, blk.n, blk.m, blk.c, blk.e, (i) => key[i], blk);
+      }
+      if (this.mode === 1) {
+        if (need) { const st = cur ?? { f: 0, s0: [], s1: [], band }; st.f = need; st.band = band; this.placed.set(c, st); } else this.placed.delete(c);
+        return;
+      }
+    }
     const f = cur?.f ?? 0;
     if (f === need && (!need || cur!.band === band)) return;
     const st = cur ?? { f: 0, s0: [], s1: [], band };
@@ -1975,6 +2065,7 @@ export class Vegetation {
    * by day. Exact by the same argument as F6; a low sun (no finite reach) draws everything. `?shnear=0` = off.
    */
   shadowCascade(k: number, cx: number, cy: number, cz: number, r: number, sinEl: number, radius: number, cam?: { x: number; y: number; z: number }, nearSplit = 0, margin = 0): void {
+    if (this.cull && this.cullOn) { this.cull.show(k < 0 ? VIEW_PASS : k); return; }
     this.farShadow(k, cx, cy, cz, r, sinEl, radius, cam, nearSplit, margin);
     if (!this.nearGroup.visible) return;
     if (k < 0) {
@@ -2018,6 +2109,8 @@ export class Vegetation {
     for (const b of this.buckets) { b.mesh.dispose(); b.depth.dispose(); if (LAZY_POOLS) disposeBucketGeometry(b.mesh.geometry); }
     for (const b of this.far) if (b) { b.mesh.dispose(); b.mesh.geometry.setIndex(null); b.mesh.geometry.deleteAttribute('position'); b.mesh.geometry.deleteAttribute('normal'); b.mesh.geometry.dispose(); }
     this.farMat.dispose(); this.farDepth.dispose();
+    this.cull?.dispose();
+    for (const m of [...this.selMat ?? [], ...this.selDepth ?? [], ...this.zpreSel ?? []]) m.dispose();
     this.material.dispose();
   }
 }

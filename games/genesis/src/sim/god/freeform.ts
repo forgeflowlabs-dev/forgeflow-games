@@ -35,6 +35,7 @@
 
 import type { Command, CommandResult } from '../types.ts';
 import { WRATHFUL } from './wrath.ts';
+import { PROMISED } from './covenant.ts';
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
 import type { CommandRegistry, CommandSchema } from './commands.ts';
@@ -778,7 +779,7 @@ function normalize(t: string): string {
     .replace(/\blet there be\b/g, 'conjure').replace(/\b(\d+)\s*x\b/g, '$1x').replace(/\s+/g, ' ').trim();
 }
 
-function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0): ParseOut {
+function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0, asWritten = false): ParseOut {
   const text0 = normalize(raw);
   if (!text0) return { ok: false, msg: `Say what should happen — "add air", "make it rain blood over Aru for three days and send wolves", "introduce chocolate", "set gravity to 3". ${canDo(u)}` };
   const p = u.planetFor(undefined);
@@ -806,7 +807,14 @@ function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0): P
   relive();
   const told = (q: Plain): ParseOut | null => (q.ask ? { ok: false, msg: q.ask } : q.answer ? { ok: true, msg: q.answer, resolved: [], ...(q.look ? { look: q.look } : {}) }
     : q.cmd ? finish(cx, [q.cmd.c], [`→ ${q.cmd.label}`]) : null);
-  const whole = isPower(text0b) ? null : plainClause(u, p, text0b, cx.live);
+  let whole = asWritten || isPower(text0b) ? null : plainClause(u, p, text0b, cx.live);
+  if (!asWritten && isPower(text0b)) {
+    // (a power's name that lacks its target, "send a sign": the plain words may have one)
+    const first = parseText(u, reg, raw, depth, true);
+    if (first.ok) return first;
+    whole = plainClause(u, p, text0b, cx.live);
+    if (!whole?.text) return first;
+  }
   if (whole) {
     const out = told(whole);
     if (out) return out;
@@ -890,7 +898,7 @@ function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0): P
     else if (cx.note) notes.push(cx.note);
   }
   if (breakIt) {
-    const harm = cmds.filter((q) => WRATHFUL.includes(q.k));
+    const harm = cmds.filter((q) => WRATHFUL.includes(q.k) || PROMISED.includes(q.k));
     if (!harm.length) return { ok: false, msg: 'A promise is broken by a deed, not a word.' };
     for (const q of harm) q.covenant = 'break';
   }
@@ -952,7 +960,7 @@ function question(c: Command, param: string, label: string): string {
   const Q: Record<string, string> = {
     id: k.startsWith('agent.') || k.startsWith('possess.') ? `${label} — whom? Name a person (${({ 'agent.make-disciple': '"make Hesh one of the Called"', 'agent.kill': '"smite Hesh"', 'agent.possess': '"possess Hesh"', 'agent.move': '"move Hesh to Lune"', 'agent.silence': '"silence Hesh"', 'agent.teach': '"teach Hesh bronze"', 'agent.rename': '"rename Hesh to Asha"', 'agent.role': '"make Hesh the chief"', 'agent.age': '"make Hesh younger"' } as Record<string, string>)[k] ?? `"${label.toLowerCase().split(' ')[0]} Hesh"`}) or click one.` : `${label} — which one? Name it.`,
     items: 'Give what? ("give Aru 20 bread", "give Lune a telescope")',
-    settlement: 'Which settlements? Name them ("make Aru and Lune allies", "merge Aru into Lune").',
+    settlement: k === 'prayer.answer' ? 'Whose prayers? Name the town ("answer the prayers of Aru").' : 'Which settlements? Name them ("make Aru and Lune allies", "merge Aru into Lune").',
     other: 'With whom? Name the other settlement ("make peace between Aru and Lune").',
     hour: 'Move the sun to what hour? ("make it noon", "set the hour to 15:30", "dusk").',
     hours: 'How long should a day be? ("make the days 30 hours long", "longer days").',
@@ -1030,7 +1038,7 @@ function nothing(cx: PCtx2, text: string): ParseOut {
     for (const t of [pw.name.toLowerCase(), ...pw.synonyms]) {
       if (!/^[a-z' -]+$/.test(t)) continue;
       const ws = t.split(/[^a-z]+/);
-      const hit = words.filter((w) => ws.some((q) => q === w || (q.length > 3 && (singular(q) === singular(w) || (w.length > 4 && q.slice(0, 3) === w.slice(0, 3) && suggest(w, [q]) === q))))).length;
+      const hit = words.filter((w) => ws.some((q) => q === w || (q.length > 3 && (singular(q) === singular(w) || (w.length > 5 && Math.abs(q.length - w.length) < 2 && q.slice(0, 3) === w.slice(0, 3) && suggest(w, [q]) === q))))).length;
       if (hit && hit * 10 - ws.length > n) { n = hit * 10 - ws.length; best = t; }
     }
     if (best) scored.push({ say: best, n, i });
@@ -1135,9 +1143,59 @@ function resolveClause(cx: PCtx2, core: string, mods: Mods, full: string): Comma
   for (const intent of INTENTS) {
     if (intent(c)) break;
   }
-  const res = synonymOverride(c);
+  const res = sensible(c, synonymOverride(c));
   signsWrath(res, full, mods.size); // (LIVING RELATIONSHIP: size words set a harmful cast's wrath — god/freeform-signs.ts)
   return res;
+}
+
+/** words that send a thing away, hold it off or call for its end */
+const AWAY = /\b(?:go(?:es)? away|be gone|begone|get lost|disappears?|vanish(?:es)?|leave(?:s)?(?: (?:them|us|me|here|alone))?$|(?:scare|chase|drive|frighten|send|keep|ward|shoo|push|blow|move|take) .*\b(?:away|off|out)\b|get rid of|(?:protect|save|shield|guard|rescue|defend|spare|deliver) .* (?:from|against)|no more|not? (?:let|allow|want)|(?:do not|don't|dont|never) )/;
+/** commands that bring about the thing they name */
+const BRINGS = new Set(['weather.paint', 'weather.global', 'life.spawn-animal', 'life.spawn-people', 'content.animal', 'terrain.dig-sea', 'terrain.river', 'water.add', 'water.rain', 'water.flood', 'disaster.spawn', 'fire.ignite', 'fire.firestorm',
+  'settlement.introduce', 'settlement.start-war', 'life.curse', 'miracle.fire', 'miracle.fireball', 'miracle.lightning', 'miracle.storm', 'miracle.meteor', 'agent.kill', 'life.kill']);
+/** words that take a thing from them, and the commands that give it */
+const LOSE = /\b(?:forget|unlearn|lose|steal|rob|starve|deprive|take (?:away |back |all )*(?:their|the|his|her)\b|make .* (?:die|fail|wither|hungry|poor))\b/;
+const GIVES = new Set(['miracle.food', 'miracle.fire', 'miracle.water', 'miracle.wood', 'miracle.forest', 'miracle.teach', 'miracle.fertility', 'settlement.gift', 'settlement.teach', 'idea.teach', 'settlement.introduce', 'life.plant']);
+/** animals already here, asked to do something: never more of them */
+const THEIRS = /^(?:make|let|have|help|tell|feed|heal|save|protect|calm|ask|order) (?:the|every|all|all the|my|these|those)\b/;
+/** words that say a new thing is meant */
+const MADE_UP = /\b(?:invent|introduce|new|called|named|known as|discover|imagine|dream up|think up|come up with|teach|show|explain|reveal|idea of|rain(?:s|ing)?|plague|swarm)\b/;
+
+/**
+ * The last look at what a clause was read as (stage 1, audit G8). Nothing is made up out of a word nobody knows unless the
+ * words say that it is new ("give them courage"), and nothing is brought that the words send away ("scare the wolves away
+ * from the village"): it asks instead.
+ */
+function sensible(c: Clause, out: Command[]): Command[] {
+  const { cx, full } = c;
+  const refuse = (msg: string): Command[] => { cx.note = msg; cx.why.splice(cx.why.length - Math.min(cx.why.length, out.length)); out.length = 0; return out; };
+  if (!MADE_UP.test(cx.raw.toLowerCase())) {
+    const made = out.find((q) => q.k === 'content.item' || q.k === 'content.idea' || (q.k === 'settlement.introduce' && typeof q.substance === 'string' && Array.isArray(q.tags) && q.tags.every((t) => t === 'material')));
+    if (made) {
+      const name = String(made.name ?? made.substance);
+      return refuse(reservedWords(cx.u.content).has(name) || name.includes(' ') && !new RegExp(`\\b(?:a|an|some)\\s+${esc(name)}\\b`).test(full) ? nothing(cx, full).msg! : askWith(`There is no "${name}" in this world.`, [`invent ${name}`]));
+    }
+  }
+  if (!out.length || cx.answered) return out;
+  const town = cx.p?.people?.settlements.find((q) => q.id === c.mods.place?.settlement) ?? cx.p?.people?.settlements.find((q) => q.fallen < 0);
+  if (LOSE.test(full) && out.some((q) => GIVES.has(q.k))) return refuse(askWith('Take what from whom?', town ? [`take the bread away from ${town.name}`, `make ${town.name} forget pottery`] : []));
+  // (a walk, and nobody the god walks in)
+  if (out.some((q) => q.k === 'possess.move') && !cx.u.god.possession.some((q) => q.god === 0) && !powersByPhrase(cx.u.content).has(phraseKey(full))) return refuse(askWith('Look where?', town ? [`show me ${town.name}`] : []));
+  // (the moon there is: made no bigger, and no second one hung beside it)
+  if (/\bthe moon\b/.test(full) && out.some((q) => q.k === 'world.moon-add')) return refuse(nothing(cx, full).msg!);
+  // (a thing said of them is not a thing asked: "the village is cold" never makes it colder)
+  if (/^(?:the |my |their |this |that |it |its |it's |he |she |they |we |i am |i'm )?(?:[a-z'-]+ )?(?:is|are|was|were|am|feels?|seems?|looks?)\b/.test(full) && !/\b(?:be|shall|let|must|should|will|over|ended|done)\b/.test(full) && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
+    return refuse(askWith('What should be done?', town ? [`give ${town.name} food`, `cure ${town.name}`, `make it rain on ${town.name}`] : []));
+  }
+  const brought = out.find((q) => BRINGS.has(q.k) && q.kind !== 'clear');
+  if (!brought) return out;
+  if (AWAY.test(full)) {
+    const near = c.mods.place?.settlement !== undefined ? ` near ${c.mods.place.label.replace(/^[a-z]/, (q) => q.toUpperCase())}` : '';
+    const sp = brought.k === 'life.spawn-animal' ? cx.u.content.animals.find(String(brought.species))?.name.toLowerCase() : undefined;
+    return refuse(sp ? askWith(`They will not be told to go.`, [`kill the ${plural(sp)}${near}`]) : 'I am not sure which way you mean that. Say what should happen.');
+  }
+  if ((brought.k === 'life.spawn-animal' || brought.k === 'content.animal') && THEIRS.test(full)) return refuse(nothing(cx, full).msg!);
+  return out;
 }
 
 /** "creature", "my creature", or a live creature's name alone */
@@ -1260,7 +1318,7 @@ function intentAsk(c: Clause): boolean {
   const { cx, mods, full } = c;
   const { u, p } = cx;
   // (a question is a question without its mark too: "is it raining", "are they sick" never make rain or sickness)
-  const q = (/\?\s*$/.test(cx.raw) || /^(?:what|whats|what's|who|whos|who's|where|when|which|why|how|is|are|am|was|were|did|does|do (?:they|the|you|we|i|my|people|any|all|your|these|those))\b/.test(full) && !powersByPhrase(u.content).has(phraseKey(full))) && /^(how|what|whats|where|wheres|who|whos|whom|which|when|why|is|are|am|was|were|does|do|did|has|have|tell me)\b/.test(full);
+  const q = (/\?\s*$/.test(cx.raw) || /^(?:what|whats|what's|who|whos|who's|where|when|which|why|how|is|are|am|was|were|did|does|do (?:they|the|you|we|i|my|people|any|all|your|these|those)|(?:will|would|can|could|should|shall) (?:they|the|it|there|he|she|i|we|my people|anyone|someone|any))\b/.test(full) && !powersByPhrase(u.content).has(phraseKey(full))) && /^(how|what|whats|where|wheres|who|whos|whom|which|when|why|is|are|am|was|were|does|do|did|has|have|tell me|will|would|can|could|should|shall)\b/.test(full) && !/^(?:can|could|would|will) you\b/.test(full);
   if (!p || !(q || /^(how many|how much|how old|how big|how long|what is|what's|whats|what are|what does|what do|where is|where's|wheres|where are|who is|who's|whos|who are|who leads|who rules|is there|are there|tell me about)\b/.test(full))) return false;
   cx.answered = true;
   const say = (msg: string): boolean => c.ask(msg);
@@ -3101,6 +3159,7 @@ function intentIdeas(c: Clause): boolean {
       return true;
     }
     if (!plausibleNew(cx, obj)) return false;
+    // (stage 1: "give them courage", "send hope": a thing nobody knows is made only when it is meant: see sensible())
     if (isAbstract(L, obj)) {
       const id = slug(obj);
       cx.made.add(id);
@@ -3325,7 +3384,7 @@ function intentInvent(c: Clause): boolean {
   const aw = animalWord(cx.u.content, obj).kind;
   const sing = singular(obj.split(' ').pop() ?? obj);
   if (((L.animalish.has(sing) || L.animalish.has(obj)) && !L.creatureWords.includes(sing)) || aw === 'real' || aw === 'fantasy' || aw === 'base') { c.add({ k: 'content.animal', name: singular(obj), ...(mods.qty ? { count: mods.qty } : {}) }, `a new animal: ${obj}`); return true; }
-  return c.ask(askWith(`There is no "${obj}" in this world.`, [`invent ${obj}`]));
+  return c.ask(reservedWords(cx.u.content).has(obj) || obj.split(' ').length > 2 || (obj.includes(' ') && !new RegExp(`\\b(?:a|an|some)\\s+${esc(obj)}\\b`).test(c.full)) ? nothing(cx, c.full).msg! : askWith(`There is no "${obj}" in this world.`, [`invent ${obj}`]));
 }
 
 /** "make the world a paradise", "an eden": health, plenty, clear skies everywhere */
@@ -3359,7 +3418,7 @@ function intentPlain(c: Clause): boolean {
     const st = p.people.settlement(sid);
     if (st) {
       const staple = ['bread', 'grain', 'dried-meat', 'meat', 'fish', 'berries'].find((id) => u.content.items.find(id)) ?? u.content.items.list[0].id;
-      c.add({ k: 'settlement.gift', settlement: sid, items: { [staple]: Math.round(mods.qty ?? 60) } }, `${staple} for ${st.name}`);
+      c.add({ k: 'settlement.gift', settlement: sid, items: { [staple]: Math.round(mods.qty ?? (u.god.bound ? 10 : 60)) } }, `${staple} for ${st.name}`);
       return true;
     }
   }

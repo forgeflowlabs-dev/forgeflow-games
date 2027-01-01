@@ -55,6 +55,7 @@ export interface PlanetView {
   towers?: PlanetSnap['towers'];
   covenant?: PlanetSnap['covenant'];
   covenantOffer?: PlanetSnap['covenantOffer'];
+  moment?: PlanetSnap['moment'];
   age?: PlanetSnap['age'];
   epithet?: string;
   /** additive (god layer): things in flight now (PlanetSnap.projectiles; empty when the snapshot carries none) */
@@ -298,6 +299,7 @@ export class WorldView {
     if (ps.covenantOffer !== undefined) pv.covenantOffer = ps.covenantOffer;
     if (ps.age !== undefined) pv.age = ps.age;
     if (ps.epithet !== undefined) pv.epithet = ps.epithet;
+    if (ps.moment !== undefined) pv.moment = ps.moment;
   }
 
   private groundLayers(pv: PlanetView): void {

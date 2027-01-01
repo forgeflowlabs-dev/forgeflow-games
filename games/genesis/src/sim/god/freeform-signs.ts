@@ -486,6 +486,8 @@ export function signsWrath(cmds: Command[], full: string, size?: number): void {
   for (const cmd of cmds) {
     if (!WRATHFUL.includes(cmd.k) || cmd.wrath !== undefined) continue;
     if (w !== undefined) cmd.wrath = w;
+    // (who says "everyone" or "to the ground" has said how far it goes: the share the default law would leave is not meant)
+    else if ((cmd.k === 'life.kill' && /\b(every(one|body|thing)?|all|whole|entire|wipe|exterminate|annihilate|to the last)\b/i.test(full)) || (cmd.k === 'settlement.raze' && /\b(to the ground|to dust|to rubble|utterly|completely|entirely|wipe|obliterate|annihilate|every (house|building|wall)|whole|all of)\b/i.test(full))) cmd.wrath = 1;
     if (cmd.k === 'disaster.spawn') {
       if (w === 1 && cmd.warning === undefined) cmd.warning = 0;
       if (size !== undefined && size < 1 && cmd.scale === undefined) cmd.scale = Math.max(0.1, size);

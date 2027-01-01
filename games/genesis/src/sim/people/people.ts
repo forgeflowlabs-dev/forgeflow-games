@@ -269,7 +269,7 @@ export function damageArea(u: Universe, p: Planet, pos: ArrayLike<number>, radiu
     const mat = x.c.materials.list[b.material];
     b.damage = Math.min(1, b.damage + severity * (1 - d / radiusM) * 1.5 / Math.max(0.3, mat?.strength ?? 1));
     x.ps.version++;
-    if (b.damage >= 1) { ruin(x, x.ps.settlement(b.settlement), b, why); n++; }
+    if (b.damage >= 1) { godHooks.noteRuined?.(p.id, b.settlement); ruin(x, x.ps.settlement(b.settlement), b, why); n++; }
   }
   return n;
 }

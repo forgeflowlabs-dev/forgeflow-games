@@ -151,6 +151,22 @@ export class Sfx {
     return this.finish(s, this.filt(s, t0, f), g, end);
   }
 
+  /**
+   * a recording (field.ts): a random variant of `group` at a playback rate. Returns its end, or 0 when there is none to
+   * play (no pack, not decoded yet): the recipe then lays down its synthesized layers instead.
+   */
+  rec(group: string, at: number, rate: number, peak: number, f?: Filt, a = 0.002): number {
+    const b = this.bank.field?.pick(group, this.r());
+    if (!b) return 0;
+    const t0 = this.t + at;
+    const end = t0 + b.duration / rate;
+    const s = bufSrc(this.ctx, b, t0, end, rate);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + a);
+    return this.finish(s, this.filt(s, t0, f), g, end);
+  }
+
   /** a bell / bar from the bank at `hz` */
   bell(kind: 'toll' | 'chime' | 'glass' | 'anvil' | 'wood', at: number, hz: number, peak: number, f?: Filt, dur?: number): number {
     return this.buf(kind, at, hz / BELL_BASE[kind], peak, f, dur);
@@ -243,6 +259,11 @@ const boom = (s: Sfx, at: number, peak: number, depth = 1): void => {
   s.nz('white', at, 0.001, 0, 0.06 + 0.04 * depth, peak * 0.7, ['highpass', 900]);
   s.tn('sine', at, 75 / Math.sqrt(depth), 28, 0.6 * depth, 0.003, 0.05, 1.2 * depth, peak);
   s.nz('brown', at, 0.01, 0.1, 2.2 * depth, peak * 0.9, ['lowpass', 220 / Math.sqrt(depth), 0.8]);
+};
+/** a blow on a shield (now and then blade on blade, far off); 0 when there is no recording */
+const blow = (s: Sfx, at: number, peak: number): number => {
+  const x = s.r();
+  return s.rec(x < 0.5 ? 'shield' : x < 0.88 ? 'blow' : 'clash', at, s.rr(0.82, 1.12), x < 0.88 ? peak : peak * 0.4, ['lowpass', 5200]) || s.rec('blow', at, s.rr(0.82, 1.12), peak, ['lowpass', 5200]);
 };
 const crackleBurst = (s: Sfx, at: number, dur: number, peak: number, f?: Filt): void => {
   s.buf('crackle', at, s.rr(0.85, 1.2), peak, f, dur);
@@ -560,6 +581,13 @@ export const SFX: Record<string, Recipe> = {
     s.wet(0.5);
   },
   thunder: (s) => {
+    // far off: the long soft roll of a real storm; near: the crack and the roll
+    const far = s.variant === 'far';
+    if (far && s.rec('thunder.far', 0, s.rr(0.9, 1.08), 0.85 * Math.min(1.3, 0.7 + s.size * 0.2), undefined, 0.15)) { s.wet(0.3); return; }
+    if (s.variant === 'near') {
+      s.nz('white', 0, 0.001, 0.02, 0.09, 0.4, ['highpass', 1800]);
+      for (let i = 0; i < 5; i++) s.nz('white', 0.03 + i * s.rr(0.03, 0.09), 0.001, 0.01, 0.07, 0.22, ['bandpass', s.rr(900, 2600), 1.2]);
+    }
     const k = Math.min(1.4, 0.6 + s.size * 0.3);
     s.buf(`thunder${Math.floor(s.r() * 3)}`, 0, s.rr(0.85, 1.12), 0.9 * k);
     s.wet(0.25);
@@ -572,10 +600,13 @@ export const SFX: Record<string, Recipe> = {
     s.tn('sine', 0, 38, 30, dur, 0.4, dur * 0.4, dur * 0.5, 0.3);
   },
   eruption: (s) => { boom(s, 0, 1, 2.2); rumble(s, 0.1, 4, 0.6, 80); crackleBurst(s, 0.25, 2, 0.3, ['lowpass', 2000]); s.wet(0.25); },
-  landslide: (s) => { rumble(s, 0, 2.2, 0.6, 140); s.buf('hail', 0, 0.6, 0.5, ['lowpass', 2200], 2); },
+  landslide: (s) => {
+    if (s.rec(s.variant === 'building' ? 'wood.crash' : 'collapse', 0, s.rr(0.9, 1.08), 0.8)) { s.rec('stone', 0.5, s.rr(0.6, 0.8), 0.3, ['lowpass', 1800]); s.wet(0.3); return; }
+    rumble(s, 0, 2.2, 0.6, 140); s.buf('hail', 0, 0.6, 0.5, ['lowpass', 2200], 2); },
   steam: (s) => { s.nz('white', 0, 0.06, 0.3, 1.1, 0.32, ['bandpass', 4200, 0.8]); s.nz('pink', 0, 0.1, 0.2, 0.8, 0.15, ['highpass', 1500]); },
   splash: (s) => {
     const k = Math.min(1, Math.max(0.2, s.size / 40));
+    s.rec('splash', 0, s.rr(0.85, 1.15) * (1.15 - 0.4 * k), 0.5 + 0.5 * k);
     s.nz('white', 0, 0.003, 0.02, 0.35 + 0.3 * k, 0.6 * k + 0.2, ['bandpass', 1400, 0.7, 3000, 0.2]);
     s.tn('sine', 0, 160, 55, 0.15, 0.002, 0, 0.25, 0.4 * k);
     for (let i = 0; i < 6; i++) { const f = s.rr(500, 1400); s.tn('sine', 0.08 + i * s.rr(0.03, 0.08), f, f * 1.7, 0.04, 0.002, 0, 0.06, 0.12); }
@@ -584,9 +615,9 @@ export const SFX: Record<string, Recipe> = {
   landed: (s) => {
     const k = Math.min(1.2, Math.max(0.25, s.size / 30));
     switch (s.variant) {
-      case 'rock': thud(s, 0, 0.8 * k, 0.6); s.buf('hail', 0.02, 0.7, 0.3 * k, ['lowpass', 2500], 0.6); break;
-      case 'tree': s.bell('wood', 0, 160, 0.7 * k); s.nz('pink', 0, 0.01, 0.1, 0.8, 0.35 * k, ['highpass', 1500]); thud(s, 0.05, 0.5 * k, 0.8); break;
-      case 'building': thud(s, 0, 0.8 * k, 0.6); crackleBurst(s, 0.02, 1.2, 0.5 * k, ['lowpass', 2500]); s.buf('hail', 0.05, 0.5, 0.4 * k, ['lowpass', 1800], 1.2); break;
+      case 'rock': s.rec('stone', 0, s.rr(0.55, 0.75), 0.9 * k); thud(s, 0, 0.8 * k, 0.6); s.buf('hail', 0.02, 0.7, 0.3 * k, ['lowpass', 2500], 0.6); break;
+      case 'tree': if (s.rec('tree.fall', 0, s.rr(0.9, 1.05), k)) { thud(s, 1.95, 0.4 * k, 0.8); break; } s.bell('wood', 0, 160, 0.7 * k); s.nz('pink', 0, 0.01, 0.1, 0.8, 0.35 * k, ['highpass', 1500]); thud(s, 0.05, 0.5 * k, 0.8); break;
+      case 'building': s.rec('wood.crash', 0, s.rr(0.85, 1), 0.9 * k); thud(s, 0, 0.8 * k, 0.6); crackleBurst(s, 0.02, 1.2, 0.5 * k, ['lowpass', 2500]); s.buf('hail', 0.05, 0.5, 0.4 * k, ['lowpass', 1800], 1.2); break;
       case 'agent': thud(s, 0, 0.5 * k, 1.3); s.choir(0.02, 180, 0.25, 0.04, [600, 1000]); break;
       default: thud(s, 0, 0.45 * k, 1.1);
     }
@@ -596,7 +627,9 @@ export const SFX: Record<string, Recipe> = {
   healed: (s) => { s.bell('chime', 0, midiHz(88), 0.18); s.bell('chime', 0.08, midiHz(93), 0.12); s.wet(0.4); },
   built: (s) => {
     const n = s.variant === 'ship' ? 2 : 3;
-    for (let i = 0; i < n; i++) s.bell(s.variant === 'ship' ? 'anvil' : 'wood', i * 0.18, s.variant === 'ship' ? 1150 : s.rr(380, 460), 0.45);
+    let hit = 0;
+    for (let i = 0; i < n; i++) hit = s.rec('hammer', i * 0.22 + s.rr(0, 0.02), s.rr(0.85, 1), 0.5, ['lowpass', 5000]);
+    if (!hit) for (let i = 0; i < n; i++) s.bell(s.variant === 'ship' ? 'anvil' : 'wood', i * 0.18, s.variant === 'ship' ? 1150 : s.rr(380, 460), 0.45);
     s.pluck('lyre', n * 0.18 + 0.05, 67, 0.32);
     s.pluck('lyre', n * 0.18 + 0.2, 74, 0.32);
     s.wet(0.3);
@@ -620,12 +653,22 @@ export const SFX: Record<string, Recipe> = {
     for (let i = 0; i < 3; i++) s.tn('sine', i * 0.8, 880, 880, 0, 0.005, 0.1, 0.06, 0.16);
     s.tn('sine', 2.4, 1320, 1320, 0, 0.005, 0.35, 0.1, 0.2);
   },
+  // a fight, heard from where the god stands: shields, wood, feet, a horn, many voices at once (never one in pain)
   battle: (s) => {
-    for (let i = 0; i < 8; i++) s.bell('anvil', s.rr(0, 1.6), s.rr(900, 1700), s.rr(0.12, 0.28));
-    s.buf('murmur2', 0, 1.3, 0.35, ['bandpass', 900, 0.8], 1.8);
-    s.horn(0.2, 110, 0.9, 0.18, 0.6);
-    rumble(s, 0, 1.8, 0.25, 160);
-    s.wet(0.3);
+    const n = Math.min(14, 6 + Math.round(Math.sqrt(Math.max(1, s.size)) * 1.6));
+    let hit = 0;
+    for (let i = 0; i < n; i++) hit = blow(s, 0.15 + s.rr(0, 3.2), s.rr(0.35, 0.8)) || hit;
+    if (!hit) for (let i = 0; i < 8; i++) s.bell('anvil', s.rr(0, 1.6), s.rr(900, 1700), s.rr(0.12, 0.28));
+    s.buf('murmur2', 0, 1.15, 0.34, ['bandpass', 750, 0.8], 3.4, 0.6);
+    for (let i = 0; i < 9; i++) thud(s, s.rr(0, 3), s.rr(0.06, 0.16), 1.2);
+    s.horn(0.2, 110, 0.9, 0.14, 0.5);
+    s.wet(0.35);
+  },
+  // the same while it goes on (emitters.ts `fight`): one blow, or a short shout from many throats
+  'battle.blow': (s) => { if (!blow(s, 0, s.rr(0.5, 1))) s.bell('wood', 0, s.rr(150, 260), 0.4, ['lowpass', 1400]); },
+  'battle.shout': (s) => {
+    s.buf('murmur2', 0, s.rr(1.05, 1.3), 0.5, ['bandpass', s.rr(600, 900), 0.9], 1.5, 0.25);
+    for (let i = 0; i < 3; i++) s.reed(0.05 + s.rr(0, 0.5), s.rr(190, 260), s.rr(150, 200), 0.35, 0.05, 0.2, 0.3, 0.05, ['bandpass', 800, 1.1]);
   },
   'weather.gust': (s) => { s.nz('pink', 0, 0.9, 0.3, 1.4, 0.4, ['bandpass', 350, 5, 800, 1.2]); s.nz('brown', 0, 0.8, 0.4, 1.2, 0.35, ['lowpass', 200]); },
 
@@ -919,6 +962,7 @@ export const SFX: Record<string, Recipe> = {
   },
   // the tower falls: brick and stone giving way, a long grinding slide, the heavy landings
   'masonry.collapse': (s) => {
+    s.rec('collapse', 0, 0.9, 0.9); s.rec('collapse', 0.7, 0.72, 0.5); s.rec('wood.crash', 1.1, 0.8, 0.35);
     rumble(s, 0, 3.2, 0.6, 80);
     s.buf('hail', 0.2, 0.45, 0.4, ['lowpass', 1200], 2.6);
     for (let i = 0; i < 5; i++) thud(s, 0.6 + i * 0.45 + s.r() * 0.2, 0.5 - i * 0.06, 0.8);
@@ -939,6 +983,12 @@ export const SFX: Record<string, Recipe> = {
   },
   // an idol set up: stone knocked on stone
   'stone.knock': (s) => { for (let i = 0; i < 3; i++) s.bell('wood', i * 0.3, s.rr(90, 120), 0.18, ['lowpass', 1200]); thud(s, 0.95, 0.12, 1.2); s.wet(0.4); },
+  // a god gains a standing: an open fifth rising out of a low bell, quiet and sure; loses one: the same bell, and the
+  // fifth sinks back into it
+  'reach.rose': (s) => { s.bell('toll', 0, 146.8, 0.16, ['lowpass', 1400], 5); s.pad(0.25, [50, 57, 62, 69], 0.9, 1.2, 2.2, 0.12); s.arp('chime', 0.9, [74, 81], 0.5, 0.07); s.wet(0.65); },
+  'reach.fell': (s) => { s.bell('toll', 0, 110, 0.15, ['lowpass', 900], 5); s.pad(0.3, [45, 52, 57], 0.8, 0.8, 2.4, 0.1); s.wet(0.65); },
+  // something waits for the god's word (a moment opens; a vow is asked): two soft notes, left open
+  'moment.open': (s) => { s.arp('chime', 0, [69, 74], 0.45, 0.1); s.pad(0.2, [57, 62], 0.5, 0.7, 1.6, 0.07); s.wet(0.6); },
   // a tower lost (the people leave it or the work is ruined): a single low toll, a sinking minor third, wind through stone
   'tower.lost': (s) => {
     s.bell('toll', 0, 73.4, 0.22, ['lowpass', 900], 4);
@@ -1090,6 +1140,8 @@ const bird = (s: Sfx, at: number, f0: number, f1: number, d: number, peak: numbe
 Object.assign(SFX, {
   // birds by biome (birds of the day; owls by night)
   'bird.song': (s: Sfx) => {
+    if (s.r() < 0.16 && s.rec('bird.pecker', 0, s.rr(0.94, 1.06), 0.55)) return;
+    if (s.rec('bird.song', 0, s.rr(0.92, 1.08), 0.7)) return;
     const n = 3 + Math.floor(s.r() * 6);
     const base = s.rr(2200, 4200);
     const up = s.r() < 0.5;
@@ -1103,6 +1155,7 @@ Object.assign(SFX, {
     }
   },
   'bird.lark': (s: Sfx) => {
+    if (s.rec('bird.field', 0, s.rr(0.95, 1.06), 0.75)) return;
     const n = 12 + Math.floor(s.r() * 16);
     const f1 = s.rr(3000, 4600), f2 = f1 * s.rr(1.12, 1.3);
     for (let i = 0; i < n; i++) bird(s, i * 0.034, i % 2 ? f2 : f1, (i % 2 ? f2 : f1) * 1.05, 0.026, 0.16);
@@ -1115,7 +1168,13 @@ Object.assign(SFX, {
   },
   'bird.gull': (s: Sfx) => {
     const n = 2 + Math.floor(s.r() * 2);
-    for (let i = 0; i < n; i++) s.reed(i * 0.42, s.rr(1400, 1650), s.rr(880, 1000), 0.3, 0.02, 0.14, 0.18, 0.13, ['bandpass', 1700, 1.6]);
+    for (let i = 0; i < n; i++) {
+      const at = i * s.rr(0.38, 0.5), f = s.rr(1250, 1500);
+      s.reed(at, f, s.rr(820, 960), 0.3, 0.03, 0.14, 0.2, 0.1, ['bandpass', 1900, 1.1]);
+      s.fm(at, f * 1.01, 0.5, 1.4, 0.3, 0.03, 0.12, 0.2, 0.035, f * 0.66);
+      s.nz('pink', at, 0.03, 0.14, 0.18, 0.16, ['bandpass', f * 1.7, 2.2, f * 1.15, 0.3]);
+    }
+    s.wet(0.25);
   },
   'bird.water': (s: Sfx) => {
     if (s.r() < 0.6) {
@@ -1124,6 +1183,7 @@ Object.assign(SFX, {
     } else bird(s, 0, s.rr(2600, 2900), s.rr(3200, 3500), 0.28, 0.18);
   },
   'bird.taiga': (s: Sfx) => {
+    if (s.r() < 0.45 && s.rec('bird.pecker', 0, s.rr(0.9, 1.02), 0.6)) return;
     if (s.r() < 0.4) { const p = s.rr(0.6, 1); for (let i = 0; i < 14; i++) s.bell('wood', i * 0.058, 1500 * p, 0.3 * (1 - i / 16)); }
     else { const f = s.rr(2700, 3300); bird(s, 0, f, f * 0.88, 0.45, 0.16); bird(s, 0.6, f * 0.92, f * 0.8, 0.5, 0.14); }
   },
@@ -1132,6 +1192,7 @@ Object.assign(SFX, {
     [0.35, 0.18, 0.5].forEach((d, i) => s.vib(i * 0.45, f * (i === 1 ? 1.06 : 1), 8, 25, 0.05, d * 0.5, d * 0.5, 0.16));
   },
   'bird.raptor': (s: Sfx) => {
+    if (s.rec('bird.raptor', 0, s.rr(0.94, 1.05), 0.45)) { s.wet(0.3); return; }
     s.reed(0, s.rr(2700, 3000), s.rr(2100, 2400), 0.6, 0.03, 0.3, 0.35, 0.1, ['bandpass', 2600, 2]);
     s.nz('white', 0, 0.03, 0.3, 0.3, 0.03, ['bandpass', 2700, 3]);
   },
@@ -1145,13 +1206,13 @@ Object.assign(SFX, {
   'herd.heavy': (s: Sfx) => s.tn('sawtooth', 0, s.rr(108, 125), s.rr(90, 100), 1.1, 0.12, 0.6, 0.4, 0.16, ['lowpass', 650, 2]),
   'herd.grazer': (s: Sfx) => { s.nz('white', 0, 0.005, 0.03, 0.12, 0.3, ['bandpass', 700, 2]); s.tn('sawtooth', 0.02, 300, 250, 0.1, 0.005, 0.03, 0.08, 0.12, ['bandpass', 900, 3]); },
   'herd.woolly': (s: Sfx) => s.vib(0, s.rr(300, 360), 7, 70, 0.04, 0.35, 0.2, 0.3, 'sawtooth', ['bandpass', 1000, 2]),
-  'herd.equine': (s: Sfx) => { s.vib(0, s.rr(760, 880), 9, 110, 0.05, 0.5, 0.35, 0.26, 'sawtooth', ['bandpass', 1500, 2]); s.nz('pink', 0.8, 0.01, 0.05, 0.2, 0.22, ['bandpass', 500, 2]); },
+  'herd.equine': (s: Sfx) => { if (s.rec(s.r() < 0.6 ? 'animal.horse' : 'animal.horse2', 0, s.rr(0.92, 1.05), 0.8)) return; s.vib(0, s.rr(760, 880), 9, 110, 0.05, 0.5, 0.35, 0.26, 'sawtooth', ['bandpass', 1500, 2]); s.nz('pink', 0.8, 0.01, 0.05, 0.2, 0.22, ['bandpass', 500, 2]); },
   'herd.canine': (s: Sfx) => {
     if (s.variant === 'night') s.tn('triangle', 0, s.rr(380, 430), s.rr(540, 620), 0.8, 0.4, 1.2, 0.8, 0.3, ['lowpass', 1800]);
     else for (let i = 0; i < 2; i++) { s.nz('white', i * 0.22, 0.002, 0.02, 0.08, 0.3, ['bandpass', 900, 2]); s.tn('sawtooth', i * 0.22, 520, 380, 0.08, 0.003, 0.03, 0.06, 0.2, ['bandpass', 1100, 2]); }
     s.wet(0.25);
   },
-  'herd.stocky': (s: Sfx) => { for (let i = 0; i < 2; i++) s.tn('sawtooth', i * 0.25, 96, 80, 0.2, 0.01, 0.1, 0.1, 0.3, ['bandpass', 500, 3]); },
+  'herd.stocky': (s: Sfx) => { if (s.r() < 0.5 && s.rec('animal.pig', 0, s.rr(0.7, 0.85), 0.45, ['lowpass', 2600])) return; for (let i = 0; i < 2; i++) s.tn('sawtooth', i * 0.25, 96, 80, 0.2, 0.01, 0.1, 0.1, 0.3, ['bandpass', 500, 3]); },
   'herd.fowl': (s: Sfx) => { const n = 3 + Math.floor(s.r() * 3); for (let i = 0; i < n; i++) s.tn('triangle', i * 0.14, 650, 520, 0.06, 0.002, 0.03, 0.05, 0.32, ['bandpass', 1200, 2]); },
   'herd.whale': (s: Sfx) => { s.tn('sine', 0, s.rr(160, 200), s.rr(380, 460), 2, 0.5, 1.2, 1, 0.16, ['lowpass', 900]); s.wet(0.5); },
   'herd.ray': (s: Sfx) => s.nz('pink', 0, 0.6, 0.4, 0.8, 0.12, ['bandpass', 380, 2, 520, 1.5]),
@@ -1171,6 +1232,17 @@ Object.assign(SFX, {
   'bed.growl': (s: Sfx) => s.vib(0, s.rr(75, 105) / Math.max(0.6, Math.min(1.6, s.size / 10)), 14, 60, 0.08, 0.45, 0.3, 0.22, 'sawtooth', ['bandpass', 420, 2.5]),
   'bed.munch': (s: Sfx) => { for (let i = 0; i < 3; i++) s.nz('pink', i * 0.16 + s.rr(0, 0.04), 0.004, 0.02, 0.08, 0.16, ['bandpass', 900, 1.5]); },
   'bed.boom': (s: Sfx) => { boom(s, 0, 0.7, 1.4); crackleBurst(s, 0.2, 1.5, 0.25, ['lowpass', 1600]); },
+  // a town at work (emitters.ts: how often follows who is at it): each call is one bout of it
+  'work.chop': (s: Sfx) => { const n = 3 + Math.floor(s.r() * 4), step = s.rr(0.95, 1.25); for (let i = 0; i < n; i++) { const at = i * step + s.rr(-0.05, 0.05) + 0.05; if (!s.rec('chop', at, s.rr(0.8, 0.95), s.rr(0.5, 0.8))) s.bell('wood', at, s.rr(300, 360), 0.5); } if (s.r() < 0.25) s.rec('wood.snap', n * step, s.rr(0.75, 0.9), 0.3); s.wet(0.2); },
+  'work.hammer': (s: Sfx) => { const n = 3 + Math.floor(s.r() * 5), step = s.rr(0.38, 0.5); for (let i = 0; i < n; i++) { const at = i * step + s.rr(-0.02, 0.02) + 0.03; if (!s.rec('hammer', at, s.rr(0.84, 0.96), s.rr(0.35, 0.6), ['lowpass', 4200])) s.bell('wood', at, s.rr(420, 520), 0.4); } if (s.r() < 0.4) s.rec('wood', n * step + 0.2, s.rr(0.8, 1), 0.4); s.wet(0.2); },
+  'work.stone': (s: Sfx) => { const n = 3 + Math.floor(s.r() * 5), step = s.rr(0.55, 0.9); for (let i = 0; i < n; i++) { const at = i * step + s.rr(-0.08, 0.08) + 0.1; if (!s.rec('stone', at, s.rr(1.05, 1.35), s.rr(0.25, 0.5), ['lowpass', 6000])) s.bell('wood', at, s.rr(1100, 1400), 0.3); } s.wet(0.15); },
+  'work.dig': (s: Sfx) => { const n = 2 + Math.floor(s.r() * 3), step = s.rr(1.2, 1.7); for (let i = 0; i < n; i++) { const at = i * step + 0.05; s.nz('pink', at, 0.02, 0.05, 0.14, 0.22, ['bandpass', s.rr(700, 1100), 0.9]); s.nz('brown', at, 0.01, 0.02, 0.1, 0.25, ['lowpass', 300]); if (s.r() < 0.4) s.rec('stone', at, s.rr(0.9, 1.1), 0.12, ['lowpass', 3000]); } },
+  'work.metal': (s: Sfx) => { const n = 4 + Math.floor(s.r() * 5), step = s.rr(0.5, 0.62), f = s.rr(980, 1250); for (let i = 0; i < n; i++) s.bell('anvil', i * step + s.rr(-0.01, 0.01) + 0.02, f * s.rr(0.995, 1.005), (i % 2 ? 0.14 : 0.24), ['lowpass', 5200]); s.wet(0.25); },
+  'town.door': (s: Sfx) => { const x = s.r(); if (x < 0.4) { if (s.rec('door', 0, s.rr(0.85, 1.05), 0.3, ['lowpass', 3500])) { s.rec('door.shut', 1.7, s.rr(0.9, 1.1), 0.3); return; } } else if (x < 0.7) { if (s.rec('hinge', 0, s.rr(0.85, 1.05), 0.25, ['lowpass', 4000])) return; } else if (s.rec('door.shut', 0, s.rr(0.9, 1.1), 0.35)) return; thud(s, 0, 0.22, 1.5); },
+  'town.rope': (s: Sfx) => { if (!s.rec('rope', 0, s.rr(0.85, 1), 0.45)) SFX['bed.creak'](s); },
+  'town.rooster': (s: Sfx) => { if (!s.rec('animal.rooster', 0, s.rr(0.94, 1.04), 0.5)) SFX['herd.fowl'](s); s.wet(0.35); },
+  'town.pen': (s: Sfx) => { const x = s.r(); if (x < 0.35) { if (s.rec('animal.pig', 0, s.rr(0.9, 1.05), 0.3)) return; } else if (x < 0.6) { if (s.rec(x < 0.48 ? 'animal.horse' : 'animal.horse2', 0, s.rr(0.92, 1.05), 0.45)) return; } SFX[x < 0.8 ? 'herd.woolly' : 'herd.fowl'](s); },
+  'town.drum': (s: Sfx) => { const step = s.rr(0.34, 0.42); for (let i = 0; i < 12; i++) if (i % 4 !== 3 || s.r() < 0.4) thud(s, i * step, i % 4 ? 0.14 : 0.26, i % 4 ? 1.7 : 1.1); s.wet(0.3); },
   'bed.splash': (s: Sfx) => { s.nz('white', 0, 0.01, 0.1, 0.8, 0.35, ['bandpass', 1300, 0.6]); s.buf('babble', 0.05, 0.9, 0.3, undefined, 1); },
 });
 

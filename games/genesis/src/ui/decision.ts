@@ -15,7 +15,7 @@
 // Split for tests: `towerChoice` (pure: TowerView + names -> the card's words and buttons) and `DecisionState` (pure:
 // which choice is open or pilled, and the speed to ease to / restore); `DecisionCard` is the DOM.
 
-import type { Command, CommandResult, EntityRef, PlanetSnap, SettlementView, TowerView } from '../sim/types.ts';
+import type { Command, CommandResult, EntityRef, MomentView, PlanetSnap, SettlementView, TowerView } from '../sim/types.ts';
 import { h, clear } from './dom.ts';
 import { icon } from './icons.ts';
 import { covenantChoice, declineCommand } from './book.ts';
@@ -73,6 +73,62 @@ export function towerChoice(t: TowerView, planet: number, names: Map<number, Pic
     ],
     look: { kind: 'building', id: -1, planet } as EntityRef,
   };
+}
+
+/** the choice the people have put to the god (sim/god/moments.ts has the words): the same card, silence the last answer */
+export function momentChoice(m: MomentView): Choice {
+  return {
+    id: `moment:${m.id}`, pill: m.pill, title: m.title, meta: m.meta, why: m.why,
+    options: m.options.map((o, i) => ({ key: String(i + 1), id: o.id, label: o.label, says: o.says, cmd: { k: 'moment.answer', answer: o.id, id: m.id } as unknown as Command })),
+  };
+}
+
+/** the one open choice of the people, in whichever world it stands (one at a time in the whole of the sky) */
+export function openMomentOf(planets: readonly { id: number; moment?: MomentView | null }[]): { planet: number; m: MomentView } | null {
+  for (const p of planets) if (p.moment) return { planet: p.id, m: p.moment };
+  return null;
+}
+
+/** time eases by itself for a great moment (seconds of real time): how long it stays at 10x, and the soonest the same
+ *  thing eases it again (at 1000x a prayer comes every few seconds: time-lapse must still be time-lapse) */
+export const EASE = {
+  above: 30, to: 10,
+  hold: { prayer: 14, defy: 12, tower: 10, age: 8 } as Record<string, number>,
+  again: { prayer: 120, defy: 60, tower: 0, age: 45, moment: 180 } as Record<string, number>,
+} as const;
+
+/** the easing without a card (a prayer, a defiant act, the first course of a tower, the turn of an age); pure, for tests */
+export class GreatEase {
+  /** the speed to go back to (null: time is the player's) */
+  prev: number | null = null;
+  private until = 0;
+  private last = new Map<string, number>();
+
+  /** it happened, `now` in seconds: the speed to set, or null */
+  on(why: string, speed: number, slow: boolean, now: number): number | null {
+    const hold = EASE.hold[why];
+    if (!slow || hold === undefined) return null;
+    if (this.prev != null) { this.until = Math.max(this.until, now + hold); return null; }
+    if (!(speed > EASE.above) || now - (this.last.get(why) ?? -1e9) < EASE.again[why]) return null;
+    this.last.set(why, now);
+    this.prev = speed;
+    this.until = now + hold;
+    return EASE.to;
+  }
+  /** one frame: the old speed once the moment is over (null: nothing to do). A speed someone else set stands */
+  step(speed: number, now: number): number | null {
+    if (this.prev == null) return null;
+    if (speed !== EASE.to && speed !== 0) { this.prev = null; return null; }
+    if (speed === 0) { this.until = Math.max(this.until, now + 2); return null; }
+    if (now < this.until) return null;
+    const p = this.prev; this.prev = null;
+    return p;
+  }
+  /** it was seen to (the prayer answered): a breath more, then on */
+  settled(now: number): void { if (this.prev != null) this.until = Math.min(this.until, now + 3); }
+  /** a card opened meanwhile: it keeps the old speed and gives it back with the answer */
+  take(): number | null { const p = this.prev; this.prev = null; return p; }
+  playerSpeed(): void { this.prev = null; }
 }
 
 const STATUS_WORDS: Record<TowerView['status'], string> = {
@@ -168,6 +224,9 @@ export class DecisionState {
    */
   playerSpeed(): void { this.prevSpeed = null; }
 
+  /** was this choice offered before (and is it still)? */
+  knows(id: string): boolean { return this.seen.has(id); }
+
   /** "Look at it": the card steps down to its pill so the tower can be seen, but time stays eased (prevSpeed kept) */
   peek(): void {
     if (!this.open) return;
@@ -209,6 +268,10 @@ export class DecisionCard {
   private choices = new Map<string, Choice>();
   private towers = new Map<string, { planet: number; t: TowerView }>();
   private offers = new Map<string, { planet: number; o: NonNullable<PlanetSnap['covenantOffer']> }>();
+  private moments = new Map<string, { planet: number; m: MomentView }>();
+  /** when a choice of the people last opened its card while time ran fast (seconds) */
+  private momentAt = -1e9;
+  readonly great = new GreatEase();
   private drawn = '';
   private busy = false;
   private note = '';
@@ -229,10 +292,10 @@ export class DecisionCard {
   }
 
   /** each HUD frame, from the primary planet's towers */
-  update(planet: number, towers: readonly TowerView[] | undefined | null, settlements: readonly SettlementView[], yearOf: (tick: number) => number, tick: number, offer?: PlanetSnap['covenantOffer']): void {
+  update(planet: number, towers: readonly TowerView[] | undefined | null, settlements: readonly SettlementView[], yearOf: (tick: number) => number, tick: number, offer?: PlanetSnap['covenantOffer'], moment?: { planet: number; m: MomentView } | null): void {
     const names = new Map(settlements.map((s) => [s.id, s]));
     const offered: string[] = [], answerable: string[] = [];
-    this.choices.clear(); this.towers.clear(); this.offers.clear();
+    this.choices.clear(); this.towers.clear(); this.offers.clear(); this.moments.clear();
     // the covenant's offer (§4.5): open while the sim holds it and its year has not run out
     if (offer && (offer.until == null || offer.until > tick)) {
       const c = covenantChoice(offer, planet, names);
@@ -247,12 +310,36 @@ export class DecisionCard {
       if (t.choiceOpen && t.canAnswer.length) offered.push(c.id);
       if (t.canAnswer.length) answerable.push(c.id);
     }
-    const sp = this.state.step(offered, answerable, this.deps.speed(), this.deps.slowGreat());
+    const speed = this.deps.speed(), slow = this.deps.slowGreat(), now = performance.now() / 1000;
+    if (moment && moment.m.until > tick) {
+      const c = momentChoice(moment.m);
+      // while time runs fast they are put at most every few minutes (the rest go by unanswered); with easing off, only
+      // when there is time to read
+      const fast = speed > EASE.above && !this.state.knows(c.id);
+      if (!fast || (slow ? now - this.momentAt >= EASE.again.moment : (moment.m.until - tick) / speed >= 8)) {
+        if (fast) this.momentAt = now;
+        this.choices.set(c.id, c);
+        this.moments.set(c.id, moment);
+        offered.push(c.id); answerable.push(c.id);
+      }
+    }
+    const sp = this.state.step(offered, answerable, speed, slow) ?? this.great.step(speed, now);
+    if (this.state.open && this.great.prev != null) this.state.prevSpeed ??= this.great.take();
     if (sp != null) this.deps.setSpeed(sp);
     this.draw();
     // the inspector opens and closes under an unchanged card, and news comes and goes: keep clear every frame
     if (!this.root.hidden) this.layout();
     else this.yieldToasts(null);
+  }
+
+  /** a great moment the sim told of (ui/toasts.ts hands the events on): time eases for it, and comes back */
+  tell(t: string): void {
+    const now = performance.now() / 1000;
+    if (t === 'prayer.answered') { this.great.settled(now); return; }
+    const why = t === 'prayer.raised' ? 'prayer' : t === 'defy' ? 'defy' : t === 'tower.begun' ? 'tower' : t === 'chronicle.age' ? 'age' : '';
+    if (!why || this.state.open) return;
+    const sp = this.great.on(why, this.deps.speed(), this.deps.slowGreat(), now);
+    if (sp != null) this.deps.setSpeed(sp);
   }
 
   /** the tower's inspector card: open its choice now (while it can be answered) */
@@ -274,6 +361,8 @@ export class DecisionCard {
    *  the whole tower, about 3x its height plus 150 m away, aimed at its middle */
   look(): void {
     const id = this.state.open;
+    const mo = id ? this.moments.get(id) : undefined;
+    if (mo) { this.state.peek(); this.deps.lookAt(mo.planet, mo.m.pos, mo.m.kind === 'lost' ? 60 : 140, 4); this.draw(); return; }
     const tw = id ? this.towers.get(id) : undefined;
     if (!tw) return;
     this.state.peek();
@@ -333,7 +422,7 @@ export class DecisionCard {
     for (const p of pills) {
       const pc = this.choices.get(p)!;
       this.pills.append(h('button', { class: 'gn-btn gn-decision-pill', title: 'A choice waits: reopen it', on: { click: () => { this.state.reopen(p); this.draw(true); } } },
-        h('span', { class: 'gn-decision-pill-i', html: icon(this.offers.has(p) ? 'rainbow' : 'heart-proud') }), h('span', { text: pc.pill }), h('span', { class: 'gn-decision-pill-k', text: 'decide' })));
+        h('span', { class: 'gn-decision-pill-i', html: icon(this.offers.has(p) ? 'rainbow' : this.moments.has(p) ? 'prayer' : 'heart-proud') }), h('span', { text: pc.pill }), h('span', { class: 'gn-decision-pill-k', text: 'decide' })));
     }
     clear(this.root);
     if (!c) { this.root.hidden = true; return; }
@@ -344,7 +433,7 @@ export class DecisionCard {
     // with its words in full under its name)
     const tw = this.towers.get(c.id);
     const foot = h('div', { class: 'gn-decision-foot' });
-    if (tw) foot.append(h('button', { class: 'gn-btn', text: 'Look at it', title: 'The card waits as a pill while you look', on: { click: () => this.look() } }));
+    if (tw || this.moments.has(c.id)) foot.append(h('button', { class: 'gn-btn', text: 'Look at it', title: 'The card waits as a pill while you look', on: { click: () => this.look() } }));
     foot.append(h('button', { class: 'gn-btn', text: 'Decide later', title: 'Esc', on: { click: () => this.later() } }));
     this.root.append(
       h('div', { class: 'gn-decision-top' }, h('div', { class: 'gn-decision-h', title: c.title }, h('b', { text: c.title })), foot),

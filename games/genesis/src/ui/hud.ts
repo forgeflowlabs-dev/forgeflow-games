@@ -495,6 +495,8 @@ export class Hud {
 
   /** POWERS-GROWTH: the god's standing (query 'reach'); null or unbound: the card is what it always was */
   setReach(r: ReachView | null): void { this.reach = r; }
+  /** the worship gathered (null: an unbound world), for the first-empty hint */
+  pool(): number | null { return this.reach?.bound ? this.reach.pool : null; }
 
   /** the rival gods by name and epithet (query 'gods') */
   setGods(list: GodRow[]): void { this.gods = list; }

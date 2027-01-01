@@ -150,7 +150,7 @@ export class PlantStore {
 }
 
 /** a cell's trees as the culling sees them */
-export interface CullCell { at: number; n: number; x: number; y: number; z: number; r: number; hMax: number; b: Float32Array; d: number }
+export interface CullCell { at: number; n: number; x: number; y: number; z: number; r: number; hMax: number; b: Float32Array; d: number; src: object | null }
 
 /** what the lists need of the frame (the uniforms the vertex shader reads, as plain numbers) */
 export interface CullFrame {
@@ -239,7 +239,7 @@ export class TreeCull {
   }
 
   /** take a cell's n trees into a layer (again: its old ones go first); `keys[i]` = kind x variants + variant */
-  setCell(layer: 0 | 1, c: number, n: number, m: Float32Array, col: Float32Array, ext: Float32Array, key: (i: number) => number): void {
+  setCell(layer: 0 | 1, c: number, n: number, m: Float32Array, col: Float32Array, ext: Float32Array, key: (i: number) => number, src: object | null = null): void {
     const cells = layer ? this.farCells : this.nearCells, store = layer ? this.far : this.near, rho = layer ? this.rhoFar : this.rhoNear;
     const was = cells.get(c);
     if (was) { store.remove(was.at, was.n); cells.delete(c); }
@@ -250,14 +250,13 @@ export class TreeCull {
       const a = i * 16, o = i * CB, k = key(i);
       const h = Math.hypot(m[a + 4], m[a + 5], m[a + 6]), g = Math.hypot(m[a], m[a + 1], m[a + 2]);
       b[o] = m[a + 12] + 0.5 * m[a + 4]; b[o + 1] = m[a + 13] + 0.5 * m[a + 5]; b[o + 2] = m[a + 14] + 0.5 * m[a + 6];
-      b[o + 3] = Math.max(h, g); b[o + 4] = h; b[o + 5] = k;
+      // (the crown's reach scaled by the tree; the sway of the day is added when it is used)
+      b[o + 3] = Math.max(h, g) * 1.0001 * rho[k]; b[o + 4] = h; b[o + 5] = k;
       b[o + 6] = m[a + 12]; b[o + 7] = m[a + 13]; b[o + 8] = m[a + 14];
-      // (r is scaled by the crown's reach + the sway of the day when it is used)
-      b[o + 3] *= 1.0001; b[o + 3] = b[o + 3] * rho[k];
       sx += b[o]; sy += b[o + 1]; sz += b[o + 2];
       if (h > hMax) hMax = h; if (g > hMax) hMax = g;
     }
-    const cell: CullCell = { at: 0, n, x: n ? sx / n : 0, y: n ? sy / n : 0, z: n ? sz / n : 0, r: 0, hMax, b, d: 0 };
+    const cell: CullCell = { at: 0, n, x: n ? sx / n : 0, y: n ? sy / n : 0, z: n ? sz / n : 0, r: 0, hMax, b, d: 0, src };
     for (let i = 0; i < n; i++) { const o = i * CB; cell.r = Math.max(cell.r, Math.hypot(b[o] - cell.x, b[o + 1] - cell.y, b[o + 2] - cell.z) + Math.max(b[o + 3], hMax * 0.5)); }
     if (n) cell.at = store.add(n, m, col, ext, key);
     cells.set(c, cell);
@@ -355,7 +354,7 @@ export class TreeCull {
           else if (d <= f.b1b + EPS) { m0 = base + 1; r0 = 3; m1 = base + 2; r1 = 5; }
           else { m0 = base + 2; r0 = 1; }
         }
-        const slot = (cell.at + i) << 3, tr = b[o + 3] + sw * Math.max(b[o + 4], cell.hMax * 0.5);
+        const slot = (cell.at + i) << 3, tr = b[o + 3] + sw * 1.2 * b[o + 4];
         for (let k = 0; k < any; k++) {
           const p = on[k];
           if (part[k]) { st.tested++; if (passes[p]!.test(b[o], b[o + 1], b[o + 2], tr) === 0) continue; }

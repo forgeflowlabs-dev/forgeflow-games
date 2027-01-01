@@ -34,9 +34,11 @@ export const godHooks: {
    * impact's blast, people.ts harmArea / damageArea) — L lethality, R reach, B on buildings — inside a god's act sent with a wrath; null
    * outside one (nature's harm, its own law alone)
    */
-  harmScale: (() => { L: number; R: number; B: number } | null) | null;
+  harmScale: (() => { L: number; R: number; B: number; w: number } | null) | null;
   /** additive (LIVING RELATIONSHIP, god/regard.ts): a person of settlement sid was killed by the act in progress */
   noteDeath: ((planet: number, sid: number) => void) | null;
+  /** additive (stage 1, audit G6): a building of settlement sid was brought down by the act in progress */
+  noteRuined?: ((planet: number, sid: number) => void) | null;
   /**
    * additive (ARC §10 r2 #5, god/relationship.ts): an evacuation order a person on a mission must heed — standing in the
    * danger, bound for or returning to a town under an order, or walking into one — as the evacuation task (null none).

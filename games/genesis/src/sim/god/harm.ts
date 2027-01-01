@@ -18,7 +18,7 @@ import { ruin } from '../people/buildings.ts';
 import { distM } from '../people/world.ts';
 import { herdPos, reindexHerds } from '../life/herds.ts';
 import { hashFloat } from '../core/rng.ts';
-import { harmScale } from './wrath.ts';
+import { deathShare, harmScale } from './wrath.ts';
 import { currentAct, noteDeath, noteRuined } from './regard.ts';
 import { witness } from '../people/culture.ts';
 
@@ -96,6 +96,22 @@ export function hurtPeople(u: Universe, p: Planet, pos: ArrayLike<number>, radiu
   const act = currentAct();
   if (out.dead > 0 && act && !act.natural) witness(p, pos, R * 1.5 + 150, 'harm', Math.min(1, 0.3 + 0.05 * out.dead), act.god);
   return out;
+}
+
+/**
+ * Death taken from among these people (slots): the share the act's wrath allows, at least one of them (a death sent at one
+ * alone is certain), chosen by each one's own number so that it falls alike on every machine. Returns how many died.
+ */
+export function takeLives(u: Universe, p: Planet, slots: readonly number[], cause: number = DEATH.god): number {
+  const x = makeCtx(u, p);
+  const A = x.A;
+  const among = slots.filter((s) => A.alive[s] && !u.god.isHeld('agent', A.id[s]));
+  if (!among.length) return 0;
+  const share = deathShare(harmScale().w);
+  const n = share >= 1 ? among.length : Math.max(1, Math.floor(among.length * share));
+  const taken = among.map((s) => [hash01(A.id[s], u.tick, 0x6d1), A.id[s], s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map((e) => e[2]).sort((a, b) => a - b);
+  for (const s of taken) { noteDeath(p, A.settlement[s]); die(x, s, cause); }
+  return taken.length;
 }
 
 const onRoadNow = (task: number): boolean => task === TASK.evacuate || task === TASK.flee;

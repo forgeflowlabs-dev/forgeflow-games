@@ -1,6 +1,8 @@
 // GENESIS — PERF s15 cut #8: the near trees' and the ground cover's instance pools start small and double, on demand,
 // up to the same caps as before (the same instances drawn), keeping their contents; each tree bucket has its own
 // geometry (its own iExtra; the cached tree geometry is not touched), and a grow frees the old instance buffers.
+// (stage 1, fps-land: these buckets are the `?treecull=0` path now — `new Vegetation(SHARED, 0)` — the default is
+// life/treecull.ts, tests/fps-land-treecull.test.ts)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial } from 'three';
@@ -14,7 +16,7 @@ type V = { buckets: B[]; room(b: B): boolean; nearCapacity(): { cap: number; max
 
 test('PERF s15 #8: near tree pools start small, grow x2 to the old caps, keep contents, free old buffers', () => {
   assert.equal(LAZY_POOLS, true);
-  const veg = new Vegetation(SHARED) as unknown as V;
+  const veg = new Vegetation(SHARED, 0) as unknown as V;
   const c0 = veg.nearCapacity();
   assert.ok(c0.cap * 10 < c0.max, `starts small: ${c0.cap} of ${c0.max}`);
   for (const b of veg.buckets) {

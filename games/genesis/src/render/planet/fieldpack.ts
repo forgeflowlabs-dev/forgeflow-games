@@ -63,6 +63,8 @@ export class FieldPacker {
   light: Float32Array | null = null;
   palette: OrePalette = { rgb: [], vis: [] };
   grad: Float32Array | null = null;
+  /** (the worker's packer) the textures a reply has carried */
+  readonly replied = new Set<TexName>();
   private normalsStamp = -1;
 
   constructor(grid: PackGrid, R: number, out?: Record<TexName, Float32Array>, waterLevel?: Float32Array, waterDepth?: Float32Array) {
@@ -377,7 +379,23 @@ export type PackRequest =
   | { k: 'init'; id: number; gridN: number; R: number }
   | { k: 'job'; id: number; seq: number; names: TexName[]; fields: [FieldName, Float32Array][]; surfaceVersion: number; light: Float32Array | null; palette: OrePalette | null }
   | { k: 'drop'; id: number };
-export interface PackReply { id: number; seq: number; out: [TexName, Float32Array][]; waterLevel: Float32Array | null; waterDepth: Float32Array | null }
+/**
+ * which rows of a packed texture differ from what it held before, bit for bit (1 per changed row), or null when none do.
+ * (stage 1, lane fps-water: the sim republishes a field when any cell of it moved, and all twelve 2.6 MB textures of a
+ * 128-cell-edge planet went up again and again with nothing or a few rows new in them)
+ */
+export function changedRows(was: Float32Array, now: Float32Array): Uint8Array | null {
+  const a = new Int32Array(was.buffer, was.byteOffset, was.length), b = new Int32Array(now.buffer, now.byteOffset, now.length);
+  const w = FIELD_ROW * 4, rows = Math.ceil(b.length / w), out = new Uint8Array(rows);
+  let any = false;
+  for (let y = 0; y < rows; y++) {
+    for (let i = y * w, e = Math.min(b.length, i + w); i < e; i++) if (a[i] !== b[i]) { out[y] = 1; any = true; break; }
+  }
+  return any ? out : null;
+}
+
+/** `rows[name]`: the texture's changed rows since the last reply (absent: all of it is new); a texture that came out the same has no entry in `out` */
+export interface PackReply { id: number; seq: number; out: [TexName, Float32Array][]; rows?: Partial<Record<TexName, Uint8Array>>; waterLevel: Float32Array | null; waterDepth: Float32Array | null }
 
 /** one worker's packers (one per planet), keyed by id */
 export type PackState = Map<number, FieldPacker>;
@@ -395,8 +413,17 @@ export function handlePackMessage(state: PackState, m: PackRequest): { reply: Pa
   if (m.palette) p.palette = m.palette;
   const out: [TexName, Float32Array][] = [];
   const transfer: ArrayBuffer[] = [];
+  const rows: Partial<Record<TexName, Uint8Array>> = {};
   for (const name of m.names) {
+    // (the page holds what the last reply carried: nothing to compare with before the first)
+    const was = p.replied.has(name) ? p.out[name].slice() : null;
     p.fill(name);
+    p.replied.add(name);
+    if (was) {
+      const ch = changedRows(was, p.out[name]);
+      if (!ch) continue;
+      rows[name] = ch;
+    }
     const copy = p.out[name].slice();
     out.push([name, copy]);
     transfer.push(copy.buffer as ArrayBuffer);
@@ -406,5 +433,5 @@ export function handlePackMessage(state: PackState, m: PackRequest): { reply: Pa
     waterLevel = p.waterLevel.slice(); waterDepth = p.waterDepth.slice();
     transfer.push(waterLevel.buffer as ArrayBuffer, waterDepth.buffer as ArrayBuffer);
   }
-  return { reply: { id: m.id, seq: m.seq, out, waterLevel, waterDepth }, transfer };
+  return { reply: { id: m.id, seq: m.seq, out, rows, waterLevel, waterDepth }, transfer };
 }

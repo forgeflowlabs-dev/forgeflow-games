@@ -37,13 +37,17 @@ import type { FieldName } from '../../sim/types.ts';
 import type { PlanetView } from '../../client/worldview.ts';
 import { surfaceGradients } from '../../sim/grid/surface.ts';
 import { CityLights } from './citylights.ts';
-import { texUpload } from '../uploadsched.ts';
+import { texUpload, texUploadRows } from '../uploadsched.ts';
+import { perfSwitch } from '../perfswitch.ts';
 import { FREEZE } from '../freeze.ts';
 import { BASE_PACK } from '../../data/index.ts';
-import { FIELD_ROW, FieldPacker, SOURCES, TEX_NAMES, type PackReply, type PackRequest, type TexName } from './fieldpack.ts';
+import { FIELD_ROW, FieldPacker, SOURCES, TEX_NAMES, changedRows, type PackReply, type PackRequest, type TexName } from './fieldpack.ts';
 import { registerPageWorker } from '../pagerelease.ts';
 
 export { FIELD_ROW };
+
+/** (stage 1) a refilled field texture sends only the rows that changed (`?fieldrows=0` = the whole texture, as before) */
+const FIELD_ROWS = perfSwitch('fieldrows');
 
 /** linear-light colour of each ore (oreType − 1 indexes the content's ore list; the base pack's come first, invented
  * ores past it take a neutral mineral grey-green from their index) */
@@ -212,8 +216,9 @@ export class FieldTextures {
   }
 
   /** a texture refilled: upload it, and tell the chunk system when the heights / water / lava moved */
-  private landedTex(name: TexName, lava: number): void {
-    texUpload(this.tex[name]);
+  private landedTex(name: TexName, lava: number, rows?: Uint8Array | null): void {
+    // (rows null: it came out the same, nothing to send)
+    if (rows === undefined || !FIELD_ROWS) texUpload(this.tex[name]); else if (rows) texUploadRows(this.tex[name], rows, FIELD_ROW * 4);
     if (name === 'A') this.geomVersion++;
     // (lava raises the terrain mesh by its depth: the chunk bounds follow a flow as they follow the ground)
     else if (name === 'M1' && lava !== this.lavaVersion) { this.lavaVersion = lava; this.geomVersion++; }
@@ -293,8 +298,14 @@ export class FieldTextures {
     // (the packed arrays become the textures' data: transferred, nothing to copy)
     for (const [name, data] of r.out) { this.tex[name].image.data = data; this.packer.out[name] = data; }
     if (r.waterLevel && r.waterDepth) { this.waterLevel.set(r.waterLevel); this.waterDepth.set(r.waterDepth); }
-    if (job.names.includes('G')) { this.packer.grad = job.grad; this.packer.fill('G'); }
-    for (const name of job.names) this.landedTex(name, job.lava);
+    let gRows: Uint8Array | null = null;
+    if (job.names.includes('G')) {
+      const was = FIELD_ROWS ? this.packer.out.G.slice() : null;
+      this.packer.grad = job.grad; this.packer.fill('G');
+      if (was) gRows = changedRows(was, this.packer.out.G);
+    }
+    const sent = new Set(r.out.map(([name]) => name));
+    for (const name of job.names) this.landedTex(name, job.lava, name === 'G' ? gRows : !sent.has(name) ? null : r.rows?.[name]);
   }
 
   /** the worker died: forget the job (its textures refill here on the next update) and pack on this thread */

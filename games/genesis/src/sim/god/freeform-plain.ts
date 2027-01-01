@@ -15,6 +15,7 @@ import { distM } from '../people/world.ts';
 import { AgentFlag } from '../types.ts';
 import { prayersOf } from './prayers.ts';
 import { peekRel } from './regard.ts';
+import { reachView } from './reach.ts';
 
 /** what a plain clause means: other words for it, a question back, an answer, a thing to look at, or an act of its own */
 export interface Plain {
@@ -119,7 +120,7 @@ function rules(P: string, T: string): Rule[] {
     [r('(?:undo|undo (?:that|it|this|the last(?: one| act| thing)?)|take (?:it|that) back|i did not mean (?:that|it)|i didn\'t mean (?:that|it))'), () => ask('What is done can only be gone back before.', 'rewind an hour')],
     [r('(?:do nothing|nothing|never ?mind|no|yes|ok|okay|hello|hi|hey|goodbye|bye|thank you|thanks|amen)'), () => ({ answer: 'Nothing is done.' })],
     // ── looking ──
-    [r('(?:show me|go to|take me to|bring me to|fly to|look at|look over|look on|zoom (?:in )?(?:to|on)|let me see|i want to see|find|return to)(?: the)? <P>'),
+    [r('(?:show me|visit|go to|go back to|take me to|bring me to|fly to|look at|look over|look on|zoom (?:in )?(?:to|on)|let me see|i want to see|find|return to)(?: the)? <P>'),
       (_m, k) => (possessing(k.u) ? null : { answer: `${k.T}.`, look: { kind: 'settlement', id: k.st.id, planet: k.p.id } })],
     [/^show me\b(?! how\b).*/, (_m, k) => ask('Look at what? Name a town or a person.', `show me ${k.T}`, `show me ${k.leader}`)],
     // ── prayers and moods, asked ──
@@ -139,6 +140,40 @@ function rules(P: string, T: string): Rule[] {
       : ask('They hear you in signs, or through a prophet.', `show ${k.T} a sign`, `make ${k.leader} my prophet`))],
     // ── what they pray for ──
     [r('(?:answer|grant|hear|fulfil|fulfill) (?:the |their |a |every |all )?(?:prayers?|wish(?:es)?|pleas?)(?: of <P>)?|answer <P>|listen to <P>'), (m, k) => (k.prays ? `answer the prayers of ${k.prays.name}` : new RegExp(`\\b(?:${T})\\b`).test(m[0]) ? null : { answer: 'Nobody prays for anything now.' })],
+    // ── told to do something: the thing itself ──
+    [r('(?:tell|order|command|ask|get|have|make|let|help) <P> (?:to )?((?:build|plant|fight|make peace|stop fighting|eat|feast|drink|worship me|pray(?: to me)?(?: more)?|leave|go away|move away|have children)\\b.*)'), (m, k) => {
+      const d = m[1];
+      if (/^(eat|feast)/.test(d)) return `give ${k.T} food`;
+      if (/^drink/.test(d)) return `make it rain on ${k.T}`;
+      if (/^(pray|worship)/.test(d)) return `make ${k.T} worship me`;
+      if (/^(leave|go away|move away)/.test(d)) return ask('Where should they go?', `move ${k.T} to the coast`, `move ${k.T} north`);
+      if (/^build (?:a |some )?(?:boat|ship)/.test(d)) return `teach ${k.T} boat building`;
+      if (/^build/.test(d)) return new RegExp(`\\b(?:${T})\\b`).test(d) ? d : `${d} in ${k.T}`;
+      if (/^plant/.test(d)) return new RegExp(`\\b(?:${T})\\b`).test(d) ? d : `${d} near ${k.T}`;
+      return d === 'fight' ? 'start a war' : /peace|stop/.test(d) ? 'make peace' : d === 'have children' ? `a child is born in ${k.T}` : null;
+    }],
+    [r('(?:tell|ask|order) <P> to (?:stop|rest|sleep|wait|hurry|work|sing|dance|be quiet)|let <P> (?:rest|sleep|sing|dance|be)'), (_m, k) => ask('They do as they will.', `calm ${k.T}`, `bless ${k.T}`)],
+    // ── fish, bread and things by the piece, for the people: a gift to their town ──
+    [r('(?:give|bring|offer|grant|send) (?:them|my people|the people|the villagers|everyone|everybody) ((?:\\d+|some|a|an|more|two|three|ten|twenty|a few|lots of) )?(?:loaves of |pieces of |baskets of )?([a-z]+)'),
+      (m, k) => {
+        const it = k.u.content.items.find(m[2]) ?? k.u.content.items.find(m[2].replace(/s$/, ''));
+        const n = /^\d+/.test(m[1] ?? '') ? parseInt(m[1], 10) : { a: 1, an: 1, two: 2, three: 3, ten: 10, twenty: 20 }[(m[1] ?? '').trim()] ?? 10;
+        return it ? { cmd: { c: { k: 'settlement.gift', settlement: k.st.id, items: { [it.id]: Math.max(1, Math.min(1000, n)) }, planet: k.p.id }, label: `${n} ${it.name.toLowerCase()} for ${k.T}` } } : null;
+      }],
+    [r('(?:give|bring|offer|grant|send)(?: back)? (?:them|my people|the people|the villagers|everyone|everybody)(?: back)? (?:their )?(?!to )(.+)'), (m, k) => (/^(?:some )?(?:seeds?|corn)$/.test(m[1]) ? `plant wheat near ${k.T}` : `give ${k.T} ${m[1].replace(/^food$/, 'bread').replace(/^(?:some )?firewood$/, 'wood')}`)],
+    [r('make <P> rich with (.+)'), (m, k) => `give ${k.T} 50 ${m[1]}`],
+    // ── taking from them ──
+    [r('(?:take|steal|remove|confiscate)(?: away)?(?: all)? (?:their|the|<T>\'?s?) (?:food|bread|harvest|grain)(?: away)?(?: from <P>)?'), (_m, k) => `take the bread away from ${k.T}`],
+    [r('(?:take|steal|remove|confiscate)(?: away)?(?: all)? their (.+?)(?: away)?'), (m, k) => `take the ${m[1]} away from ${k.T}`],
+    [r('(?:make|let) <P> (?:forget|unlearn) (me|.+)'), (m, k) => (m[1] === 'me' ? ask('They forget a god who is long unseen.', `silence ${k.T}`) : `make ${k.T} forget ${m[1]}`)],
+    [r('(?:starve <P>|(?:bring |send |cause )?(?:a )?famine(?: (?:to|on|in|upon) <P>)?|make <P> (?:starve|go hungry|hungry)|(?:make|let) (?:the|their) (?:crops?|harvest|fields?) (?:die|fail|wither|rot)|(?:ruin|destroy|kill|blight|wither) (?:the|their) (?:crops?|harvest|fields?)(?: (?:in|of|near) <T>)?)'), (_m, k) => `a blight on ${k.T}`],
+    [r('poison (?:the|their) (?:wells?|water|river)(?: (?:in|of|near) <T>)?|poison <P>'), (_m, k) => ask('Harm them how?', `curse ${k.T}`, `a plague on ${k.T}`)],
+    [r('wash <T> away|wash away <T>|sink <T>'), (_m, k) => `flood ${k.T}`],
+    [r('make <T> (?:disappear|vanish|go away)|(?:remove|erase|wipe out|get rid of|delete) <T>|wipe <T> (?:out|off the map)'), (_m, k) => ask('All of it?', `raze ${k.T}`)],
+    [r('(?:attack|invade|fight|conquer|(?:go to )?war (?:with|on|against)|send (?:an army|soldiers|warriors) to) (<T>)'), (_m, k) => {
+      const o = k.p.people.settlements.filter((q) => q.fallen < 0 && !q.band && q.id !== k.st.id).sort((a, b) => distM(k.p, a.pos, k.st.pos) - distM(k.p, b.pos, k.st.pos))[0];
+      return o ? `start a war between ${o.name} and ${k.T}` : null;
+    }],
     // ── mercy ──
     [r('(?:forgive|pardon) <P>'), (_m, k) => (defied(k) ? `forgive ${k.T}` : { answer: `${k.T} has done nothing that needs forgiving.` })],
     [r('(?:make|let) <P> forgive me'), (_m, k) => ask('That is theirs to give.', `bless ${k.T}`, `make ${k.T} love me`)],
@@ -150,6 +185,15 @@ function rules(P: string, T: string): Rule[] {
     [r('(?:make|let|help|have) <P> (?:be |feel )?(?:happy|glad|joyful|merry|content|smile|laugh|cheerful|feel better|at peace)|(?:cheer(?: up)?|comfort|console|encourage|gladden|reward|praise) <P>(?: up)?|bless <P>'), (_m, k) => `bless ${k.T}`],
     [r('(?:protect|shield|guard|defend|keep) <P>(?: safe)?(?: (?:from|against) (?:harm|danger|everything|evil|all harm|the wolves|the storm|the wind|the cold))?'), (_m, k) => `shield ${k.T}`],
     [r('(?:help|save|rescue|aid|look after|take care of|watch over|care for|be good to|do something for) <P>'), (_m, k) => ask(`Help ${k.T} how?`, ...helps(k))],
+    [r('<P> (?:is|are) (?:cold|freezing|too cold)|(?:warm|heat)(?: up)? <P>(?: up)?|(?:keep|make) <P> warm|give <P> (?:warmth|heat|firewood|a fire|fires)|it is cold(?: in <T>)?'), (_m, k) => `fire miracle on ${k.T}`],
+    [r('give <P> (?:shelter|houses|homes|a roof|a home)|(?:rebuild|repair|fix|mend|restore|build)(?: up)? (?:<P>|(?:the|their) (?:houses|homes|town|village|buildings|huts))(?: again)?|build it again|make (?:the|their) (?:houses|homes|huts) (?:better|bigger|stronger)'), (_m, k) => `build a house in ${k.T}`],
+    [r('(?:turn|change|transform) <P> (?:in)?to .+'), (_m, k) => ask('No one changes shape in this world.', `bless ${k.T}`, `curse ${k.T}`)],
+    [r('(?:teach|tell) <P> (?:about|of) (?:me|my name|my power|god)'), (_m, k) => `show ${k.T} a sign`],
+    [r('(?:make|let|have|help|teach) <P> (?:to )?(?:make|build) (?:a |some )?(?:boats?|ships?)|(?:build|make|send)(?: me)? (?:a |some )?(?:boats?|ships?)(?: (?:for|to|in) <P>)?'), (_m, k) => `teach ${k.T} boat building`],
+    [r('(?:make|get) (?:<P>|everyone|everybody) (?:sick|ill)|(?:make|spread) (?:a )?(?:sickness|disease)(?: (?:in|on|to|among) <P>)?'), (_m, k) => ask('How many of them?', `give ${k.T} wasting cough`, `a plague on ${k.T}`)],
+    [r('(?:do not|don\'t|dont|never|no one may|nobody may) (?:harm|hurt|kill|strike|punish|destroy) (?:<P>|anyone|anybody|people)|(?:let|keep) <P> (?:live|alive)|spare <P>|kill (?:nobody|no one)'), () => ask('It can be promised.', 'promise always to be gentle', 'be gentle with them')],
+    [r('(?:tell <P> not to|forbid <P> to|<P> must not|no more|stop <P> from) (fight|kill|fighting|killing|hunt|hunting|make war)'), (m, k) => (/hunt/.test(m[1]) ? `forbid hunting in ${k.T}` : `give ${k.T} the law of peace`)],
+    [r('make <P> stop hunting'), (_m, k) => `forbid hunting in ${k.T}`],
     // ── fear ──
     [r('(?:scare|frighten|terrify|spook) <P>'), (_m, k) => `make ${k.T} fear me`],
     [r('warn <P>'), (_m, k) => `warn ${k.T}`],
@@ -165,21 +209,52 @@ function rules(P: string, T: string): Rule[] {
     [r('make (?:<P>|him|her|the men) (?:strong|stronger|brave|braver|good|better people|kind|kinder|nice|honest|peaceful|beautiful|free)'), (_m, k) => ask('What they become is theirs.', `inspire ${k.leader}`, `bless ${k.T}`)],
     [r('make <P> live (?:longer|long lives|a long time|long)|let <P> live (?:longer|long)|long life(?: (?:to|for) <P>)?'), (_m, k) => `let the ${k.people} live twice as long`],
     [r('(?:make|let) (?:<P>|him|her) (?:immortal|live forever|never die|not die)|(?:give|grant) <P> immortality|let no ?one die|nobody (?:must|should|will) die'), (_m, k) => ask('Everyone here dies in time.', `let the ${k.people} live twice as long`)],
-    [r('(?:make|let|have) <P> (?:fight|attack|go to war|make war)(?: each other)?'), () => 'start a war'],
+    [r('(?:make|let|have) (?:<P>|(?:the )?(?:two )?(?:villages|towns|tribes|peoples)) (?:fight|attack|go to war|make war)(?: each other)?'), () => 'start a war'],
     [r('(?:make <P> )?stop (?:the )?(?:fighting|wars?|killing)(?: each other)?|end (?:the )?(?:fighting|wars?)|make <P> (?:get along|be friends|make peace)'), () => 'make peace'],
     [r('(?:split|divide) <P>(?: (?:up|apart))?(?: (?:in|into) .*)?'), (_m, k) => `split ${k.T}`],
     [r('(?:send|give|bring|make|create|summon|call|raise|grant|find)(?: me)?(?: <P>)? (?:a |an |the |my |some |another )?(?:new |great |strong )?(?:hero|heroes|saviou?r|messiah|jesus|christ|angels?|saint|champion|king|queen|leader|chief|ruler|wise man|teacher|warriors?|soldiers?|army|genius|god king)(?: (?:to|for|in|from) (?:<P>|heaven|above))?'), (_m, k) => ask('Nobody comes from outside the world; the great are found among them.', `make ${k.leader} my prophet`, `inspire ${k.leader}`)],
     [/\b(?:resurrect|revive|raise|bring back|wake|restore)\b.*\b(?:dead|died|fallen)\b.*/, () => ask('The dead do not come back.', 'rewind a day')],
+    [r('(?:end|destroy|ruin|break) (?:it all|the world|everything|all of it|all)'), () => ask('All of it?', 'erase the world', 'crack the world')],
+    [r('(?:make|become|be) (?:friends|allies|peace) with <P>|befriend <P>'), (_m, k) => `make ${k.T} love me`],
+    [r('how (?:many|much) (?:believers?|worship|followers?|faithful|power|belief)\\b.*|who (?:believes in|worships|follows|loves) me'), (_m, k) => {
+      const v = reachView(k.u);
+      return { answer: `${v.believers === 0 ? 'Nobody believes' : v.believers === 1 ? 'One believes' : `${v.believers} believe`} in you${v.bound ? `, and ${Math.round(v.pool)} worship is gathered` : ''}.` };
+    }],
+    [r('how (?:do|can) i (?:make|get) <P> (?:to )?(?:believe|love|worship|trust|fear|follow|pray)\\b.*|how (?:do|can) i get (?:more )?(?:believers|worship|followers|faith|belief)'), (_m, k) => ({ answer: `They believe in what they see you do: "show ${k.T} a sign", "make it rain on ${k.T}", "strike ${k.T} with lightning".` })],
+    // ── lightning, however it is thrown ──
+    [/^(?:hit|strike|smite|blast|zap|punish|kill|burn|scare) (.+) with (?:a |an |my |some |the )?(?:lightning|thunderbolt|bolt of lightning|lightning bolt|bolt)s?$/, (m, k) => `strike ${aimed(m[1], k, P)} with lightning`],
+    [/^(?:throw|hurl|send|drop|cast|fire|shoot|call)(?: down)? (?:a |an |my |some |the )?(?:lightning(?: bolt)?|thunderbolt|bolt of lightning)s? (?:at|on|onto|to|down on|upon) (.+)$/, (m, k) => `strike ${aimed(m[1], k, P)} with lightning`],
+    // ── animals sent off, and the sea filled ──
+    [/^(?:scare|chase|drive|frighten|send|keep|shoo) (?:off |away )?(?:the |those |these |all the )?([a-z]+)(?: (?:away|off|out))?(?: (?:from|of) .+)?$/, (m, k) => {
+      const a = k.u.content.animals.list.find((q) => q.id === m[1].replace(/ves$/, 'f').replace(/s$/, '') || q.id === m[1]);
+      return a && /\b(?:away|off|out)\b/.test(m[0]) ? ask('They will not be told to go.', `kill the ${m[1]} near ${k.T}`) : null;
+    }],
+    [/^(?:fill|stock) the (?:sea|ocean|river|lake|water)s? with fish$/, () => 'add fish to the sea'],
+    [/^(?:do|work|perform|show me) (?:a |some )?miracles?$|^(?:make something happen|do something|amaze me|impress them)$/, (_m, k) => ask('Which?', `make it rain on ${k.T}`, `show ${k.T} a sign`, `strike ${k.T} with lightning`)],
+    [/^(?:make it |let it |i want it to )(?:pour|pour down|pour with rain|rain hard|rain harder)$/, (_m, k) => `heavy rain on ${k.T}`],
+    [/^(?:light|brighten)(?: up)? the (?:night|sky|dark|darkness|world)$/, () => 'make it noon'],
+    [/^freeze the (?:sea|seas|ocean|oceans|world|planet|earth)$|^cover (?:everything|the world|the land) in ice$/, () => ask('A great cold takes years to come.', 'start an ice age', 'make the world colder')],
     // ── time and sky ──
     [/^(?:(?:make|let) (?:the |it )?sun ?rise|(?:make|let) the sun come up|sunrise|bring the (?:dawn|morning|sun up)|wake the sun)$/, () => 'make it dawn'],
     [/^(?:(?:make|let) (?:the |it )?sun ?set|(?:make|let) the sun go down|sunset|bring the (?:dusk|evening))$/, () => 'make it dusk'],
-    [/^(?:skip|go|jump|move|wait|fast forward|skip ahead|go forward)(?: forward| ahead| on)?(?: to| until)?(?: the)? (?:next|a|one) (day|week|year|season)$|^(?:skip|wait) (?:to|until|till) (?:tomorrow|morning)$|^tomorrow$/, (m) => `go forward one ${m[1] ?? 'day'}`],
-    [r('(?:less|no more|enough|too much) rain|stop (?:it )?raining|make (?:it|the rain) stop(?: raining)?|(?:good|nice|fair|better|calm) weather(?: (?:for|over|in) <P>)?|(?:make|let) it (?:be )?(?:sunny|sunny again|clear|dry)(?: (?:over|in|for) <P>)?|(?:bring|give(?: <P>)?|send|let) (?:back |out )?(?:the )?(?:sun|sunshine|a nice summer|a nice day|good weather)(?: shine)?(?: (?:to|on|over|for) <P>)?|(?:melt|clear|stop) the snow'), (_m, k) => `clear the skies over ${k.T}`],
+    [/^(?:skip|go|jump|move|wait|fast forward|skip ahead|go forward)(?: forward| ahead| on)?(?: to| until)?(?: the)? (?:next|a|one) (day|week|year|season)$|^(?:skip|wait|go|jump|go forward) (?:to|until|till) (?:tomorrow|morning|the morning)$|^tomorrow$/, (m) => `go forward one ${m[1] ?? 'day'}`],
+    [r('(?:less|no more|enough|too much) rain|stop (?:it )?raining|make (?:it|the rain) stop(?: raining)?|(?:good|nice|fair|better|calm) weather(?: (?:for|over|in) <P>)?|(?:make|let) it (?:be )?(?:sunny|sunny again|clear|dry)(?: (?:over|in|for) <P>)?|(?:bring|give(?: <P>)?|send|let) (?:back |out )?(?:the )?(?:sun|sunshine|a nice summer|a nice day|good weather)(?: shine| out| back)?(?: (?:to|on|over|for) <P>)?|(?:melt|clear|stop) the snow'), (_m, k) => `clear the skies over ${k.T}`],
     [/^(?:make it (?:windy|blow|more windy)|blow|more wind|let the wind blow|blow the wind|send (?:a |the )?wind)$/, () => 'make the wind blow from the west'],
-    [/^(?:make it (warmer|hotter|colder|cooler)|(warmer|hotter|colder|cooler)|(?:warm|heat) it up|cool it down|it is too (?:cold|hot))(?: here| please)?$/, (m) => `make the world ${/(cold(?!\b.*too)|cool)/.test(m[0]) && !/too cold/.test(m[0]) || /too hot/.test(m[0]) ? 'colder' : 'warmer'}`],
+    [/^(?:make it (warmer|hotter|colder|cooler|warm|hot|cold|cool)|(warmer|hotter|colder|cooler)|(?:warm|heat) it up|cool it down|it is too (?:cold|hot))(?: here| please)?$/, (m) => `make the world ${/(cold(?!\b.*too)|cool)/.test(m[0]) && !/too cold/.test(m[0]) || /too hot/.test(m[0]) ? 'colder' : 'warmer'}`],
+    [/^(?:blow|push|drive|send|clear|move|part) (?:the |all the )?clouds?(?: (?:away|off|out|aside))?$|^(?:it is|it's|its) too (?:wet|rainy|cloudy|dark)(?: here)?$|^it rains too much$/, (_m, k) => `clear the skies over ${k.T}`],
+    [/^(?:it is|it's|its|the land is|the fields are) too dry(?: here)?$/, (_m, k) => `make it rain on ${k.T}`],
+    [/^(?:never let the sun set|let the sun never set|(?:make|let) the sun (?:stay|stand still|stay up)|keep the sun up|no more nights?)$/, () => 'freeze the sun'],
+    [/^(?:block|hide|cover|put)(?: out)? the sun(?: out)?$|^turn the day (?:in)?to night$/, (_m, k) => `an eclipse over ${k.T}`],
+    [/^(?:make|let) the stars fall$|^(?:rain|throw) stars\b.*$/, (_m, k) => ask('Stars do not fall; stones from the sky do.', `a meteor shower on ${k.T}`, `an eclipse over ${k.T}`)],
     [/^swap\b.*\b(?:sun|moon|stars?)\b.*/, (_m, k) => ask('The sun and the moon keep their places.', 'make it noon', `an eclipse over ${k.T}`)],
     // ── land and water ──
     [/^(?:make|create|dig|add|put)(?: me)? (?:a |an |some )(?:small |big |new |little )?(?:lake|pond|pool)\b(.*)$/, (m) => `pour water${m[1] || ' here'}`],
+    [/^water the (?:forest|trees|woods|grass|land)$/, () => 'make it rain here'],
+    [r('(?:put|set|lift|carry|raise) <T> (?:up )?(?:on|onto|into|to) (?:a |the )?(?:hill|mountain|sky|air|top of .+)'), (_m, k) => ask('A town can be carried to another place.', `move ${k.T} to the mountains`, `move ${k.T} to the coast`)],
+    [r('(?:dig|sink) (?:a |another |some )?(?:new )?wells?(?: (?:for|in|at|near) <P>)?'), (_m, k) => `build a well in ${k.T}`],
+    [/^make the (?:ground|land|earth) (?:flat|level|smooth|flatter)\b(.*)$|^level the (?:ground|land)\b(.*)$/, (m) => `flatten the land${m[1] || m[2] || ' here'}`],
+    [r('(?:clear|cut|cut down|chop|chop down|fell|remove) (?:the |all the |some )?(?:forests?|trees?|woods?)(?: (?:near|around|in|by|at) <P>)?'), (_m, k) => `turn the forest near ${k.T} into grassland`],
+    [/^make the (?:seas?|ocean|water) (?:go away|go down|disappear|leave|vanish|recede)$/, () => 'lower the seas'],
     [/^(?:make|create|add|put)(?: me)? (?:a |an |some )(?:small |new |little |big )?hills?\b(.*)$/, (m) => `raise the land${m[1] || ' here'}`],
     [/^(?:(?:make|create|dig|cut) (?:a |an |some )(?:small |new |little |big |deep )?(?:valley|hole|pit|ditch)s?|dig(?= here|$))\b(.*)$/, (m) => `lower the land${m[1] || ' here'}`],
     [/^(?:split|part|divide|open) the (?:sea|seas|ocean|water|waters|river)\b.*$/, () => ask('The water will not part.', 'lower the seas', 'raise the land here')],
@@ -201,7 +276,17 @@ function rules(P: string, T: string): Rule[] {
     // ── building ──
     [r('(?:build|make|raise|put up|give(?: <P>)?)(?: me)? (a|an|some|more) (house|houses|home|homes|hut|huts|temple|shrine|market|well|wall|walls|school|library|granary|workshop|tower|dock|mill|forge)(?: (?:for|in|at|to) (?:<P>|me))?'),
       (m, k) => `build ${/^(some|more)$/.test(m[1]) ? '' : `${m[1]} `}${m[2] === 'home' ? 'house' : m[2] === 'homes' ? 'houses' : m[2]} in ${k.T}`],
+    [/^(?:build|make|raise|put up)(?: me)? (?:a|an|the|some) (?:\w+ )?(?:castle|palace|pyramid|statue|church|monument|fort|fortress|cathedral|skyscraper|bath|theatre|stadium|arena)s?\b.*$/, (_m, k) => ask('They know no such building.', `build a temple in ${k.T}`, `build a tower in ${k.T}`, `build a house in ${k.T}`)],
+    [/^(?:save|protect|keep|look after|guard) (?:the|all the|every|my|these) (?:forests?|trees?|woods?|rivers?|seas?|lakes?|animals?|birds?|wolves|deer|fish|land|world|earth|nature)\b.*$/, (_m, k) => ask('A shield lies over a town.', `shield ${k.T}`)],
+    [r('(?:make|let|have) <P> worship (?:the )?(?!me\\b)([a-z]+)'), (m, k) => `make ${k.T} worship the ${m[1]}`],
+    [/^(?:bring|send|give) (?:water|rain) to (?:the )?(desert|hills|forest|plains|grass|dry land)$/, (m) => `make it rain in the ${m[1]}`],
   ];
+}
+
+/** whom a bolt is aimed at: the people or a town by the town's name, "the chief" by theirs, anyone else as said */
+function aimed(w: string, k: Known, P: string): string {
+  if (/^(?:the |their )?(?:chief|leader|king|queen|elder)$/.test(w)) return k.leader;
+  return new RegExp(`^(?:${P})$`).test(w) ? k.T : w;
 }
 
 /** has this town defied the god in the open? (then to forgive or to punish is an answer to it: god/freeform-signs.ts) */
@@ -232,7 +317,7 @@ export function plainClause(u: Universe, p: Planet | undefined, clause: string, 
   // a person's name alone after a word of healing or looking: that person, not the ground they stand on
   const who = live.find((l) => l.kind === 'agent' && new RegExp(`^(?:heal|mend|nurse|cure|treat) ${esc(l.name)}$`).test(t));
   if (who) return { cmd: { c: { k: 'agent.heal', id: who.id, planet: who.planet }, label: 'heal one person' } };
-  const seen = live.find((l) => l.kind === 'agent' && new RegExp(`^(?:show me|go to|take me to|look at|find|let me see|fly to) ${esc(l.name)}$`).test(t));
+  const seen = live.find((l) => l.kind === 'agent' && new RegExp(`^(?:show me|visit|go to|take me to|look at|find|let me see|fly to) ${esc(l.name)}$`).test(t));
   if (seen && !possessing(u)) return { answer: `${seen.name.replace(/\b[a-z]/g, (c) => c.toUpperCase())}.`, look: { kind: 'agent', id: seen.id, planet: seen.planet } };
   if (!st) return t !== clause ? { text: t } : null;
   if (said.length > 1) return t !== clause ? { text: t } : null;
@@ -252,9 +337,14 @@ export function plainClause(u: Universe, p: Planet | undefined, clause: string, 
       return q ? { name: q.name, kinds: q.prayers.map((r) => r.kind) } : null;
     },
   };
-  // "make the chief my prophet", "kill the king": the one who leads the town
-  const lead = t.match(/^(make|anoint|kill|smite|slap|stroke|heal|bless|inspire|possess|lift|pick up|grab|show me|follow|strike) (?:the|their|my) (?:leader|chief|king|queen|elder|ruler)( my prophet)?$/);
-  if (lead && k.leader !== st.name) return lead[1] === 'show me' ? lookAtLeader(k) : { text: `${lead[1]} ${k.leader.toLowerCase()}${lead[2] ?? ''}` };
+  // "make the chief my prophet", "kill the king", "move the chief to Lune": the one who leads the town (of the town the god
+  // looks at, when the other one named is where they are sent)
+  const lead = t.match(/^(make|anoint|kill|smite|slap|stroke|heal|bless|curse|inspire|possess|lift|pick up|grab|show me|follow|strike|move|send|take|carry|teach|silence|turn|change) (?:the|their|my) (?:leader|chief|king|queen|elder|ruler)\b(?! of\b)(.*)$/);
+  if (lead) {
+    const home = /^ to\b/.test(lead[2]) && /^(move|send|take|carry)$/.test(lead[1]) ? townMeant(u, p)?.st ?? st : st;
+    const who2 = home === st ? k.leader : leaderOf(u, p, home);
+    if (who2 && who2 !== st.name) return lead[1] === 'show me' ? lookAtLeader(k) : { text: `${lead[1]} ${who2}${lead[2]}` };
+  }
   const list = rules(P, T);
   for (const text of [t, ...(WANT.test(t) ? [t.replace(WANT, 'send $1')] : [])]) {
     for (const [re, out] of list) {

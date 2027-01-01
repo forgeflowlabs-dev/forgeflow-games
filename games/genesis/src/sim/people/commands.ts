@@ -12,6 +12,7 @@ import type { Settlement } from './state.ts';
 import { AgentFlag, BuildingFlag } from '../types.ts';
 import { ERAS } from '../content.ts';
 import { makeCtx, type PCtx } from './ctx.ts';
+import { godHooks } from './hooks.ts';
 import { DEATH, MEMK, NN } from './defs.ts';
 import { spawnPeople, landingCell } from './spawn.ts';
 import { searchSite } from './settlement.ts';
@@ -297,6 +298,7 @@ export function registerPeopleCommands(r: CommandRegistry): void {
     const at = [0, 0, 0];
     x.A.posAt(s, u.tick, at);
     if (st) tell(u, p, 'kill', vars(x, st, s), st, [agentRef(x, s)]);
+    godHooks.noteDeath?.(p.id, x.A.settlement[s]);
     die(x, s, DEATH.god);
     witness(p, at, 250, 'harm', 0.35);
     return ok(`${name} is struck down.`);
@@ -695,11 +697,18 @@ export function registerPeopleCommands(r: CommandRegistry): void {
     const x = makeCtx(u, p);
     const st = findSettlement(x, a);
     if (!st) return fail('Raze which settlement?');
-    let n = 0;
-    for (const b of x.ps.buildings.slice()) if (b.settlement === st.id && !(b.flags & BuildingFlag.ruined)) { ruin(x, st, b, 'god'); n++; }
+    // (the god's wrath, god/wrath.ts: at the default six in ten of its buildings fall, the ones farthest from its heart
+    // first, so that some roofs stand for the living; the whole of it only at full wrath)
+    const w = godHooks.harmScale?.()?.w ?? 1;
+    const share = w >= 1 ? 1 : w <= 0.3 ? 0.2 + 0.4 * (w / 0.3) : 0.6 + 0.4 * ((w - 0.3) / 0.7);
+    const standing = x.ps.buildings.filter((b) => b.settlement === st.id && !(b.flags & BuildingFlag.ruined));
+    const far = standing.map((b) => [distM(p, b.pos, st.pos), b] as const).sort((q, r2) => r2[0] - q[0] || q[1].id - r2[1].id);
+    const n = Math.ceil(standing.length * share - 1e-9);
+    const falls = new Set(far.slice(0, n).map((e) => e[1].id));
+    for (const b of standing) if (falls.has(b.id)) { godHooks.noteRuined?.(p.id, st.id); ruin(x, st, b, 'god'); }
     witness(p, st.pos, st.territory + 200, 'harm', 0.8);
     updateTerritory(x, st);
-    return ok(`${st.name} is thrown down (${n} buildings in ruins).`);
+    return ok(n < standing.length ? `${st.name} is thrown down: ${n} of its ${standing.length} buildings lie in ruins.` : `${st.name} is thrown down (${n} buildings in ruins).`);
   }, { desc: 'Raze a settlement', category: 'Peoples', params: { settlement: { type: 'any' }, pos: pos() } });
 
   // ── war and peace, splits and mergers (CONTRACT §11.1) ──

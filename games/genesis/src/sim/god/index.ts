@@ -38,6 +38,7 @@ import { worshipOf } from './belief.ts';
 import { registerGodParams } from './godparams.ts';
 import { rebuildContent } from './runtime.ts';
 import { GodState } from './state.ts';
+import { momentsHourly, momentsQuery, momentView, registerMoments } from './moments.ts';
 import { registerRelationship, relationshipTick, relationshipHourly, relationshipDaily, relSnapPlanet, relSnapGlobal, relQuery, REL_QUERIES } from './relationship.ts';
 import { distM } from '../people/world.ts';
 import { r3 } from './util.ts';
@@ -64,6 +65,7 @@ export function registerGodCommands(r: CommandRegistry): void {
   installPowerHooks(r);
   // (LIVING RELATIONSHIP, last: its commands, the wrath on the casts registered above, the acts around every command)
   registerRelationship(r);
+  registerMoments(r); // (stage 1: the choices the world puts to the god — god/moments.ts)
 }
 
 /** the god layer's share of a tick (after the worlds have run) */
@@ -82,6 +84,7 @@ export function godTick(u: Universe, reg: CommandRegistry, t: number): void {
     if (ts % day === 911 % day) { naturalDisasters(u, p); faithDaily(u, p); relationshipDaily(u, p); forestryDaily(u, p); materialsDaily(u, p); }
   }
   if (g.bound && t % 1440 === 917) reachDaily(u); // POWERS-GROWTH: the count, the standing, the day's measures
+  if (g.bound && t % 60 === 29) for (const p of u.planets) if (p.alive) momentsHourly(u, p); // (stage 1: choices put to the god)
   if (t % 60 === 37 && g.gods.length > 1) rivalsStep(u, reg);
 }
 
@@ -111,6 +114,7 @@ export function godSnapPlanet(u: Universe, p: Planet, snap: PlanetSnap): void {
   const fl = projectileViews(u, p);
   if (fl.length) snap.projectiles = fl;
   if (snap.agents) overlayMovers(u, p, snap.agents);
+  if (u.god.bound) snap.moment = momentView(u, p);
   relSnapPlanet(u, p, snap); // (LIVING RELATIONSHIP: settlement regard / prayers / prophet / sacred, agents' flags2)
 }
 
@@ -143,7 +147,7 @@ function overlayMovers(u: Universe, p: Planet, b: MoverBlock): void {
 
 // ───────────────────────────── queries (inspector, palette, radial, gestures) ─────────────────────────────
 
-export const GOD_QUERIES = ['powers', 'gestures', 'gods', 'disasters', 'disaster', 'disaster-kinds', 'hand', 'worship', 'laws', 'inventions', 'shields', ...REL_QUERIES,
+export const GOD_QUERIES = ['powers', 'gestures', 'gods', 'disasters', 'disaster', 'disaster-kinds', 'hand', 'worship', 'laws', 'inventions', 'shields', 'moments', ...REL_QUERIES,
   // (LIVING CONTENT: deposit kinds, building materials with the invented ones, what the god made — god/materials.ts)
   'ores', 'materials', 'content'];
 
@@ -161,6 +165,7 @@ export function godQuery(u: Universe, q: string, args: Record<string, unknown>):
     case 'laws': return { laws: g.laws, settlements: g.settlementLaws, restraint: u.settings.restraint };
     case 'inventions': return g.runtime;
     case 'shields': return g.shields;
+    case 'moments': return momentsQuery(u);
     case 'ores': return oresQuery(u, u.planetFor(args.planet));
     case 'materials': return materialsQuery(u, u.planetFor(args.planet));
     case 'content': return contentQuery(u);

@@ -12,6 +12,8 @@ import {
   renderThunder, renderWork, type Channels,
 } from './dsp.ts';
 
+import type { FieldBank } from './field.ts';
+
 export interface Spec { sr: number; render: (sr: number) => Channels }
 
 /** the reference pitch (Hz) each bell buffer was rendered at; players resample by f / base */
@@ -84,6 +86,8 @@ export interface DspReply { name: string; sr: number; chs: Float32Array[] | null
 
 export class BufferBank {
   readonly ctx: BaseAudioContext;
+  /** the recordings (field.ts), when the engine has them: recipes and beds use one where there is one */
+  field: FieldBank | null = null;
   private cache = new Map<string, AudioBuffer>();
   private queue: string[] = [];
   private queued = new Set<string>();

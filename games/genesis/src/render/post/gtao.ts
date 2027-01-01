@@ -47,6 +47,9 @@ uniform float uFar;
 uniform vec2 uDepthRes;
 float viewZAt(vec2 uv) {
   float d = texture(tDepth, uv).r;
+#ifdef AO_WATER
+  return d;  // (the copy for the water: linear view depth of the opaque scene, 1e9 = sky)
+#endif
   return depthIsSky(d) ? 1e9 : viewZFromLogDepth(d, uFar);
 }
 vec3 viewPosAt(vec2 uv, float z) {
@@ -70,6 +73,9 @@ uniform float uRadius;      // world radius (m)
 uniform int uSlices;
 uniform int uSteps;
 uniform float uFrameMod;
+#ifdef AO_WATER
+uniform sampler2D tWater;   // the depth buffer after the water
+#endif
 
 void main() {
   vec2 uv = vUv;
@@ -77,6 +83,13 @@ void main() {
   // sky, and the far landscape (AO is a contact effect): fully visible
   // (depth stored clamped: the sky's 1e9 overflows half float to Inf, and Inf − Inf poisoned the blur with NaN)
   if (z > 600.0) { gl_FragColor = vec4(1.0, 6e4, 1.0, 1.0); return; }
+#ifdef AO_WATER
+  // (stage 1, ?aowater=0 off) ground under the water: the image takes this pixel's AO at the WATER's depth, weighed by
+  // exp(-|bed - water| / max(3 %, 5 cm)) (AO_APPLY_GLSL): eight of those lengths down its say is under 0.04 %
+  float dw = texture(tWater, uv).r;
+  float zw = depthIsSky(dw) ? z : viewZFromLogDepth(dw, uFar);
+  if (z - zw > 8.0 * max(zw * 0.03, 0.05)) { gl_FragColor = vec4(1.0, 6e4, 1.0, 1.0); return; }
+#endif
   vec3 P = viewPosAt(uv, z);
   // normal from the smaller of the forward / backward depth differences (no smearing across silhouettes)
   vec2 px = 1.0 / uRes;
@@ -167,6 +180,8 @@ void main() {
   vec3 c = texture(tAO, vUv).rgb;
 #endif
   float z0 = c.g;
+  // (sky, far land, ground under the water: every neighbour that weighs anything is such a pixel too)
+  if (z0 > 5e4) { gl_FragColor = vec4(1.0, z0, 1.0, 1.0); return; }
   vec2 acc = vec2(0.0);
   float w = 0.0;
   for (int j = -2; j <= 1; j++)
@@ -247,12 +262,14 @@ export class GtaoPass {
   /** the target this frame's blurred AO is in */
   private res: WebGLRenderTarget | null = null;
   private aoMat = passMaterial(GTAO_FRAG, {
-    tDepth: { value: null }, uInvProj: { value: new Matrix4() }, uFar: { value: 2e7 }, uDepthRes: { value: new Vector2(1, 1) },
+    tDepth: { value: null }, tWater: { value: null }, uInvProj: { value: new Matrix4() }, uFar: { value: 2e7 }, uDepthRes: { value: new Vector2(1, 1) },
     uRes: { value: new Vector2(1, 1) }, uProjScale: { value: 500 }, uRadius: { value: 1.6 }, uSlices: { value: 2 }, uSteps: { value: 6 },
     uFrameMod: { value: 0 }, uSunView: { value: new Vector3(0, 1, 0) }, uSkyRatio: { value: 0.25 }, uSunUp: { value: 1 },
     uShadowMap: { value: null }, uShadowMat: { value: [new Matrix4(), new Matrix4(), new Matrix4(), new Matrix4()] }, uShadowSplits: { value: new Vector4() }, uShadowBias: { value: new Vector4() },
     uShadowOn: { value: 0 }, uShadowCount: { value: 0 }, uShadowTexel: { value: 1 },
   });
+  /** the same pass over the copy for the water, leaving out what the water hides (compute's `water`) */
+  private aoWetMat = passMaterial(GTAO_FRAG, this.aoMat.uniforms, { defines: { AO_WATER: 1 } });
   private blurMat = passMaterial(BLUR_FRAG, { tAO: { value: null }, uRes: { value: new Vector2(1, 1) } });
   private blurFetchMat = passMaterial(BLUR_FRAG, { tAO: { value: null }, uRes: { value: new Vector2(1, 1) } }, { defines: { AO_FETCH: 1 } });
   private applyMat = passMaterial(APPLY_FRAG, {
@@ -288,7 +305,7 @@ export class GtaoPass {
 
   /** the cascaded sun shadow uniforms (by reference) for the sun-share estimate */
   bindShadows(shadow: Record<string, IUniform>): void {
-    for (const k of Object.keys(shadow)) this.aoMat.uniforms[k] = shadow[k];
+    for (const k of Object.keys(shadow)) this.aoMat.uniforms[k] = this.aoWetMat.uniforms[k] = shadow[k];
   }
 
   /** the blurred AO target (r = AO, g = view depth, b = sun share) and its resolution, for the folded apply */
@@ -301,7 +318,7 @@ export class GtaoPass {
    */
   compute(r: WebGLRenderer, fsq: FullscreenQuad, s: AoSettings, depth: Texture, invProj: Matrix4, proj: Matrix4, far: number,
           fullW: number, fullH: number, frame: number, sunView: Vector3, skyRatio: number, sunUp: number,
-          scratch: WebGLRenderTarget | null = null, blurTo: WebGLRenderTarget | null = null): void {
+          scratch: WebGLRenderTarget | null = null, blurTo: WebGLRenderTarget | null = null, water: Texture | null = null): void {
     const aw = Math.max(2, Math.round(fullW * s.scale)), ah = Math.max(2, Math.round(fullH * s.scale));
     this.setSize(aw, ah);
     (this.aoMat.uniforms.uSunView.value as Vector3).copy(sunView);
@@ -309,6 +326,7 @@ export class GtaoPass {
     this.aoMat.uniforms.uSunUp.value = sunUp;
     const a = this.aoMat.uniforms;
     a.tDepth.value = depth;
+    a.tWater.value = water;
     a.uInvProj.value.copy(invProj);
     a.uFar.value = far;
     a.uDepthRes.value.set(fullW, fullH);
@@ -320,7 +338,7 @@ export class GtaoPass {
     a.uSteps.value = s.steps;
     a.uFrameMod.value = frame % 2;
     const raw = this.fits(scratch) ?? this.own('ao');
-    fsq.render(r, this.aoMat, raw);
+    fsq.render(r, water ? this.aoWetMat : this.aoMat, raw);
     const bm = raw === this.ao ? this.blurMat : this.blurFetchMat;
     const b = bm.uniforms;
     b.tAO.value = raw.texture;

@@ -3,14 +3,15 @@
 // HRTF panners, re-placed every frame from their body-frame positions (the camera turns and the world spins between
 // probes), fading in when they enter the budget and out when they leave it.
 //
-// Each kind has a recipe of layers — looping textures, filtered noise, oscillators with slow LFOs — and events played
-// through the shared voice budget into the emitter's own spatial input: a town's murmur over the work of its era
-// (knapping, anvils, machines), a fire's crackle over its roar, a storm wall's rain and its thunder, every disaster
+// Each kind has a recipe of layers — recorded loops (field.ts), looping textures, filtered noise, oscillators with slow
+// LFOs — and events played
+// through the shared voice budget into the emitter's own spatial input: a town's talk, and the work its people are at
+// (felling, hammering, knapping, digging, an anvil, a mill), quiet when they sleep; a fight's shields and shouts, a fire's crackle over its roar, a storm wall's rain and its thunder, every disaster
 // kind (a tornado's howl, a swarm's buzz, a volcano's booms, the deep's moans, the forgetting fog's whispers…), a
 // rocket's roar on the ascent, a herd's calls by its species' voice (owls and howls at night). (No creature: LIVING §3.5,
 // hook H6 — the god is heard through the Touch, its signs and its people.)
 
-import type { AudioScene, EmitterKind, SceneEmitter } from './scene.ts';
+import type { AudioScene, EmitterKind, SceneEmitter, TownSound } from './scene.ts';
 import type { AmbienceHost } from './ambience.ts';
 import type { BufferBank } from './bank.ts';
 import { disasterFamily } from './eventmap.ts';
@@ -28,7 +29,9 @@ type Layer =
   | ['loop', string, number, number?, Filt?, Lfo?]
   | ['noise', 'white' | 'pink' | 'brown', number, Filt?, Lfo?]
   | ['osc', OscillatorType, number, number, Filt?, Lfo?]
-  | ['ev', string, number, number];
+  | ['ev', string, number, number]
+  /** a recorded loop (field.ts) at a gain, rate and filter; the named bank loop stands in while there is none */
+  | ['rec', string, number, number, Filt, string];
 
 const SWARM: Layer[] = [
   ['osc', 'sawtooth', 188, 0.05, ['lowpass', 1500], ['gain', 27, 0.03]], ['osc', 'sawtooth', 213, 0.05, ['lowpass', 1500]],
@@ -47,14 +50,14 @@ const DISASTER_BEDS: Record<string, Layer[]> = {
   quake: [['noise', 'brown', 0.9, ['lowpass', 70], ['gain', 6.5, 0.4]], ['loop', 'crackle', 0.3, 0.7, ['lowpass', 700]]],
   sinkhole: [['noise', 'brown', 0.7, ['lowpass', 80]], ['loop', 'hail', 0.3, 0.5, ['lowpass', 1200]]],
   rift: [['noise', 'white', 0.15, ['bandpass', 3200, 1.5]], ['noise', 'brown', 0.6, ['lowpass', 80]], ['ev', 'bed.crack', 0.4, 0.6]],
-  flood: [['noise', 'pink', 0.5, ['lowpass', 900]], ['noise', 'brown', 0.6, ['lowpass', 300]], ['loop', 'babble', 0.5, 0.8]],
-  tsunami: [['noise', 'pink', 0.7, ['lowpass', 1200], ['gain', 0.15, 0.2]], ['noise', 'brown', 0.8, ['lowpass', 300]], ['loop', 'babble', 0.4, 0.7]],
+  flood: [['rec', 'water.rapid', 0.9, 0.85, ['lowpass', 5000], 'babble'], ['noise', 'pink', 0.3, ['lowpass', 900]], ['noise', 'brown', 0.35, ['lowpass', 300]], ['loop', 'babble', 0.3, 0.8]],
+  tsunami: [['rec', 'water.rapid', 1, 0.7, ['lowpass', 4000], 'babble'], ['noise', 'pink', 0.5, ['lowpass', 1200], ['gain', 0.15, 0.2]], ['noise', 'brown', 0.7, ['lowpass', 300]]],
   drought: [['noise', 'pink', 0.3, ['bandpass', 1800, 1.5], ['gain', 0.2, 0.12]], ['loop', 'cicadas', 0.3, 1.15]],
   'dust-bowl': [['noise', 'white', 0.35, ['bandpass', 3200, 0.8], ['gain', 0.3, 0.15]], ['noise', 'brown', 0.4, ['lowpass', 220]]],
   hurricane: [['noise', 'pink', 0.6, ['bandpass', 450, 6], ['freq', 0.07, 250]], ['noise', 'brown', 0.7, ['lowpass', 220]], ['loop', 'patter', 0.4]],
   tornado: [['noise', 'pink', 0.7, ['bandpass', 600, 7], ['freq', 0.11, 300]], ['noise', 'brown', 0.8, ['lowpass', 200]], ['loop', 'crackle', 0.3, 0.8, ['lowpass', 1500]]],
-  wildfire: [['loop', 'crackle', 0.7], ['noise', 'brown', 0.7, ['lowpass', 380]]],
-  firestorm: [['loop', 'crackle', 0.8, 0.9], ['noise', 'brown', 0.9, ['lowpass', 300]], ['noise', 'pink', 0.3, ['bandpass', 500, 3], ['freq', 0.1, 150]]],
+  wildfire: [['rec', 'fire', 1.2, 1, ['lowpass', 9000], 'crackle'], ['loop', 'crackle', 0.35, 0.9], ['noise', 'pink', 0.4, ['bandpass', 300, 0.6], ['gain', 0.3, 0.12]], ['noise', 'brown', 0.35, ['lowpass', 260]]],
+  firestorm: [['rec', 'fire', 1.3, 0.9, ['lowpass', 9000], 'crackle'], ['loop', 'crackle', 0.5, 0.9], ['noise', 'brown', 0.9, ['lowpass', 300]], ['noise', 'pink', 0.3, ['bandpass', 500, 3], ['freq', 0.1, 150]]],
   plague: [['osc', 'sine', 98, 0.12, undefined, ['gain', 0.1, 0.05]], ['osc', 'sine', 103.8, 0.12], ['noise', 'pink', 0.08, ['bandpass', 480, 2], ['gain', 0.2, 0.05]], ['ev', 'bed.cough', 0.12, 0.5]],
   blight: [['loop', 'crackle', 0.2, 1.3, ['highpass', 3000]], ['noise', 'pink', 0.1, ['highpass', 3500]]],
   'solar-flare': [['ev', 'bed.whistler', 0.5, 0.5], ['noise', 'white', 0.04, ['highpass', 4000], ['gain', 3, 0.03]]],
@@ -70,7 +73,7 @@ const DISASTER_BEDS: Record<string, Layer[]> = {
   'glass-storm': [['ev', 'bed.tinkle', 3, 0.6], ['ev', 'bed.zap', 0.5, 0.5], ['noise', 'pink', 0.2, ['bandpass', 2500, 1]]],
   overgrowth: [['ev', 'bed.creak', 0.5, 0.6], ['noise', 'pink', 0.15, ['highpass', 2000], ['gain', 0.2, 0.08]]],
   // one great wave out of a calm sea: the swell's long surge and its breaking, no flood babble
-  'rogue-wave': [['noise', 'pink', 0.6, ['lowpass', 1000], ['gain', 0.08, 0.25]], ['noise', 'brown', 0.7, ['lowpass', 260]], ['ev', 'bed.splash', 0.25, 0.6]],
+  'rogue-wave': [['rec', 'sea.surf', 1, 0.8, ['lowpass', 5000], 'pink'], ['noise', 'pink', 0.6, ['lowpass', 1000], ['gain', 0.08, 0.25]], ['noise', 'brown', 0.7, ['lowpass', 260]], ['ev', 'bed.splash', 0.25, 0.6]],
   'forgetting-fog': [['ev', 'bed.whisper', 0.9, 0.5], ['noise', 'pink', 0.12, ['lowpass', 500]]],
   stampede: [['ev', 'bed.hoof', 8, 0.6], ['noise', 'brown', 0.6, ['lowpass', 140]], ['noise', 'pink', 0.12, ['highpass', 1500]]],
 };
@@ -89,7 +92,7 @@ export function disasterBed(kind: string): Layer[] {
 }
 
 /** loudness of a kind at level 1 */
-const KIND_GAIN: Record<EmitterKind, number> = { fire: 0.8, crowd: 0.5, lava: 0.7, storm: 0.6, ship: 1, herd: 0.75, disaster: 0.85 };
+const KIND_GAIN: Record<EmitterKind, number> = { fire: 0.8, crowd: 0.5, lava: 0.7, storm: 0.6, ship: 1, herd: 0.6, disaster: 0.85, fight: 0.8 };
 
 class EmitterVoice {
   readonly key: string;
@@ -111,6 +114,8 @@ class EmitterVoice {
   private evs: { cue: string; rate: number; level: number }[] = [];
   private knobs: Record<string, Knob> = {};
   private built = false;
+  private town: TownSound | null = null;
+  private readonly pinned: string[] = [];
   private gone = 0;
   disposed = false;
 
@@ -126,8 +131,23 @@ class EmitterVoice {
     if (!buf) return false;
     const now = this.ctx.currentTime;
     const s = bufSrc(this.ctx, buf, now, null, rate * (0.97 + 0.06 * this.host.rand()), true, this.host.rand() * buf.duration);
-    this.chain(s, gain, f, lfo);
+    this.last = this.chain(s, gain, f, lfo);
     return true;
+  }
+  /** the gain of the last loop laid down (a build keeps a knob on it) */
+  private last: GainNode | null = null;
+
+  /** a recorded loop (field.ts): null when there is none to play yet */
+  private clip(id: string, gain: number, rate: number, f?: Filt): GainNode | null {
+    const bank = this.bank.field, buf = bank?.get(id), info = bank?.info(id);
+    if (!bank || !buf || !info) return null;
+    const s = this.ctx.createBufferSource(), [a, b] = info.loop ?? [0, buf.duration];
+    s.buffer = buf; s.loop = true; s.loopStart = a; s.loopEnd = Math.min(b, buf.duration);
+    s.playbackRate.value = rate * (0.98 + 0.04 * this.host.rand());
+    s.start(this.ctx.currentTime, a + this.host.rand() * (s.loopEnd - a));
+    bank.pin(id);
+    this.pinned.push(id);
+    return this.chain(s, gain, f);
   }
 
   private chain(src: AudioScheduledSourceNode, gain: number, f?: Filt, lfo?: Lfo): GainNode {
@@ -156,6 +176,7 @@ class EmitterVoice {
   private layers(ls: Layer[]): boolean {
     for (const l of ls) {
       if (l[0] === 'loop') { if (!this.loop(l[1], l[2], l[3] ?? 1, l[4], l[5])) return false; }
+      else if (l[0] === 'rec') { if (!this.clip(l[1], l[2], l[3], l[4]) && !this.loop(l[5], l[2] * 0.6, l[3], l[4])) return false; }
       else if (l[0] === 'noise') { if (!this.loop(l[1], l[2], 1, l[3], l[4])) return false; }
       else if (l[0] === 'osc') this.chain(osc(this.ctx, l[1], l[2], this.ctx.currentTime, 1e9, (this.host.rand() - 0.5) * 8), l[3], l[4], l[5]);
       else this.evs.push({ cue: l[1], rate: l[2], level: l[3] });
@@ -168,16 +189,23 @@ class EmitterVoice {
     const big = this.size > 80;
     switch (this.kind) {
       case 'fire':
-        return this.layers([['loop', 'crackle', 0.7], ['noise', 'brown', Math.min(0.9, 0.3 + this.size * 0.08), ['lowpass', 300 + Math.min(600, this.size * 60), 0.8], ['gain', 0.3, 0.12]]]);
+        return this.layers([['rec', 'fire', 1.5, 1, ['lowpass', 9000], 'crackle'], ['loop', 'crackle', 0.22, 0.9, ['lowpass', 3000]], ['noise', 'pink', Math.min(0.5, 0.12 + this.size * 0.05), ['bandpass', 260 + Math.min(260, this.size * 30), 0.6], ['gain', 0.3, 0.08]]]);
       case 'crowd':
-        return this.layers([
-          ['loop', big ? 'murmur2' : 'murmur', 0.7, 1, ['lowpass', 3600, 0.6]],
-          ['loop', `work-${this.sub}`, big ? 0.4 : 0.28, 1, ['lowpass', 5000]],
-        ]);
+        // talk, and a hearth by night; what the people are at comes from the tick below, blow by blow
+        if (!this.layers([['loop', big ? 'murmur2' : 'murmur', 0, 0.96, ['lowpass', 2300, 0.6]]])) return false;
+        this.knobs.talk = new Knob(this.last!.gain);
+        if (!this.layers([['loop', 'crackle', 0, 0.85, ['lowpass', 2200]]])) return false;
+        this.knobs.hearth = new Knob(this.last!.gain);
+        if (this.sub === 'machine') { if (!this.layers([['loop', 'work-machine', 0, 1, ['lowpass', 3500]]])) return false; this.knobs.mill = new Knob(this.last!.gain); }
+        return true;
+      case 'fight':
+        if (!this.layers([['loop', 'murmur2', 0.5, 1.12, ['bandpass', 720, 0.7]]])) return false;
+        return true;
       case 'lava':
         return this.layers([['loop', 'lava', 0.75], ['noise', 'brown', 0.55, ['lowpass', 85, 0.9], ['gain', 0.17, 0.2]]]);
       case 'storm':
-        return this.layers([['noise', 'pink', 0.45, ['lowpass', 1400, 0.6]], ['noise', 'brown', 0.6, ['lowpass', 160]], ['loop', 'patter', 0.2, 0.9, ['lowpass', 2500]], ['ev', 'thunder', 0.07, 0.6]]);
+        // a wall of rain over there, and its thunder
+        return this.layers([['rec', 'rain', 0.4, 0.8, ['lowpass', 1500], 'patter'], ['noise', 'pink', 0.16, ['bandpass', 420, 0.6]], ['ev', 'thunder:far', 0.05, 0.6]]);
       case 'ship':
         switch (this.sub) {
           case 'ascent': case 'descent':
@@ -214,7 +242,8 @@ class EmitterVoice {
     }
     const k = 1 - Math.exp(-dt / 0.5);
     this.level += (this.target - this.level) * k;
-    if (!this.built) { if (this.target > 0.003) this.built = this.build(); if (!this.built) return; }
+    if (e?.town) this.town = e.town;
+    if (!this.built) { if (this.target > 0.003) { this.built = this.build(); if (!this.built) this.clear(); } if (!this.built) return; }
     const loc = this.host.toLocal(this.planet, this.body);
     if (!loc) { this.target = 0; this.sp.fadeOut(now); return; }
     let lvl = this.level * KIND_GAIN[this.kind];
@@ -230,12 +259,36 @@ class EmitterVoice {
 
   private tick(now: number, dt: number, night: number): void {
     const lv = this.level;
+    if (this.kind === 'crowd') this.tickTown(now, night);
     if (lv < 0.01) return;
     const r = this.host.rand;
     const fire = (cue: string, rate: number, level: number, size = 1, variant = ''): void => {
       if (r() < rate * dt) this.host.play(cue, { t: now + 0.03, dest: this.sp.input, level, size, variant, pri: 2 });
     };
-    for (const ev of this.evs) fire(ev.cue, ev.rate, ev.level, this.size);
+    for (const ev of this.evs) { const [cue, variant] = ev.cue.split(':'); fire(cue, ev.rate, ev.level, this.size, variant); }
+    if (this.kind === 'fight') {
+      const n = Math.sqrt(Math.max(1, this.size));
+      fire('battle.blow', Math.min(5, 0.55 * n), 0.35 + 0.35 * r());
+      fire('battle.shout', Math.min(0.6, 0.08 * n), 0.4);
+      return;
+    }
+    const T = this.town;
+    if (this.kind === 'crowd' && T) {
+      // one bout of work at a time per few hands, so a hamlet taps and a city hums; the late hours are still
+      const hour = 0.06 + 0.94 * T.awake, some = (n: number, each: number, most: number): number => Math.min(most, each * n) * hour;
+      fire('work.chop', some(T.chop, 0.07, 0.2), 0.5);
+      fire('work.hammer', some(T.build, 0.1, 0.25), 0.45);
+      fire('work.stone', some(T.dig, 0.02, 0.1), 0.35);
+      fire('work.dig', some(T.dig, 0.05, 0.2), 0.45);
+      const trade = some(T.work, 0.035, 0.2);
+      fire(T.era === 'stone' ? 'work.stone' : 'work.metal', trade * 0.6, 0.35);
+      fire(T.era === 'stone' ? 'work.hammer' : 'work.chop', trade * 0.4, 0.3);
+      fire('town.door', 0.012 * Math.sqrt(Math.min(200, this.size)) * T.awake, 0.4);
+      if (T.herds) { fire('town.pen', 0.05 * T.awake + 0.004, 0.4); fire('town.rooster', 0.09 * T.dawn, 0.5); }
+      if (T.port) fire('town.rope', 0.05, 0.4);
+      if (T.dance > 2) fire('town.drum', 0.12, 0.5);
+      return;
+    }
     if (this.kind === 'herd') {
       const nocturnal = this.param > 0;
       const awake = nocturnal ? night : 1 - 0.7 * night;
@@ -245,9 +298,27 @@ class EmitterVoice {
     }
   }
 
+  /** the steady part of a town: voices by who is awake, a hearth in the dark */
+  private tickTown(now: number, night: number): void {
+    const T = this.town;
+    if (!T) return;
+    this.knobs.talk?.set(0.02 + 0.5 * Math.pow(T.awake, 1.3), now, 1.2);
+    this.knobs.hearth?.set(0.26 * night, now, 2);
+    this.knobs.mill?.set(0.28 * (0.1 + 0.9 * T.awake), now, 2);
+  }
+
+  /** drop what a build that must wait had begun */
+  private clear(): void {
+    for (const s of this.srcs) { try { s.stop(); } catch { /* not started */ } }
+    for (const n of [...this.srcs, ...this.nodes]) { try { n.disconnect(); } catch { /* gone */ } }
+    for (const id of this.pinned.splice(0)) this.bank.field?.unpin(id);
+    this.srcs = []; this.nodes = []; this.evs = []; this.knobs = {};
+  }
+
   dispose(now: number): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const id of this.pinned.splice(0)) this.bank.field?.unpin(id);
     for (const s of this.srcs) { try { s.stop(now + 0.1); } catch { /* stopped */ } }
     const all: AudioNode[] = [...this.srcs, ...this.nodes];
     const sp = this.sp;

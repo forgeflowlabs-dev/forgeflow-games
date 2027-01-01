@@ -37,6 +37,7 @@ import { OrbitLines } from './orbitlines.ts';
 import { FullscreenQuad, PASS_MATERIALS } from './post/fsquad.ts';
 import { PostPipeline, type PostSettings, type SunScreen } from './post/pipeline.ts';
 import { GtaoPass, aoFor } from './post/gtao.ts';
+import { UPSCALE, UPSCALE_K, UPSCALE_MSAA, Upscaler, enableUpscaleDetail } from './post/upscale.ts';
 import { FX_EXPOSURE } from './fx/particles.ts';
 import { QUALITY, farViewQuality, type Quality, type QualityName } from './quality.ts';
 import { nearestPlanet, sunIlluminance, type CameraPose } from './frame.ts';
@@ -69,6 +70,8 @@ const SW_WATER = perfSwitch('water');
 const SW_WCOPY = perfSwitch('wcopy');
 const SW_WSINGLE = perfSwitch('wsingle', false);
 const SW_GTAO = perfSwitch('gtao');
+/** (stage 1) no ambient occlusion for ground the water hides */
+const SW_AOWATER = perfSwitch('aowater');
 const SW_ATMO = perfSwitch('atmo');
 // (GPU-HUNT-PLAN §2) more bisection switches, all default = unchanged:
 const SW_SHADOWS = perfSwitch('shadows');
@@ -205,6 +208,8 @@ export class Renderer {
   readonly clouds = new CloudPass();
   readonly atmoPass = new AtmospherePass();
   readonly gtao = new GtaoPass();
+  /** (stage 1) `?upscale=1`, off by default: the small picture rebuilt at full size (post/upscale.ts) */
+  private readonly up: Upscaler | null = UPSCALE ? new Upscaler() : null;
   readonly star = new StarVisual();
   readonly starfield = new Starfield();
   readonly orbits = new OrbitLines();
@@ -280,6 +285,7 @@ export class Renderer {
     if (REVZ.on) { ZCONS.on = false; ZCONS.why = 'not needed: reversed-Z depth'; perfSwitchNote('zcons', '0(revz)'); }
     else enableConservativeDepth(this.three, Z_CONS);
     enableOrthoDepth();
+    enableUpscaleDetail();
     { const sp = wantSpanUploads(this.three); perfSwitchNote('span', sp ? '1' : '0'); installSpanUploads(sp); }
     if (PRE_UPLOAD) installTexturePreUpload();
     setCityLightsRenderer(this.three);
@@ -332,6 +338,14 @@ export class Renderer {
     this.resize(this.cssW, this.cssH, this.dpr);
   }
 
+  /** the window's new shape before its buffers follow (resizer.ts): the picture is drawn for it and stretched by CSS */
+  reshape(cssW: number, cssH: number): void {
+    this.cssW = Math.max(1, cssW);
+    this.cssH = Math.max(1, cssH);
+    this.camera.aspect = this.cssW / this.cssH;
+    this.camera.updateProjectionMatrix();
+  }
+
   resize(cssW: number, cssH: number, dpr: number): void {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
@@ -340,9 +354,11 @@ export class Renderer {
     this.three.setPixelRatio(pr);
     this.three.setSize(this.cssW, this.cssH, false);
     const rs = this.quality.renderScale * (P_RSCALE != null && P_RSCALE > 0 ? P_RSCALE : 1);
-    const w = Math.max(2, Math.round(this.cssW * pr * rs));
-    const h = Math.max(2, Math.round(this.cssH * pr * rs));
-    this.post.setSize(w, h, SW_MSAA ? this.quality.msaa : 0);
+    const W = Math.max(2, Math.round(this.cssW * pr * rs));
+    const H = Math.max(2, Math.round(this.cssH * pr * rs));
+    const w = this.up ? Math.max(2, Math.round(W * UPSCALE_K)) : W, h = this.up ? Math.max(2, Math.round(H * UPSCALE_K)) : H;
+    this.post.setSize(w, h, SW_MSAA ? (this.up ? UPSCALE_MSAA : this.quality.msaa) : 0, W, H);
+    if (this.up) { this.up.setSize(w, h, W, H); this.post.sharpMat = this.up.sharpMat; }
     this.clouds.setSize(w, h, this.farClouds ? farViewQuality(this.quality, 2).cloudScale : this.quality.cloudScale);
     this.orbits.setResolution(w, h);
     this.ships.setResolution(w, h, pr * rs);
@@ -402,7 +418,7 @@ export class Renderer {
     return (r.info.programs?.length ?? 0) - before;
   }
 
-  cut(): void { this.post.cutExposure(); this.post.prevValid = false; this.clouds.resetHistory(); this.wbSnap = true; this.cutFrames = 4; }
+  cut(): void { this.post.cutExposure(); this.post.prevValid = false; this.clouds.resetHistory(); this.wbSnap = true; this.cutFrames = 4; this.up?.cut(); }
   private cutFrames = 0;
   /** the primary planet's radius last frame and whether the clouds march the far view's finer blocks (farViewQuality) */
   private lastRadius = 1;
@@ -465,6 +481,7 @@ export class Renderer {
     this.godfx.shakeCamera(cam, dt);
     // a launch or a ship's failure near the camera shakes it too (render/fx/launch.ts SHAKE)
     applyLaunchShake(cam, time);
+    this.up?.jitter(cam);
     // near 0.05 m / far 2·10⁷ m for every view: the logarithmic depth buffer keeps precision across the whole range
     cam.updateMatrixWorld(true);
     _proj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
@@ -476,7 +493,8 @@ export class Renderer {
     this.primaryId = primaryPv ? primaryPv.id : -1;
     const starCol = blackbody(view.star.temperature || 5800);
     // LOD error → split distance factor (render pixels)
-    const hPx = this.stats.renderH;
+    // (the finished picture's: under the upscaler the ground keeps the full size's detail)
+    const hPx = this.post.outH;
     // (a whole-disc view — the title's backdrop, a far orbit — takes a finer error and finer cloud blocks: quality.ts
     // farViewQuality; last frame's altitude over the radius, the cloud switch held between 0.8 and 1 R)
     const altR = this.stats.altitude / Math.max(1, this.lastRadius);
@@ -503,7 +521,7 @@ export class Renderer {
         sunE: this.godfx.tintSun(_sunE.set(starCol[0] * E, starCol[1] * E, starCol[2] * E), isPrimary), time, K, frame: this.frameNo,
         budget: this.cutFrames > 0 ? Math.max(q.patchBudget, 320) : q.patchBudget, buildMs: this.cutFrames > 0 || !BUILD_MS ? undefined : BUILD_MS, primary: isPrimary, shadows: q.shadowCascades > 0, yearFrac: view.calendar(pv).yearFrac,
         vegRange: 380 * q.vegetationRange, vegDensity: q.vegetationDensity, proj: cam.projectionMatrix, grass: q.grass,
-        lightBudget: q.lightBudget, particleBudget: q.particleBudget, viewH: this.cssH, renderH: this.stats.renderH,
+        lightBudget: q.lightBudget, particleBudget: q.particleBudget, viewH: this.cssH, renderH: this.post.outH,
       });
       // brush preview: a ground decal of the god layer (fx/decals.ts), not the terrain's own ring
       const u = vis.uniforms;
@@ -581,6 +599,22 @@ export class Renderer {
     this.lastRadius = primaryVis ? primaryVis.pv.params.radius : 1;
     this.stats.primary = primaryPv?.name ?? '';
     const wantShadows = SW_SHADOWS && !!primaryVis && q.shadowCascades > 0 && alt < 3500;
+    // stage 1 (planet/shadowcull.ts, life/treecull.ts): the cascades are laid out and what each pass can show is listed
+    // here, so the trees' lists go up with the frame's other uploads; the shaders get the new cascades after the tile
+    // bakes (SunShadows.commit), which read last frame's maps
+    const shadowsOn = wantShadows && !!primaryVis;
+    if (shadowsOn && primaryVis) {
+      const pv = primaryVis.pv;
+      _sun.set(pv.sunDir[0], pv.sunDir[1], pv.sunDir[2]);
+      const far = Math.min(q.shadowDistance, Math.max(300, alt * 14 + 600));
+      const near = Math.max(0.5, Math.min(alt * 0.2, 50));
+      // (PERF s27 `?shcache=1`: a terrain patch built = casters changed: every cascade is drawn)
+      this.shadows.casterSig = primaryVis.lod.stats.builtTotal;
+      this.shadows.plan(cam, _sun, q.shadowCascades, near, far, Math.min(4000, pv.params.radius), _v3.setFromMatrixPosition(primaryVis.group.matrixWorld));
+      this.shadowCull(primaryVis, camSunEl);
+      this.planCascades(primaryVis);
+    }
+    this.listTrees(primaryVis, shadowsOn);
     perfmon.end('actors');
     // PERF F20: the frame's texture uploads, before any render pass (upload.ts)
     perfmon.begin('uploads');
@@ -599,15 +633,8 @@ export class Renderer {
     if (primaryVis) primaryVis.uniforms.uShadowOn.value = wantShadows ? 1 : 0;
     if (wantShadows && primaryVis) {
       perfmon.mark('scene:shadows');
-      const pv = primaryVis.pv;
-      _sun.set(pv.sunDir[0], pv.sunDir[1], pv.sunDir[2]);
-      const far = Math.min(q.shadowDistance, Math.max(300, alt * 14 + 600));
-      const near = Math.max(0.5, Math.min(alt * 0.2, 50));
-      // (PERF s27 `?shcache=1`: a terrain patch built = casters changed: every cascade is drawn)
-      this.shadows.casterSig = primaryVis.lod.stats.builtTotal;
-      this.shadows.fit(cam, _sun, q.shadowCascades, near, far, Math.min(4000, pv.params.radius), _v3.setFromMatrixPosition(primaryVis.group.matrixWorld));
+      this.shadows.commit();
       const vis = primaryVis;
-      this.shadowCull(vis, camSunEl);
       // (the light boxes clip at their near and far planes, as they always did)
       depthClamp(r, false);
       this.shadows.render(r, this.scene, (depth) => { vis.swapDepth(depth); this.godfx.swapDepth(depth); this.ships.swapDepth(depth); }, this.perCascade);
@@ -679,23 +706,31 @@ export class Renderer {
     atmoVis.length = 0;
     if (SW_ATMO) for (const v of this.planets.values()) if (v.atmo.has && this.shellVisible(v, pose)) atmoVis.push(v);
     atmoVis.sort((a, b) => this.distOf(b, pose) - this.distOf(a, pose));
+    let runAo: ((wet: boolean) => void) | null = null;
     if (aoS) {
       if (primaryVis) _sunView.copy(primaryVis.uniforms.uSunDirView.value as Vector3); else _sunView.set(0, 0, -1);
       const ss = (a: number, b: number, x: number) => smoothstepN(a, b, x);
       // sky / direct-sun irradiance: ~0.13 under a high sun (the sky fill is art-directed down, atmosphere.ts
       // SKY_FILL), the sky wins as the sun sets
       const skyRatio = 0.13 + 0.87 * (1 - ss(0.0, 0.45, camSunEl));
-      perfmon.mark('post:gtao');
       // (PERF s15 cuts #6 / #7: targets idle until after the first composite lent to the AO — the scene copy is written
       // next by the copy for the water; atmoB, unless it holds last frame's image the water is about to reflect
       // (pipeline PREV_ALIAS after an even number of composites), is written next by a second composite or the FX)
-      const blurTo = SW_AOBLUR && atmoVis.length > 0 && !(post.prevValid && post.prevTex === post.atmoB.texture) ? post.atmoB : null;
-      this.gtao.compute(r, this.fsq, aoS, post.depthTexture, cam.projectionMatrixInverse, cam.projectionMatrix, cam.far, post.w, post.h, this.frameNo, _sunView, skyRatio, ss(-0.02, 0.06, camSunEl),
-        SW_AOALIAS ? post.sceneCopy : null, blurTo);
+      // (stage 1, `?aowater=0` off) with water in view the AO runs AFTER the water, on the same opaque depth (the copy for
+      // the water): ground the water hides is left out (gtao.ts AO_WATER). Full size on Ultra, 60 reads a pixel, over the
+      // sea bed under every pixel of sea, all of it thrown away by the apply
+      runAo = (wet) => {
+        perfmon.mark('post:gtao');
+        const blurTo = SW_AOBLUR && atmoVis.length > 0 && (wet || !(post.prevValid && post.prevTex === post.atmoB.texture)) ? post.atmoB : null;
+        this.gtao.compute(r, this.fsq, aoS, wet ? post.linDepth.texture : post.depthTexture, cam.projectionMatrixInverse, cam.projectionMatrix, cam.far, post.w, post.h, this.frameNo, _sunView, skyRatio, ss(-0.02, 0.06, camSunEl),
+          SW_AOALIAS && !(wet && this.ships.fx.wantsSceneCopy) ? post.sceneCopy : null, blurTo, wet ? post.depthTexture : null);
+      };
     }
     // ── water (reads copies of colour and linear depth) ──
     let anyWater = false;
     for (const vis of this.planets.values()) if (vis.lod.stats.waterPatches > 0) anyWater = true;
+    const aoWet = SW_AOWATER && SW_WCOPY && SW_WATER && !SW_WSINGLE && anyWater;
+    if (!aoWet) runAo?.(false);
     perfmon.mark('post:copies');
     if (SW_WCOPY) post.copyForWater(r, this.fsq, cam.far, anyWater || this.ships.fx.wantsSceneCopy || !SKIP_COPY);
     // ground decals and FX lights (brush, reticles, the hand's shadow, crater glow, cracks…) under the water and haze
@@ -721,6 +756,7 @@ export class Renderer {
       r.autoClear = true;
       cam.layers.set(0);
     }
+    if (aoWet) runAo?.(true);
     this.stats.shadowCalls = callsShadow - callsPre;
     this.stats.shadowTris = trisShadow - trisPre;
     this.stats.sceneCalls = callsScene - callsShadow;
@@ -906,11 +942,18 @@ export class Renderer {
     const still = this.cutFrames === 0 && this.poseStill(pose);
     perfmon.mark('post:photo');
     const finishIn = this.photoPost.apply(r, this.fsq, input, post.linDepth.texture, post.w, post.h, still);
+    let full = finishIn;
+    if (this.up) {
+      perfmon.mark('post:upscale');
+      full = this.up.resolve(r, this.fsq, finishIn, post.depthTexture, post.exposureTexture(), cam, primaryVis ? this.primaryId : -1,
+        primaryVis ? primaryVis.group.matrixWorld : null, primaryVis ? primaryVis.camBody.length() + 2 * primaryVis.pv.params.radius : 0);
+    }
     // (additive, god layer: an eclipse darkens the land — the auto-exposure must not simply lift it back to day)
     const evGod = this.godfx.exposureEV;
     this.settings.exposureBias += evGod;
-    post.finish(r, this.fsq, finishIn, this.photoPost.settings(this.settings, this.photoSettings), sun, dt, time, null);
+    post.finish(r, this.fsq, full, this.photoPost.settings(this.settings, this.photoSettings), sun, dt, time, null);
     this.settings.exposureBias -= evGod;
+    this.up?.restore(cam);
     if (this.cutFrames > 0) this.cutFrames--;
     perfmon.end('post');
     // (ROADMAP step 4) from here (the next frame's updates, a worker's landing between frames) uploads wait for the
@@ -986,7 +1029,11 @@ export class Renderer {
   private readonly cascadeF = new Frustum();
   /** (stage 1) one cascade's half-spaces for every caster test of the pass; the switches can be turned at run time (the
    * pixel proof compares both in one page) */
-  private readonly cullPass = new CullPass();
+  private readonly cullPass = [new CullPass(), new CullPass(), new CullPass(), new CullPass()];
+  private readonly cullFloor = [0, 0, 0, 0];
+  private cullBed = false;
+  private readonly viewPass = new CullPass();
+  private readonly cullLists: (CullPass | null)[] = [null, null, null, null, null];
   readonly landCull = { bed: BED_CAST, slab: SH_SLAB };
   private shadowCull(vis: PlanetVisual, sunEl: number): void {
     this.cullVis = vis;
@@ -998,6 +1045,35 @@ export class Renderer {
     this.cullMargin = Math.min(450, Math.max(40, (40 * Math.sqrt(1 - el * el)) / el));
     // the view direction in the body frame
     this.cullView.set(0, 0, -1).applyQuaternion(this.camera.quaternion).applyQuaternion(_q4.copy(vis.group.quaternion).invert());
+  }
+  /**
+   * (stage 1, planet/shadowcull.ts) this frame's caster tests, one per cascade, worked out before the uploads so that
+   * the trees' lists go up with them: the lowest ground that is seen in the slab of view depths reading the cascade (let
+   * out by the filter's kernel and a camera step), the light box, the slab.
+   */
+  private planCascades(vis: PlanetVisual): void {
+    const sh = this.shadows, inv = _m4c.copy(vis.group.matrixWorld).invert(), R = vis.pv.params.radius;
+    const bed = this.cullBed = this.landCull.bed && DEEPBED && !WSPILL && this.debugView === 0;
+    for (let k = 0; k < sh.cascades; k++) {
+      _cc.copy(sh.centers[k]).applyMatrix4(inv);
+      const r = sh.radii[k], nearSplit = k >= 1 ? sh.splits[k - 1] : 0, slack = slabSlack(sh.texel[k], sh.splits[k]);
+      const near = k >= 1 ? nearSplit - slack : -Infinity, far = k < sh.cascades - 1 ? sh.splits[k] + slack : Infinity;
+      const floor = bed ? vis.lod.seenFloorNear(_cc.x, _cc.y, _cc.z, r, vis.camBody, this.cullView, near, far)
+        : vis.lod.groundFloorNear(_cc.x, _cc.y, _cc.z, r, vis.camBody, this.cullView, nearSplit);
+      this.cullFloor[k] = floor;
+      cascadePass(this.cullPass[k], vis.uniforms.uSunDirBody.value as Vector3, this.cullView, vis.camBody, _cc, r,
+        Number.isFinite(floor) ? R + floor : -Infinity, near, far, sh.cascadeFrustum(k, this.cascadeF), vis.group.matrixWorld, sh.texel[k]);
+    }
+  }
+  /** (life/treecull.ts) every planet's tree lists of this frame: the cascades that are drawn and the view */
+  private listTrees(primary: PlanetVisual | null, shadows: boolean): void {
+    for (const v of this.planets.values()) {
+      const L = this.cullLists, sh = shadows && v === primary;
+      for (let k = 0; k < 4; k++) L[k] = sh && k < this.shadows.cascades ? this.cullPass[k] : null;
+      this.viewPass.reset(false).addFrustum(this.frustum, v.group.matrixWorld, 0, 6, 0.25, false);
+      L[4] = this.viewPass;
+      v.vegetation.buildLists(L, v.camBody);
+    }
   }
   /** before cascade k: the ground nearer than the previous split (less the shadow reach) stays out; people and animals
    * only in the first two cascades (a texel of the last is metres wide); k < 0 restores everything */
@@ -1017,13 +1093,7 @@ export class Renderer {
       _cc.copy(sh.centers[k]).applyMatrix4(_m4c.copy(vis.group.matrixWorld).invert());
       const r = sh.radii[k];
       const nearSplit = k >= 1 ? sh.splits[k - 1] : 0;
-      const LC = this.landCull, bed = LC.bed && DEEPBED && !WSPILL && this.debugView === 0;
-      // (the slab of view depths that reads this cascade, let out by the filter's kernel and a camera step)
-      const slack = slabSlack(sh.texel[k], sh.splits[k]), slabNear = nearSplit - slack, slabFar = sh.splits[k] + slack;
-      const floor = bed ? vis.lod.seenFloorNear(_cc.x, _cc.y, _cc.z, r, vis.camBody, this.cullView, slabNear, slabFar)
-        : vis.lod.groundFloorNear(_cc.x, _cc.y, _cc.z, r, vis.camBody, this.cullView, nearSplit);
-      const pass = LC.slab && !SH_CACHE ? cascadePass(this.cullPass, vis.uniforms.uSunDirBody.value as Vector3, this.cullView, vis.camBody, _cc, r,
-        Number.isFinite(floor) ? vis.pv.params.radius + floor : -Infinity, slabNear, slabFar, sh.cascadeFrustum(k, this.cascadeF), vis.group.matrixWorld, sh.texel[k]) : null;
+      const bed = this.cullBed, floor = this.cullFloor[k], pass = this.landCull.slab && !SH_CACHE ? this.cullPass[k] : null;
       const el0 = Math.asin(Math.max(-1, Math.min(1, this.cullSinEl)));
       const reach = { cx: _cc.x, cy: _cc.y, cz: _cc.z, r, el0, floor, bed, pass };
       vis.lod.shadowCascade(k, vis.camBody, this.cullView, nearSplit, sh.cascadeFrustum(k, this.cascadeF), vis.group.matrixWorld, reach);
@@ -1281,6 +1351,7 @@ export class Renderer {
     this.planets.clear();
     this.post.dispose();
     this.gtao.dispose();
+    this.up?.dispose();
     this.shadows.dispose();
     this.three.dispose();
   }

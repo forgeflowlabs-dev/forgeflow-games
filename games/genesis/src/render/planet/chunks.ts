@@ -40,7 +40,7 @@ import { perfSwitch } from '../perfswitch.ts';
 import { FREEZE, freezeLandTick } from '../freeze.ts';
 import { earlyGeo } from '../uploadsched.ts';
 import { registerPageWorker } from '../pagerelease.ts';
-import { SEA_HORIZON, SEA_STEP, SeaHorizon, disposeSeaGeometry, seaGeometry } from './seasheet.ts';
+import { BED_HIDE, SEA_HORIZON, SEA_STEP, SeaHorizon, disposeSeaGeometry, seaGeometry } from './seasheet.ts';
 
 export { PATCH_RES };
 import { TCACHE, tcInitPage } from './tcache.ts';
@@ -152,6 +152,16 @@ function browserPatchPort(): PatchPort | null {
 let nextLodId = 1;
 /** patch builds in flight per planet (a frame's requests beyond this wait for a later frame) */
 const MAX_INFLIGHT = 192;
+/**
+ * Stage 1 (fps-land) `?landcap=0` = as before. A moving camera landed every patch the workers had ready (40-111 a frame
+ * against a budget of 24: each is 130 kB of vertices copied, uploaded, and often a new 2 MB page), in the order asked,
+ * with those the view had left behind since: 9,200 patches in one 15 s zoom. Now a frame lands at most its budget; a
+ * patch the last frame's walk no longer asked for is thrown away unlanded; and what is asked and landed goes by what it
+ * does for the picture: the patches that complete the coarsest, largest and nearly finished places first.
+ */
+export const LAND_CAP = perfSwitch('landcap');
+/** patches asked of the workers ahead of their landing, in frames of the landing budget */
+const LAND_AHEAD = 3;
 /** PERF s17: prefetched children stay in use and are asked for only into free cache room (no churn at rest) */
 const PREFETCH_KEEP = perfSwitch('prefetchkeep', true);
 
@@ -175,7 +185,16 @@ export class Patch {
   /** the lowest ground of its dry cells (Infinity: all under water), and its lowest / highest water level (no water: Infinity / -Infinity) */
   dryMin = 0; levMin = Infinity; levMax = -Infinity;
   hasWater = false;
+  /** (stage 1, fps-water) drawn this frame as its water sheet alone: no ray through that water reaches the ground (seenFloor) */
+  bedHidden = false;
   boundsVersion = -1;
+  /** (LAND_CAP) the frame this patch was last asked for, and the built ancestor drawn in its place (null: prefetched) */
+  askFrame = -1;
+  askFor: Patch | null = null;
+  /** asked for only to sharpen the place on the way (two levels under what stands there), not the level the view wants */
+  askMid = false;
+  /** (LAND_CAP, on that ancestor) the frame its missing patches were last counted, how many, its size on screen */
+  missFrame = -1; miss = 0; missSize = 0;
   cells: Int32Array | null = null;
   /** the cells the patch's vertices actually interpolate (set when its geometry is built): exact water presence */
   vcells: Int32Array | null = null;
@@ -834,7 +853,7 @@ export class ChunkLOD {
   terrainLayerMask = 0;
   castShadows = false;
   waterEnabled = true;
-  stats = { patches: 0, waterPatches: 0, builtTotal: 0, horizonCulled: 0 };
+  stats = { patches: 0, waterPatches: 0, builtTotal: 0, horizonCulled: 0, bedsHidden: 0 };
   /** this frame's silhouette split boost (see SILHOUETTE_SPLIT), set by select() */
   silK = SILHOUETTE_SPLIT;
 
@@ -1091,6 +1110,15 @@ export class ChunkLOD {
   private ensureGeometry(p: Patch, budget: boolean): boolean {
     if (p.built) return true;
     if (budget && this.port) {
+      if (this.landCap) {
+        // (listed: sendAsks() sends the best of them after the walk)
+        if (p.askFrame === this.curFrame) return false;
+        p.askFrame = this.curFrame; p.askFor = this.askAnc; p.askMid = this.askMid;
+        const a = this.askAnc;
+        if (a) { if (a.missFrame !== this.curFrame) { a.missFrame = this.curFrame; a.miss = 0; a.missSize = this.size(a.level) / Math.max(1, this.boundDistance(a, this.askCam, this.askCam.length())); } a.miss++; }
+        if (p.pendingSeq < 0) this.asks.push(p);
+        return false;
+      }
       // (asked already: its parent draws until it lands)
       // (a camera cut's budget, 320, asks for the whole new view at once: the workers fill it in a few frames)
       if (p.pendingSeq >= 0 || this.pending.size >= Math.max(MAX_INFLIGHT, this.buildBudgetNow * 2)) return false;
@@ -1132,6 +1160,8 @@ export class ChunkLOD {
    * least — what is left lands next frame). A patch built here meanwhile drops its reply.
    */
   private landReady(): void {
+    if (this.buildBudgetNow >= MAX_INFLIGHT) this.cutAt = this.curFrame;
+    if (this.landCap) { this.landBest(); return; }
     let n = 0;
     while (this.ready.length > 0) {
       // (a cut's frames have no time cap for building; landing keeps one: a few hundred copies in one frame is a hitch)
@@ -1224,6 +1254,84 @@ export class ChunkLOD {
     return L.prof[Math.min(OCC_BINS - 1, Math.max(0, Math.ceil((th / LOCAL_OCC) * OCC_BINS) - 1))];
   }
 
+  /** (LAND_CAP) off: the landing and asking order before it (tests compare both) */
+  landCap = LAND_CAP;
+  private asks: Patch[] = [];
+  private askAnc: Patch | null = null;
+  private askMid = false;
+  private askCam = new Vector3();
+  /** the frame of the select() before this one */
+  private lastSelect = -1;
+  /** the last frame with a camera cut's budget */
+  private cutAt = -1e9;
+  /** patches built by a worker and thrown away unlanded (the view had moved on) */
+  droppedTotal = 0;
+  /** patches landed this frame (stats, tests) */
+  landedNow = 0;
+
+  /** what a wanted patch does for the picture: the size on screen of the coarse patch drawn in its place, more the
+   * fewer are missing under it; a prefetched one (nothing drawn in its place) after every wanted one */
+  private askScore(p: Patch): number {
+    const a = p.askFor;
+    return a ? 1 + (a.missSize * (p.askMid ? 6 : 1 + p.level - a.level)) / (p.askMid ? 1 : Math.sqrt(Math.max(1, a.miss))) : 1 / (1 + p.level);
+  }
+
+  /** (LAND_CAP) land at most the frame's budget, the best first; what the last walk did not want goes back unlanded */
+  private landBest(): void {
+    this.landedNow = 0;
+    if (!this.ready.length) return;
+    // (a camera cut, and the few frames its view takes to fill: nobody sees a hitch there, a coarse ground they do)
+    const cut = this.curFrame - this.cutAt <= 20;
+    const keep: { r: PatchReply; p: Patch; s: number }[] = [];
+    for (const r of this.ready) {
+      const p = this.pending.get(r.seq);
+      if (!p || p.built || p.pendingSeq !== r.seq) { this.pending.delete(r.seq); if (p) p.pendingSeq = -1; this.giveBack(r); continue; }
+      // (asked for by the last walk, or a node it went through: an ancestor of what it wants)
+      if (p.askFrame < this.lastSelect && p.lastUsed < this.lastSelect) { this.pending.delete(r.seq); p.pendingSeq = -1; this.droppedTotal++; this.giveBack(r); continue; }
+      keep.push({ r, p, s: this.askScore(p) });
+    }
+    keep.sort((a, b) => b.s - a.s || a.r.seq - b.r.seq);
+    // (what the picture waits for may take a quarter more than the budget; what is only built ahead stays inside it)
+    const pre = cut ? Infinity : Math.max(BUILD_MIN * 2, this.buildBudgetNow), cap = pre * 1.25;
+    let n = 0;
+    for (; n < keep.length && n < (keep[n].p.askFor ? cap : pre); n++) {
+      // (a cut's frames have no time cap for building; landing keeps one: a few hundred copies in one frame is a hitch)
+      if (n >= BUILD_MIN * 2 && performance.now() - this.buildT0 > (this.buildMsNow > 0 ? this.buildMsNow : 8)) break;
+      const { r, p } = keep[n];
+      this.pending.delete(r.seq);
+      p.pendingSeq = -1;
+      this.updateBounds(p);
+      p.vcells = r.vcells;
+      this.store(p, geometryOf(r, p.sphere));
+      this.landedTotal++;
+      this.giveBack(r);
+    }
+    this.landedNow = n;
+    this.ready = keep.slice(n).map((k) => k.r);
+  }
+  private giveBack(r: PatchReply): void { if (this.recycle.length < MAX_INFLIGHT) this.recycle.push(r.attrs.map((x) => x.buffer as ArrayBuffer)); }
+
+  /** (LAND_CAP) after the walk: ask the workers for the best of what is missing, a few frames' landings ahead */
+  private sendAsks(): void {
+    const cut = this.curFrame - this.cutAt <= 20;
+    const room = (cut ? Math.max(MAX_INFLIGHT, this.buildBudgetNow * 2) : Math.min(MAX_INFLIGHT, LAND_AHEAD * Math.max(16, this.buildBudgetNow))) - this.pending.size;
+    const A = this.asks;
+    if (room > 0 && A.length && this.port) {
+      const o = A.length > 1 ? A.map((p) => ({ p, s: this.askScore(p) })).sort((a, b) => b.s - a.s) : [{ p: A[0], s: 0 }];
+      for (let i = 0; i < o.length && i < room; i++) {
+        const p = o[i].p;
+        // (ahead of need: only into free cache room)
+        if (!p.askFor && this.live.size + this.pending.size >= this.cacheBudget()) break;
+        const seq = ++this.seq;
+        p.pendingSeq = seq;
+        this.pending.set(seq, p);
+        const recycle = this.recycle.pop() ?? [];
+        this.port.send({ k: 'build', id: this.lodId, seq, face: p.face, level: p.level, a: p.a, b: p.b, c: p.c, recycle }, recycle);
+      }
+    }
+    A.length = 0;
+  }
+
   select(ctx: ChunkSelectContext): Patch[] {
     // (`?freeze=1`, ROADMAP step 2) landing has converged once nothing landed, queued or built for a while: then it stops
     freezeLandTick(this.lodId, this.ready.length > 0 || this.pending.size > 0 || this.builtThisFrame > 0, ctx.camBody.x, ctx.camBody.y, ctx.camBody.z);
@@ -1251,6 +1359,8 @@ export class ChunkLOD {
     this.updateLocalOccluder(cam, rc);
     // (stage 1, seasheet.ts) ... and the open sea's own horizon, per compass sector, for the patches wholly under it
     if (SEA_HORIZON) this.seaHorizon.update(this.grid, this.radius, cam, this.fields.surface, this.fields.waterLevel, this.fields.waterDepth, this.occ.margin, ctx.tide ? 0 : ctx.sea ?? 2.2);
+    this.askCam.copy(cam);
+    this.askAnc = null;
     const visit = (p: Patch): boolean => {
       this.updateBounds(p);
       if (!this.aboveHorizon(p, cam, rc, rOcc)) { p.split = false; return true; }
@@ -1289,7 +1399,15 @@ export class ChunkLOD {
           const kids = p.makeChildren();
           const mark = out.length;
           let all = true;
+          const anc = this.askAnc;
+          // (LAND_CAP: a place whose finished patches are many levels away is also given one two levels finer than what
+          // stands there now, so it sharpens on the way instead of waiting for all of them)
+          if (this.landCap && anc && !p.built && p.level === anc.level + 2) { this.askMid = true; this.ensureGeometry(p, true); this.askMid = false; }
+          // (the first two levels are made here at once, as where they stand in for what is missing: every ask has an ancestor)
+          if (this.landCap && p.level <= 1 && !p.built) this.ensureGeometry(p, false);
+          if (p.built) this.askAnc = p;
           for (const k of kids) if (!visit(k)) all = false;
+          this.askAnc = anc;
           if (all) { p.split = true; return true; }
           out.length = mark;
         }
@@ -1301,12 +1419,15 @@ export class ChunkLOD {
         // eviction's first victims once the cache was full and the next frame asked for them again: at rest, with the
         // camera still, 40-100 patches a frame built, landed and evicted forever (the babel town on the low preset)
         if (!split && p.built && p.level < this.maxLevel && d < rSplit * 1.35) {
+          const anc = this.askAnc;
+          this.askAnc = null;
           if (PREFETCH_KEEP) {
             for (const k of p.makeChildren()) {
               if (k.built) { k.lastUsed = ctx.frame; continue; }
               if (this.pending.size < MAX_INFLIGHT / 2 && this.live.size + this.pending.size < this.cacheBudget()) this.ensureGeometry(k, true);
             }
           } else if (this.pending.size < MAX_INFLIGHT / 2) for (const k of p.makeChildren()) this.ensureGeometry(k, true);
+          this.askAnc = anc;
         }
         if (p.built) { out.push(p); return true; }
         if (p.level <= 1) { this.ensureGeometry(p, false); out.push(p); return true; }
@@ -1329,10 +1450,12 @@ export class ChunkLOD {
       return true;
     };
     for (const r of this.roots) visit(r);
+    if (this.landCap) this.sendAsks();
+    this.lastSelect = ctx.frame;
     // visibility per batch slot: last frame's patches off, this frame's on (a patch that turned wet since it was
     // built takes a water slot now, copied from its terrain slot; one that dried keeps its slot, hidden)
     for (const p of this.selected) this.showPatch(p, false, false);
-    let water = 0;
+    let water = 0, beds = 0;
     for (const p of out) {
       p.lastUsed = ctx.frame;
       if (!p.built) continue;
@@ -1341,12 +1464,18 @@ export class ChunkLOD {
         const geo = this.batch(p.level, false).extract(p.tSlot);
         p.wSlot = this.batch(p.level, true).alloc(geo);
       }
+      // (`?bedhide=0` off) a sea bed the terrain shader would paint black over its whole patch (terrainmat DEEPBED: over 48 m
+      // of water along the eye's ray, 5e-5 of it left) is not drawn at all: the water shader finds open depth there and
+      // shows the same full 400 m of water
+      p.bedHidden = BED_HIDE && wet && p.castMax <= this.seenFloor(p, cam);
+      if (p.bedHidden) beds++;
       this.showPatch(p, true, wet);
       if (wet) water++;
     }
     this.selected = out;
     this.stats.patches = out.length;
     this.stats.waterPatches = water;
+    this.stats.bedsHidden = beds;
     this.evict(ctx.frame);
     return out;
   }
@@ -1424,7 +1553,7 @@ export class ChunkLOD {
     for (const p of this.selected) {
       if (!p.built) continue;
       const tb = this.tBatch[p.level]!;
-      if (k < 0) { tb.show(p.tSlot, true); drawn++; continue; }
+      if (k < 0) { tb.show(p.tSlot, !p.bedHidden); drawn++; continue; }
       let on = true;
       let run = Infinity;
       const c = p.sphere.center;
@@ -1460,7 +1589,7 @@ export class ChunkLOD {
 
   private showPatch(p: Patch, on: boolean, water: boolean): void {
     if (!p.built) return;
-    this.tBatch[p.level]?.show(p.tSlot, on);
+    this.tBatch[p.level]?.show(p.tSlot, on && !p.bedHidden);
     if (WATER_SHARE) this.tBatch[p.level]?.showWater(p.tSlot, on && water);
     else if (p.wSlot >= 0) this.wBatch[p.level]?.show(p.wSlot, on && water);
   }

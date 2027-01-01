@@ -18,7 +18,7 @@
 // The index buffer also leaves out the terrain's skirts (192 triangles of zero area per patch on the water).
 //
 // `?seastep=0` = every lattice vertex, as before (needs seapix, oceanfast.ts: `?seapix=0` turns both off).
-// `?seahorizon=0` = patches beyond the sea's own horizon are drawn again.
+// `?seahorizon=0` = patches beyond the sea's own horizon are drawn again. `?bedhide=0` = so is ground no eye ray reaches.
 
 import { BufferGeometry, Uint16BufferAttribute, type Vector3 } from 'three';
 import { perfNum, perfNumEff, perfSwitch } from '../perfswitch.ts';
@@ -32,6 +32,8 @@ export const SEA_PIX = perfSwitch('seapix') && perfNumEff('wfast', 3) === 3;
 export const SEA_STEP = perfSwitch('seastep') && SEA_PIX;
 /** patches wholly beyond the sea's horizon are not drawn */
 export const SEA_HORIZON = perfSwitch('seahorizon');
+/** ground patches no ray through the water can reach are not drawn (ChunkLOD.select; the rule is the terrain shader's own DEEPBED) */
+export const BED_HIDE = perfSwitch('bedhide') && perfNumEff('deepbed', 1) === 1 && perfSwitch('water') && perfSwitch('watershare');
 /** (probes) one step for every sheet: 1, 2, 4 or 8 */
 const FORCE = perfNum('seaforce');
 /** the coarsest step (log2) */

@@ -58,6 +58,8 @@ export interface ToastActions {
   select?(ref: EntityRef): void;
   /** send a command (a prayer's "Answer" on its toast) */
   cmd?(c: Command): void;
+  /** every event told here, as it comes (time eases for a great one, a first one has its hint: ui/decision.ts, whispers.ts) */
+  note?(e: SimEvent): void;
 }
 
 const ICONS: Record<ToastKind, string> = {
@@ -290,6 +292,7 @@ export class Toasts {
       // the world ran back: what was told of the undone time is taken back (its toasts, its news still waiting)
       if (e.t === 'rewind') { this.dropAfter(typeof e.a === 'number' ? e.a : e.tick); this.forgetTick = -1; }
       else if (this.forgetTick >= 0 && e.tick > this.forgetTick) continue;
+      this.actions.note?.(e);
       this.curTick = e.tick;
       try { this.onEvent(view, e, now); } finally { this.curTick = null; }
     }

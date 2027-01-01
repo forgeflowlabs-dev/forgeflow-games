@@ -61,7 +61,8 @@ import { Credits } from './credits.ts';
 import { GodPanel, SignPicker, type GodRow, type SacredPlaceRow } from './living.ts';
 import { Invent } from './invent.ts';
 import { humanize } from './words.ts';
-import { DecisionCard, CovenantConfirm, towerCard } from './decision.ts';
+import { DecisionCard, CovenantConfirm, openMomentOf, towerCard } from './decision.ts';
+import { Whispers } from './whispers.ts';
 import { reachPollArgs } from './reach.ts';
 
 export interface ShellDeps {
@@ -145,6 +146,7 @@ export class Shell {
   readonly decision: DecisionCard;
   /** ARC §4.4: the confirm a cast the promise forbids shows */
   readonly covenant: CovenantConfirm;
+  readonly whispers: Whispers;
   readonly palette: Palette;
   readonly radial: Radial;
   readonly freeform: Freeform;
@@ -230,6 +232,7 @@ export class Shell {
     const root = this.hud.root, world = this.hud.world;
     this.hud.toasts.actions.select = (ref: EntityRef) => host.select(ref);
     this.hud.toasts.actions.cmd = (c) => { void host.cmd(c); };
+    this.hud.toasts.actions.note = (e) => { if (!this.opening.isActive) this.decision.tell(e.t); this.whispers.note(e); };
     this.hud.toasts.words = (text, planet) => {
       const p = planet ?? host.primary();
       return humanize(host.view, p, text, { dayHours: host.view.planet(p)?.params.dayHours });
@@ -243,6 +246,7 @@ export class Shell {
       lookAt: (planet, pos, dist, lift) => host.lookAt(planet, [pos[0], pos[1], pos[2]], dist, lift),
     });
     this.covenant = new CovenantConfirm(root);
+    this.whispers = new Whispers(root);
     this.inspector = new Inspector(root, {
       query: (q, args) => host.query(q, args),
       cmd: (c) => host.cmd(c),
@@ -903,7 +907,7 @@ export class Shell {
    * lets go of it and a decision card that eased time will not restore the speed from before it (the '1' key after 1000x
    * stays at 1x when the card is answered).
    */
-  private playerSpeed(): void { this.time.playerSpeed(); this.decision.state.playerSpeed(); }
+  private playerSpeed(): void { this.time.playerSpeed(); this.decision.state.playerSpeed(); this.decision.great.playerSpeed(); }
 
   /** the code part of the aimed throw's bound key (for tests / hints) */
   throwCode(): string { return splitCombo(this.host.keybinds.keysOf('hand.throw')[0] ?? 'Shift+KeyE').code; }
@@ -1243,7 +1247,8 @@ export class Shell {
     void dt;
     const f = this.deps.hudFrame();
     const dpv = host.view.planet(host.primary());
-    if (dpv) this.decision.update(dpv.id, dpv.towers, dpv.settlements, (t) => host.view.calendar(dpv, t).year, host.view.renderTick, dpv.covenantOffer);
+    if (dpv) this.decision.update(dpv.id, dpv.towers, dpv.settlements, (t) => host.view.calendar(dpv, t).year, host.view.renderTick, dpv.covenantOffer, openMomentOf(host.view.planets));
+    this.whispers.frame(performance.now(), hush || this.opening.isActive || this.title.isOpen || this.photo.isActive, this.hud.pool());
     this.hud.update({
       ...f,
       labels: host.prefs.value.ui.labels,

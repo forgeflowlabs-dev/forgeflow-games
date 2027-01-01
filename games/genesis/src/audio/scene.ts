@@ -18,7 +18,7 @@
 import type {
   DisasterView, FieldName, HandView, MoverBlock, PlanetParams, SettlementView, ShipView, StarView, WeatherView,
 } from '../sim/types.ts';
-import { SettlementFlag } from '../sim/types.ts';
+import { AnimState, SettlementFlag } from '../sim/types.ts';
 import { groundHeight, type GroundSource } from '../sim/grid/surface.ts';
 import type { CultureMusic } from './music.ts';
 import weatherData from '../data/weather.json' with { type: 'json' };
@@ -38,6 +38,8 @@ export interface ScenePlanet {
   weather: WeatherView[];
   disasters: DisasterView[];
   animals?: MoverBlock;
+  /** the people (who sleeps, chops, builds: what a town sounds like) */
+  agents?: MoverBlock;
   center: ArrayLike<number>;
   quat: ArrayLike<number>;
   /** system-frame unit vector toward the star as the sim heats */
@@ -69,20 +71,25 @@ export interface ListenerState {
 
 export interface SceneLayers {
   wind: number; windPitch: number; gust: number;
-  surf: number; sea: number;
+  /** leaves and standing crops stirring in a breeze */
+  leaves: number; crops: number;
+  /** surf: waves breaking on a shore; lap: small water against a bank; sea: the open water's own waves */
+  surf: number; lap: number; sea: number;
   birds: number; insects: number; cicadas: number; frogs: number;
   rain: number; hail: number; snow: number; sand: number; ash: number; acid: number; blood: number;
   /** distant thunder rolls per minute (real time) */
   thunderRate: number;
-  fire: number; lava: number; crowd: number; stream: number;
+  fire: number; lava: number; crowd: number;
+  /** running water: a brook, a river (by how deep and fast it runs) */
+  stream: number; river: number;
   space: number; heartbeat: number; underwater: number;
-  /** 0..1 high-frequency damping of the whole ambience (snow, fog, under water) */
+  /** 0..1 high-frequency damping of the whole ambience (snow, fog, under water, the world heard from high up) */
   hush: number;
   /** ground rumble from quakes and their kin */
   quake: number;
 }
 
-export type EmitterKind = 'fire' | 'crowd' | 'lava' | 'disaster' | 'storm' | 'ship' | 'herd';
+export type EmitterKind = 'fire' | 'crowd' | 'lava' | 'disaster' | 'storm' | 'ship' | 'herd' | 'fight';
 
 export interface SceneEmitter {
   /** stable identity across probes ('fire:1203', 'st:4', 'dis:9', …) */
@@ -101,8 +108,23 @@ export interface SceneEmitter {
   size: number;
   /** kind-specific extra: ship progress, disaster progress, herd nocturnal flag */
   param: number;
+  /** a town: what its people are doing (crowd) */
+  town?: TownSound;
   /** 0..1: the listener is inside it (envelops rather than points) */
   spread: number;
+}
+
+/** what there is to hear of a town */
+export interface TownSound {
+  /** 0..1 share of its people who are up and about */
+  awake: number;
+  /** people at it now: felling, building, at the stones, at their trade, children at play, a dance */
+  chop: number; build: number; dig: number; work: number; play: number; dance: number;
+  /** it keeps animals; it has boats */
+  herds: boolean; port: boolean;
+  /** 0..1 the hour around sunrise (the cock crows) */
+  dawn: number;
+  era: string;
 }
 
 export interface MusicCandidate {
@@ -133,10 +155,16 @@ export interface AudioScene {
   /** °C at the listener */
   temp: number;
   windSpeed: number;
+  /** 0..1 how wooded it is under the camera */
+  trees: number;
+  /** 0..1 how high the waves run (the wind over the water): 0 a mirror, 1 a storm sea */
+  waves: number;
   layers: SceneLayers;
   birds: BirdPalette;
   /** listener-local unit direction toward the open water (null: none around) */
   coast: [number, number, number] | null;
+  /** body-frame unit vector toward the nearest running water (re-projected every frame); null: none in hearing */
+  riverBody: [number, number, number] | null;
   emitters: SceneEmitter[];
   music: MusicCandidate[];
   /** 0..1 weight of the orbital score */
@@ -152,9 +180,9 @@ export interface AudioScene {
 
 export function emptyLayers(): SceneLayers {
   return {
-    wind: 0, windPitch: 0, gust: 0, surf: 0, sea: 0, birds: 0, insects: 0, cicadas: 0, frogs: 0,
+    wind: 0, windPitch: 0, gust: 0, leaves: 0, crops: 0, surf: 0, lap: 0, sea: 0, birds: 0, insects: 0, cicadas: 0, frogs: 0,
     rain: 0, hail: 0, snow: 0, sand: 0, ash: 0, acid: 0, blood: 0, thunderRate: 0,
-    fire: 0, lava: 0, crowd: 0, stream: 0, space: 0, heartbeat: 0, underwater: 0, hush: 0, quake: 0,
+    fire: 0, lava: 0, crowd: 0, stream: 0, river: 0, space: 0, heartbeat: 0, underwater: 0, hush: 0, quake: 0,
   };
 }
 
@@ -296,9 +324,18 @@ interface CellCache { version: number; cells: number[] }
  *  the thunderstorm it came in, inaudible; the act the player chose must be heard over the weather it rides in */
 export const CALLED_FLOOR = 0.45;
 
-/** wind-bed gate (scene units of `windDrive`): about 3 m/s to open, 2 m/s to close, at ground level */
-const WIND_OPEN = 0.02;
-const WIND_CLOSE = 0.008;
+/**
+ * The wind is heard only when it really blows (the owner, 2026-11-13 and 2027-01-01: "heavy wind … always"; half the
+ * land has 5 m/s on any day). Below WIND_FROM there is none at any height; it is full in a gale. The gate (in units of
+ * `windDrive`) opens at about 9 m/s and closes at about 8.
+ */
+export const WIND_FROM = 7;
+export const WIND_FULL = 24;
+const WIND_OPEN = 0.03;
+const WIND_CLOSE = 0.01;
+
+/** how well the small sounds under the camera (birds, leaves, insects, a brook) carry to `alt` metres up */
+export function carry(alt: number): number { return 1 / (1 + Math.pow(Math.max(0, alt) / 230, 1.6)); }
 
 export class SceneProbe {
   /** disasters the god called ('planet:id', newest last, at most 64) */
@@ -320,8 +357,8 @@ export class SceneProbe {
   probe(w: SceneWorld, L: ListenerState): AudioScene {
     const sc: AudioScene = {
       planet: -1, alt: Math.max(0, L.altitude), radius: 0, inAir: 0, space: 1, airless: true, day: 0, dusk: 0, temp: 0,
-      windSpeed: 0, layers: emptyLayers(), birds: emptyBirds(), coast: null, emitters: [], music: [], orbital: 1, hand: null,
-      coastBody: null,
+      windSpeed: 0, trees: 0, waves: 0, layers: emptyLayers(), birds: emptyBirds(), coast: null, emitters: [], music: [], orbital: 1, hand: null,
+      coastBody: null, riverBody: null,
     };
     const pv = this.pickPlanet(w, L);
     if (!pv) {
@@ -378,6 +415,7 @@ export class SceneProbe {
     // ── light ──
     rotateInv(pv.quat, pv.sunDir[0], pv.sunDir[1], pv.sunDir[2], t);
     const sinE = dx * t[0] + dy * t[1] + dz * t[2];
+    const sunY = t[1];
     let light = Math.exp(-Math.max(0, pv.params.atmosphere?.dust ?? 0) * 0.45);
     for (const d of pv.disasters) {
       if (d.kind === 'eclipse') light *= 1 - clamp01(d.params?.coverage ?? 0.8) * 0.9;
@@ -401,8 +439,20 @@ export class SceneProbe {
     const fWX = F.get('windX'), fWY = F.get('windY'), fWZ = F.get('windZ'), fTemp = F.get('temperature');
     const fSal = F.get('salinity'), fFX = F.get('flowX'), fFY = F.get('flowY'), fFZ = F.get('flowZ');
     const biomeW = new Float64Array(BIOME_AUDIO.length);
+    // the nearest running water: how far, how strong, how big, where
+    let rivD = Infinity, rivS = 0, rivBig = 0, rx = 0, ry = 0, rz = 0;
+    const runs = (c: number, wat: number): number => {
+      if (!fFX || wat < 0.02 || wat > 6 || (fSal?.[c] ?? 0) > 0.1) return 0;
+      const fl = Math.hypot(fFX[c], fFY?.[c] ?? 0, fFZ?.[c] ?? 0);
+      return fl > 0.008 ? clamp01(fl * 6 + 0.1) * clamp01(wat * 3) : 0;
+    };
+    const river = (run: number, wat: number, rho: number, px: number, py: number, pz: number): void => {
+      const d = rho * R;
+      if (run * attenuate(Math.hypot(d, alt), 60) <= rivS * attenuate(Math.hypot(rivD, alt), 60)) return;
+      rivD = d; rivS = run; rivBig = clamp01((wat - 0.25) / 1.2); rx = px; ry = py; rz = pz;
+    };
     let wSum = 0, wWater = 0, sal = 0, wWaterS = 0, cx = 0, cy = 0, cz = 0;
-    let tree = 0, shrub = 0, grass = 0, crop = 0, fire = 0, fireMax = 0, lava = 0, wind = 0, stream = 0;
+    let tree = 0, shrub = 0, grass = 0, crop = 0, fire = 0, fireMax = 0, lava = 0, wind = 0;
     const pType = new Float64Array(8);
     let precip = 0;
     for (let i = 0; i < N_SAMPLES; i++) {
@@ -416,13 +466,12 @@ export class SceneProbe {
       wSum += wgt;
       const wat = fWater?.[c] ?? 0;
       const ice = fIce?.[c] ?? 0;
-      if (wat > 0.4 && ice < 0.1) {
+      const run = ice < 0.1 ? runs(c, wat) : 0;
+      if (run > 0) river(run, wat, rho, px, py, pz);
+      if (wat > 0.4 && ice < 0.1 && run < 0.15) {
         wWater += wgt;
         cx += (px - dx) * wgt; cy += (py - dy) * wgt; cz += (pz - dz) * wgt;
         sal += (fSal?.[c] ?? 0) * wgt; wWaterS += wgt;
-      } else if (wat > 0.02 && wat < 3 && fFX) {
-        const fl = Math.hypot(fFX[c], fFY?.[c] ?? 0, fFZ?.[c] ?? 0);
-        stream += clamp01(fl * 6) * clamp01(wat * 2) * wgt;
       }
       const b = fBiome ? Math.round(fBiome[c]) : 15;
       if (b >= 0 && b < biomeW.length) biomeW[b] += wgt;
@@ -440,7 +489,7 @@ export class SceneProbe {
     // distance to the nearest sample of the other kind (water seen from land, land seen from the water) and the bearing
     const Ss = Math.min(1600, Math.max(S, 160 + alt * 0.6));
     const angS = Ss / R;
-    const c0wet = water0 > 0.4 && (fIce?.[c0] ?? 0) < 0.1;
+    const c0wet = water0 > 0.4 && (fIce?.[c0] ?? 0) < 0.1 && runs(c0, water0) < 0.15;
     let shoreD = Infinity, sx = 0, sy = 0, sz = 0, deep = 0, wetN = 0, salS = 0;
     for (let i = 0; i < 28; i++) {
       const rho = angS * Math.sqrt((i + 0.5) / 28);
@@ -450,15 +499,18 @@ export class SceneProbe {
       const px = dx * cr + tx * sr, py = dy * cr + ty * sr, pz = dz * cr + tz * sr;
       const c = pv.grid.nearestCell(px, py, pz);
       const wat = fWater?.[c] ?? 0;
-      const wet = wat > 0.4 && (fIce?.[c] ?? 0) < 0.1;
+      const run = (fIce?.[c] ?? 0) < 0.1 ? runs(c, wat) : 0;
+      if (run > 0) river(run, wat, rho, px, py, pz);
+      const wet = wat > 0.4 && (fIce?.[c] ?? 0) < 0.1 && run < 0.15;
       if (wet) { wetN++; if (wat > 4) deep++; salS += fSal?.[c] ?? 0; sx += px - dx; sy += py - dy; sz += pz - dz; }
       if (wet !== c0wet) shoreD = Math.min(shoreD, rho * R);
     }
     // (open water all round leaves shoreD infinite: that is the sea's swell, not surf)
     const saline = Math.max(wWaterS > 0 ? sal / wWaterS : 0, wetN ? salS / wetN : 0, wetN ? deep / wetN : 0);
-    tree *= iw; shrub *= iw; grass *= iw; crop *= iw; fire *= iw; lava *= iw; wind *= iw; stream *= iw; precip *= iw;
+    tree *= iw; shrub *= iw; grass *= iw; crop *= iw; fire *= iw; lava *= iw; wind *= iw; precip *= iw;
     for (let b = 0; b < biomeW.length; b++) biomeW[b] *= iw;
     sc.temp = fTemp?.[c0] ?? 15;
+    sc.trees = smoothstep(0.05, 0.45, tree);
     const temp = sc.temp;
 
     // weather systems: storms around the listener raise the wind and bring thunder
@@ -481,23 +533,31 @@ export class SceneProbe {
     sc.windSpeed = wind;
 
     // ── the layers ──
-    const nearS = 1 / (1 + (alt / 160) ** 2);
+    const nearS = carry(alt);
     const midS = 1 / (1 + (alt / 450) ** 2);
     const farS = 1 / (1 + (alt / 900) ** 2);
     const windN = clamp01(wind / 20);
-    const altWind = smoothstep(15, 520, alt);
-    // owner 2026-11-13: the wind was heard 'always', a heavy roar even in calm air near the ground. Calm, low air is now
-    // nearly silent; ordinary breezes stay soft (power curve); altitude and real storms still bring the full roar
-    // 2026-11-15: the 0.03 floor was itself a constant hiss in dead calm; below the gate the bed is exactly zero
-    const windDrive = 0.4 * Math.pow(windN, 1.6) + 0.5 * altWind + 0.6 * stormWind;
+    // the air moves faster higher up, but still air stays silent at every height: the height alone is no wind
+    const aloft = wind * (1 + 0.3 * smoothstep(15, 520, alt));
+    const windDrive = 0.8 * smoothstep(WIND_FROM, WIND_FULL, aloft) + 0.6 * stormWind;
     this.windOpen = windDrive > (this.windOpen ? WIND_CLOSE : WIND_OPEN);
-    lay.wind = this.windOpen ? inAir * clamp01(0.03 + windDrive) : 0;
-    lay.windPitch = clamp01(windN * 0.6 + altWind * 0.45 + stormWind * 0.4 + (temp < -5 ? 0.15 : 0));
+    lay.wind = this.windOpen ? inAir * clamp01(windDrive) : 0;
+    lay.windPitch = clamp01(windN * 0.7 + stormWind * 0.4 + (temp < -5 ? 0.15 : 0));
     lay.gust = clamp01(0.25 + windN * 0.6 + stormWind * 0.5);
-    // waves break at the waterline: as loud as it is near (a lake laps, the sea pounds; wind and storms raise it)
+    const breeze = clamp01(smoothstep(3.5, 13, wind) + 0.5 * stormWind);
+    lay.leaves = inAir * nearS * breeze * clamp01(tree * 1.2 + shrub * 0.5);
+    lay.crops = inAir * nearS * breeze * clamp01(crop * 1.3 + grass * 0.35) * (1 - clamp01(tree));
+    // the water is as loud as its waves are high, and the waves as high as the wind over them: calm water is calm
+    const waves = clamp01(smoothstep(3, 17, wind) + 0.7 * stormWind);
+    sc.waves = waves;
+    // waves break at the waterline: as loud as it is near (a lake laps, the sea pounds); the sea's own swell still
+    // breaks softly on a windless day
     const edge = Number.isFinite(shoreD) ? attenuate(Math.hypot(shoreD, alt), 70 + 0.4 * alt) * (wetN > 1 || c0wet ? 1 : 0.5) : 0;
-    lay.surf = inAir * clamp01(edge * 1.3) * (0.35 + 0.65 * clamp01(saline)) * (0.6 + 0.4 * windN + 0.4 * stormWind);
-    lay.sea = inAir * midS * smoothstep(0.72, 1, wf) * (0.45 + 0.4 * windN + 0.5 * stormWind);
+    const salt = clamp01(saline);
+    lay.surf = inAir * clamp01(edge * 1.3) * (0.3 * salt + (0.1 + 0.9 * salt) * 0.9 * Math.pow(waves, 1.3));
+    const shallow = Number.isFinite(shoreD) ? attenuate(Math.hypot(shoreD, alt), 45 + 0.3 * alt) : 0;
+    lay.lap = inAir * clamp01(shallow * 1.2) * (0.45 + 0.35 * waves) * (1 - 0.55 * salt * waves);
+    lay.sea = inAir * midS * smoothstep(0.72, 1, wf) * (0.05 + 0.95 * Math.pow(waves, 1.4));
     if (!c0wet && wetN) { cx = sx; cy = sy; cz = sz; }
     if ((wf > 0.03 || wetN) && (cx || cy || cz)) {
       // shore direction: body-frame offset → system → listener-local
@@ -524,6 +584,15 @@ export class SceneProbe {
     if (birdiness > 0) for (const k of Object.keys(birds) as (keyof BirdPalette)[]) birds[k] /= birdiness;
     // gulls follow the sea wherever the biome map draws the line
     if (wetN && saline > 0.2) { birds.gull = Math.max(birds.gull, 0.5 * edge); birdiness = Math.max(birdiness, 0.6 * edge); }
+    // running water, from where it runs
+    if (rivS > 0) {
+      const l = inAir * clamp01(attenuate(Math.hypot(rivD, alt), 55 + 0.35 * alt) * (0.35 + 0.65 * rivS) * 1.2);
+      lay.river = l * rivBig;
+      lay.stream = l * Math.sqrt(1 - rivBig);
+      const rl = Math.hypot(rx, ry, rz) || 1;
+      const g = pv.ground && fSurface ? groundHeight(pv.ground, rx / rl, ry / rl, rz / rl) : R;
+      sc.riverBody = [rx / rl * g, ry / rl * g, rz / rl * g];
+    }
     const precipK = clamp01(1 - Math.exp(-precip / 3));
     const ptot = pType[1] + pType[2] + pType[3] + pType[4] + pType[5] + pType[6] + pType[7] || 1;
     const under = alt < 420 ? 1 : 1 - smoothstep(420, 900, alt);
@@ -538,15 +607,21 @@ export class SceneProbe {
     const wet = clamp01(lay.rain * 1.2 + lay.hail);
     const dayChorus = clamp01(sc.day + sc.dusk * 0.6);
     const life = Math.sqrt(veg);
-    lay.birds = inAir * nearS * dayChorus * life * clamp01(birdiness) * (1 - 0.85 * wet) * (temp > -8 ? 1 : 0.25) * (1 - 0.5 * stormWind);
+    // the time of year: the chorus thins out in the local winter (the sun's height over this latitude; no seasons at
+    // the equator or on an upright world)
+    const tilt = Math.sin(Math.abs(pv.params.axialTilt ?? 0));
+    const summer = tilt > 0.05 && Math.abs(dy) > 0.25 ? Math.max(-1, Math.min(1, sunY / tilt)) * Math.sign(dy) : 1;
+    const season = 0.25 + 0.75 * smoothstep(-0.9, 0, summer);
+    lay.birds = inAir * nearS * dayChorus * life * clamp01(birdiness) * (1 - 0.85 * wet) * (temp > -8 ? 1 : 0.25) * season * (1 - 0.5 * stormWind);
     lay.insects = inAir * nearS * night * ground01 * smoothstep(7, 18, temp) * clamp01(insectB) * (1 - 0.8 * wet);
     lay.cicadas = inAir * nearS * sc.day * clamp01(tree + shrub) * smoothstep(21, 30, temp) * clamp01(cicadaB) * (1 - wet);
     lay.frogs = inAir * nearS * clamp01(night + sc.dusk * 0.5) * clamp01(frogB + wf * veg * 0.6 * (1 - saline)) * smoothstep(9, 16, temp) * (1 - 0.5 * wet);
-    lay.stream = inAir * nearS * clamp01(stream * 3);
     lay.fire = clamp01((fire * 1.5 + fireMax * 2) * midS) * (sc.airless ? 0.35 : 1);
     lay.lava = clamp01(lava * 1.6) * midS;
     lay.thunderRate = inAir * Math.min(8, thunder) * farS;
-    lay.hush = clamp01(lay.snow * 0.7 + fog * 0.5 + lay.underwater);
+    // the world heard from high up has lost its edges (the air takes the high notes first)
+    const far = inAir * 0.6 * smoothstep(60, 900, alt);
+    lay.hush = clamp01(Math.max(lay.snow * 0.7 + fog * 0.5, far) + lay.underwater);
     // an airless world: no wind, no birds, no rain — only what the body hears of itself
     lay.heartbeat = sc.airless ? (1 - space) * (1 - lay.underwater) : 0;
 
@@ -567,8 +642,10 @@ export class SceneProbe {
       const lvl = inAir * intrinsic * attenuate(d, ref(size));
       const gd = Math.acos(Math.max(-1, Math.min(1, st.pos[0] * dx + st.pos[1] * dy + st.pos[2] * dz))) * R;
       const inside = 1 - smoothstep(size * 0.5, size * 1.4, gd);
-      crowdAmb = Math.max(crowdAmb, inside * intrinsic * midS * inAir);
-      if (lvl > 0.01) emit.push({ key: `st:${st.id}`, kind: 'crowd', sub: ERA_WORK[st.era] ?? 'stone', local: [loc[0], loc[1], loc[2]], body: this.lastBody, dist: d, level: clamp01(lvl), size: pop, param: st.flags, spread: inside * 0.6 });
+      const town = lvl > 0.01 ? this.townSound(pv, st, sinE) : undefined;
+      // a town is as loud as its people are awake: a murmur by day, next to nothing at midnight
+      crowdAmb = Math.max(crowdAmb, inside * intrinsic * midS * inAir * (town ? 0.04 + 0.96 * town.awake : 0));
+      if (lvl > 0.01) emit.push({ key: `st:${st.id}`, kind: 'crowd', sub: ERA_WORK[st.era] ?? 'stone', local: [loc[0], loc[1], loc[2]], body: this.lastBody, dist: d, level: clamp01(lvl), size: pop, param: st.flags, spread: inside * 0.6, town });
       const mw = musicNear * attenuate(d, size * 1.6 + 0.6 * alt) * (sc.airless ? 0.6 : 1);
       if (mw > 0.02) {
         const pan = Math.max(-1, Math.min(1, loc[0] / Math.max(1, Math.hypot(loc[0], loc[2]))));
@@ -623,6 +700,29 @@ export class SceneProbe {
       const lvl = Math.max(big ? 0.5 : 0, inAir) * base * attenuate(loc[3], ref(big ? 900 : 60));
       if (lvl > 0.01) emit.push({ key: `ship:${s.id}`, kind: 'ship', sub: s.phase, local: [loc[0], loc[1], loc[2]], body: this.lastBody, dist: loc[3], level: clamp01(lvl), size: s.alt, param: s.progress, spread: 0 });
     }
+    // a fight: where the people have weapons out, as one place (the nearest of those who fight and all within 200 m of them)
+    const M = pv.agents;
+    if (M && M.count && inAir > 0.05) {
+      let near = -1, nd = Infinity;
+      for (let i = 0; i < M.count; i++) {
+        if (M.anim[i] !== AnimState.fight) continue;
+        const dd = 1 - (M.pos[i * 3] * dx + M.pos[i * 3 + 1] * dy + M.pos[i * 3 + 2] * dz);
+        if (dd < nd) { nd = dd; near = i; }
+      }
+      if (near >= 0) {
+        let n = 0, fx = 0, fy = 0, fz = 0;
+        const ax = M.pos[near * 3], ay = M.pos[near * 3 + 1], az = M.pos[near * 3 + 2], cs = Math.cos(200 / R);
+        for (let i = 0; i < M.count; i++) {
+          if (M.anim[i] !== AnimState.fight) continue;
+          const px = M.pos[i * 3], py = M.pos[i * 3 + 1], pz = M.pos[i * 3 + 2];
+          if (px * ax + py * ay + pz * az < cs) continue;
+          n++; fx += px; fy += py; fz += pz;
+        }
+        const loc = this.localOf(pv, L, [fx, fy, fz], 1.5);
+        const lvl = inAir * clamp01(0.3 + Math.log2(1 + n) / 7) * attenuate(loc[3], ref(140));
+        if (n > 1 && lvl > 0.015) emit.push({ key: 'fight', kind: 'fight', sub: 'fight', local: [loc[0], loc[1], loc[2]], body: this.lastBody, dist: loc[3], level: clamp01(lvl), size: n, param: 0, spread: loc[3] < 60 ? 0.4 : 0 });
+      }
+    }
     // herds: the two nearest groups of animals with a voice
     const A = pv.animals;
     if (A && A.count && inAir > 0.05) {
@@ -666,6 +766,34 @@ export class SceneProbe {
     const b = bodyPoint(pv, u, h);
     this.lastBody = b;
     return toLocal(pv, L, b);
+  }
+
+  /** what there is to hear of a town now: who is up, and at what (the people in the snapshot; else the hour) */
+  private townSound(pv: ScenePlanet, st: SettlementView, sinE: number): TownSound {
+    const day = smoothstep(-0.14, 0.12, sinE);
+    const T: TownSound = {
+      awake: 0.06 + 0.94 * day, chop: 0, build: 0, dig: 0, work: 0, play: 0, dance: 0, dawn: Math.exp(-(((sinE - 0.03) / 0.09) ** 2)),
+      herds: (st.livelihood?.herds ?? 0) > 0, port: !!(st.flags & SettlementFlag.port), era: ERA_WORK[st.era] ?? 'stone',
+    };
+    const A = pv.agents;
+    if (!A || !A.count) { T.work = day * Math.min(12, st.population * 0.12); T.build = day * Math.min(3, st.population * 0.02); return T; }
+    let n = 0, asleep = 0;
+    for (let i = 0; i < A.count; i++) {
+      if (A.group[i] !== st.id) continue;
+      n++;
+      switch (A.anim[i]) {
+        case AnimState.sleep: asleep++; break;
+        case AnimState.chop: T.chop++; break;
+        case AnimState.build: T.build++; break;
+        case AnimState.dig: T.dig++; break;
+        case AnimState.work: T.work++; break;
+        case AnimState.play: T.play++; break;
+        case AnimState.dance: case AnimState.cheer: T.dance++; break;
+      }
+    }
+    // (people indoors at night sit still rather than sleep: the hour counts as well as the count)
+    if (n) T.awake = Math.min(1, (1 - asleep / n) * (0.12 + 0.88 * day) + Math.min(0.5, T.dance / n));
+    return T;
   }
 
   /** the body-frame point of the last localOf (emitters keep it) */

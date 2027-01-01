@@ -31,11 +31,11 @@ import { agentName, keepName, settlementRef, vars, kName } from '../people/util.
 import { distM } from '../people/world.ts';
 import { insertSorted } from '../people/lifecycle.ts';
 import { interrupt } from '../people/people.ts';
-import { meet } from '../people/culture.ts';
+import { meet, witness } from '../people/culture.ts';
 import { spawnDisaster, cancelDisaster, scaleDisaster, moveDisaster, freezeDisaster, effR, planetTraits } from './disasters.ts';
 import { die } from '../people/lifecycle.ts';
-import { hurtPeople, hurtHerds, stripPlants } from './harm.ts';
-import { currentWrath } from './wrath.ts';
+import { hurtHerds, shielded, stripPlants, takeLives } from './harm.ts';
+import { currentWrath, deathShare } from './wrath.ts';
 import { godAct } from './belief.ts';
 import { makeItem } from './inventions.ts';
 import { actor, fail, herePos, nearestSettlement, norm, ok, placeName, r3 } from './util.ts';
@@ -139,24 +139,21 @@ export function randomDisaster(u: Universe, p: Planet, pos: V3): string {
 }
 
 /** every living person of a people (sp; -1 any) on the world, or in one settlement: struck down; their cohorts too */
-function killPeopleOf(u: Universe, p: Planet, sp: number, st: Settlement | null): number {
+function killPeopleOf(u: Universe, p: Planet, sp: number, st: Settlement | null, also: readonly number[] = []): number {
   if (!p.people) return 0;
   const x = makeCtx(u, p);
   const A = x.A;
-  let n = 0;
-  for (let s = 0; s < A.hi; s++) {
-    if (!A.alive[s]) continue;
-    if (sp >= 0 && A.species[s] !== sp) continue;
-    if (st && A.settlement[s] !== st.id) continue;
-    if (u.god.isHeld('agent', A.id[s])) continue;
-    die(x, s, DEATH.god);
-    n++;
-  }
+  const among: number[] = [];
+  for (let s = 0; s < A.hi; s++) if (A.alive[s] && (sp < 0 || A.species[s] === sp) && (!st || A.settlement[s] === st.id)) among.push(s);
+  for (const s of also) if (!among.includes(s)) among.push(s);
+  // (the share the act's wrath allows: god/harm.ts)
+  let n = takeLives(u, p, among);
+  const share = deathShare(currentWrath());
   for (const o of x.ps.settlements) {
     if (st ? o.id !== st.id : sp >= 0 && o.species !== sp) continue;
     const co = o.cohort;
     const k = co.n[0] + co.n[1] + co.n[2];
-    if (k > 0) { n += Math.round(k); co.n[0] = 0; co.n[1] = 0; co.n[2] = 0; }
+    if (k > 0) { n += Math.round(k * share); for (const i of [0, 1, 2]) co.n[i] = share >= 1 ? 0 : co.n[i] * (1 - share); }
   }
   return n;
 }
@@ -298,8 +295,16 @@ export function registerActCommands(r: CommandRegistry): void {
       return ok(n ? `Death takes ${n} of the ${x.c.species.list[sp].plural.replace(/^the /, '')}${st ? ` of ${st.name}` : ` of ${p.name}`}.` : `There are no ${x.c.species.list[sp].plural.replace(/^the /, '')} ${st ? `in ${st.name}` : `on ${p.name}`}.`);
     }
     let dead = 0, beasts = 0;
-    if (who === 'all' || who === 'people') dead = hurtPeople(u, p, pos, R, 50, DEATH.god, { flat: true, fear: 1 }).dead;
-    if (st && (who === 'all' || who === 'people')) dead += killPeopleOf(u, p, -1, st);
+    if (who === 'all' || who === 'people') {
+      // (everyone it passes over who stands under no shield; of them, as many as the act's wrath takes)
+      const under: number[] = [];
+      if (p.people) {
+        const A = p.people.agents, pt = [0, 0, 0];
+        for (let s = 0; s < A.hi; s++) if (A.alive[s]) { A.posAt(s, u.tick, pt); if (distM(p, pt, pos) <= R && !shielded(u, p, pt)) under.push(s); }
+      }
+      dead = st ? killPeopleOf(u, p, -1, st, under) : takeLives(u, p, under);
+      if (dead) witness(p, pos, R * 1.5 + 150, 'harm', Math.min(1, 0.3 + 0.05 * dead), g);
+    }
     if (who === 'all' || who === 'animals') beasts = hurtHerds(u, p, pos, R, 1);
     if (who === 'plants' || who === 'all') stripPlants(p, pos, R, { crop: 1, tree: 1, shrub: 1, grass: 1 });
     godAct(u, p, pos, R * 4, { harm: 1 }, g);

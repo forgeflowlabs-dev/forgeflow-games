@@ -266,6 +266,8 @@ export interface SettlementRel {
   /** the last 12 acts of a god on it, oldest first */
   acts: ActRecord[];
   prayers: Prayer[];
+  /** the last two that lapsed, for a few days: the "Answer" on a prayer's news still works when time ran past it */
+  late?: Prayer[];
   /** prayers that lapsed in a row (three: "they say the god is deaf") */
   lapses: number;
   /** member means toward the player god: faith, fear, trust, loyalty (daily) */
@@ -378,7 +380,17 @@ export interface RelState {
   /** additive (stage C2, story.ts): per planet, the age-namer's running state (condition clocks, the last ArcEvent read,
    * the chronicle read pointer, migration) — keys sorted on save */
   arcSince?: Record<string, Record<string, number>>;
+  /** stage 1 (moments.ts): the choices the world puts to the god. Absent in older saves: made when first looked at */
+  moments?: MomentsState;
 }
+
+/** a choice put to the god (moments.ts): the kind (and its form), the town, who it is about, its own numbers and its words */
+export interface MomentState {
+  id: number; kind: string; form?: string; planet: number; settlement: number; other?: number; agents?: number[];
+  data?: Record<string, number>; since: number; until: number; v: Record<string, string | number>;
+}
+/** `last` the tick the last one was put, `seen` "<planet>:<settlement>:<kind>" -> when, `kinds` kind -> when, `n` how many so far */
+export interface MomentsState { open?: MomentState; last: number; begun: number; n: number; seen: Record<string, number>; kinds: Record<string, number> }
 
 export function emptyRel(): RelState {
   return { st: {}, prophets: [], prophecies: [], places: [], omens: [], next: 1, stats: {},
@@ -408,6 +420,7 @@ function relJson(rel: RelState): RelState {
   }
   const out: RelState = { ...rel, st, stats: sortKeys(rel.stats) };
   if (rel.annals) out.annals = sortKeys(rel.annals);
+  if (rel.moments) out.moments = { ...rel.moments, seen: sortKeys(rel.moments.seen), kinds: sortKeys(rel.moments.kinds) };
   if (rel.arcSince) {
     const as: Record<string, Record<string, number>> = {};
     for (const k of Object.keys(rel.arcSince).sort()) as[k] = sortKeys(rel.arcSince[k]);

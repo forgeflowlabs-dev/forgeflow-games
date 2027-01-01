@@ -21,6 +21,7 @@ import type { BufferAttribute, Texture, WebGLRenderer } from 'three';
 import { perfSwitch } from './perfswitch.ts';
 
 export const UPSCHED = perfSwitch('upsched', true);
+const FRESH_RANGE = perfSwitch('freshrange');
 
 let gl: WebGL2RenderingContext | null = null;
 /** the renderer has flushed at least once: scheduling is live */
@@ -30,6 +31,8 @@ let flushedThisFrame = false;
 
 const tasks: (() => void)[] = [];
 const texs = new Set<Texture>();
+/** textures of which only some rows changed */
+const texRows = new Map<Texture, { rows: Uint8Array; width: number }>();
 const attrs = new Set<BufferAttribute>();
 const bufOf = new WeakMap<BufferAttribute, WebGLBuffer>();
 /** ranges [start, count, ...] (array elements) taken from three's updateRanges, per pending attribute (empty: whole) */
@@ -45,7 +48,7 @@ let indexOk = true;
 let indexChecked = false;
 
 /** stats for the report / tests: uploads done in the slot this frame */
-export const UPSCHED_STATS = { bufs: 0, bytes: 0, texs: 0, tasks: 0, late: 0 };
+export const UPSCHED_STATS = { bufs: 0, bytes: 0, texs: 0, tasks: 0, late: 0, rows: 0 };
 
 /** the renderer's context; scheduling starts with the first flush */
 export function setUploadGL(g: WebGL2RenderingContext | null): void { gl = g; }
@@ -63,7 +66,47 @@ export function scheduleUpload(fn: () => void): void {
 /** a data texture's contents changed (replaces `tex.needsUpdate = true` at the owner) */
 export function texUpload(tex: Texture): void {
   tex.needsUpdate = true;
+  texRows.delete(tex);
   if (deferring()) texs.add(tex);
+}
+
+/**
+ * a data texture (RGBA float) whose array now differs from the last one sent only in the rows marked in `rows`; `width` =
+ * array elements a row. They go up as a few blocks in the uploads slot; where that cannot be done the texture goes up whole
+ */
+export function texUploadRows(tex: Texture, rows: Uint8Array, width: number): void {
+  if (!deferring() || texs.has(tex)) { texUpload(tex); return; }
+  const had = texRows.get(tex);
+  if (had && had.rows.length === rows.length) { for (let i = 0; i < rows.length; i++) had.rows[i] |= rows[i]; return; }
+  texRows.set(tex, { rows: rows.slice(), width });
+}
+
+/** the blocks [first row, row after the last] to send: runs of changed rows, joined over gaps of up to `gap` rows (a call costs more than 32 kB) */
+export function rowBlocks(rows: Uint8Array, gap = 8): [number, number][] {
+  const out: [number, number][] = [];
+  for (let y = 0; y < rows.length; y++) {
+    if (!rows[y]) continue;
+    const last = out[out.length - 1];
+    if (last && y - last[1] <= gap) last[1] = y + 1; else out.push([y, y + 1]);
+  }
+  return out;
+}
+
+function sendRows(r: WebGLRenderer, t: Texture, rows: Uint8Array, width: number): boolean {
+  const props = r.properties.get(t) as { __webglTexture?: WebGLTexture; __version?: number };
+  if (!props.__webglTexture || props.__version !== t.version || !gl) return false;
+  const img = t.image as { data: Float32Array };
+  r.state.bindTexture(gl.TEXTURE_2D, props.__webglTexture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+  for (const [y0, y1] of rowBlocks(rows)) {
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, width / 4, y1 - y0, gl.RGBA, gl.FLOAT, img.data, y0 * width);
+    UPSCHED_STATS.rows += y1 - y0;
+  }
+  return true;
 }
 
 /**
@@ -82,6 +125,10 @@ export function earlyAttr(a: BufferAttribute, isIndex = false, ringMember = fals
     if (!bufOf.has(a) && gl) {
       const b = gl.getParameter(isIndex ? gl.ELEMENT_ARRAY_BUFFER_BINDING : gl.ARRAY_BUFFER_BINDING) as WebGLBuffer | null;
       if (b) bufOf.set(a, b);
+      // (stage 1, lane fps-water, `?freshrange=0` = as before) three's first upload sends the whole array but leaves the
+      // ranges noted until then on the attribute: a new ground page filled with 16 patches sent all of itself a second
+      // time with its next landing (half of every byte bufferSubData moved in a zoom)
+      if (FRESH_RANGE) a.clearUpdateRanges();
     }
     prevCb.call(a);
   };
@@ -139,7 +186,7 @@ export function earlyAttr(a: BufferAttribute, isIndex = false, ringMember = fals
 
 /** the 'uploads' slot: every scheduled upload of this frame goes up now (renderer.render, before the shadow pass) */
 export function flushUploads(r: WebGLRenderer): void {
-  UPSCHED_STATS.bufs = 0; UPSCHED_STATS.bytes = 0; UPSCHED_STATS.texs = 0; UPSCHED_STATS.tasks = 0;
+  UPSCHED_STATS.bufs = 0; UPSCHED_STATS.bytes = 0; UPSCHED_STATS.texs = 0; UPSCHED_STATS.tasks = 0; UPSCHED_STATS.rows = 0;
   flushedThisFrame = true;
   if (!UPSCHED) return;
   if (!gl) gl = r.getContext() as WebGL2RenderingContext;
@@ -182,6 +229,8 @@ export function flushUploads(r: WebGLRenderer): void {
   }
   for (const fn of tasks) { try { fn(); } catch { /* owner's */ } UPSCHED_STATS.tasks++; }
   tasks.length = 0;
+  for (const [t, w] of texRows) if (!sendRows(r, t, w.rows, w.width)) { t.needsUpdate = true; texs.add(t); }
+  texRows.clear();
   for (const t of texs) {
     const img = (t as unknown as { image: unknown }).image as { complete?: boolean } | null;
     if (!img || (t as unknown as { isRenderTargetTexture?: boolean }).isRenderTargetTexture || img.complete === false) continue;
@@ -198,4 +247,4 @@ export function earlyGeo(geo: { attributes: Record<string, unknown>; index: unkn
 }
 
 /** (tests) forget the scheduler's state */
-export function uploadSchedReset(): void { live = false; flushedThisFrame = false; tasks.length = 0; texs.clear(); attrs.clear(); late.clear(); lateWhole.clear(); lateRanged.clear(); gl = null; }
+export function uploadSchedReset(): void { live = false; flushedThisFrame = false; tasks.length = 0; texs.clear(); texRows.clear(); attrs.clear(); late.clear(); lateWhole.clear(); lateRanged.clear(); gl = null; }

@@ -145,7 +145,9 @@ export function cascadePass(pass: CullPass, s: Vector3, v: Vector3, cam: Vector3
   pass.cx = cc.x; pass.cy = cc.y; pass.cz = cc.z; pass.cr = r;
   pass.rf = rf;
   pass.addFrustum(box, b2w, 0, 6, 2 * texel, false);
-  pass.add(v.x, v.y, v.z, -at - near, true);
-  pass.add(-v.x, -v.y, -v.z, at + far, true);
+  // (the first cascade is read by everything nearer than its end, the last by everything past its start: the tiles the
+  // terrain cache bakes reach behind the camera and past the shadows' end)
+  if (near > 0) pass.add(v.x, v.y, v.z, -at - near, true);
+  if (Number.isFinite(far)) pass.add(-v.x, -v.y, -v.z, at + far, true);
   return pass;
 }

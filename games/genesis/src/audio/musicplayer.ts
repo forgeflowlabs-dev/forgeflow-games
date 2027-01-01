@@ -18,6 +18,12 @@ import { AUTHORED, AuthoredMusic, weaveGains, type AuthoredState, type StingerId
 import { MATCH, ProcMeter, matchTrim, type Trim } from './loudness.ts';
 
 const LOOKAHEAD = 0.6;
+/**
+ * When the picture is slow the frames that schedule the bars come late: below about two frames a second a fixed 0.6 s ran
+ * dry between them and the music stopped. The bars are then laid down as far ahead as the frames are apart, and a half.
+ */
+const LOOKAHEAD_MAX = 6;
+export function lookahead(gap: number): number { return Math.max(LOOKAHEAD, Math.min(LOOKAHEAD_MAX, 2.5 * gap)); }
 const MAX_POLY = 32;
 
 /**
@@ -104,7 +110,7 @@ export class MusicPlayer {
   }
 
   /** fade / tone / pan toward the targets, schedule the bars that fall in the lookahead window */
-  update(now: number, gain: number, pan: number, far: number, calm = 0): void {
+  update(now: number, gain: number, pan: number, far: number, calm = 0, ahead = LOOKAHEAD): void {
     if (this.disposed) return;
     this.target = gain;
     this.calm = Math.max(0, Math.min(1, calm));
@@ -114,7 +120,7 @@ export class MusicPlayer {
     this.kTone.set((1400 + 17000 * Math.pow(1 - far, 2)) * (1 - (1 - CALM_TRIM.tone) * this.calm), now, 0.8);
     if (gain <= 0.0005 && this.fader.gain.value < 0.002) { this.nextBar = -1; return; }
     if (this.nextBar < 0 || this.nextBar < now - 0.25) this.nextBar = now + 0.08;
-    while (this.nextBar < now + LOOKAHEAD) {
+    while (this.nextBar < now + ahead) {
       if (this.pending) {
         this.style = this.pending;
         this.pending = null;
@@ -234,6 +240,8 @@ export class MusicDirector {
   private speed = 1;
   private calm = 1;
   private lastUpdate = -1;
+  /** seconds between the director's updates: the longest lately, forgotten slowly */
+  private gap = 0;
   setSpeed(speed: number | undefined): void { if (typeof speed === 'number' && Number.isFinite(speed)) this.speed = speed; }
 
   private orbitalCache: MusicStyle | null = null;
@@ -249,7 +257,9 @@ export class MusicDirector {
     // the calm follows the speed over a few seconds of the audio clock (a speed step is not a jump cut in the music);
     // real seconds, not frames: a slow software-rendered frame or a hidden tab still lets it settle on time
     const dt = this.lastUpdate < 0 ? 10 : Math.max(0, Math.min(30, now - this.lastUpdate));
+    this.gap = Math.max(Math.min(dt, 3), this.gap * Math.exp(-dt / 8)) * (this.lastUpdate < 0 ? 0 : 1);
     this.lastUpdate = now;
+    const ahead = lookahead(this.gap);
     this.calm += (paceCalm(this.speed) - this.calm) * (1 - Math.exp(-dt / 3));
     const calmGain = 1 - (1 - CALM_TRIM.gain) * this.calm;
     // the authored piece's share of the music; both layers take the calm's level trim, and the procedural players fade
@@ -282,7 +292,7 @@ export class MusicDirector {
         p = new MusicPlayer(this.ctx, this.bank, this.meter.input, this.wet, key, style, this.r);
         this.players.set(key, p);
       } else p.restyle(style);
-      p.update(now, w.gain * (key === 'orbital' ? ORBITAL_GAIN : TOWN_GAIN) * calmGain * this.master * rest, w.pan, w.far, this.calm);
+      p.update(now, w.gain * (key === 'orbital' ? ORBITAL_GAIN : TOWN_GAIN) * calmGain * this.master * rest, w.pan, w.far, this.calm, ahead);
     }
     for (const [key, p] of this.players) {
       if (wanted.has(key)) continue;

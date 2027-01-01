@@ -6,6 +6,8 @@
 //   * placement = what the cell needs at the camera (farNeed), once the queue is empty;
 //   * a block equals a fresh make of the cell after tree / snow fields change (only the cells around a change re-made);
 //   * the hulls carry the vegetation material's attributes and stay inside the tree's unit box.
+// (stage 1, fps-land: these buckets are the `?treecull=0` path now — `new Vegetation(SHARED, 0)` — the default is
+// life/treecull.ts, tests/fps-land-treecull.test.ts)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
@@ -102,7 +104,7 @@ function settle(v: V, pv: unknown, cam: Vector3, frame: { n: number }): void {
 
 test('far trees: slots hold their blocks, placement follows the camera, through a flight', () => {
   const { pv, R } = world();
-  const v = new Vegetation(SHARED) as unknown as V;
+  const v = new Vegetation(SHARED, 0) as unknown as V;
   v.pxPerRad = 536;
   const frame = { n: 0 };
   const dir = new Vector3(0.3, 0.8, 0.52).normalize();
@@ -124,7 +126,7 @@ test('far trees: slots hold their blocks, placement follows the camera, through 
 
 test('far trees: a changed tree / snow field re-makes only the blocks around it, each equal to a fresh make', () => {
   const { pv, R, n, fields } = world();
-  const v = new Vegetation(SHARED) as unknown as V;
+  const v = new Vegetation(SHARED, 0) as unknown as V;
   v.pxPerRad = 536;
   const frame = { n: 0 };
   const cam = new Vector3(0.3, 0.8, 0.52).normalize().multiplyScalar(R + 60 + 500);
@@ -147,7 +149,7 @@ test('far trees: a changed tree / snow field re-makes only the blocks around it,
   }
   assert.ok(remade > 0 && kept > remade * 3, `remade ${remade} kept ${kept} (only the cells around a change)`);
   // every block equals a fresh make of its cell from the current fields
-  const fresh = new Vegetation(SHARED) as unknown as V & { farEnv: string; seasonStep: number };
+  const fresh = new Vegetation(SHARED, 0) as unknown as V & { farEnv: string; seasonStep: number };
   (fresh as unknown as { seasonStep: number }).seasonStep = (v as unknown as { seasonStep: number }).seasonStep;
   const env = { autumn: 0, winterK: 0, yfH: 0, snowF: fields.get('snow'), burntF: fields.get('burnt'), fireF: fields.get('fire'), treeF: fields.get('tree') };
   const yf = (v as unknown as { yearFrac: number }).yearFrac;
@@ -187,7 +189,7 @@ test('far hulls: vegetation attributes, unit box, few triangles', () => {
 test('far bands: a band left out of a shadow cascade holds no tree whose shadow could reach it (PERF item 3)', async () => {
   const { treeShadowReach } = await import('../src/render/life/vegetation.ts');
   const { pv, R } = world();
-  const v = new Vegetation(SHARED) as unknown as V & { farShadow(k: number, cx: number, cy: number, cz: number, r: number, sinEl: number, radius: number, cam?: Vector3, nearSplit?: number, margin?: number): void; farEMax: number };
+  const v = new Vegetation(SHARED, 0) as unknown as V & { farShadow(k: number, cx: number, cy: number, cz: number, r: number, sinEl: number, radius: number, cam?: Vector3, nearSplit?: number, margin?: number): void; farEMax: number };
   v.pxPerRad = 536;
   const frame = { n: 0 };
   const dir = new Vector3(0.3, 0.8, 0.52).normalize();

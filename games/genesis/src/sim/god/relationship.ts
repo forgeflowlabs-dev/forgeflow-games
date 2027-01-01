@@ -41,9 +41,9 @@ import { distM, spotInCell, sunElevation } from '../people/world.ts';
 import { stormSeverity, planShelter, planEvacuate, OUTDOOR, stormBreaks } from '../people/shelter.ts';
 import { strikeHooks } from '../fields/weather.ts';
 import { actor, fail, ok } from './util.ts';
-import { actHooks, bindUniverse, beginAct, currentAct, endAct, freshen, meansNow, moveSettlement, noteDeath, regardOf, relOf, relStat, srel, type ActCtx } from './regard.ts';
+import { actHooks, bindUniverse, beginAct, currentAct, endAct, freshen, meansNow, moveSettlement, noteDeath, noteRuined, regardOf, relOf, relStat, srel, type ActCtx } from './regard.ts';
 import { castWarning, currentWrath, lethality, popWrath, pushWrath, reach, ruination, wrathLaw, wrathOf, WRATHFUL } from './wrath.ts';
-import { answerPrayers, canonicalAnswer, hardshipOf, prayersHourly, prayersOf } from './prayers.ts';
+import { answerPrayers, canonicalAnswer, hardshipOf, latePrayer, prayersHourly, prayersOf } from './prayers.ts';
 import { cancelDisaster, effR } from './disasters.ts';
 import { godAct } from './belief.ts';
 import { exile, prophetOf, prophetOfSettlement, prophetTask, prophetsAct, prophetsDaily, prophetsHourly, prophetsQuery, registerProphetCommands } from './prophets.ts';
@@ -54,7 +54,7 @@ import { SIGILS } from './miracles.ts';
 import { animalDef } from '../life/herds.ts';
 import { duskKeep, heartsDaily, heartSigns, heartsQuery, heartView, personHeart, registerArcCommands } from './arc.ts';
 import { DEFY, carryMemory, defianceHourly, defianceQuery, defiantView, noteGodStorm, registerDefianceCommands } from './defiance.ts';
-import { actClosed, breakByCast, covenantDaily, covenantHourly, covenantPrecheck, covenantRefusal, covenantSnap, covenantsQuery, covenantTownView, registerCovenantCommands, underKept } from './covenant.ts';
+import { actClosed, breakByCast, covenantDaily, covenantHourly, covenantPrecheck, covenantRefusal, covenantSnap, covenantsQuery, covenantTownView, PROMISED, registerCovenantCommands, underKept } from './covenant.ts';
 import { storyHooks, agesQuery, noteGodAct, noteWandering, registerStoryCommands, storyDaily, storyQuery, storySnap } from './story.ts';
 import { legendsDaily, toldLine, wordFor } from './legends.ts';
 import { leagueDamp, registerTowerCommands, towerDaily, towerTask, towerViews, towersQuery } from './tower.ts';
@@ -82,10 +82,13 @@ export function registerRelationship(r: CommandRegistry): void {
     const st = typeof a.settlement === 'number' ? p.people.settlement(a.settlement) : undefined;
     if (!st || st.fallen >= 0) return fail('Answer whom? Name a settlement ("answer the prayers of Aru").');
     const rel = srel(u, p.id, st.id);
+    // (its news still stands on the screen when time ran past it: a prayer lapsed days ago can be answered by its id)
+    const late = typeof a.prayer === 'number' && !rel.prayers.some((q) => q.id === a.prayer) ? latePrayer(u, p.id, st.id, a.prayer) : undefined;
     if (!rel.prayers.length) return fail(`${st.name} is not praying for anything now.`);
     const pr = typeof a.prayer === 'number' ? rel.prayers.find((q) => q.id === a.prayer) : rel.prayers.slice().sort((q, w) => w.urgency - q.urgency || q.id - w.id)[0];
     if (!pr) return fail(`${st.name} has no such prayer open.`);
     const res = r.dispatch(u, { ...canonicalAnswer(p, st, pr.kind), god: actor(cmd) });
+    if (late) { rel.prayers = rel.prayers.filter((q) => q !== late); if (!res.ok) rel.late = [...(rel.late ?? []), late].slice(-2); }
     if (!res.ok) return fail(`The answer could not be given: ${res.msg}`);
     return { ok: true, msg: `You answer ${st.name}'s prayer for ${pr.kind}: ${res.msg}`, created: res.created };
   }, { desc: 'Answer a settlement\'s prayer (its most pressing, or the one named)', category: 'Signs', params: { settlement: { type: 'int', required: true, min: 0 }, prayer: { type: 'int', min: 1 } } });
@@ -119,6 +122,19 @@ export function registerRelationship(r: CommandRegistry): void {
       } finally { castWarning.pop(); popWrath(); }
     }, { ...sc, params });
   }
+  // stage 1 (audit G6): the acts outside the wrath law that the promises weigh too take the same `covenant` word
+  for (const k of PROMISED) {
+    const h = r.handlerOf(k), sc = r.schema(k);
+    if (!h || !sc || wrapped.get(r)?.has(k)) continue;
+    (wrapped.get(r) ?? wrapped.set(r, new Set()).get(r)!).add(k);
+    r.register(k, (ctx, a) => {
+      const pre = actor(ctx.cmd) === 0 ? covenantPrecheck(ctx.u, ctx.p, k, a) : null;
+      if (pre && a.covenant !== 'break') return covenantRefusal(ctx.u, ctx.p, k, pre);
+      const res = h(ctx, a);
+      if (pre && res.ok) breakByCast(ctx.u, ctx.p, pre, k, currentAct()?.key ?? '');
+      return res;
+    }, { ...sc, params: { ...sc.params, covenant: { type: 'enum', values: ['keep', 'break'], default: 'keep', desc: 'keep (refused if it would break the covenant) | break' } } });
+  }
   if (installedOn.has(r)) return;
   installedOn.add(r);
   // every god command is one act
@@ -136,8 +152,9 @@ export function registerRelationship(r: CommandRegistry): void {
   godHooks.missionEvacuate = missionEvacuate;
   godHooks.worship = worshipYield;
   godHooks.templeWanted = templeWanted;
-  godHooks.harmScale = () => { const w = currentWrath(); return w === null ? null : { L: lethality(w), R: reach(w), B: ruination(w) }; };
+  godHooks.harmScale = () => { const w = currentWrath(); return w === null ? null : { L: lethality(w), R: reach(w), B: ruination(w), w }; };
   godHooks.noteDeath = noteDeath;
+  godHooks.noteRuined = noteRuined;
   actHooks.harm = delayedHarm;
   actHooks.closed = actClosed;
   storyHooks.told = toldLine;

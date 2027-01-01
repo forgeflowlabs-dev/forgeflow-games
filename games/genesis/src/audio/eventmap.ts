@@ -113,6 +113,10 @@ export function commandCue(k: string): { cue: string; gain: number; gap: number;
     case 'planet.remove-air': return { cue: 'air.drain', gain: 1, gap: 1, variant: '' };
     case 'time.rewind': case 'time.edit-past': return { cue: 'rewind', gain: 1, gap: 0.5, variant: '' };
     case 'world.birth': case 'world.moon-add': return { cue: 'world.birth', gain: 1, gap: 1, variant: k };
+    // the clock of the world itself (the length of its day, the tilt of its axis): heavens turning
+    case 'time.day-length': case 'time.freeze-sun': case 'time.year-length': case 'time.axial-tilt': return { cue: 'cosmos', gain: 0.8, gap: 0.6, variant: k };
+    // a disaster taken in hand (a new one is heard from its own event)
+    case 'disaster.scale': case 'disaster.move': case 'disaster.freeze': case 'disaster.cancel': return { cue: 'touch', gain: 0.8, gap: 0.3, variant: k };
     case 'fire.extinguish': return { cue: 'steam', gain: 0.9, gap: 0.3, variant: '' };
     case 'fire.ignite': case 'fire.firestorm': return { cue: 'fire.ignite', gain: 0.9, gap: 0.3, variant: '' };
     case 'focus': case 'time.scale': case 'time.speed': case 'time.step': case 'time.set-hour': return null;
@@ -195,7 +199,10 @@ export function cueFor(e: SimEvent): CueSpec | null {
     case 'attack': return spec('attack', 'world', { reach: 260, gap: 2, pri: 4 });
     case 'launch': return spec('launch', 'world', { reach: 6000, travel: true, pri: 9, gap: 1, gain: 1.2, variant: str(d.kind) });
     case 'ship.countdown': return spec('countdown', 'world', { reach: 900, gap: 3, pri: 6 });
-    case 'battle': return spec('battle', 'news', { reach: 1400, size: num(e.a, 5), gap: 2, pri: 6 });
+    // the fight itself is heard from the people in it (emitters.ts `fight`); these are its first and its last clash, the
+    // ones a god far off or far ahead in time hears
+    case 'battle.begin': return spec('battle', 'news', { reach: 1400, size: num(e.a, 10), gap: 3, gain: 0.8, pri: 6 });
+    case 'battle': return spec('battle', 'news', { reach: 1400, size: num(e.a, 5), gap: 3, gain: 0.8, pri: 6 });
     case 'weather.start': {
       const k = str(d.kind);
       return /storm|hurricane|blizzard|sandstorm|monsoon|thunder/.test(k) ? spec('weather.gust', 'world', { reach: 2200, gap: 3, pri: 4, variant: k }) : null;
@@ -272,6 +279,11 @@ export function cueFor(e: SimEvent): CueSpec | null {
       const kind = str(d.kind);
       return spec('warning', 'news', { gain: 0.8, gap: 3, pri: 7, reach: 2500, variant: kind, key: `warning:${kind}` });
     }
+    // something waits for the god's word
+    case 'moment.open': return spec('moment.open', 'news', { gain: 0.6, gap: 8, pri: 7 });
+    // the god's standing among all peoples (POWERS-GROWTH §6)
+    case 'reach.rose': return spec('reach.rose', 'ui', { gain: 0.7, gap: 6, pri: 8 });
+    case 'reach.fell': return spec('reach.fell', 'ui', { gain: 0.65, gap: 6, pri: 8 });
     case 'evacuate': return spec('evacuate', 'news', { gain: 0.65, gap: 5, pri: 6 });
     case 'shelter': return spec('shelter', 'news', { gain: 0.55, gap: 6, pri: 4 });
   }
@@ -285,12 +297,11 @@ export function cueFor(e: SimEvent): CueSpec | null {
  */
 export const SILENT_EVENTS: Record<string, string> = {
   aid: 'a town sends days of work to another: the chronicle line carries it, and it is frequent',
-  // POWERS-GROWTH (owner approved 2026-11-16): silent for now; the standing cue is designed with the UI stage (spec §6 Moments)
-  'reach.rose': 'the god gains a standing: the cue arrives with the on-screen moment, not yet built',
-  'reach.fell': 'the god loses a standing: the cue arrives with the on-screen moment, not yet built',
   'reach.falling': 'a warning that the Following is thinning: a HUD line only, never a sound',
   'reach.unbound': 'the player switched the bounds off in settings: a settings change, not a world event',
   'worship.spent': 'every paid cast: the power itself is the sound, a second cue would double it',
+  'moment.closed': 'a moment passes without an answer: nothing happened that could be heard',
+  'moment.answered': 'the answer is an act of the god or of the people, and that act is the sound',
   'content.plant': 'a modded plant placed: the world is the sound, nothing happened to a people',
   'fire.out': 'the last flame went out: the ambience fire bed fades on its own and a hiss would double the steam cue',
   harvest: 'every field, every day: far too frequent for a cue',
@@ -324,13 +335,14 @@ export const ARC_CUES: Record<string, ((e: SimEvent) => CueSpec | null) | null> 
   'tower.choice': () => spec('ui.great', 'news', { gain: 0.7, gap: 10, pri: 8 }),
   'tower.warned': null, // the prophet's existing cues play
   'tower.heeded': null,
-  'tower.refused': null,
+  // they laugh at the prophet, and the work goes on
+  'tower.refused': () => spec('crowd.jeer', 'news', { gain: 0.35, gap: 20, variant: 'refused' }),
   'tower.confused': () => spec('babel.babble', 'god', { gain: 0.8, gap: 10, pri: 9 }),
   // the people lose the tower (the work is ruined or the towns scatter): a low toll, once in a long while
   'tower.lost': () => spec('tower.lost', 'news', { gain: 0.6, gap: 20, pri: 7 }),
   'tower.struck': () => spec('masonry.collapse', 'world', { gain: 0.9, gap: 4, reach: 2500, travel: true, pri: 8 }),
   'tower.finished': () => spec('crowd.cheer', 'news', { gain: 0.6, gap: 10, pri: 6 }),
-  'tower.abandoned': null,
+  'tower.abandoned': () => spec('tower.lost', 'news', { gain: 0.35, gap: 20, pri: 5, variant: 'abandoned' }),
   'tower.rebuilt': () => spec('toil.drums', 'news', { gain: 0.45, gap: 30 }),
   // §3.4: the crowd shouts (variant = kind); a raised idol is a knock of stone instead; a burning shrine also gets the
   // existing fire cue through the fire event
@@ -340,7 +352,8 @@ export const ARC_CUES: Record<string, ((e: SimEvent) => CueSpec | null) | null> 
       : spec('crowd.shout', 'news', { gain: 0.5, gap: 8, variant: k });
   },
   'defy.answered': null,
-  'covenant.offered': null,
+  // a vow is asked of the god: two notes, left open (the bow answers them)
+  'covenant.offered': () => spec('moment.open', 'news', { gain: 0.6, gap: 10, pri: 8, variant: 'covenant' }),
   'covenant.bow': () => spec('covenant.chime', 'god', { gain: 0.7, gap: 10, pri: 8 }),
   'covenant.made': null, // the bow carries it
   'covenant.kept': () => spec('ui.great', 'news', { gain: 0.6, gap: 10, pri: 7 }),
@@ -358,6 +371,9 @@ export const ARC_CUES: Record<string, ((e: SimEvent) => CueSpec | null) | null> 
 /** global caps per class, cues per second (one cue coalesces many events) */
 const CLASS_RATE: Record<CueClass, number> = { god: 20, world: 12, news: 5, ui: 20 };
 
+/** a cue this many times louder than the one that closed its gate goes through */
+const LOUDER = 2.5;
+
 /**
  * Per-cue minimum gaps and per-class rate caps in real time. `admit` returns how many events this play stands for
  * (the ones coalesced since the last play, including this one), or 0 when it must stay silent.
@@ -365,22 +381,29 @@ const CLASS_RATE: Record<CueClass, number> = { god: 20, world: 12, news: 5, ui: 
 export class CueGate {
   private last = new Map<string, number>();
   private pending = new Map<string, number>();
+  /** how loud the last play of a cue was at the listener */
+  private loud = new Map<string, number>();
   private window = new Map<CueClass, number[]>();
 
-  admit(s: CueSpec, now: number): number {
+  /**
+   * `level` is how loud the cue would be where the listener stands (the engine places a cue before it asks): one that
+   * is much louder than the last does not wait for it, so a strike overhead is never swallowed by one on the horizon.
+   */
+  admit(s: CueSpec, now: number, level = 1): number {
     const key = s.key ?? s.cue;
     const prev = this.last.get(key) ?? -Infinity;
     const n = (this.pending.get(key) ?? 0) + 1;
-    if (now - prev < s.gap) { this.pending.set(key, n); return 0; }
+    if (now - prev < s.gap && level < LOUDER * (this.loud.get(key) ?? 0)) { this.pending.set(key, n); return 0; }
     const w = this.window.get(s.cls) ?? [];
     while (w.length && now - w[0] > 1) w.shift();
     if (w.length >= CLASS_RATE[s.cls]) { this.pending.set(key, n); this.window.set(s.cls, w); return 0; }
     w.push(now);
     this.window.set(s.cls, w);
     this.last.set(key, now);
+    this.loud.set(key, level);
     this.pending.set(key, 0);
     return n;
   }
 
-  reset(): void { this.last.clear(); this.pending.clear(); this.window.clear(); }
+  reset(): void { this.last.clear(); this.loud.clear(); this.pending.clear(); this.window.clear(); }
 }

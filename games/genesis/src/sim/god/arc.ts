@@ -369,7 +369,7 @@ export function heartWords(u: Universe, planet: number, sid?: number): string {
   }
   const and = (n: string[]) => (n.length > 4 ? `${n.slice(0, 4).join(', ')} and ${n.length - 4} more towns` : n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]);
   const out = [...groups.entries()].slice(0, 4).map(([line, names]) => `In ${and(names)} ${line}.`);
-  return out.length ? out.join(' ') : sid !== undefined ? 'Nobody lives there now.' : 'Nobody here has a heart to read yet.';
+  return out.length ? out.join(' ') : sid !== undefined && !ps.settlements.some((q) => q.id === sid && q.fallen < 0) ? 'Nobody lives there now.' : 'Nobody here has a heart to read yet.';
 }
 
 /** the inspector's one-line caption of a person (§1.4) */

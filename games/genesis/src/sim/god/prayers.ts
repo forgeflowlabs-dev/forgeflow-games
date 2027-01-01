@@ -48,6 +48,9 @@ export const PRAYER_KINDS = ['food', 'rain', 'healing', 'warmth', 'protection', 
 export type PrayerKind = (typeof PRAYER_KINDS)[number];
 
 /** the answer window of each prayer, in days */
+/** days a lapsed prayer can still be answered by its own id (at 1000x a window of a day is gone in a second and a half,
+ *  and its news stands for eight) */
+export const LATE_DAYS = 6;
 export const WINDOW: Record<PrayerKind, number> = { food: 3, rain: 3, healing: 2, warmth: 1, protection: 1, rebuilding: 4 };
 
 /** a season, in days (a 12-day year): the unit of the pauses below */
@@ -196,6 +199,7 @@ function lapse(x: PCtx, st: Settlement, pr: Prayer): void {
   const u = x.u;
   const r = srel(u, x.p.id, st.id);
   r.prayers = r.prayers.filter((q) => q !== pr);
+  r.late = [...(r.late ?? []).filter((q) => x.tick - q.until < LATE_DAYS * x.day), pr].slice(-2);
   r.lapses++;
   relStat(u, 'prayers.lapsed');
   // ARC §4.2 / §0.4: a kept covenant halves the penalty; memory `kept` softens it
@@ -288,6 +292,24 @@ function answered(x: PCtx, st: Settlement, pr: Prayer): void {
   moveSettlement(x, st, { faith: 0.1, trust: 0.15, loyalty: 0.05 });
   tell(u, x.p, 'prayer.answered', vars(x, st, -1, { prayer: PRAYER_WORDS[pr.kind] }), st, [settlementRef(x, st)], 2);
   u.emit({ t: 'prayer.answered', planet: x.p.id, pos: [st.pos[0], st.pos[1], st.pos[2]], ref: settlementRef(x, st), data: { settlement: st.id, prayer: pr.id, kind: pr.kind } });
+}
+
+/** an open prayer heard without a deed that carries it (moments.ts: the god chose between two towns) */
+export function hearPrayer(x: PCtx, st: Settlement, id: number): boolean {
+  const pr = srel(x.u, x.p.id, st.id).prayers.find((q) => q.id === id);
+  if (pr) answered(x, st, pr);
+  return !!pr;
+}
+
+/** a prayer that lapsed a few days ago, asked for by its id: open again for the act that answers it */
+export function latePrayer(u: Universe, planet: number, sid: number, id: number): Prayer | undefined {
+  const r = srel(u, planet, sid);
+  const pr = r.late?.find((q) => q.id === id && u.tick - q.until < LATE_DAYS * 1440);
+  if (!pr) return undefined;
+  r.late = r.late!.filter((q) => q !== pr);
+  if (!r.late.length) delete r.late;
+  r.prayers.push(pr);
+  return pr;
 }
 
 /** the canonical answer to a prayer: the command the god would give (prayer.answer dispatches it) */

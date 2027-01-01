@@ -590,10 +590,15 @@ export class PostPipeline {
   /** next frame's exposure snaps to its target (after camera cuts / teleports) */
   cutExposure(): void { this.cut = true; }
 
-  setSize(w: number, h: number, msaa: number): void {
-    w = Math.max(2, Math.floor(w)); h = Math.max(2, Math.floor(h));
-    if (w === this.w && h === this.h && msaa === this.msaa && this.hdr) return;
-    this.w = w; this.h = h; this.msaa = msaa;
+  /** the size of the finished picture (upscale.ts: larger than the scene's w x h; else the same) */
+  outW = 0; outH = 0;
+  /** `?upscale=1`: the sharpening pass that replaces FXAA (upscale.ts) */
+  sharpMat: ShaderMaterial | null = null;
+
+  setSize(w: number, h: number, msaa: number, outW = w, outH = h): void {
+    w = Math.max(2, Math.floor(w)); h = Math.max(2, Math.floor(h)); outW = Math.max(2, Math.floor(outW)); outH = Math.max(2, Math.floor(outH));
+    if (w === this.w && h === this.h && msaa === this.msaa && outW === this.outW && outH === this.outH && this.hdr) return;
+    this.w = w; this.h = h; this.msaa = msaa; this.outW = outW; this.outH = outH;
     for (const t of [this.hdr, this.sceneCopy, this.linDepth, this.atmoA, this.atmoB, this.prevColor, this.godMask, this.godA, this.godB, this.ldr]) t?.dispose();
     this.prevValid = false;
     for (const t of this.bloomMips) t.dispose();
@@ -610,12 +615,12 @@ export class PostPipeline {
     this.godA = rt(q(w), q(h));
     this.godB = rt(q(w), q(h));
     this.bloomMips = [];
-    let bw = Math.floor(w / 2), bh = Math.floor(h / 2);
+    let bw = Math.floor(outW / 2), bh = Math.floor(outH / 2);
     while (this.bloomMips.length < 7 && bw >= 4 && bh >= 4) {
       this.bloomMips.push(rt(bw, bh));
       bw = Math.floor(bw / 2); bh = Math.floor(bh / 2);
     }
-    this.ldr = rt(w, h, UnsignedByteType, RGBAFormat, LinearFilter);
+    this.ldr = rt(outW, outH, UnsignedByteType, RGBAFormat, LinearFilter);
     // (names for the perf report's render-target list)
     const nm: [WebGLRenderTarget | null, string][] = [[this.hdr, 'hdr'], [this.sceneCopy, 'sceneCopy'], [this.linDepth, 'linDepth'], [this.atmoA, 'atmoA'], [this.atmoB, 'atmoB'],
       [this.prevColor, 'prevColor'], [this.godMask, 'godMask'], [this.godA, 'godA'], [this.godB, 'godB'], [this.ldr, 'ldr']];
@@ -705,7 +710,7 @@ export class PostPipeline {
     perfmon.mark('post:bloom');
     if (SW_BLOOM && s.bloom > 0 && this.bloomMips.length) {
       let src: Texture = input;
-      let sw = this.w, sh = this.h;
+      let sw = this.outW, sh = this.outH;
       for (let i = 0; i < this.bloomMips.length; i++) {
         const d = this.downMat.uniforms;
         d.tIn.value = src;
@@ -731,7 +736,7 @@ export class PostPipeline {
     if (SW_LUM) {
       // exposure
       let src: Texture = input;
-      let sw = this.w, sh = this.h;
+      let sw = this.outW, sh = this.outH;
       for (let i = 0; i < this.lum.length; i++) {
         const l = this.lumMat.uniforms;
         l.tIn.value = src;
@@ -777,11 +782,17 @@ export class PostPipeline {
     // AA + grain → screen
     const f = this.fxaaMat.uniforms;
     f.tIn.value = this.ldr.texture;
-    f.uTexel.value.set(1 / this.w, 1 / this.h);
+    f.uTexel.value.set(1 / this.outW, 1 / this.outH);
     f.uFxaa.value = s.fxaa ? 1 : 0;
     f.uGrain.value = s.grain;
     f.uTime.value = time % 100;
     perfmon.mark('post:fxaa');
+    if (this.sharpMat) {
+      const k = this.sharpMat.uniforms;
+      k.tIn.value = this.ldr.texture; k.uGrain.value = s.grain; k.uTime.value = time % 100;
+      fsq.render(r, this.sharpMat, target);
+      return;
+    }
     fsq.render(r, this.fxaaMat, target);
   }
 
