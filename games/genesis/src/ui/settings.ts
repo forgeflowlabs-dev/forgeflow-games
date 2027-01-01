@@ -146,7 +146,7 @@ export class Settings {
             String(v.game.autosaveMinutes), (x) => { P.set('game.autosaveMinutes', Number(x)); P.set('game.autosaveChosen', true); })),
           field('Pause when hidden', select([{ value: 'auto', label: isEmbedded() ? 'Auto (on: playing inside the site)' : 'Auto (off: on its own page)' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
             v.game.pauseHidden, (x) => P.set('game.pauseHidden', x)), 'time stands still while you look at another tab, and runs again when you come back'),
-          field('Slow down for great moments', toggle(this.host.prefs.value.game.slowGreat !== false, set('game.slowGreat'), 'Slow down for great moments'), 'when a great choice comes, time eases to 10x until you answer'),
+          field('Slow down for great moments', toggle(this.host.prefs.value.game.slowGreat !== false, set('game.slowGreat'), 'Slow down for great moments'), 'when a great choice comes, time eases to 10x until you answer; for a prayer, a town that defies you, a new tower or a new age, for a few seconds'),
           field('Edge pan', toggle(this.host.prefs.value.game.edgePan, set('game.edgePan'), 'Edge pan'), 'the camera pans when the cursor reaches the edge'),
           h('div', { class: 'gn-set-note', text: 'Every other law of the world — gravity, the length of the day, the air, the star, how fast fire spreads — is in the laws of the world (U, or the inspector on a world).' }),
           h('button', { class: 'gn-btn gn-set-reset', text: 'Open the laws of this world', on: { click: () => { this.close(); this.host.action('ui.laws'); } } }));

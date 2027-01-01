@@ -152,6 +152,8 @@ export interface WeatherSystem {
   age: number;
   maxLife: number;
   pinned: boolean;
+  /** the weather of a disaster the god froze (god/disasters.ts freezeDisaster): it hangs there and does nothing */
+  still?: true;
 }
 
 /** Base (stored) planet parameters; PlanetParams for snapshots is derived from these + the tick. */

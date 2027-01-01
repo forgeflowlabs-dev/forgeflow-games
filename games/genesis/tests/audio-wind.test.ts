@@ -1,5 +1,7 @@
-// The wind bed (scene.ts lay.wind): owner 2026-11-13 heard the wind "always". In calm air near the ground it must be
-// silent (a zero floor, with hysteresis so a breeze at the threshold does not flutter), and still rise with real wind.
+// The wind bed (scene.ts lay.wind): owner 2026-11-13 heard the wind "always", and again 2026-12: "almost like heavy wind
+// blowing ... always". It is heard only when it really blows (7 m/s and more), never in still air however high the
+// camera stands (height had opened it: at 500 m it was the loudest thing in the game), and with hysteresis, so a wind at
+// the threshold does not flutter. What a breeze is heard in are leaves and crops.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SceneProbe, type ScenePlanet, type SceneWorld } from '../src/audio/scene.ts';
@@ -28,22 +30,34 @@ function wind(speed: number, alt: number, probe = new SceneProbe()): number {
   return probe.probe(w, { pos: [0, 0, R + alt], quat: [0, 0, 0, 1], planet: 0, altitude: alt }).layers.wind;
 }
 
-test('calm air near the ground: the wind bed is silent, not a constant hiss', () => {
-  for (const alt of [1, 3, 8, 14]) assert.equal(wind(0, alt), 0, `wind bed at ${alt} m in still air`);
+test('still and gentle air: the wind bed is silent, at every height', () => {
+  for (const alt of [1, 3, 8, 14, 60, 250, 650, 1400]) for (const v of [0, 3, 5]) assert.equal(wind(v, alt), 0, `wind bed at ${alt} m in ${v} m/s`);
 });
 
-test('the bed returns with real wind, and with height', () => {
-  assert.ok(wind(8, 3) > 0.02, 'a breeze is heard');
-  assert.ok(wind(20, 3) > wind(8, 3), 'a gale is louder than a breeze');
-  assert.ok(wind(0, 400) > 0.1, 'high above even still air, the sky is heard');
-  assert.ok(wind(0, 400) > wind(0, 100), 'and it grows with height');
+test('the bed returns when it really blows, a little more so aloft', () => {
+  assert.ok(wind(14, 3) > 0.1, 'a strong wind is heard');
+  assert.ok(wind(22, 3) > wind(14, 3) * 2, 'a gale is much louder');
+  assert.ok(wind(14, 400) > wind(14, 3), 'the same wind is stronger above the ground');
 });
 
 test('hysteresis: a wind hovering at the threshold does not flutter the bed on and off', () => {
   const rising = new SceneProbe();
-  assert.equal(wind(2.5, 3, rising), 0, 'a faint stir from silence stays silent');
+  assert.equal(wind(8.5, 3, rising), 0, 'from silence it stays silent');
   const heard = new SceneProbe();
-  assert.ok(wind(8, 3, heard) > 0, 'up');
-  assert.ok(wind(2.5, 3, heard) > 0, 'the same faint stir stays heard once the bed is up');
+  assert.ok(wind(16, 3, heard) > 0, 'up');
+  assert.ok(wind(8.5, 3, heard) > 0, 'the same wind stays heard once the bed is up');
   assert.equal(wind(0, 3, heard), 0, 'silent again in still air');
+});
+
+test('a breeze is heard in what it moves: leaves in a wood, ears in a field, nothing over bare ground', () => {
+  const at = (v: number, cover: Partial<Record<FieldName, number>>): { leaves: number; crops: number; wind: number } => {
+    const p = planet(v);
+    for (const [k, x] of Object.entries(cover)) (p.fields as Map<FieldName, Float32Array>).set(k as FieldName, new Float32Array(grid.count).fill(x));
+    return new SceneProbe().probe({ planets: [p] }, { pos: [0, 0, R + 8], quat: [0, 0, 0, 1], planet: 0, altitude: 8 }).layers;
+  };
+  const wood = at(5, { tree: 0.8 }), field = at(5, { crop: 0.8 }), bare = at(5, {});
+  assert.ok(wood.leaves > 0.1, `leaves ${wood.leaves}`);
+  assert.ok(field.crops > 0.05, `crops ${field.crops}`);
+  assert.ok(bare.leaves < 0.01 && bare.crops < 0.01 && bare.wind === 0);
+  assert.ok(at(0, { tree: 0.8 }).leaves < wood.leaves * 0.2, 'and a still wood is still');
 });

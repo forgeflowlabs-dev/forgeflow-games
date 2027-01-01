@@ -39,7 +39,7 @@ import {
   Vector4 as V4, WebGLRenderTarget, type IUniform, type Matrix3, type Matrix4, type Texture, type Vector3, type Vector4, type WebGLRenderer,
 } from 'three';
 import type { FullscreenQuad } from '../post/fsquad.ts';
-import { perfList, perfNum, perfNumEff } from '../perfswitch.ts';
+import { perfList, perfNum, perfNumEff, perfSwitch } from '../perfswitch.ts';
 import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
 import { SEA_PIX } from './seasheet.ts';
@@ -51,6 +51,10 @@ const CUT = perfList('wshade3');
 const SEAMOLD = CUT.has('seamold');
 /** (s25b) `wshade3=foamold`: s25's surf octaves and 48 m whitecap tile */
 const FOAMOLD = CUT.has('foamold');
+/** (stage 1, item 6) whitecaps on the wave tops, in patches, in any wind (`?stormcaps=0` = a gale's sea white all over) */
+const STORMCAPS = SEA_PIX && perfSwitch('stormcaps');
+/** (stage 1, item 6) the water's edge eaten by noise as far as ~5 m of bank (`?shorebite=0` = ruler-straight where the cells are) */
+const SHOREBITE = perfSwitch('shorebite');
 /** (s25b) `wshade3=ssrold`: s25's SSR loop (texture() taps, hit handling inside the loop), for A/B */
 const SSROLD = CUT.has('ssrold');
 /**
@@ -585,8 +589,12 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   vec3 gwn = fw < 6.0 ? f3Gw(P, uTime) * (1.0 - smoothstep(3.0, 6.0, fw)) : vec3(0.0);
   vec4 aW = vF3A * clamp(0.6 + F3GX * gwn.y + F3GY * gwn.z, 0.15, 1.4);
   vec3 gradLong = vec3(0.0);
+  float crestP = 0.0;
   if (fW3.z > 0.0) {
-    gradLong = F3WD * (aW * fW4 * cos(F3WK * (P * F3WD) - F3WW * uTime + gwn.x * F3WP))
+    vec4 ph4 = F3WK * (P * F3WD) - F3WW * uTime + gwn.x * F3WP;
+    ${STORMCAPS ? `// (stage 1, item 6) how high this pixel stands on its waves (ocean.ts's vCrest, which the coarse sheet cannot carry)
+    crestP = dot(aW * fW4 / F3WK, max(sin(ph4), vec4(0.0))) / max(0.7 * uWind * seaState(vWind) * mix(0.4, 1.0, max(smoothstep(0.3, 0.8, vSalt), smoothstep(0.15, 0.6, flowSpd))), 0.05) * (1.0 - smoothstep(150.0, 400.0, length(vViewPos)));` : ''}
+    gradLong = F3WD * (aW * fW4 * cos(ph4))
       + F3SD * (vF3S * fW3 * cos(F3SK * (P * F3SD) - F3SW * uTime + vec3(0.0, 2.1, 4.2)));
     gradLong -= up * dot(gradLong, up);
   }` : `  // ── normal: the vertex's wave groups, faded where the pixel cannot draw them (their slope variance to the roughness)
@@ -746,10 +754,19 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   float windSpd = length(vWind);
   // the static coarse noise (tile 64 m: lattice 16 / 8 / 4 / 2 m): the shore's pulse and bite, the surge's margin
   vec4 nE = vec4(0.0);
-  bool edgeOn = vertThick < 1.6 && vSimD < 0.25;
+  bool edgeOn = vertThick < 1.6${SHOREBITE ? '' : ' && vSimD < 0.25'};
   bool shoreOn = ${f.foam ? 'true' : 'false'} && waveE > 0.0 && level > 0.0 && fw < 2.0 && vertThick < 1.4;
   bool surgeOn = ${f.foam ? 'true' : 'false'} && vSurge.x > 0.0;
   if (edgeOn || shoreOn || surgeOn) nE = f3N(P, 64.0, vec2(0.0));
+  ${SHOREBITE ? `// (stage 1, item 6) NO RULER-STRAIGHT BANK. Where the ground beside the water is not above it (a pond's lip, a river's
+  // flood bank) the sheet is tilted under the ground inside one cell, and its edge ran along the cells' triangles: hexagon
+  // ponds, parallelogram lakes. The sheet's last few metres are eaten by the 16 / 8 / 4 m noise of the tap above, as far
+  // as the water's own slope says ~5 m of bank is: up to 5 m of wet ground shows where the knife cut was
+  float bite = 0.0;
+  {
+    vec3 gd = (cross(gF3Py, cg) * dFdx(vDepth) + cross(cg, gF3Px) * dFdy(vDepth)) / max(dot(cg, cg), 1e-20);
+    if (edgeOn) bite = min(min(length(gd), 0.4) * 5.0, 0.6) * clamp(0.5 + nE.x * 1.1 + nE.y * 0.7 + nE.z * 0.35, 0.0, 1.0);
+  }` : 'const float bite = 0.0;'}
   float shore = 0.0;
   if (shoreOn) {
     // the surf's streaks run up and down the beach (tile 32 m: 8 / 4 / 2 / 1 m), the band's edge drifts slowly
@@ -757,13 +774,13 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     // lattice, and the s25 line ran long and even where the original breaks into short bright dashes; 'wshade3=foamold')
     vec4 nS = f3N(P, 32.0, vec2(0.0, -uTime * 0.25 / 32.0 * 0.6));
     float pulse = 0.5 + 0.5 * sin(uTime * 0.9 - vertThick * 2.4 + nE.x * 3.0);
-    float tN = vertThick + nS.${FOAMOLD ? 'z' : 'w'} * 0.25;
+    float tN = vertThick - bite + nS.${FOAMOLD ? 'z' : 'w'} * 0.25;
     float band = mix(0.35, 1.1, pulse);
     shore = smoothstep(0.02, 0.15, tN) * (1.0 - smoothstep(band * 0.5, band, tN)) * level * waveE;
     shore *= 1.0 - smoothstep(0.35, 2.0, fw);
     shore *= mix(0.15, 1.0, smoothstep(-0.2, 0.6, nS.${FOAMOLD ? 'y' : 'z'}));
   }
-  float crest = smoothstep(0.75, 1.15, vCrest) * calm;
+  float crest = smoothstep(0.75, 1.15, ${STORMCAPS ? 'crestP' : 'vCrest'}) * calm;
   float rapids = max(smoothstep(3.5, 5.0, flowSpd) * smoothstep(0.4, 1.2, vDepth), smoothstep(0.06, 0.25, lean) * smoothstep(0.15, 0.8, vDepth) * smoothstep(0.3, 1.0, flowSpd));
   float bedC = clamp(vBedCos, 1e-3, 1.0);
   float bedSlope = sqrt(max(1.0 - bedC * bedC, 0.0)) / bedC;
@@ -778,6 +795,10 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   // whitecaps by wind speed, born on the crests, drawn out east-west (anisotropic body-frame noise, drifting)
   float cover = clamp(0.0012 * pow(max(windSpd * uWind - 3.5, 0.0), 2.2), 0.0, 0.35);
   float whitecap = 0.0;
+  // the noise a whitecap needs: down to (1 - 4 cover), which past a fresh breeze (cover > 0.12) is below the noise's mean
+  // and turned a gale's whole sea into one white sheet. A storm's caps stay patches on the wave tops, a fifth of the sea
+  float capLo = ${STORMCAPS ? 'max(1.0 - cover * 4.0, 0.53)' : '1.0 - cover * 4.0'}, capHi = ${STORMCAPS ? 'max(1.0 - cover * 2.0 + 0.02, 0.77)' : '1.0 - cover * 2.0 + 0.02'};
+  float capTop = ${STORMCAPS ? '(crestP - mix(0.6, 0.35, smoothstep(0.05, 0.3, cover))) * mix(0.35, 0.8, smoothstep(0.05, 0.3, cover))' : '(vCrest - 0.6) * 0.35'};
   ${CAPOLD ? '' : `// (s25d) the whitecap ramp's lower edge vs the largest input the noise can give (|n| <= 1 in every octave): below it
   // the result is exactly 0, so the tap is skipped (a breeze's open sea between the crests). 'wshade3=capall' = always tap
   float wcLo = 0.0, wcMax = 1.0;
@@ -785,8 +806,8 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     float wl0 = log2(max(fw * 0.7 * 256.0 / ${WCT}, 1e-3));
     float lG0 = smoothstep(3.0, 5.5, wl0), lA0 = smoothstep(1.0, 3.5, wl0);
     float wsd0 = 0.116 * sqrt(0.77 * max(lG0 - 0.75, 0.0) * 4.0 + 0.23 * max(lA0 - 0.75, 0.0) * 4.0) * 1.7;
-    wcLo = 1.0 - cover * 4.0 - wsd0;
-    wcMax = 0.5 + 0.5 * (0.55 * inversesqrt(max(1.0 - lG0, 0.25)) + 0.3 * inversesqrt(max(1.0 - lA0, 0.25)) + (vCrest - 0.6) * 0.35);
+    wcLo = capLo - wsd0;
+    wcMax = 0.5 + 0.5 * (0.55 * inversesqrt(max(1.0 - lG0, 0.25)) + 0.3 * inversesqrt(max(1.0 - lA0, 0.25)) + capTop);
   }`}
   if (${f.foam ? 'true' : 'false'} && cover > 0.001 && vSalt > 0.3 && vDepth > 2.0 && calm > 0.0${CAPOLD || CUT.has('capall') ? '' : ' && wcMax > wcLo'}) {
     vec4 nW = f3N(P, vec3(0.38, 1.0, 0.38), ${WCT}, vec2(-0.19, 0.125) * uTime / ${WCT});
@@ -796,14 +817,14 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     // original showed as a speckle of the same mean)
     float wl = log2(max(fw * 0.7 * 256.0 / ${WCT}, 1e-3));
     float lG = smoothstep(3.0, 5.5, wl), lA = smoothstep(1.0, 3.5, wl);   // the share of each octave's spread the mips removed
-    ${CAPOLD ? `float wcN = nW.y * 0.55 + nW.w * 0.3 + (vCrest - 0.6) * 0.35;
+    ${CAPOLD ? `float wcN = nW.y * 0.55 + nW.w * 0.3 + capTop;
     float wsd = 0.116 * sqrt(0.77 * lG + 0.23 * lA) * 1.7;` : `// (s25c) CONTRAST RESTORED first: each filtered octave is rescaled to the spread it had (up to 2x), so the patches
     // keep the hard edges the point-sampled original showed (the Mac: same amount, but softer and lower in contrast);
     // only the spread beyond that 2x widens the ramp (the expected coverage, as s25b). 'wshade3=capold' = s25b
     float kG = inversesqrt(max(1.0 - lG, 0.25)), kA = inversesqrt(max(1.0 - lA, 0.25));
-    float wcN = nW.y * 0.55 * kG + nW.w * 0.3 * kA + (vCrest - 0.6) * 0.35;
+    float wcN = nW.y * 0.55 * kG + nW.w * 0.3 * kA + capTop;
     float wsd = 0.116 * sqrt(0.77 * max(lG - 0.75, 0.0) * 4.0 + 0.23 * max(lA - 0.75, 0.0) * 4.0) * 1.7;`}
-    whitecap = smoothstep(1.0 - cover * 4.0 - wsd, 1.0 - cover * 2.0 + 0.02 + wsd, wcN * 0.5 + 0.5) * smoothstep(0.3, 0.8, vSalt) * calm * smoothstep(2.0, 8.0, vDepth);
+    whitecap = smoothstep(capLo - wsd, capHi + wsd, wcN * 0.5 + 0.5) * smoothstep(0.3, 0.8, vSalt) * calm * smoothstep(2.0, 8.0, vDepth);
   }
   if (${f.foam ? 'true' : 'false'} && windSpd * uWind > 9.0 && vSalt > 0.3 && calm > 0.0) {
     // a gale's long thin streaks along the wind (the original's 47:1 stretched noise: 1 tap of a stretched frame)
@@ -862,7 +883,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   {
     float edgeN = edgeOn ? nE.x * 0.3 + nE.w * 0.08 : 0.0;
     float thickE = mix(vertThick, max(vertThick, vDepth), smoothstep(0.25, 1.5, fw));
-    float edge = smoothstep(0.012, 0.18, thickE + min(edgeN, 0.12) * smoothstep(1.6, 0.2, thickE) * (1.0 - smoothstep(0.1, 0.25, vSimD)));
+    float edge = smoothstep(0.012, 0.18, thickE - bite + min(edgeN, 0.12) * smoothstep(1.6, 0.2, thickE) * (1.0 - smoothstep(0.1, 0.25, vSimD)));
     float film = smoothstep(0.03, 0.3, thickE);
     vec3 wetGround = mix(refr, refr * 0.8 + skyR * F * 0.3, film);
     ${f.landCut ? 'edge *= smoothstep(landCut, min(landCut + 0.06, 0.0), vDepth);' : ''}

@@ -89,7 +89,8 @@ export function hurtPeople(u: Universe, p: Planet, pos: ArrayLike<number>, radiu
     if (ws.w === null && A.faith[s * 4] > 0.3) A.fear[s * 4] = Math.min(1, A.fear[s * 4] + (o.fear ?? 0.15) * Math.min(1, severity) * 0.5);
     A.remember(s, MEMK.injured, u.tick, 0);
     out.hurt++;
-    if (A.health[s] <= 0) { noteDeath(p, A.settlement[s]); die(x, s, cause); out.dead++; }
+    const sid = A.settlement[s];
+    if (A.health[s] <= 0 && die(x, s, cause)) { noteDeath(p, sid); out.dead++; }
     else if (!(A.flags[s] & AgentFlag.possessed) && !u.god.isHeld('agent', A.id[s])) interrupt(x, s);
   }
   // the survivors see their dead: a killing act is harm to all who saw it (LIVING §3.1)
@@ -98,20 +99,29 @@ export function hurtPeople(u: Universe, p: Planet, pos: ArrayLike<number>, radiu
   return out;
 }
 
+/** everyone within R (m) of a place who stands under no shield (slots, in slot order) */
+export function peopleWithin(u: Universe, p: Planet, pos: ArrayLike<number>, R: number): number[] {
+  const out: number[] = [], pt = [0, 0, 0];
+  const A = p.people?.agents;
+  if (A) for (let s = 0; s < A.hi; s++) if (A.alive[s]) { A.posAt(s, u.tick, pt); if (distM(p, pt, pos) <= R && !shielded(u, p, pt)) out.push(s); }
+  return out;
+}
+
 /**
  * Death taken from among these people (slots): the share the act's wrath allows, at least one of them (a death sent at one
- * alone is certain), chosen by each one's own number so that it falls alike on every machine. Returns how many died.
+ * alone is certain; `of`: a part of that share), chosen by each one's own number so that it falls alike on every machine. Returns how many died.
  */
-export function takeLives(u: Universe, p: Planet, slots: readonly number[], cause: number = DEATH.god): number {
+export function takeLives(u: Universe, p: Planet, slots: readonly number[], cause: number = DEATH.god, of = 1): number {
   const x = makeCtx(u, p);
   const A = x.A;
   const among = slots.filter((s) => A.alive[s] && !u.god.isHeld('agent', A.id[s]));
   if (!among.length) return 0;
   const share = deathShare(harmScale().w);
-  const n = share >= 1 ? among.length : Math.max(1, Math.floor(among.length * share));
+  const n = share >= 1 ? among.length : Math.max(1, Math.floor(among.length * share * of));
   const taken = among.map((s) => [hash01(A.id[s], u.tick, 0x6d1), A.id[s], s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map((e) => e[2]).sort((a, b) => a - b);
-  for (const s of taken) { noteDeath(p, A.settlement[s]); die(x, s, cause); }
-  return taken.length;
+  let dead = 0;
+  for (const s of taken) { const sid = A.settlement[s]; if (die(x, s, cause)) { noteDeath(p, sid); dead++; } }
+  return dead;
 }
 
 const onRoadNow = (task: number): boolean => task === TASK.evacuate || task === TASK.flee;

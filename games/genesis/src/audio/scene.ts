@@ -544,11 +544,11 @@ export class SceneProbe {
     lay.wind = this.windOpen ? inAir * clamp01(windDrive) : 0;
     lay.windPitch = clamp01(windN * 0.7 + stormWind * 0.4 + (temp < -5 ? 0.15 : 0));
     lay.gust = clamp01(0.25 + windN * 0.6 + stormWind * 0.5);
-    const breeze = clamp01(smoothstep(3.5, 13, wind) + 0.5 * stormWind);
+    const breeze = clamp01(smoothstep(2, 10, wind) + 0.5 * stormWind);
     lay.leaves = inAir * nearS * breeze * clamp01(tree * 1.2 + shrub * 0.5);
     lay.crops = inAir * nearS * breeze * clamp01(crop * 1.3 + grass * 0.35) * (1 - clamp01(tree));
     // the water is as loud as its waves are high, and the waves as high as the wind over them: calm water is calm
-    const waves = clamp01(smoothstep(3, 17, wind) + 0.7 * stormWind);
+    const waves = clamp01(smoothstep(2.5, 15, wind) + 0.7 * stormWind);
     sc.waves = waves;
     // waves break at the waterline: as loud as it is near (a lake laps, the sea pounds); the sea's own swell still
     // breaks softly on a windless day

@@ -24,6 +24,12 @@ test('sizes: over budget is refused, within is not', () => {
   assert.equal(checkSizes([{ path: 'x.bin', bytes: BUDGET.totalBytes + 1 }]).problems.length, 1);
 });
 
+test('the sound packs have a budget of their own, and no recording ships as a loose file', () => {
+  assert.deepEqual(checkSizes([{ path: 'x.bin', bytes: BUDGET.totalBytes - 1 }, { path: 'assets/sound-abc.pack', bytes: 5e6 }]).problems, []);
+  assert.equal(checkSizes([{ path: 'assets/a.pack', bytes: 5e6 }, { path: 'assets/b.pack', bytes: 5e6 }]).problems.length, 1);
+  assert.equal(checkSizes([{ path: 'assets/surf.wav', bytes: 100 }]).problems.length, 1);
+});
+
 test('a dirty or unknown build stamp is refused', () => {
   const s = (x: string) => findStamp(`var a="${x}";`);
   assert.deepEqual(checkStamp(s('c8d721ac built 2026-11-15T09:00Z')), []);

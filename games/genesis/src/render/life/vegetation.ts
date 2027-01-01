@@ -185,6 +185,7 @@ varying vec3 vLocalP;
 varying float vCrownIn;       // 1 when the camera is inside this tree's crown (its foliage fades away)
 varying vec2 vNearFade;       // foliage nearer the camera than x is gone, fading out to y (m): further up in the trees
 varying float vOccK;          // 0..1: this crown stands between a god's-eye camera and what it frames (crown fades)
+varying float vTreeH;         // the tree's height (m): vLocalP is in units of it
 uniform float uTime;
 uniform vec3 uWindDir;
 uniform vec4 uGodWind;        // (additive, ships/cameras lane) the walking god's feet (body frame) and its wind's strength
@@ -253,6 +254,13 @@ const LEAF_ALPHA = /* glsl */ `
     if (la < 0.5) discard;
   }
 `;
+/**
+ * Stage 1 (fps-land) `?occfade=0` = as before. A tree between a god's-eye camera and its subject went in cells of a
+ * quarter of its own height (3 m chunks of a 12 m tree), its crown before its trunk and the branches with the crown:
+ * half-gone trees stood about as blocks of leaves in the air and as bare poles. Now the cells are 12 cm on every tree,
+ * crown, branches and trunk go together, and the last specks are gone before the fade ends.
+ */
+const OCC_FADE = perfSwitch('occfade');
 const VEG_WIND = /* glsl */ `
   vec3 transformed = vec3(position);
   bool vegCull = false;
@@ -323,6 +331,7 @@ const VEG_WIND = /* glsl */ `
     // the camera inside (or brushing) a tree's crown: its foliage fades out, rather than filling half the frame with
     // giant leaf cards (trees only: ground cover shares this material)
     float th = length(vec3(instanceMatrix[1][0], instanceMatrix[1][1], instanceMatrix[1][2]));
+    vTreeH = th;
     vec3 cc = ip + normalize(ip) * th * 0.62;
     vCrownIn = th > 3.5 ? 1.0 - smoothstep(th * 0.42, th * 0.62, distance(uCamBody, cc)) : -1.0;
     // a camera up among the crowns (an orbit view over a wooded village) is never looking at the leaves beside it:
@@ -391,6 +400,7 @@ varying float vCloudSh;
 varying float vCrownIn;
 varying vec2 vNearFade;
 varying float vOccK;
+varying float vTreeH;
 uniform vec3 uCamBody;
 float vegCloudShadow(vec3 P, vec3 sunB) {
   if (uCloudOn < 0.5) return 1.0;
@@ -569,8 +579,9 @@ ${LEAF_ALPHA}
   // they are mostly gone its trunk too: bare trunks left standing read as a burnt forest of poles)
   if (vCrownIn > -0.5) {
     float nearK = (vLeaf > 0.5 || vNearFade.x > 4.0) ? max(vCrownIn, 1.0 - smoothstep(vNearFade.x, vNearFade.y, distance(vBodyPos, uCamBody))) : 0.0;
-    nearK = max(nearK, vLeaf > 0.5 || vLocalY > 0.55 ? vOccK : smoothstep(0.4, 0.95, vOccK));
-    if (nearK > 0.0 && fract(sin(dot(floor(vLocalP * 4.0 + 0.21), vec3(12.9898, 78.233, 37.719))) * 43758.5453) < nearK) discard;
+${OCC_FADE ? `    nearK = max(nearK, smoothstep(0.1, 0.8, vOccK));
+    if (nearK > 0.0 && (nearK >= 1.0 || fract(sin(dot(floor(vLocalP * vTreeH * 8.0 + 0.21), vec3(12.9898, 78.233, 37.719))) * 43758.5453) < nearK)) discard;` : `    nearK = max(nearK, vLeaf > 0.5 || vLocalY > 0.55 ? vOccK : smoothstep(0.4, 0.95, vOccK));
+    if (nearK > 0.0 && fract(sin(dot(floor(vLocalP * 4.0 + 0.21), vec3(12.9898, 78.233, 37.719))) * 43758.5453) < nearK) discard;`}
   }
   if (vCard > 0.5) diffuseColor.rgb *= texture(uLeafTex, vLeafUv).rgb * 1.7;
   // leaf clusters: cellular light / dark speckle on foliage (fading with distance), bark furrows on trunks
@@ -866,6 +877,13 @@ export function disposeBucketGeometry(g: BufferGeometry): void {
 }
 /** PERF F22: trees left out of the cascades their shadows cannot reach by view depth (`?shnear=0` = off) */
 const SH_NEAR = perfSwitch('shnear');
+/**
+ * Stage 1 (fps-land) `?grove=0` = as before. Trees stood at plain random points: two trunks in one spot beside a bare
+ * gap, all of one height (+-20 %), a palm grove on naked soil like a plantation. Now a tree keeps clear of the trunks
+ * already there (it tries up to four spots: as many trees as before), old trees stand among young ones, and where the
+ * ground is not dry a shrub or two grows at a tree's foot.
+ */
+const GROVE = perfSwitch('grove');
 /** main-thread ms a frame for making far blocks (scatter + instance data of a cell, ~0.1 ms each) */
 const FAR_BUDGET_MS = (() => { try { return Number(new URLSearchParams(globalThis.location?.search ?? '').get('farbudget')) || 3; } catch { return 3; } })();
 /** main-thread ms a frame for re-listing the far cells as the camera moves */
@@ -1125,7 +1143,10 @@ export class Vegetation {
   }
 
   /** plants of one cell (cached) */
+  /** (tests) GROVE for this layer */
+  grove = GROVE;
   private cellPlants(pv: PlanetView, c: number): Float32Array {
+    const grove = this.grove;
     let rec = this.cache.get(c);
     if (rec) return rec;
     const g = pv.grid;
@@ -1179,13 +1200,26 @@ export class Vegetation {
       const nUnder = tc > 0.45 ? Math.ceil((area / 95) * this.density * Math.min(1, (tc - 0.45) * 2)) : 0;
       const R0 = R;
       const near = this.clearings.get(c);
-      const place = (i: number, salt: number, isShrub: boolean, under = false): void => {
-        const h1 = hashFloat(c, i, salt), h2 = hashFloat(c, i, salt + 1), h3 = hashFloat(c, i, salt + 2);
-        const a = h1 * Math.PI * 2;
-        const rr = Math.sqrt(h2) * spacing * 0.62;
-        const ox = (Math.cos(a) * ex + Math.sin(a) * nx) * rr / R;
-        const oy = (Math.sin(a) * ny) * rr / R;
-        const oz = (Math.cos(a) * ez + Math.sin(a) * nz) * rr / R;
+      // the trees placed so far: offset from the cell (m along e and n) and the ground each keeps free of other trunks (m)
+      const stood: number[] = [];
+      const place = (i: number, salt: number, isShrub: boolean, under = false, foot = -1): void => {
+        const h3 = hashFloat(c, i, salt + 2);
+        let u = 0, v = 0;
+        for (let q = 0; q < 4; q++) {
+          const a = hashFloat(c, i, salt + q * 400) * Math.PI * 2;
+          const rr = foot >= 0 ? 0.7 + 1.9 * hashFloat(c, i, salt + 1) : Math.sqrt(hashFloat(c, i, salt + 1 + q * 400)) * spacing * 0.62;
+          const u1 = Math.cos(a) * rr + (foot >= 0 ? stood[foot] : 0), v1 = Math.sin(a) * rr + (foot >= 0 ? stood[foot + 1] : 0);
+          if (q === 0) { u = u1; v = v1; }
+          // (a plant stays within its cell's reach: groundChanged and the clearings count on it)
+          if (foot >= 0) { const l = Math.hypot(u, v) / (spacing * 0.62); if (l > 1) { u /= l; v /= l; } }
+          if (!grove || isShrub) break;
+          let free = true;
+          for (let k = 0; k < stood.length && free; k += 3) { const du = u1 - stood[k], dv = v1 - stood[k + 1]; free = du * du + dv * dv > stood[k + 2] * stood[k + 2]; }
+          if (free) { u = u1; v = v1; break; }
+        }
+        const ox = (u * ex + v * nx) / R;
+        const oy = (v * ny) / R;
+        const oz = (u * ez + v * nz) / R;
         let dx = cx + ox, dy = cy + oy, dz = cz + oz;
         const l = Math.hypot(dx, dy, dz);
         dx /= l; dy /= l; dz /= l;
@@ -1203,7 +1237,7 @@ export class Vegetation {
         // instead of filling the field's area evenly
         const fq = R0 / 45;
         const clump = Math.min(1.6, Math.max(0.15, 1 + 1.1 * pv.noise.noise(dx * fq + 3.3, dy * fq, dz * fq - 1.7)));
-        const cover = (under ? at(tree) * 0.7 : isShrub ? at(shrub) : at(tree)) * (under ? 1 : clump);
+        const cover = foot >= 0 ? 1 : (under ? at(tree) * 0.7 : isShrub ? at(shrub) : at(tree)) * (under ? 1 : clump);
         if (h3 > cover) return;
         // (no tree or bush on a field: the terrain tills its rows from crop ≈ 0.02 and they are plain by ≈ 0.1 — cleared
         // only above 0.4, palms stood in the furrows of every young field; orchards are trees, not crop)
@@ -1239,14 +1273,23 @@ export class Vegetation {
         // burnt shrubs are stumps of what they were
         if (isShrub && kind === K('burnt')) height = Math.min(height, 2.5);
         // young trees at a forest's edge: the thinner the cover, the smaller the trees; ±20 % from tree to tree
-        if (!isShrub) height *= (0.7 + 0.3 * Math.min(1, cover * 1.4)) * (0.8 + 0.4 * hashFloat(c, i, salt + 8));
-        else if (under) height *= 0.6 + 0.5 * hashFloat(c, i, salt + 8);
+        if (!isShrub) {
+          const age = hashFloat(c, i, salt + 8);
+          // (grove: from half grown to old, the same height on average)
+          height *= (0.7 + 0.3 * Math.min(1, cover * 1.4)) * (grove ? 0.55 + 0.9 * age : 0.8 + 0.4 * age);
+          stood.push(u, v, Math.max(1.6, height * 0.2));
+        } else if (under) height *= 0.6 + 0.5 * hashFloat(c, i, salt + 8);
         const gr = groundHeight(pv.ground, dx, dy, dz);
         out.push(dx, dy, dz, gr, hashFloat(c, i, salt + 4) * Math.PI * 2, height, kind, hash32(c, i, salt + 5) % VARIANTS, look ? sp : -1, hashFloat(c, i, salt + 7));
       };
       for (let i = 0; i < nTree; i++) place(i, 11, false);
       for (let i = 0; i < nShrub; i++) place(i, 71, true);
       for (let i = 0; i < nUnder; i++) place(i, 131, true, true);
+      // (under a closed canopy the understory above is enough)
+      if (grove && !nUnder && wetC < 0.05) {
+        const wet = Math.min(1, Math.max(0, ((moist ? moist[c] : 0) - 0.15) * 2.2));
+        for (let k = 0, n = stood.length; k < n; k += 3) if (hashFloat(c, k, 177) < 0.55 * wet) place(k, 171, true, true, k);
+      }
     }
     rec = Float32Array.from(out);
     this.cache.set(c, rec);

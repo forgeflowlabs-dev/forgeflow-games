@@ -121,7 +121,7 @@ test('worlds named in the words of any act: the act lands there (a place on it w
   assert.equal(one(sim, 'teach Rust rockets').planet, rust.id);
   const warm = one(sim, 'make Rust warmer');
   assert.deepEqual([warm.k, warm.path, warm.planet, warm.value], ['set', 'climate.offset', rust.id, rust.st.climateOffset + 5]);
-  assert.deepEqual(one(sim, 'kill everyone on Rust'), { k: 'life.kill', species: 'hive', planet: rust.id });
+  assert.deepEqual(one(sim, 'kill everyone on Rust'), { k: 'life.kill', species: 'hive', planet: rust.id, wrath: 1 }); // ("everyone" says how far it goes: full wrath)
   // a people sent to a world is set down there (not where they came from), a band of them, not one
   const sent = one(sim, 'send the plains folk of Gaia to Rust');
   assert.deepEqual([sent.k, sent.species, sent.planet], ['life.spawn-people', 'plains-folk', rust.id]);

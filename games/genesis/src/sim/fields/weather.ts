@@ -252,7 +252,8 @@ export function refreshOverlay(u: Universe, p: Planet): void {
     const sgn = wy0 >= 0 ? 1 : -1;
     const gustDirLen = Math.sqrt(vx * vx + vy * vy + vz * vz);
     const hasEye = !!def.render.eye;
-    const dPrecip = def.precip, dCloud = def.cloud, dTemp = def.tempDelta, dWind = def.wind, dSpin = def.spin;
+    const on = w.still ? 0 : 1; // (a frozen disaster's: its cloud hangs, and that is all)
+    const dPrecip = def.precip * on, dCloud = def.cloud, dTemp = def.tempDelta * on, dWind = def.wind * on, dSpin = def.spin * on;
     // chord length ≈ angle at these sizes (and monotonic): no acos per cell
     const chordScale = 1 / (2 * Math.sin(ang / 2));
     for (let i = 0; i < nc; i++) {
@@ -352,7 +353,7 @@ function applyEffects(u: Universe, p: Planet, dt: number): void {
   if (!p.weather.length) return;
   for (const w of p.weather) {
     const def = content.weather.list[w.kind];
-    if (!def.deposit && !def.effects) continue;
+    if (w.still || (!def.deposit && !def.effects)) continue;
     const I = systemIntensity(w);
     const ang = w.radius / p.st.radius;
     const cells = capOut(p);
@@ -406,7 +407,7 @@ function lightning(u: Universe, p: Planet, dt: number): void {
   };
   for (const w of p.weather) {
     const def = content.weather.list[w.kind];
-    if (def.lightning <= 0) continue;
+    if (w.still || def.lightning <= 0) continue;
     const I = systemIntensity(w);
     const expected = def.lightning * I * (dt / 60);
     let n = Math.floor(expected);

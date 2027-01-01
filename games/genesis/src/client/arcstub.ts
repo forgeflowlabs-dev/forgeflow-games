@@ -20,7 +20,7 @@ import type { Snapshot, PlanetSnap, SettlementView, TowerView, SimEvent, Chronic
 
 export type ArcStubKind = 'hearts' | 'towers' | 'covenant' | 'age' | 'events' | 'story' | 'covenants' | 'refusal';
 /** the casts the §4.4 pre-check reads (god/wrath.ts WRATHFUL; copied: the client does not load sim code) */
-const HARMFUL = ['disaster.spawn', 'tower.strike', 'miracle.lightning', 'miracle.fireball', 'miracle.storm', 'miracle.meteor', 'miracle.cast', 'fire.firestorm', 'water.flood', 'water.tsunami', 'defiance.answer'];
+const HARMFUL = ['disaster.spawn', 'tower.strike', 'miracle.lightning', 'miracle.fireball', 'miracle.storm', 'miracle.meteor', 'miracle.cast', 'fire.firestorm', 'water.flood', 'water.tsunami', 'defiance.answer', 'terrain.crater', 'life.kill', 'settlement.raze'];
 type TownStub = { settlement: number; heart?: SettlementView['heart']; defiant?: SettlementView['defiant']; covenant?: SettlementView['covenant'] };
 
 interface Stubs {

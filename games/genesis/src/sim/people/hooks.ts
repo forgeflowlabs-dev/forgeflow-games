@@ -37,6 +37,8 @@ export const godHooks: {
   harmScale: (() => { L: number; R: number; B: number; w: number } | null) | null;
   /** additive (LIVING RELATIONSHIP, god/regard.ts): a person of settlement sid was killed by the act in progress */
   noteDeath: ((planet: number, sid: number) => void) | null;
+  /** additive (stage 1, god/mercy.ts): this death would be one more than the god's act over the town may take — it is stayed */
+  stay?: ((x: PCtx, s: number, cause: number) => boolean) | null;
   /** additive (stage 1, audit G6): a building of settlement sid was brought down by the act in progress */
   noteRuined?: ((planet: number, sid: number) => void) | null;
   /**

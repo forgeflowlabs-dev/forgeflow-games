@@ -395,7 +395,8 @@ test('commands refuse unknown parameters with the right name; life.kill takes a 
   assert.match(bad.msg ?? '', /radius/);
   const ps = sim.u.planets[0].people;
   const aru = (ps.members.get(st.id) ?? []).length;
-  must(sim, { k: 'life.kill', settlement: lune.id, what: 'people' });
+  // (stage 1, audit G5: the death of a town comes under the wrath law; all of it only at full wrath)
+  must(sim, { k: 'life.kill', settlement: lune.id, what: 'people', wrath: 1 });
   assert.equal((ps.members.get(lune.id) ?? []).filter((m) => ps.agents.alive[m]).length, 0, 'Lune is dead');
   assert.equal((ps.members.get(st.id) ?? []).length, aru, 'Aru untouched');
 });

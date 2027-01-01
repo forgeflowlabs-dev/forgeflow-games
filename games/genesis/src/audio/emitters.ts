@@ -4,12 +4,12 @@
 // probes), fading in when they enter the budget and out when they leave it.
 //
 // Each kind has a recipe of layers — recorded loops (field.ts), looping textures, filtered noise, oscillators with slow
-// LFOs — and events played
-// through the shared voice budget into the emitter's own spatial input: a town's talk, and the work its people are at
-// (felling, hammering, knapping, digging, an anvil, a mill), quiet when they sleep; a fight's shields and shouts, a fire's crackle over its roar, a storm wall's rain and its thunder, every disaster
-// kind (a tornado's howl, a swarm's buzz, a volcano's booms, the deep's moans, the forgetting fog's whispers…), a
-// rocket's roar on the ascent, a herd's calls by its species' voice (owls and howls at night). (No creature: LIVING §3.5,
-// hook H6 — the god is heard through the Touch, its signs and its people.)
+// LFOs — and events played through the shared voice budget into the emitter's own spatial input: a town's talk, and the
+// work its people are at (felling, hammering, knapping, digging, an anvil, a mill), quiet when they sleep; a fight's
+// shields and shouts; a fire's crackle; a storm wall's rain and its thunder; every disaster kind (a tornado's howl, a
+// swarm's buzz, a volcano's booms, the deep's moans, the forgetting fog's whispers…); a rocket's roar on the ascent; a
+// herd's calls by its species' voice (owls and howls at night). (No creature: LIVING §3.5, hook H6 — the god is heard
+// through the Touch, its signs and its people.)
 
 import type { AudioScene, EmitterKind, SceneEmitter, TownSound } from './scene.ts';
 import type { AmbienceHost } from './ambience.ts';

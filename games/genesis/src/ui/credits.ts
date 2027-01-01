@@ -3,9 +3,12 @@
 // Cormorant Garamond and Inter fonts (SIL Open Font License 1.1, packaged by Fontsource), and Vite's small runtime
 // helper (MIT), and the webgl-noise simplex GLSL (MIT, Ashima Arts / Stefan Gustavson). The licence texts are the
 // packages' own files, read at build time and loaded only when this window opens (webgl-noise's is quoted below).
+// The recordings (audio/field.ts) follow: the CC BY pack with what was changed, as its licence asks, the CC0 ones by
+// courtesy, and the licensed library only in a build that carries it.
 
 import { Panel } from './panel.ts';
 import { h, clear } from './dom.ts';
+import { packUrls } from '../audio/field.ts';
 
 interface Work { name: string; what: string; licence: string; notice: string; url: string; text: () => Promise<string> }
 
@@ -60,6 +63,27 @@ const WORKS: Work[] = [
   },
 ];
 
+const CC0 = 'CC0 1.0 (public domain)';
+const CC0_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
+const cc0 = (name: string, by: string, from: string): Promise<string> => Promise.resolve(`${name}, ${by} (${from}).\n\nDedicated to the public domain under CC0 1.0: ${CC0_URL}\n\nCut and levelled for GENESIS.`);
+
+/** the recordings a build can carry (_harness/fetch-private.mjs: the same credits stand in the packs) */
+const SOUNDS: Work[] = [
+  {
+    name: 'Oculus Audio Pack 01', what: 'streams, a river, rapids and lake water', licence: 'CC BY 4.0', notice: '© Oculus VR, LLC; cut, looped and levelled for GENESIS',
+    url: 'https://creativecommons.org/licenses/by/4.0/',
+    text: () => Promise.resolve('“Oculus Audio Pack 01” by Oculus VR, LLC\nhttps://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/\n\nLicensed under the Creative Commons Attribution 4.0 International License: https://creativecommons.org/licenses/by/4.0/\n\nChanges: cut, looped, levelled and compressed for GENESIS. Provided as it is, without warranty.'),
+  },
+  { name: 'Ambient Bird Sounds', what: 'birds of the forest', licence: CC0, notice: 'isaiah658, OpenGameArt.org', url: CC0_URL, text: () => cc0('Ambient Bird Sounds', 'isaiah658', 'opengameart.org') },
+  { name: 'RPG Audio and Impact Sounds', what: 'blows of an axe', licence: CC0, notice: 'Kenney, kenney.nl', url: CC0_URL, text: () => cc0('RPG Audio and Impact Sounds', 'Kenney', 'kenney.nl') },
+  { name: 'Red Library', what: 'shields and blades', licence: CC0, notice: 'USC School of Cinematic Arts and Sunset Editorial, preserved by Craig Smith, archive.org', url: CC0_URL, text: () => cc0('The “Red Library” of sound effects', 'USC School of Cinematic Arts and Sunset Editorial, preserved by Craig Smith', 'archive.org') },
+];
+/** only in a build that has them */
+const LICENSED: Work = {
+  name: 'Sonniss GDC Game Audio', what: 'sea, rivers, birds, insects, rain, fire, thunder, wood and stone', licence: 'Royalty-free licence', notice: 'recordings of many sound designers, for use inside the finished game only',
+  url: 'https://sonniss.com/gameaudiogdc', text: () => Promise.resolve('Recordings from the Sonniss GDC Game Audio Bundles, licensed royalty-free for use inside games. They are part of this game and are not offered by themselves; they may not be taken out of it, passed on as sounds, or used to train machine-learning systems.\n\nhttps://sonniss.com/gameaudiogdc'),
+};
+
 export class Credits {
   readonly panel: Panel;
   private body: HTMLDivElement;
@@ -81,9 +105,16 @@ export class Credits {
       h('div', { class: 'gn-cr-game' },
         h('div', { class: 'gn-cr-mark', text: 'GENESIS' }),
         h('p', { text: 'A ForgeFlow game. Light a star, breathe air onto a dead world, pour seas, seed life — and watch a people find their own way.' }),
-        h('p', { class: 'gn-cr-dim', text: 'The worlds and their weather, their peoples and animals, the light and the sound are made in code as you play. The music was composed for GENESIS and rendered from its own scores: the title theme “First Light”, a piece for each age of the people (stone, bronze, the middle ages, engines) with its day, night and tension voices, and four short calls between the god and the people (a prayer answered, a prophecy fulfilled, a sign, wrath). No art, sound or music by others is used.' })),
+        h('p', { class: 'gn-cr-dim', text: 'The worlds and their weather, their peoples and animals, the light and much of the sound are made in code as you play. The music was composed for GENESIS and rendered from its own scores: the title theme “First Light”, a piece for each age of the people (stone, bronze, the middle ages, engines) with its day, night and tension voices, and four short calls between the god and the people (a prayer answered, a prophecy fulfilled, a sign, wrath). The sounds of water, birds, rain, fire, wood and stone are recordings, named below. No art or music by others is used.' })),
       h('div', { class: 'gn-set-h', text: 'Third-party software and fonts' }));
-    for (const w of WORKS) {
+    this.list(WORKS);
+    this.body.append(h('div', { class: 'gn-set-h', text: 'Recorded sounds' }));
+    this.list(packUrls().length > 1 ? [LICENSED, ...SOUNDS] : SOUNDS);
+    this.body.append(h('p', { class: 'gn-cr-dim', text: 'The fonts are used under the SIL Open Font License 1.1 and may be used, studied, modified and redistributed with their notices; they are not sold by themselves. Open each entry for its full licence.' }));
+  }
+
+  private list(works: Work[]): void {
+    for (const w of works) {
       const pre = h('pre', { class: 'gn-cr-text', text: 'Reading the licence…' });
       const details = h('details', { class: 'gn-cr-work' },
         h('summary', {},
@@ -99,6 +130,5 @@ export class Credits {
       });
       this.body.append(details);
     }
-    this.body.append(h('p', { class: 'gn-cr-dim', text: 'The fonts are used under the SIL Open Font License 1.1 and may be used, studied, modified and redistributed with their notices; they are not sold by themselves. Open each entry for its full licence.' }));
   }
 }

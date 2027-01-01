@@ -1,6 +1,6 @@
 // GENESIS — the recordings: real water, birds, insects, leaves, rain, stone and wood, in place of synthesized noise.
 //
-// They come in packs made by _harness/fetch-private.mjs: `assets/open.pack` (CC0 / CC BY, in the repository, credited in
+// They come in packs made by _harness/fetch-private.mjs: `recordings/open.pack` (CC0 / CC BY, in the repository, credited in
 // ui/credits.ts) and, when the build machine has it, `private/sound.pack` (professional recordings licensed for use
 // inside the finished game: ignored by git, one packed file in the build, never loose sound files). A clip that is in
 // neither, not decoded yet, or not playable here (Ogg Opus needs Safari 18.4) simply is not there: every caller keeps
@@ -41,7 +41,7 @@ export function unpackClip(body: Uint8Array, c: ClipInfo): ArrayBuffer {
 
 /** the packs this build has: the open one always, the private one when it was there at build time */
 export function packUrls(): string[] {
-  const out = [new URL('./assets/open.pack', import.meta.url).href];
+  const out = [new URL('./recordings/open.pack', import.meta.url).href];
   try {
     const own = import.meta.glob<string>('../../private/sound.pack', { query: '?url', import: 'default', eager: true });
     out.push(...Object.values(own));

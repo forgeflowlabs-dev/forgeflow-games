@@ -11,6 +11,7 @@ import type { CloudPass } from '../sky/clouds.ts';
 import type { SunShadows } from './lights.ts';
 import { FieldTextures } from './fieldtex.ts';
 import { ChunkLOD } from './chunks.ts';
+import { SH_STEP } from './shadowlattice.ts';
 import { SEA_STEP, SeaSheet } from './seasheet.ts';
 import { DirFieldCube } from './dirtex.ts';
 import { kindCode, makePlanetUniforms, makeTerrainBakeMaterial, makeTerrainDepthMaterial, makeTerrainMaterial, makeTerrainZpreMaterial, paletteFor, type PlanetShaderUniforms } from './terrainmat.ts';
@@ -142,8 +143,11 @@ export class PlanetVisual {
       waterDepth: this.fields.waterDepth,
       get lava() { return self.pv.fields.get('lava') ?? null; },
       get geomVersion() { return self.fields.geomVersion; },
+      // (shadowlattice.ts) what the vertex shader reads, on this side (the arrays change when a packing job lands)
+      get shape() { const t = self.fields.tex; return { A: t.A.image.data as Float32Array, G: t.G.image.data as Float32Array, D: t.D.image.data as Float32Array, M1: t.M1.image.data as Float32Array }; },
     // (the noise seed lets the patch building worker make the same Noise3: terrain builds leave the main thread)
     }, { seed: pv.seed });
+    if (SH_STEP) this.lod.castMat = (level) => { this.terrainMat(level, sharedRec, deps); return this.depthMats[level]; };
     if (TCACHE) {
       // (before the first material compiles: the terrain programs take the cache's samplers from the shared uniforms)
       this.tcacheMat = makeTerrainBakeMaterial(sharedRec);

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 export const GENRES = ['action', 'arcade', 'puzzle', 'adventure', 'platformer', 'rpg', 'strategy', 'racing', 'board_game'];
 export const DIFFICULTIES = ['easy', 'medium', 'hard'];
-export const BUDGET = { totalBytes: 12 * 1024 * 1024, files: 80, jsFileBytes: 4 * 1024 * 1024, audioBytes: 3 * 1024 * 1024 };
+export const BUDGET = { totalBytes: 12 * 1024 * 1024, files: 80, jsFileBytes: 4 * 1024 * 1024, audioBytes: 3 * 1024 * 1024, packBytes: 8 * 1024 * 1024 };
 
 export function validateMeta(m: Record<string, unknown>): string[] {
   const bad: string[] = [];
@@ -38,11 +38,16 @@ export interface FileSize { path: string; bytes: number }
 export function checkSizes(files: FileSize[]): { problems: string[]; total: number; largest: FileSize[] } {
   const total = files.reduce((a, f) => a + f.bytes, 0);
   const problems: string[] = [];
-  if (total > BUDGET.totalBytes) problems.push(`dist is ${mb(total)} MB, over the ${mb(BUDGET.totalBytes)} MB budget`);
+  // the sound packs (audio/field.ts) are fetched after play has begun: they have a budget of their own
+  const packs = files.reduce((a, f) => a + (f.path.endsWith('.pack') ? f.bytes : 0), 0);
+  if (packs > BUDGET.packBytes) problems.push(`the sound packs are ${mb(packs)} MB, over the ${mb(BUDGET.packBytes)} MB budget`);
+  if (total - packs > BUDGET.totalBytes) problems.push(`dist is ${mb(total - packs)} MB without the sound packs, over the ${mb(BUDGET.totalBytes)} MB budget`);
   if (files.length > BUDGET.files) problems.push(`dist has ${files.length} files, over the ${BUDGET.files} budget`);
   for (const f of files) {
     if (/\.m?js$/.test(f.path) && f.bytes > BUDGET.jsFileBytes) problems.push(`${f.path} is ${mb(f.bytes)} MB of script, over ${mb(BUDGET.jsFileBytes)} MB`);
     if (/\.(ogg|mp3|m4a|wav)$/.test(f.path) && f.bytes > BUDGET.audioBytes) problems.push(`${f.path} is ${mb(f.bytes)} MB of audio, over ${mb(BUDGET.audioBytes)} MB`);
+    // recordings licensed for use inside the game only: never as files somebody could pick out of the build
+    if (/\.(wav|flac|opus|aif|aiff)$/.test(f.path)) problems.push(`${f.path} is a loose sound file: recordings ship packed (_harness/fetch-private.mjs)`);
   }
   return { problems, total, largest: [...files].sort((a, b) => b.bytes - a.bytes).slice(0, 6) };
 }

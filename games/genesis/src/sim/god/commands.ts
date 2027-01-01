@@ -35,6 +35,8 @@ import { registerGodCommands } from './index.ts';
 import { spawnDisaster, CAST_FLOOD_AFTER } from './disasters.ts';
 import { warningTicks } from './precursors.ts';
 import { currentWarning, currentWrath, wrathLaw } from './wrath.ts';
+import { peopleWithin, takeLives } from './harm.ts';
+import { DEATH } from '../people/defs.ts';
 import { gatePower } from './powers.ts';
 import { actor, norm } from './util.ts';
 import { distM } from '../people/world.ts';
@@ -303,6 +305,10 @@ export function buildRegistry(): CommandRegistry {
   ];
   for (const [kind, desc, strength] of brushKinds) {
     r.register(`terrain.${kind}`, ({ u, p }, a) => {
+      // (stage 1, audit G5: below full wrath the blast leaves most alive; of those standing where the bowl opens, some are
+      // taken — the blast's own harm is people/people.ts harmArea, under the same law)
+      const under = kind === 'crater' && (currentWrath() ?? 1) < 1 ? peopleWithin(u, p, a.pos!, a.radius as number) : [];
+      if (under.length) takeLives(u, p, under, DEATH.disaster, 0.6);
       const n = brush(u, p, kind, a.pos!, a.radius as number, a.strength as number, { height: a.height as number | undefined, frequency: a.frequency as number | undefined });
       return ok(`${desc.replace(/^(\w)/, (m) => m)} ${where(p, a.pos)} (${n} cells).`);
     }, {

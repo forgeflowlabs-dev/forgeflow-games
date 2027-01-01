@@ -71,9 +71,15 @@ test('PERF s15 #9: a wet patch\'s water sheet draws its terrain page\'s own geom
   const tb = L.tBatch[level] as unknown as { pages: ({ mesh: { geometry: BufferGeometry }; water: { geometry: BufferGeometry; visible: boolean; parent: unknown; layers: { mask: number } } | null; wVisibleN: number } | null)[]; waterVisible: boolean };
   assert.ok(tb.waterVisible);
   let sheets = 0;
+  let seaIdx: BufferGeometry['index'] = null;
   for (const pg of tb.pages) if (pg?.water) {
     sheets++;
-    assert.equal(pg.water.geometry, pg.mesh.geometry, 'the sheet draws the page geometry');
+    // (stage 1, seasheet.ts: the sheet has its own static index, one for every sheet; its vertices stay the page's own buffers)
+    const own = pg.mesh.geometry.attributes, sea = pg.water.geometry.attributes;
+    assert.deepEqual(Object.keys(sea), Object.keys(own));
+    for (const k of Object.keys(own)) assert.ok(sea[k] === own[k], `the sheet draws the page's ${k}`);
+    seaIdx ??= pg.water.geometry.index;
+    assert.ok(seaIdx && pg.water.geometry.index === seaIdx, 'one index for every sheet');
     assert.equal(pg.water.layers.mask, 1 << 2, 'on the water layer');
     assert.ok(pg.water.parent, 'in the scene');
     // (the renderer's object sort computes a batch's bounding sphere from its slots: the page's)

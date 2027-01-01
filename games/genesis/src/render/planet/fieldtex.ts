@@ -37,7 +37,7 @@ import type { FieldName } from '../../sim/types.ts';
 import type { PlanetView } from '../../client/worldview.ts';
 import { surfaceGradients } from '../../sim/grid/surface.ts';
 import { CityLights } from './citylights.ts';
-import { texUpload, texUploadRows } from '../uploadsched.ts';
+import { texForget, texUpload, texUploadRows } from '../uploadsched.ts';
 import { perfSwitch } from '../perfswitch.ts';
 import { FREEZE } from '../freeze.ts';
 import { BASE_PACK } from '../../data/index.ts';
@@ -320,7 +320,7 @@ export class FieldTextures {
 
   dispose(): void {
     if (this.port && this.registered) { try { this.port.send({ k: 'drop', id: this.id }); this.port.unlisten(this.id); } catch { /* gone */ } }
-    for (const t of Object.values(this.tex)) t.dispose();
+    for (const t of Object.values(this.tex)) { texForget(t); t.dispose(); }
     this.cityLights?.dispose();
   }
 }

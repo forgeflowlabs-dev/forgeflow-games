@@ -237,7 +237,8 @@ class HandAir {
       if (this.last) m = Math.min(250, Math.hypot(b[0] - this.last[0], b[1] - this.last[1], b[2] - this.last[2]));
       this.last = [b[0], b[1], b[2]];
     } else this.last = null;
-    this.speed = Math.min(400, this.speed * Math.exp(-dt / HAND_TAU) + m / HAND_TAU);
+    const x = Math.max(1e-4, dt / HAND_TAU), left = Math.exp(-x);
+    this.speed = Math.min(400, this.speed * left + m / HAND_TAU * (1 - left) / x);
     this.regard += ((hand?.regard ?? this.regard) - this.regard) * (1 - Math.exp(-Math.min(dt, 5) / 2.5));
     const k = Math.max(0, Math.min(1, (this.speed - 12) / 110));
     const fear = Math.max(0, -this.regard), trust = Math.max(0, this.regard);
@@ -422,7 +423,7 @@ class AudioEngine implements GenesisAudio {
     this.portalTarget = null;
     this.early.length = 0;
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility);
-    if (this.ctx instanceof AudioContext) this.ctx.removeEventListener('statechange', this.onState);
+    if (this.ownsContext) this.ctx?.removeEventListener('statechange', this.onState);
     this.music?.stop();
     this.emitters?.stop();
     this.ambience?.stop();
@@ -509,9 +510,9 @@ class AudioEngine implements GenesisAudio {
     this.applyMaster();
     if (owned && (this.opts.pauseWhenHidden ?? true) && typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisibility);
-      (ctx as AudioContext).addEventListener('statechange', this.onState);
       this.visible = !document.hidden;
     }
+    if (owned) ctx.addEventListener('statechange', this.onState);
   }
 
   private applyMaster(): void {

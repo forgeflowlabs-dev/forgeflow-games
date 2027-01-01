@@ -205,6 +205,24 @@ All four are applied at the moment worship is credited (§7.3), not after the fa
 - Disasters at cost 400 (7): `disaster-comet disaster-supervolcano disaster-impact-winter disaster-eclipse disaster-moon-fall disaster-rogue-flyby disaster-ice-age`
 - Worlds and Time (15): `axial-tilt remove-air gravity spin star-kind star-brightness star-flare move-world birth-world crack-world erase-world add-moon moon-fall launch-ship destroy-ship`
 
+### 3.2b The talk: a held day needs a reason (stage 1, lane play, 2027-01-01)
+
+Until now a standing's hold (1, 30, 150, 360 days) ran by itself once the follower line was passed: one day of free gifts on day 1 and then nothing reached Known on day 20.75 on shore, sooner than any active style. Now **a day counts toward the next standing only while enough of the god's people have a fresh reason to speak of the god**.
+
+- What gives a reason (days, per town that saw it, `REACH.talk`): a small free act 1, a basic 2, a paid power 3 to 6 by its band, a prayer answered 3, a choice answered 6, a prophet's word kept 4, a word that failed 2. One act is one reason per town, however long it lasts; nature gives none. Choices answered with silence give none.
+- Reasons add up to at most **12 days** (`REACH.talkMax`): less than Known asks (30, or 15 with a full crowd), so no single busy day reaches it.
+- "Enough": the towns with something to say must hold as many followers as the next standing asks, or half of all who follow, whichever is less.
+- Out of talk, the days stand still. They never run back. The holds and the follower lines are unchanged, and so is what can be lost (§4).
+- State: `ReachState.talk` (town key to the tick it runs out). A save from before has none: it starts full (12 days) and runs on. The card says it in days; `ReachView.talk` and `TownReach.talk` carry it.
+- Time speed has no part in it: the same acts give the same days at 1x and at 1000x.
+
+### 3.2c A wonder seen too often (stage 1, lane play, 2027-01-01; approved by the owner)
+
+The same kind of act before the same town counts in full the first two times in a season (3 days), then 3/4, 1/2 and 1/3 (`REACH.wear`), never less. Each further act inside the season goes one step down; an act after a quieter spell goes one step up; six days without it, and it counts in full again. Any different act always counts in full, and so does an answer (a prayer, the tower, defiance, a choice).
+
+- It scales only what seeing the act wins: faith, trust and fear. What the act does, what it costs, the harm it does and the trust harm loses are untouched. Rival gods, nature and unbound worlds do not wear.
+- State: `ReachState.worn` (town key, kind of act, last tick, the one before, step), cleaned up after six days. `TownReach.worn` names the most worn one for the town's window and the god's card.
+
 ### 3.3 Bigger miracles inside a band (v2)
 - For the 13 sigil powers that take `CastOpts.power`, it is multiplied by `1 + 0.25 x (standing - the power's tier)`. `water-miracle` (tier 1) is x1.0 at Whispered and x1.75 at Most High. `lightning` (tier 0) is x2.0 at Most High.
 - `disaster-meteor` (a `disaster.spawn`, no `CastOpts.power`): its `scale` is multiplied the same way, so x1.25 at Most High.
@@ -280,6 +298,15 @@ All four are applied at the moment worship is credited (§7.3), not after the fa
 6. Nothing already running is cancelled for want of worship. Spending never lowers standing, and a low pool never causes a fall.
 7. What is NOT promised any more: income with no believers. A god who has spent everything and lost every believer has the free spells, and nothing else, until someone believes again. That is the owner's ruling (g).
 
+
+### 3.6b Choices the world puts to the god (stage 1, lane play, 2027-01-01)
+
+`src/sim/god/moments.ts` (`MOMENTS`, `MOMENT_WORDS`). Once an hour a bound world looks at what has really happened in its towns and, when enough days have gone by, puts one of it to the god: a town's defiance, two prayers at once, two peoples meeting, a sickness in a few houses, an empty store (or an empty one beside a full one), a leader near the end without an heir, a child out at dusk, a prophet asked what to say, a burial, a quarrel or a theft, a discovery, a feast.
+
+- One open at a time in the whole sky. The next comes 8 days after the last in a world under 15 people, 6 under 30, 4 from there, and only if something has happened. The same kind from the same town comes at most once in 24 days. A town under 6 people or whose mean faith is under 0.08 asks nothing.
+- Two to four answers, all free, the last always silence. Each does something real in the sim, is seen by those who stood by, moves trust and fear its own way, gives the town six days of talk (§3.2b; silence gives none), and leaves a line of weight 2 in the Chronicle, so the Book can quote it.
+- It waits 3 days (a lost child 10 hours). Unanswered is silence, with silence's own effect.
+- Commands `moment.answer {answer, id?}` (free) and `moment.raise` (debug). Snapshot `PlanetSnap.moment`; query `moments`; events `moment.open / answered / closed`. State `RelState.moments` (optional: an old save starts with none).
 
 ### 3.7 One system with restraint mode (v2)
 **(v3, as built)** One hook in `powers.ts` is the one charge path. In a bound world god 0 goes through `chargeCheck` / `chargeCommit` (`reach.ts`), which use the same pool, the same `cooldowns` map, the same `restraint.costScale` law and the same refusal channel as `restraintCheck`; rivals, and everyone in an unbound world, go through `restraintCheck` exactly as before. The setting has three positions, and one legacy state:

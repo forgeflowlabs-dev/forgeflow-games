@@ -41,6 +41,7 @@ import { FREEZE, freezeLandTick } from '../freeze.ts';
 import { earlyGeo } from '../uploadsched.ts';
 import { registerPageWorker } from '../pagerelease.ts';
 import { BED_HIDE, SEA_HORIZON, SEA_STEP, SeaHorizon, disposeSeaGeometry, seaGeometry } from './seasheet.ts';
+import { SH_STEP, patchStepError, stepFor, stepGeometry, stepIndex, type PatchVerts, type ShapeFields } from './shadowlattice.ts';
 
 export { PATCH_RES };
 import { TCACHE, tcInitPage } from './tcache.ts';
@@ -190,6 +191,10 @@ export class Patch {
   boundsVersion = -1;
   /** (LAND_CAP) the frame this patch was last asked for, and the built ancestor drawn in its place (null: prefetched) */
   askFrame = -1;
+  /** (shadowlattice.ts) how far its shadow-casting ground moves at steps 2, 4, 8 and under the morph (null: not known) */
+  stepErr: Float32Array | null = null;
+  /** the cells' shape stepErr was worked out from (8 numbers a cell of vcells) */
+  stepRef: Float32Array | null = null;
   askFor: Patch | null = null;
   /** asked for only to sharpen the place on the way (two levels under what stands there), not the level the view wants */
   askMid = false;
@@ -265,6 +270,14 @@ class PatchPage {
   wInst: number[] = [];
   wvis = new Uint8Array(PATCH_PAGE);
   wVisibleN = 0;
+  /**
+   * Stage 1 (shadowlattice.ts): what the shadow cascades draw of this page — the same vertex buffers under the steps'
+   * index, on the casters' layer with the depth material; slot k draws step cStep[k] (-1: left out)
+   */
+  caster: BatchedMesh | null = null;
+  cInst: number[] = [];
+  cStep = new Int8Array(PATCH_PAGE).fill(-1);
+  cVisibleN = 0;
   constructor(material: Material, layers: number, name: string) {
     this.mesh = new BatchedMesh(PATCH_PAGE, PATCH_PAGE * NVERT, PATCH_PAGE * NINDEX, material);
     this.mesh.name = name;
@@ -293,7 +306,8 @@ class PatchPage {
   get drawnAt(): number {
     const a = (this.mesh.userData.drawn as number | undefined) ?? -1e9;
     const b = (this.water?.userData.drawn as number | undefined) ?? -1e9;
-    return Math.max(a, b);
+    const c = (this.caster?.userData.drawn as number | undefined) ?? -1e9;
+    return Math.max(a, b, c);
   }
   /** (PERF s16) not drawn in the last RING_N frames: a write into its buffers is in place on ANGLE-Metal */
   get cold(): boolean { return ringFrame() - this.drawnAt >= RING_N; }
@@ -360,9 +374,66 @@ class PatchPage {
     this.water.visible = this.wVisibleN > 0;
   }
 
-  /** the page and its water sheet leave / join a group */
+  /** (shadowlattice.ts) the page's shadow caster, made on the first cascade that draws it */
+  private ensureCaster(material: Material): BatchedMesh {
+    if (this.caster) { if (this.caster.material !== material) this.caster.material = material; return this.caster; }
+    const w = new BatchedMesh(PATCH_PAGE, 1, 1, material) as BatchedMesh & Record<string, unknown>;
+    const src = this.mesh as unknown as Record<string, unknown>;
+    w.geometry.dispose();
+    w.geometry = stepGeometry(this.mesh.geometry, PATCH_PAGE);
+    w._geometryInfo = [];
+    w._maxVertexCount = src._maxVertexCount;
+    w._maxIndexCount = src._maxIndexCount;
+    w._geometryInitialized = true;
+    Object.defineProperty(w, '_geometryCount', { get: () => src._geometryCount, set: () => { /* the page's */ }, configurable: true });
+    w.name = this.mesh.name;
+    w.perObjectFrustumCulled = false;
+    w.sortObjects = false;
+    w.frustumCulled = false;
+    w.matrixAutoUpdate = false;
+    w.visible = false;
+    w.layers.mask = 1 << 1;
+    keepIndirectTable(w);
+    this.caster = w;
+    for (let k = 0; k < this.used; k++) this.addCasterSlot(k);
+    this.mesh.parent?.add(w);
+    return w;
+  }
+
+  addCasterSlot(k: number): void {
+    const w = this.caster;
+    if (!w) return;
+    const own = (w as unknown as { _geometryInfo: object[] })._geometryInfo;
+    own[this.geomId[k]] = { ...(this.mesh as unknown as { _geometryInfo: object[] })._geometryInfo[this.geomId[k]], start: 0, count: 0 };
+    this.cInst[k] = w.addInstance(this.geomId[k]);
+    w.setVisibleAt(this.cInst[k], false);
+    this.cStep[k] = -1;
+  }
+
+  /** slot k in the next shadow cascade: at step 2^step, or not at all (-1) */
+  cast(k: number, step: number, material: Material | null): void {
+    const was = this.cStep[k];
+    if (was === step) { if (step >= 0 && material && this.caster && this.caster.material !== material) this.caster.material = material; return; }
+    if (step >= 0 && material) {
+      const w = this.ensureCaster(material) as unknown as { _geometryInfo: { start: number; count: number }[]; _visibilityChanged: boolean };
+      const ix = stepIndex(PATCH_PAGE), g = w._geometryInfo[this.geomId[k]];
+      g.count = ix.count[step]; g.start = ix.first[step] + k * ix.count[step];
+      w._visibilityChanged = true;
+    }
+    const w = this.caster;
+    if (!w) return;
+    this.cStep[k] = step;
+    if ((was >= 0) !== (step >= 0)) {
+      this.cVisibleN += step >= 0 ? 1 : -1;
+      w.setVisibleAt(this.cInst[k], step >= 0);
+      w.visible = this.cVisibleN > 0;
+    }
+  }
+
+  /** the page, its water sheet and its shadow caster leave / join a group */
   setParent(g: Group | null): void {
-    for (const m of this.water ? [this.mesh, this.water] : [this.mesh]) {
+    for (const m of [this.mesh, this.water, this.caster]) {
+      if (!m) continue;
       if (g) { if (m.parent !== g) g.add(m); } else m.parent?.remove(m);
     }
   }
@@ -378,6 +449,16 @@ class PatchPage {
       w.dispose();
       this.water = null;
     }
+    if (this.caster) {
+      const w = this.caster as BatchedMesh & Record<string, unknown>;
+      w.parent?.remove(w);
+      // (the page's buffers and the shared index are not its own: disposeSeaGeometry leaves both alone)
+      disposeSeaGeometry(w.geometry as BufferGeometry);
+      w.geometry = new BufferGeometry();
+      w._geometryInfo = [];
+      w.dispose();
+      this.caster = null;
+    }
     this.mesh.dispose();
   }
 
@@ -389,7 +470,7 @@ class PatchPage {
     for (let k = 0; k < this.used; k++) if (this.vis[k]) { this.vis[k] = 0; this.mesh.setVisibleAt(this.instId[k], false); }
     this.visibleN = 0;
     this.mesh.visible = false;
-    for (let k = 0; k < this.used; k++) this.showWater(k, false);
+    for (let k = 0; k < this.used; k++) { this.showWater(k, false); this.cast(k, -1, null); }
     this.free = [];
     for (let k = this.used - 1; k >= 0; k--) this.free.push(k);
   }
@@ -624,6 +705,7 @@ class PatchBatch {
       if (k === 0) earlyGeo(p.mesh.geometry);
       p.instId[k] = p.mesh.addInstance(p.geomId[k]);
       p.addWaterSlot(k);
+      p.addCasterSlot(k);
       // (a new instance starts visible: count it, then hide it)
       p.vis[k] = 1;
       p.visibleN++;
@@ -642,6 +724,7 @@ class PatchBatch {
     const k = s % PATCH_PAGE;
     this.showIn(p, k, false);
     p.showWater(k, false);
+    p.cast(k, -1, null);
     p.free.push(k);
   }
 
@@ -652,6 +735,15 @@ class PatchBatch {
     if (!p) return;
     if (on) p.ensureWater(this.waterMat, `${p.mesh.name}-water`);
     p.showWater(s % PATCH_PAGE, on);
+  }
+
+  /** (shadowlattice.ts) slot `s` in the next shadow cascade: its lattice step, or -1 */
+  cast(s: number, step: number, material: Material | null): void { this.pages[Math.floor(s / PATCH_PAGE)]?.cast(s % PATCH_PAGE, step, material); }
+  /** (shadowlattice.ts) slot `s`'s vertices on the CPU */
+  verts(s: number): PatchVerts {
+    const p = this.pages[Math.floor(s / PATCH_PAGE)]!, k = s % PATCH_PAGE, g = p.mesh.geometry;
+    const a = (n: string): ArrayLike<number> => g.getAttribute(n).array;
+    return { position: a('position'), aCells: a('aCells'), aMisc: a('aMisc'), aN1m: a('aN1m'), start: (p.mesh.getGeometryRangeAt(p.geomId[k]) as { vertexStart: number }).vertexStart };
   }
 
   /** (seasheet.ts) slot `s`'s index range in the sea sheet's index */
@@ -818,6 +910,8 @@ export interface ChunkFieldSource {
   /** molten lava depth per cell (m): the terrain mesh stands on it (terrainmat VERT_MAIN), so the bounds do too */
   lava?: ArrayLike<number> | null;
   geomVersion: number;
+  /** (shadowlattice.ts) the field textures' CPU arrays the vertex shader reads */
+  shape?: ShapeFields | null;
 }
 
 export class ChunkLOD {
@@ -960,6 +1054,7 @@ export class ChunkLOD {
     const dc = this.flatDir(p.face, p.c[0], p.c[1], new Vector3());
     p.centerDir.copy(da).add(db).add(dc).normalize();
     p.angRadius = Math.max(p.centerDir.angleTo(da), p.centerDir.angleTo(db), p.centerDir.angleTo(dc)) * 1.04 + 1e-5;
+    if (p.stepErr && !this.stepHolds(p)) p.stepErr = null;
     const cells = this.patchCells(p);
     const s = this.fields.surface;
     const wl = this.fields.waterLevel, wd = this.fields.waterDepth;
@@ -1014,6 +1109,53 @@ export class ChunkLOD {
     return false;
   }
 
+  // ── the shadow casters' lattice (shadowlattice.ts) ──
+
+  /** the casters' depth material by level (planetview.ts); null: every cascade draws the pages themselves, as before */
+  castMat: ((level: number) => Material) | null = null;
+  /** (probes, the A/B proof) false: every patch casts with its full lattice */
+  castSteps = SH_STEP;
+  /** per cascade: patches drawn and triangles sent (probes) */
+  readonly castStats = { n: [0, 0, 0, 0], tris: [0, 0, 0, 0], known: 0 };
+  private lastK = 8;
+  private shapeAt = -1;
+  private shapeNow: ShapeFields | null = null;
+
+  /** the cells' shape is still the one p.stepErr was worked out from (to 4 mm; stepError's use adds twice that) */
+  private stepHolds(p: Patch): boolean {
+    if (this.shapeAt !== this.fields.geomVersion) { this.shapeAt = this.fields.geomVersion; this.shapeNow = this.fields.shape ?? null; }
+    const f = this.shapeNow, c = p.vcells, r = p.stepRef;
+    if (!f || !c || !r || r.length !== c.length * 8) return false;
+    for (let i = 0; i < c.length; i++) {
+      const q = c[i] * 4, o = i * 8;
+      if (Math.abs(f.A[q] - r[o]) > 0.004 || Math.abs(f.A[q + 1] - r[o + 1]) > 0.002 || Math.abs(f.D[q] - r[o + 2]) > 0.004 || Math.abs(f.M1[q] - r[o + 3]) > 0.004
+        || Math.abs(f.G[q] - r[o + 4]) > 1e-4 || Math.abs(f.G[q + 1] - r[o + 5]) > 1e-4 || Math.abs(f.G[q + 2] - r[o + 6]) > 1e-4 || Math.abs(f.G[q + 3] - r[o + 7]) > 1e-4) return false;
+    }
+    return true;
+  }
+
+  /** work out what is not known yet of the drawn patches, `ms` a frame at most (an unknown patch casts with its full lattice) */
+  planCasters(ms: number): void {
+    const f = this.fields.shape;
+    if (!f || !this.castMat || !this.castSteps) return;
+    const t0 = performance.now();
+    let n = 0, known = 0;
+    for (const p of this.selected) {
+      if (!p.built || !p.vcells) continue;
+      if (p.stepErr) { known++; continue; }
+      if (n >= 8 && (n & 7) === 0 && performance.now() - t0 > ms) break;
+      n++;
+      const e = new Float32Array(4), c = p.vcells, r = p.stepRef && p.stepRef.length === c.length * 8 ? p.stepRef : new Float32Array(c.length * 8);
+      patchStepError(this.tBatch[p.level]!.verts(p.tSlot), f, this.radius, this.spacing(p.level), e);
+      for (let i = 0; i < c.length; i++) {
+        const q = c[i] * 4, o = i * 8;
+        r[o] = f.A[q]; r[o + 1] = f.A[q + 1]; r[o + 2] = f.D[q]; r[o + 3] = f.M1[q]; r[o + 4] = f.G[q]; r[o + 5] = f.G[q + 1]; r[o + 6] = f.G[q + 2]; r[o + 7] = f.G[q + 3];
+      }
+      p.stepErr = e; p.stepRef = r;
+    }
+    this.castStats.known = known + n;
+  }
+
   skirtDepth(level: number): number {
     return Math.max(1.5, this.spacing(level) * 1.5);
   }
@@ -1055,7 +1197,7 @@ export class ChunkLOD {
     if (!b) {
       b = new PatchBatch(water ? this.mats.water(level) : this.mats.terrain(level), water ? 2 : 0, `${water ? 'water' : 'terrain'}-L${level}`, this.group, this.pagePool,
         !water && WATER_SHARE ? this.mats.water(level) : null);
-      if (!water && this.castShadows) b.setLayer(1, true);
+      if (!water && this.castShadows && !this.castMat) b.setLayer(1, true);
       if (!water && ZPRE) b.setLayer(ZPRE_LAYER, true);
       list[level] = b;
     }
@@ -1200,7 +1342,7 @@ export class ChunkLOD {
     this.castShadows = on;
     for (const b of this.tBatch) {
       if (!b) continue;
-      b.setLayer(1, on);
+      if (!this.castMat) b.setLayer(1, on);
     }
   }
 
@@ -1360,6 +1502,7 @@ export class ChunkLOD {
     // (stage 1, seasheet.ts) ... and the open sea's own horizon, per compass sector, for the patches wholly under it
     if (SEA_HORIZON) this.seaHorizon.update(this.grid, this.radius, cam, this.fields.surface, this.fields.waterLevel, this.fields.waterDepth, this.occ.margin, ctx.tide ? 0 : ctx.sea ?? 2.2);
     this.askCam.copy(cam);
+    this.lastK = ctx.K;
     this.askAnc = null;
     const visit = (p: Patch): boolean => {
       this.updateBounds(p);
@@ -1547,13 +1690,14 @@ export class ChunkLOD {
    *    the part of its shadow beyond it in the far cascades.)
    */
   shadowCascade(k: number, camBody: Vector3, viewDirBody: Vector3, nearSplit: number, cascade?: Frustum, bodyToWorld?: Matrix4,
-    reach?: { cx: number; cy: number; cz: number; r: number; el0: number; floor: number; legacy?: boolean; bed?: boolean; pass?: CullPass | null }): number {
-    let drawn = 0;
+    reach?: { cx: number; cy: number; cz: number; r: number; el0: number; floor: number; legacy?: boolean; bed?: boolean; pass?: CullPass | null; texel?: number }): number {
+    let drawn = 0, tris = 0;
+    const cm = this.castMat, texel = this.castSteps ? reach?.texel ?? 0 : 0;
     const margin = reach ? 4 + 0.02 * reach.r : 0;
     for (const p of this.selected) {
       if (!p.built) continue;
       const tb = this.tBatch[p.level]!;
-      if (k < 0) { tb.show(p.tSlot, !p.bedHidden); drawn++; continue; }
+      if (k < 0) { if (cm) tb.cast(p.tSlot, -1, null); tb.show(p.tSlot, !p.bedHidden); drawn++; continue; }
       let on = true;
       let run = Infinity;
       const c = p.sphere.center;
@@ -1581,9 +1725,15 @@ export class ChunkLOD {
         const chord = 2 * Math.sin(p.angRadius / 2) * (this.radius + top);
         on = reach.pass.test(p.centerDir.x * rm, p.centerDir.y * rm, p.centerDir.z * rm, Math.hypot(chord, half) + this.skirtDepth(p.level)) !== 0;
       }
-      tb.show(p.tSlot, on);
+      if (cm) {
+        // (the slack: the field may have moved by 4 mm since the error was worked out: stepHolds)
+        const st = on && texel > 0 && p.stepErr ? stepFor(p.stepErr, texel - 0.03, this.spacing(p.level), 0.28 * this.morphRange(p.level, this.lastK)[0], this.silK) : 0;
+        tb.cast(p.tSlot, on ? st : -1, on ? cm(p.level) : null);
+        if (on) tris += stepIndex(PATCH_PAGE).count[st] / 3;
+      } else tb.show(p.tSlot, on);
       if (on) drawn++;
     }
+    if (k < 4) { this.castStats.n[k] = drawn; this.castStats.tris[k] = tris; }
     return drawn;
   }
 

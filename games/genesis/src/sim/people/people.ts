@@ -249,7 +249,8 @@ export function harmArea(u: Universe, p: Planet, pos: ArrayLike<number>, radiusM
     // nature's is the god's only to those who believe it acts, faith > 0.3 — LIVING §3.7)
     if (!ws && A.faith[s * 4] > 0.3) A.fear[s * 4] = Math.min(1, A.fear[s * 4] + 0.2 * severity);
     hurt++;
-    if (A.health[s] <= 0) { godHooks.noteDeath?.(p.id, A.settlement[s]); die(x, s, cause); }
+    const sid = A.settlement[s];
+    if (A.health[s] <= 0 && die(x, s, cause)) godHooks.noteDeath?.(p.id, sid);
     else interrupt(x, s);
   }
   return hurt;

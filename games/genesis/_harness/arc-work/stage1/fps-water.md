@@ -1,21 +1,50 @@
-# Stage 1, lane fps-water: the water, the post passes, uploads
-(kept current; diff base af69910f; port 5238; probes in `_harness/scratch/stage1/fps-water/`)
+# Stage 1, lane FPS-WATER
+
+After the pause nothing of mine was lost (seasheet.ts and my hooks in chunks.ts were still in the tree); only the
+half-written sea-horizon class had to be finished.
 
 ## What was wrong
-1. The water sheet was drawn with the ground's lattice: triangles 1.5 px wide over a flat sea. With 4x MSAA each pixel ran the water shader (the frame's costliest, ~40 texture reads) 2.3-2.5 times.
-2. 8-27 % of the patches lay wholly behind the sea's own horizon and were drawn.
-3. GTAO (full size on Ultra, ~60 reads a pixel) ran over the sea bed under every pixel of sea and was thrown away; the bed itself was drawn (vertices, triangles) where no ray reaches it.
+1. The sea was drawn with the ground's full lattice: 1.1-1.4 million triangles for a calm sea from 60-300 m, most smaller
+   than a pixel. A GPU shades 2x2 blocks, so each pixel of sea ran its shader 5-6 times (2.2 covered, rest helpers).
+2. Patches of sea wholly behind the planet's curve were drawn.
+3. The ambient occlusion was computed for the sea bed under opaque water; the bed's ground shader ran there too.
+4. A new ground page (16 patches) was sent whole (1.9 MB, mostly empty) and then a SECOND time with its next landing;
+   field textures went up whole when a few cells changed; a cloud map that came out the same was sent again.
+5. Dragging the window re-made every render target on each resize event.
 
-## What changed (file: what)
-- `src/render/planet/seasheet.ts` (new): the sheet's own index buffer (1.5 MB, one for the whole game): every patch takes every 1st, 2nd, 4th or 8th lattice vertex, the largest step whose error is under 0.25 px (planet curve, displaced waves, bends of the level); shores and shallows at most x2, rapids none. Neighbours share the finer step along their edge: no cracks. No skirts on water.
-- `src/render/planet/oceanfast.ts` (`seapix`): the 7 long waves' normals are added up per pixel, each until its wavelength is too small for the pixel (before: per vertex, only as far as the lattice carried them).
-- `seasheet.ts` SeaHorizon: per compass sector, the angle below which the sea hides everything; patches wholly under water behind it are not drawn.
-- `src/render/post/gtao.ts`, `renderer.ts` (`aowater`): with water in view the AO runs after the water on the same opaque depth and leaves out what the water hides.
-- `chunks.ts` (lane fps-land's file; smallest hooks: PatchPage.ensureWater / addWaterSlot / setSheet / dispose, PatchBatch.setSheet, select(), showPatch, one word in shadowCascade, Patch.bedHidden): bed patches no ray reaches are not drawn (`bedhide`; the rule is the terrain shader's own DEEPBED).
-- `planetview.ts`: calls the sheet after the LOD selection.
-
-## URL switches (all on by default; `=0` turns off)
-`seastep` (coarser sheet), `seapix` (waves per pixel; off also turns seastep off), `seahorizon`, `aowater`, `bedhide`.
+## What changed (file: what; URL switch, default on unless said)
+- `src/render/planet/seasheet.ts`: sea sheet at 1/2, 1/4, 1/8 of the lattice where that moves it < 1/4 px (`?seastep=0`;
+  probe `?seaforce=1|2|4|8`); `SeaHorizon` leaves out patches under water behind the curve (`?seahorizon=0`).
+- `oceanfast.ts` `SEA_WAVES`: the seven waves are summed per pixel with a footprint fade, not per vertex (`?seapix=0`, also
+  turns seastep off).
+- `chunks.ts` (fps-land's; smallest hooks): `setSheet`, `seaHorizon`, `bedHidden` (ground no eye ray reaches through
+  less than 48 m of water is not drawn, `?bedhide=0`).
+- `post/gtao.ts` `AO_WATER`, `renderer.ts` `runAo`: with water in view the AO runs after the water and skips pixels whose
+  share of the picture is under 0.04 % (`?aowater=0`).
+- `uploadsched.ts`: `watchFresh` / `earlyAttr`: a new page sends only its filled slots, once (`?freshrange=0`);
+  `texUploadRows`; `fieldpack.ts` `changedRows`, `fieldtex.ts`: only changed rows (`?fieldrows=0`); `dirtex.ts`: nothing
+  when nothing changed.
+- `resizer.ts` + 4 lines in `app.ts`: CSS stretch at once, re-made 150 ms after the last event (`?resizegate=0`).
+- `post/upscale.ts`, `pipeline.ts` (output size apart from scene size), `renderer.ts`: the upscaler, OFF by default:
+  `?upscale=1`, size `?upscalek=0.67`, sharpening `?upscalesharp=0.5`, MSAA under it `?upscalemsaa=0`.
+- `oceanfast.ts` `SHOREBITE`: the water's edge is eaten by noise over ~5 m of bank (`?shorebite=0`).
 
 ## Proof
-(see below, filled as it comes)
+Water shader runs per pixel of sea, covered (with helper pixels), 1686x963, before -> after:
+| view | runs | triangles |
+|---|---|---|
+| calm, 60 m | 2.26 -> 1.33 (5.49 -> 1.94) | 1.38 M -> 0.05 M |
+| calm, 300 m | 2.23 -> 1.18 (5.38 -> 1.51) | 1.09 M -> 0.014 M |
+| calm, 1200 m | 2.35 -> 1.20 (6.07 -> 1.61) | 108 patches behind the curve |
+| gale, 20 m | 1.92 -> 1.66 (4.14 -> 2.90) | |
+| gale, 60 m | 2.26 -> 1.42 (5.49 -> 2.25) | |
+| coast world, 300 m | 2.27 -> 1.50 (5.53 -> 2.58) | |
+Field textures at 20x speed: a third of the bytes. Tests: `tests/fps-water-{seasheet,hidden,resize,uploads}.test.ts`.
+`tests/render-pagenormal.test.ts` changed: the water sheet now has its own shared index, so the test checks that every
+vertex buffer is still the page's own (was: the same geometry object).
+
+## New words for the player
+None.
+
+## Not done / risks
+(kept current below)

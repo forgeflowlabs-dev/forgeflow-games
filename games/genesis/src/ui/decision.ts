@@ -102,6 +102,8 @@ export class GreatEase {
   /** the speed to go back to (null: time is the player's) */
   prev: number | null = null;
   private until = 0;
+  /** the eased speed takes a moment to reach the sim and come back */
+  private since = 0;
   private last = new Map<string, number>();
 
   /** it happened, `now` in seconds: the speed to set, or null */
@@ -112,13 +114,14 @@ export class GreatEase {
     if (!(speed > EASE.above) || now - (this.last.get(why) ?? -1e9) < EASE.again[why]) return null;
     this.last.set(why, now);
     this.prev = speed;
+    this.since = now;
     this.until = now + hold;
     return EASE.to;
   }
   /** one frame: the old speed once the moment is over (null: nothing to do). A speed someone else set stands */
   step(speed: number, now: number): number | null {
     if (this.prev == null) return null;
-    if (speed !== EASE.to && speed !== 0) { this.prev = null; return null; }
+    if (speed !== EASE.to && speed !== 0) { if (now - this.since > 2) this.prev = null; return null; }
     if (speed === 0) { this.until = Math.max(this.until, now + 2); return null; }
     if (now < this.until) return null;
     const p = this.prev; this.prev = null;
@@ -323,8 +326,9 @@ export class DecisionCard {
         offered.push(c.id); answerable.push(c.id);
       }
     }
-    const sp = this.state.step(offered, answerable, speed, slow) ?? this.great.step(speed, now);
+    const eased = this.state.step(offered, answerable, speed, slow);
     if (this.state.open && this.great.prev != null) this.state.prevSpeed ??= this.great.take();
+    const sp = eased ?? this.great.step(speed, now);
     if (sp != null) this.deps.setSpeed(sp);
     this.draw();
     // the inspector opens and closes under an unchanged card, and news comes and goes: keep clear every frame

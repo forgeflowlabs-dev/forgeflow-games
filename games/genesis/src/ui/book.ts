@@ -26,7 +26,7 @@ export const VOW_LABEL: Record<Vow, string> = {
 export const VOW_SAYS: Record<Vow, string> = {
   'no-flood': 'no flood and no great wave from your hand.',
   'spare-the-many': 'you may still strike, but never take so many.',
-  gentle: 'your harm will scare them, and most will live.',
+  gentle: 'no act of yours will kill them or bring down what they built.',
   'warn-first': 'an omen or a prophet before every blow.',
 };
 

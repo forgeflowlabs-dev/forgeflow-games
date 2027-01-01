@@ -105,13 +105,14 @@ export function harmScale(): { L: number; R: number; B: number; w: number | null
 }
 
 /**
- * The share of those it passes over that a death sent over many takes (the kill-area power, stage 1 audit G5): a tenth at
- * the gentlest, three in ten at the default 0.3, all of them at 1. Nature's own (null): all.
+ * The share of a town one act may take (stage 1, audit G5): of those a death sent over many passes over (the kill-area
+ * power), and of the town under any act in all (god/mercy.ts) — one in eight at the gentlest, a third at the default 0.3,
+ * all of them at 1. Nature's own (null): all.
  */
 export function deathShare(w: number | null): number {
   if (w === null) return 1;
   const x = Math.max(0, Math.min(1, w));
-  return x <= 0.3 ? lerp(0.1, 0.3, x / 0.3) : lerp(0.3, 1, (x - 0.3) / 0.7);
+  return x <= 0.3 ? lerp(0.125, 1 / 3, x / 0.3) : lerp(1 / 3, 1, (x - 0.3) / 0.7);
 }
 
 // ───────────────────────────── size words (free text) ─────────────────────────────

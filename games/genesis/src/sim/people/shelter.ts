@@ -47,7 +47,7 @@ export function stormSeverity(x: PCtx, pos: ArrayLike<number>, cell: number): nu
   };
   for (const w of p.weather) {
     const d = distM(p, w.pos, pos);
-    if (d > w.radius) continue;
+    if (w.still || d > w.radius) continue;
     sev = Math.max(sev, one(w.kind, w.intensity, Math.sqrt(1 - d / Math.max(1, w.radius))));
   }
   if (p.st.globalWeather) {

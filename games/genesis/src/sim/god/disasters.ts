@@ -62,6 +62,7 @@ import { settlementRef, vars } from '../people/util.ts';
 import { distM } from '../people/world.ts';
 import { BuildingFlag } from '../types.ts';
 import { godAct } from './belief.ts';
+import { holdTowns, WORLD_ENDERS } from './mercy.ts';
 import { hurtPeople, hurtHerds, onRoad, shielded, stripPlants, wreckBuildings } from './harm.ts';
 import { launch } from './projectiles.ts';
 import { WRATH_DEFAULT, currentWarning, currentWrath, harmScale, lethality, popWrath, pushWrath, wrathLaw } from './wrath.ts';
@@ -236,8 +237,21 @@ export function moveDisaster(u: Universe, d: DisasterState, pos: ArrayLike<numbe
   }
 }
 
-export function freezeDisaster(d: DisasterState, on: boolean): void {
+/**
+ * Hold a disaster where it is, or let it go on. Held, it does no new harm (stage 1, gate lane, audit G5): its weather hangs
+ * there without lightning, rain, wind or heat — a frozen tornado's storm went on striking the town under it until nobody
+ * was left — and what it had changed of the whole world (dust, light, warmth) is given back until it moves again.
+ */
+export function freezeDisaster(u: Universe, d: DisasterState, on: boolean): void {
   d.frozen = on;
+  const p = u.planet(d.planet);
+  if (!p) return;
+  for (const w of p.weather) {
+    if (!Object.keys(d.st).some((k) => /^w\d+$/.test(k) && d.st[k] === w.id)) continue;
+    if (on) w.still = true;
+    else delete w.still;
+  }
+  if (on) restoreGlobals(u, p, d);
 }
 
 // ───────────────────────────── stepping ─────────────────────────────
@@ -273,6 +287,9 @@ export function disastersStep(u: Universe): void {
 function actOf(u: Universe, d: DisasterState, f: () => void): void {
   const natural = !(d.god >= 0 && d.cause !== 'nature');
   const act = beginAct(u, { key: `d${d.id}`, god: Math.max(0, d.god), natural, store: d.st, what: `disaster:${d.kind}` });
+  // (the towns under it are held to its share, and what it set burning with it: god/mercy.ts)
+  const p = u.planet(d.planet);
+  if (!natural && p && (d.age <= 1 || d.age === d.st.Wn || d.age % 20 === 0) && !WORLD_ENDERS.has(d.kind)) holdTowns(u, p, d.pos, effR(d), d.st.Wr ?? 1, `d${d.id}`, d.kind === 'plague');
   pushWrath(natural ? null : d.st.Wr ?? 1);
   try { f(); } finally { popWrath(); endAct(u, act); }
 }

@@ -45,7 +45,9 @@ test('time eases by itself above 30x for a prayer, a defiant act, a tower\'s fir
   // also a speed set by anything else
   const k = new GreatEase();
   k.on('prayer', 200, true, 0);
-  assert.equal(k.step(30, 1), null);
+  assert.equal(k.step(200, 0.5), null);
+  assert.equal(k.prev, 200, 'the eased speed is still on its way to the sim');
+  assert.equal(k.step(30, 3), null);
   assert.equal(k.step(30, 60), null);
   // paused meanwhile: it waits
   const q = new GreatEase();

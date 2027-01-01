@@ -2,7 +2,7 @@
 // (audit G5), a frozen disaster does no new harm, and a promise is judged by what came of the act (audit G6).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { town, twoTowns, must } from './helpers/god.ts';
+import { town, must } from './helpers/god.ts';
 import { Sim } from '../src/sim/sim.ts';
 
 type Any = any;
@@ -35,6 +35,9 @@ const MANY: [string, (pos: number[], sid: number) => Any][] = [
   ['death over an area', (pos) => ({ k: 'life.kill', pos, radius: 300 })],
   ['death over the town', (_p, settlement) => ({ k: 'life.kill', settlement })],
   ['a razing', (_p, settlement) => ({ k: 'settlement.raze', settlement })],
+  ['a firestorm', (pos) => ({ k: 'disaster.spawn', kind: 'firestorm', pos })],
+  ['a volcano', (pos) => ({ k: 'disaster.spawn', kind: 'volcano', pos })],
+  ['a meteor', (pos) => ({ k: 'disaster.spawn', kind: 'meteor', pos })],
 ];
 
 for (const [name, cmd] of MANY) test(`at the default wrath ${name} leaves about two in three of a town alive, five worlds`, () => {
@@ -73,4 +76,42 @@ test('a crater in empty land is the same at every wrath', () => {
     return p.cellsNear(far, 400).map((c: number) => p.f.rock[c]);
   };
   assert.deepEqual(dig(0.3), dig(1));
+});
+
+test('what the act set going is held to the same share: the fire, the lava and the cold after it, and a save in the middle', () => {
+  const { sim, sid, pos } = world(SEEDS[0]);
+  const A = () => sim.u.planets[0].people.agents;
+  const ids = sim.u.planets[0].people.members.get(sid).map((s: number) => A().id[s]);
+  must(sim, { k: 'disaster.spawn', kind: 'firestorm', pos });
+  sim.step(40);
+  const two = Sim.load(sim.save()) as Any;
+  sim.step(600); two.step(600);
+  assert.equal(sim.hash(), two.hash(), 'saved and loaded in the middle it goes on the same');
+  const dead = ids.filter((i: number) => { const s = A().slotOf(i); return s < 0 || !A().alive[s]; }).length;
+  assert.ok(dead <= Math.ceil(ids.length * 0.36), `${dead} of ${ids.length}`);
+  sim.step(3 * 1440);
+  const held = (sim.u.god.rel.mercy ?? {}) as Record<string, Any>;
+  assert.ok(Object.values(held).every((r) => r.until <= sim.u.tick), 'and the record is done with');
+});
+
+test('a frozen disaster does no new harm: nobody dies under it in two days, and let go it goes on', () => {
+  for (const kind of ['tornado', 'hurricane', 'firestorm']) {
+    const { sim, sid, pos } = world(SEEDS[1]);
+    const A = sim.u.planets[0].people.agents;
+    const ids = sim.u.planets[0].people.members.get(sid).map((s: number) => A.id[s]);
+    const live = (): number => ids.filter((i: number) => { const s = A.slotOf(i); return s >= 0 && A.alive[s]; }).length;
+    must(sim, { k: 'disaster.spawn', kind, pos, warning: 0 });
+    sim.step(1);
+    must(sim, { k: 'disaster.freeze' });
+    const n = live();
+    sim.step(2 * 1440);
+    assert.ok(live() >= n - 1, `${kind}: ${n - live()} died under it while it hung there`);
+    const d = sim.u.god.disasters.find((q: Any) => q.kind === kind);
+    assert.ok(d?.frozen);
+    must(sim, { k: 'disaster.freeze', on: false });
+    const age = d.age;
+    sim.step(5);
+    assert.equal(d.age, age + 5);
+    assert.ok(!sim.u.planets[0].weather.some((w: Any) => w.still));
+  }
 });

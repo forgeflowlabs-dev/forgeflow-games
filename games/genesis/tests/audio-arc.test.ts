@@ -60,7 +60,7 @@ test('the cues the spec names (§1.6, §2.6, §3.4, §4.5, §5.5)', () => {
   assert.equal(c('covenant.bow')?.cue, 'covenant.chime');
   assert.equal(c('covenant.broken')?.cue, 'covenant.chime.broken');
   assert.equal(c('covenant.kept')?.cue, 'ui.great');
-  assert.equal(c('covenant.offered'), null);
+  assert.equal(c('covenant.offered')?.cue, 'moment.open', 'a vow asked of the god is heard');
   assert.equal(c('chronicle.age', { kind: 'flood' })?.cue, 'age.dark');
   assert.equal(c('chronicle.age', { kind: 'plenty' })?.cue, 'age.golden');
 });

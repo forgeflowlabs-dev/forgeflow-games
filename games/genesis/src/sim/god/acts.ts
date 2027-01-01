@@ -34,7 +34,7 @@ import { interrupt } from '../people/people.ts';
 import { meet, witness } from '../people/culture.ts';
 import { spawnDisaster, cancelDisaster, scaleDisaster, moveDisaster, freezeDisaster, effR, planetTraits } from './disasters.ts';
 import { die } from '../people/lifecycle.ts';
-import { hurtHerds, shielded, stripPlants, takeLives } from './harm.ts';
+import { hurtHerds, peopleWithin, stripPlants, takeLives } from './harm.ts';
 import { currentWrath, deathShare } from './wrath.ts';
 import { godAct } from './belief.ts';
 import { makeItem } from './inventions.ts';
@@ -264,7 +264,7 @@ export function registerActCommands(r: CommandRegistry): void {
   r.register('disaster.freeze', ({ u, p }, a) => {
     const d = pickDisaster(u, p, a);
     if (!d) return fail('There is no live disaster to freeze.');
-    freezeDisaster(d, a.on !== false);
+    freezeDisaster(u, d, a.on !== false);
     const name = (u.content.disasters.find(d.kind)?.name ?? d.kind).toLowerCase();
     return ok(d.frozen ? `The ${name} hangs frozen in place.` : `The ${name} moves again.`);
   }, { desc: 'Freeze a disaster mid-flight (or let it go on)', category: 'Disasters', params: { id: { type: 'int', min: 1 }, kind: { type: 'enum', values: (u) => u.content.disasters.ids() }, pos: aPos, on: { type: 'boolean', default: true } } });
@@ -297,11 +297,7 @@ export function registerActCommands(r: CommandRegistry): void {
     let dead = 0, beasts = 0;
     if (who === 'all' || who === 'people') {
       // (everyone it passes over who stands under no shield; of them, as many as the act's wrath takes)
-      const under: number[] = [];
-      if (p.people) {
-        const A = p.people.agents, pt = [0, 0, 0];
-        for (let s = 0; s < A.hi; s++) if (A.alive[s]) { A.posAt(s, u.tick, pt); if (distM(p, pt, pos) <= R && !shielded(u, p, pt)) under.push(s); }
-      }
+      const under = peopleWithin(u, p, pos, R);
       dead = st ? killPeopleOf(u, p, -1, st, under) : takeLives(u, p, under);
       if (dead) witness(p, pos, R * 1.5 + 150, 'harm', Math.min(1, 0.3 + 0.05 * dead), g);
     }

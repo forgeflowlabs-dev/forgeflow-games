@@ -53,6 +53,34 @@ export const UPSCHED_STATS = { bufs: 0, bytes: 0, texs: 0, tasks: 0, late: 0, ro
 /** the renderer's context; scheduling starts with the first flush */
 export function setUploadGL(g: WebGL2RenderingContext | null): void { gl = g; }
 
+/** attributes three has not uploaded yet whose array is mostly empty, by their array (earlyGeo) */
+const fresh = new WeakMap<object, BufferAttribute>();
+let freshGl: WebGL2RenderingContext | null = null;
+/**
+ * (stage 1, lane fps-water, `?freshrange=0`) a new ground page holds 16 patches and is drawn with one or two in it: three's
+ * bufferData sent 13 whole arrays (1.9 MB) per page, mostly zeros. The buffer is made at its size (the browser clears
+ * it) and only the ranges written so far are sent. `gl.bufferData` is wrapped for exactly those arrays
+ */
+function watchFresh(g: WebGL2RenderingContext): void {
+  if (freshGl === g || typeof g.bufferData !== 'function') return;
+  freshGl = g;
+  const make = g.bufferData.bind(g) as (t: number, d: unknown, u: number) => void;
+  (g as unknown as { bufferData: unknown }).bufferData = (t: number, d: unknown, u: number, ...rest: unknown[]): void => {
+    const a = d !== null && typeof d === 'object' ? fresh.get(d) : undefined;
+    if (!a) { (make as (...x: unknown[]) => void)(t, d, u, ...rest); return; }
+    fresh.delete(d as object);
+    const arr = a.array as unknown as ArrayBufferView & { length: number; BYTES_PER_ELEMENT: number };
+    const rs = a.updateRanges.map((r): [number, number] => [r.start, Math.min(arr.length, r.start + r.count)]).sort((x, y) => x[0] - y[0]);
+    const n = rs.reduce((s, r) => s + r[1] - r[0], 0);
+    if (!rs.length || n > arr.length * 0.75) { make(t, d, u); return; }
+    make(t, arr.byteLength, u);
+    let cs = rs[0][0], ce = rs[0][1];
+    const send = () => { g.bufferSubData(t, cs * arr.BYTES_PER_ELEMENT, arr, cs, ce - cs); };
+    for (const [s, e] of rs) { if (s <= ce) ce = Math.max(ce, e); else { send(); cs = s; ce = e; } }
+    send();
+  };
+}
+
 /** a frame's passes are done (the end of renderer.render): changes from here on wait for the next flush */
 export function uploadFrameBegin(): void { flushedThisFrame = false; }
 
@@ -80,6 +108,9 @@ export function texUploadRows(tex: Texture, rows: Uint8Array, width: number): vo
   if (had && had.rows.length === rows.length) { for (let i = 0; i < rows.length; i++) had.rows[i] |= rows[i]; return; }
   texRows.set(tex, { rows: rows.slice(), width });
 }
+
+/** the texture goes away: nothing of it is owed any more */
+export function texForget(tex: Texture): void { texRows.delete(tex); texs.delete(tex); }
 
 /** the blocks [first row, row after the last] to send: runs of changed rows, joined over gaps of up to `gap` rows (a call costs more than 32 kB) */
 export function rowBlocks(rows: Uint8Array, gap = 8): [number, number][] {
@@ -191,6 +222,7 @@ export function flushUploads(r: WebGLRenderer): void {
   if (!UPSCHED) return;
   if (!gl) gl = r.getContext() as WebGL2RenderingContext;
   live = true;
+  if (FRESH_RANGE && gl) watchFresh(gl);
   if (attrs.size && gl) {
     const g = gl;
     for (const a of attrs) {
@@ -239,11 +271,14 @@ export function flushUploads(r: WebGLRenderer): void {
   texs.clear();
 }
 
+/** (only an array whose every write is a noted range: a BatchedMesh's, made empty and filled by setGeometryAt) */
+function noteFresh(a: BufferAttribute): void { if (FRESH_RANGE && a.updateRanges.length) fresh.set(a.array, a); }
+
 /** every attribute and the index of a geometry (a BatchedMesh page, after its first addGeometry made them) */
 export function earlyGeo(geo: { attributes: Record<string, unknown>; index: unknown }): void {
   if (!UPSCHED) return;
-  for (const a of new Set(Object.values(geo.attributes))) earlyAttr(a as BufferAttribute, false, false, true);
-  if (geo.index) earlyAttr(geo.index as BufferAttribute, true, false, true);
+  for (const a of new Set(Object.values(geo.attributes))) { earlyAttr(a as BufferAttribute, false, false, true); noteFresh(a as BufferAttribute); }
+  if (geo.index) { earlyAttr(geo.index as BufferAttribute, true, false, true); noteFresh(geo.index as BufferAttribute); }
 }
 
 /** (tests) forget the scheduler's state */

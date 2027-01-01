@@ -4028,7 +4028,7 @@
     "strike dead",
     "annihilate"
    ],
-   "desc": "Everything in the area dies.",
+   "desc": "Death passes over the area. At full wrath nobody is left.",
    "cost": 50,
    "cooldown": 240,
    "tier": 2,

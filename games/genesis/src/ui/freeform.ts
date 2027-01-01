@@ -466,6 +466,8 @@ export class Freeform {
         // what it made can be looked at: the first disaster, settlement or ship it created
         const made = r.created?.find((e) => e.kind === 'disaster' || e.kind === 'settlement' || e.kind === 'ship');
         if (made) this.host.select({ ...made, planet: made.planet ?? this.host.primary() });
+        // "show me the village": the sentence asks for a look, not a deed
+        if (r.look) this.host.lookAtEntity({ ...r.look, planet: r.look.planet ?? this.host.primary() });
         this.close();
       } else {
         // (a refusal the preview already gives is not said twice)

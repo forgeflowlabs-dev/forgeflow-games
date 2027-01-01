@@ -54,6 +54,7 @@ import { SIGILS } from './miracles.ts';
 import { animalDef } from '../life/herds.ts';
 import { duskKeep, heartsDaily, heartSigns, heartsQuery, heartView, personHeart, registerArcCommands } from './arc.ts';
 import { DEFY, carryMemory, defianceHourly, defianceQuery, defiantView, noteGodStorm, registerDefianceCommands } from './defiance.ts';
+import { holdTowns, stayed } from './mercy.ts';
 import { actClosed, breakByCast, covenantDaily, covenantHourly, covenantPrecheck, covenantRefusal, covenantSnap, covenantsQuery, covenantTownView, PROMISED, registerCovenantCommands, underKept } from './covenant.ts';
 import { storyHooks, agesQuery, noteGodAct, noteWandering, registerStoryCommands, storyDaily, storyQuery, storySnap } from './story.ts';
 import { legendsDaily, toldLine, wordFor } from './legends.ts';
@@ -106,7 +107,7 @@ export function registerRelationship(r: CommandRegistry): void {
     params.covenant = { type: 'enum', values: ['keep', 'break'], default: 'keep', desc: 'keep (refused if it would break the covenant) | break' };
     r.register(k, (ctx, a) => {
       // §4.4 pre-check (defiance.answer's wrath is checked on the lightning it sends, with the same covenant word)
-      const pre = k === 'defiance.answer' ? null : covenantPrecheck(ctx.u, ctx.p, k, a);
+      const pre = k === 'defiance.answer' || actor(ctx.cmd) !== 0 ? null : covenantPrecheck(ctx.u, ctx.p, k, a); // (the promise is this god's, not a rival's)
       if (pre && a.covenant !== 'break') return covenantRefusal(ctx.u, ctx.p, k, pre);
       if (ownWrath) {
         const res = h(ctx, a);
@@ -115,6 +116,7 @@ export function registerRelationship(r: CommandRegistry): void {
       }
       pushWrath(wrathOf(ctx.u, a));
       castWarning.push(typeof a.warning === 'number' ? a.warning : undefined);
+      if (k !== 'disaster.spawn' && Array.isArray(a.pos)) holdTowns(ctx.u, ctx.p, a.pos as number[], typeof a.radius === 'number' ? a.radius * 1.3 : 60, wrathOf(ctx.u, a), currentAct()?.key ?? `c${ctx.u.tick}`);
       try {
         const res = h(ctx, a);
         if (pre && res.ok) breakByCast(ctx.u, ctx.p, pre, k, currentAct()?.key ?? '');
@@ -155,6 +157,7 @@ export function registerRelationship(r: CommandRegistry): void {
   godHooks.harmScale = () => { const w = currentWrath(); return w === null ? null : { L: lethality(w), R: reach(w), B: ruination(w), w }; };
   godHooks.noteDeath = noteDeath;
   godHooks.noteRuined = noteRuined;
+  godHooks.stay = (x, s, cause) => stayed(x.u, x.p, s, cause);
   actHooks.harm = delayedHarm;
   actHooks.closed = actClosed;
   storyHooks.told = toldLine;

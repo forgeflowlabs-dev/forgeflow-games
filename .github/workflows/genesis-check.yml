@@ -1,15 +1,17 @@
-# GENESIS (games/genesis): the same gate the harness runs by hand — npm ci, then `npm run check`
-# (determinism ban, typecheck, the whole test suite). There was no .github directory before this file, so there are no
-# repo conventions to follow beyond: pin the runner, the Node major and the action majors, and scope by path.
+# GENESIS (games/genesis): the same gate the harness runs by hand — npm ci, the determinism ban, the typecheck, the
+# build, and the whole test suite in four parts side by side (in one job it takes longer than a job is given).
 name: genesis-check
 
-# Not on every push: the working branch gets a WIP auto-checkpoint every 20 minutes, often mid-edit, and each red run
-# e-mails the owner. Runs on pushes to main, on pull requests, and by hand (Actions > genesis-check > Run workflow).
+# Not on the working branch: it gets a WIP auto-checkpoint every 20 minutes, often mid-edit, and each red run e-mails
+# the owner. Runs on pushes to master (the default branch), on pull requests into it that are not drafts, and by hand
+# (Actions > genesis-check > Run workflow).
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths: ['games/genesis/**', '.github/workflows/genesis-check.yml']
   pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: ['games/genesis/**', '.github/workflows/genesis-check.yml']
   workflow_dispatch:
 
@@ -17,13 +19,15 @@ concurrency:
   group: genesis-check-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    working-directory: games/genesis
+
 jobs:
-  check:
+  build:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: games/genesis
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +36,24 @@ jobs:
           cache: npm
           cache-dependency-path: games/genesis/package-lock.json
       - run: npm ci
-      - run: npm run check
-      # the release gate's pure parts (meta, sizes, stamp) are part of `check`; building is the slow part, so it runs once here
+      - run: npm run detban
+      - run: npm run typecheck
       - run: npm run build
+
+  test:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+          cache-dependency-path: games/genesis/package-lock.json
+      - run: npm ci
+      - run: node --test --test-shard=${{ matrix.part }}/4 "tests/*.test.ts"

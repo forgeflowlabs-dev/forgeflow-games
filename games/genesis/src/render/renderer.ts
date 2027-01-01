@@ -1053,6 +1053,8 @@ export class Renderer {
    */
   private planCascades(vis: PlanetVisual): void {
     const sh = this.shadows, inv = _m4c.copy(vis.group.matrixWorld).invert(), R = vis.pv.params.radius;
+    // (shadowlattice.ts: the lattice step each patch may cast with, a few patches a frame)
+    vis.lod.planCasters(this.cutFrames > 0 ? 8 : 1.5);
     const bed = this.cullBed = this.landCull.bed && DEEPBED && !WSPILL && this.debugView === 0;
     for (let k = 0; k < sh.cascades; k++) {
       _cc.copy(sh.centers[k]).applyMatrix4(inv);
@@ -1095,7 +1097,7 @@ export class Renderer {
       const nearSplit = k >= 1 ? sh.splits[k - 1] : 0;
       const bed = this.cullBed, floor = this.cullFloor[k], pass = this.landCull.slab && !SH_CACHE ? this.cullPass[k] : null;
       const el0 = Math.asin(Math.max(-1, Math.min(1, this.cullSinEl)));
-      const reach = { cx: _cc.x, cy: _cc.y, cz: _cc.z, r, el0, floor, bed, pass };
+      const reach = { cx: _cc.x, cy: _cc.y, cz: _cc.z, r, el0, floor, bed, pass, texel: SH_CACHE ? 0 : sh.texel[k] };
       vis.lod.shadowCascade(k, vis.camBody, this.cullView, nearSplit, sh.cascadeFrustum(k, this.cascadeF), vis.group.matrixWorld, reach);
       if (Number.isFinite(floor)) {
         const R = vis.pv.params.radius, cam = vis.camBody, vd = this.cullView, margin = 4 + 0.02 * r;

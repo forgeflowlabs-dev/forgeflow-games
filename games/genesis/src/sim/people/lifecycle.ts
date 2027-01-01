@@ -21,6 +21,7 @@ import { dropItem } from './people.ts';
 import { leaveShelter } from './tasks.ts';
 // LIVING LAND: the books (births and their spacing, deaths by cause and age) and funerals (people/ledger.ts, gatherings.ts)
 import { noteBirth, noteDeath } from './ledger.ts';
+import { godHooks } from './hooks.ts';
 import { funeralFor } from './gatherings.ts';
 
 const _pt = [0, 0, 0];
@@ -192,9 +193,10 @@ export function insertSorted(l: number[], v: number): void {
 }
 
 /** agent s dies of `cause` (DEATH.*) */
-export function die(x: PCtx, s: number, cause: number): void {
+/** a person dies; false: they do not (already dead, or stayed by the bound on a god's act, god/mercy.ts) */
+export function die(x: PCtx, s: number, cause: number): boolean {
   const A = x.A;
-  if (!A.alive[s]) return;
+  if (!A.alive[s] || godHooks.stay?.(x, s, cause)) return false;
   const id = A.id[s];
   const st = x.ps.settlement(A.settlement[s]);
   const name = vars(x, st, s);
@@ -277,6 +279,7 @@ export function die(x: PCtx, s: number, cause: number): void {
     st.recent.death = x.tick;
   }
   x.u.emit({ t: 'death', planet: x.p.id, pos: [pos[0], pos[1], pos[2]], a: cause, text: DEATH_NAMES[cause], ref: { kind: 'agent', id, planet: x.p.id }, data: { settlement: st?.id ?? -1, cause: DEATH_NAMES[cause], name: name.agent } });
+  return true;
 }
 
 /** skill growth from practice: fast at first, slow near mastery */

@@ -3,7 +3,7 @@
 //   node _harness/fetch-private.mjs [--store=<clone of forgeflow-private-sounds>] [--cache=<dir>]
 //       -> private/sound.pack     (ignored by git: this repository is PUBLIC and these recordings may not be passed on)
 //   node _harness/fetch-private.mjs --set=open [--store=<clone of forgeflow-sdk>]
-//       -> src/audio/assets/open.pack   (CC0 / CC BY pieces: in the repository, with their credit lines)
+//       -> src/audio/recordings/open.pack   (CC0 / CC BY pieces: in the repository, with their credit lines)
 //
 // The private store holds professional recordings (Sonniss GDC Game Audio bundles) the owner may use INSIDE his finished
 // games: never as loose files, never in a public repository, never for training AI. So: this script writes them to
@@ -155,7 +155,7 @@ function main() {
   const open = SET === 'open';
   const store = resolve(arg('store', open ? '/home/user/forgeflow-sdk' : '/home/user/forgeflow-private-sounds'));
   const rev = arg('rev', open ? 'origin/claude/keen-sagan-x5es64' : 'HEAD');
-  const out = open ? join(ROOT, 'src/audio/assets/open.pack') : join(ROOT, 'private/sound.pack');
+  const out = open ? join(ROOT, 'src/audio/recordings/open.pack') : join(ROOT, 'private/sound.pack');
   if (!open) {
     try { execFileSync('git', ['-C', ROOT, 'check-ignore', '-q', out]); } catch { console.error(`STOP: git does not ignore ${out}; the private recordings may not go there`); process.exit(2); }
   }

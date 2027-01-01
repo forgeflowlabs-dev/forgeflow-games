@@ -72,6 +72,7 @@ export class DirFieldCube {
     if (FREEZE.active) return;
     const per = this.size * this.size;
     const cells = this.cells, w = this.weights;
+    let changed = false;
     for (let face = 0; face < 6; face++) {
       const data = this.faces[face].image.data as Uint8Array;
       for (let i = 0; i < per; i++) {
@@ -83,11 +84,13 @@ export class DirFieldCube {
           let v: number;
           if (f) v = (f[a] * wa + f[b] * wb + f[c] * wc) * scale[ch] + bias[ch];
           else v = fallback[ch];
-          data[i * 4 + ch] = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+          const b8 = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+          if (data[i * 4 + ch] !== b8) { data[i * 4 + ch] = b8; changed = true; }
         }
       }
     }
-    texUpload(this.texture);
+    // (stage 1: a refill that comes out the same — the weather republished, a field moved by less than 1/255 — is not sent)
+    if (changed) texUpload(this.texture);
   }
 
   dispose(): void {

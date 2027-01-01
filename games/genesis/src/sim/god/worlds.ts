@@ -134,6 +134,8 @@ const wArg: ParamSchema = { type: 'any', desc: 'a world (id or name); default: t
 export function registerWorldCommands(r: CommandRegistry): void {
   r.register('world.birth', ({ u }, a) => {
     const life = typeof a.life === 'number' ? a.life : a.life === true ? 1 : undefined;
+    // (asked before anything is made: a world is not born for a people there are not)
+    if (typeof a.people === 'string' && a.people && !u.content.species.has(a.people)) return fail(`There is no people called '${a.people}'.`);
     const fitFor = typeof a.people === 'string' && u.content.species.has(a.people) ? u.content.species.idx(a.people) : undefined;
     const p = birthPlanet(u, {
       kind: String(a.kind), name: typeof a.name === 'string' ? a.name.slice(0, 30) : undefined, distance: a.distance as number | undefined, yearDays: a.yearDays as number | undefined,
@@ -146,7 +148,6 @@ export function registerWorldCommands(r: CommandRegistry): void {
     let peopled = '';
     if (typeof a.people === 'string' && a.people) {
       const id = a.people;
-      if (!u.content.species.has(id)) return ok(`${p.name} is born, ${r3(p.st.orbit.a / AU)} AU from the star — but there is no people called '${id}' to set on it.`, created);
       const x = makeCtx(u, p);
       const sp = u.content.species.idx(id);
       const def = u.content.species.list[sp];
@@ -183,6 +184,7 @@ export function registerWorldCommands(r: CommandRegistry): void {
   r.register('world.moon-fall', ({ u, p, cmd }, a) => {
     const host = planetArg(u, a, p);
     if (!host || !host.alive) return fail('There is no such world.');
+    if (typeof a.moon === 'number') { const m = u.planet(a.moon); if (!m || !m.alive || m.st.orbit.parent !== host.id) return fail(`No such moon circles ${host.name}.`); }
     const moon = typeof a.moon === 'number' ? u.planet(a.moon) : u.planets.find((q) => q.alive && q.st.orbit.parent === host.id);
     const d = spawnDisaster(u, host, 'moon-fall', { pos: (a.pos as V3 | null) ?? undefined, target: moon ? moon.id : -1, god: typeof cmd.god === 'number' ? cmd.god : 0 });
     if (typeof d === 'string') return fail(d);
@@ -268,17 +270,21 @@ export function registerWorldCommands(r: CommandRegistry): void {
   r.register('world.erase', ({ u, p }, a) => {
     const w = planetArg(u, a, p);
     if (!w || !w.alive) return fail('There is no such world.');
-    if (u.planets.filter((q) => q.alive).length <= 1) return fail(`${w.name} is the only world: there would be nothing left.`);
-    const dead = killAll(u, w);
-    w.alive = false;
-    for (const m of u.planets) if (m.st.orbit.parent === w.id && m.alive) { killAll(u, m); m.alive = false; }
-    u.god.disasters = u.god.disasters.filter((d) => d.planet !== w.id);
-    for (const h of u.god.hands) if (h.planet === w.id) { h.held = null; const other = u.planets.find((q) => q.alive); if (other) h.planet = other.id; }
-    if (u.focus && u.focus.planet === w.id) { const other = u.planets.find((q) => q.alive)!; u.focus = { planet: other.id, pos: [0, 0, 1] }; }
+    // what goes with it: the world and every moon that circles it. Judged before anything is touched: if no other world
+    // would be left, nothing happens (stage 1, audit G7: its own moon was counted as the world left over)
+    const doomed = [w, ...u.planets.filter((q) => q !== w && q.alive && q.st.orbit.parent === w.id)];
+    const gone = new Set(doomed.map((q) => q.id));
+    const other = u.planets.find((q) => q.alive && !gone.has(q.id));
+    if (!other) return fail(`${w.name} is the only world: there would be nothing left.`);
+    let dead = 0;
+    for (const q of doomed) { dead += killAll(u, q); q.alive = false; }
+    u.god.disasters = u.god.disasters.filter((d) => !gone.has(d.planet));
+    for (const h of u.god.hands) if (gone.has(h.planet)) { h.held = null; h.planet = other.id; }
+    if (u.focus && gone.has(u.focus.planet)) u.focus = { planet: other.id, pos: [0, 0, 1] };
     u.chronicleAdd(w, 'world', `${w.name} was unmade${dead ? `, and ${dead} souls with it` : ''}. Where it turned there is only dark.`, 3);
     // ships bound for it drift on with nowhere to land; ships on it or around it go with it
     const ships = worldErased(u, w.id);
-    for (const m of u.planets) if (m.st.orbit.parent === w.id) worldErased(u, m.id);
+    for (const m of doomed) if (m !== w) worldErased(u, m.id);
     u.emit({ t: 'world.erased', planet: w.id, a: dead, data: ships });
     return ok(`${w.name} is gone${dead ? ` (${dead} dead)` : ''}${ships.stranded ? `; ${ships.stranded} ship${ships.stranded === 1 ? '' : 's'} bound for it drift stranded` : ''}${ships.destroyed ? `; ${ships.destroyed} ship${ships.destroyed === 1 ? '' : 's'} went with it` : ''}.`);
   }, { desc: 'Erase a world', category: 'Worlds', params: { world: wArg } });

@@ -308,7 +308,7 @@ test('an airless rock: no wind, no birds — silence and a heartbeat; in orbit, 
   assert.equal(deep.layers.space, 1);
 });
 
-test('a forest by day has birds; by night, crickets; wind grows with altitude', () => {
+test('a forest by day has birds; by night, crickets; still air is still at every height', () => {
   const day = listen({ planets: [planet({ fields: forest, sun: [0, 0, 1] })] }, 4);
   const night = listen({ planets: [planet({ fields: forest, sun: [0, 0, -1] })] }, 4);
   assert.ok(day.layers.birds > 0.3, `day birds ${day.layers.birds}`);
@@ -317,7 +317,7 @@ test('a forest by day has birds; by night, crickets; wind grows with altitude', 
   assert.ok(night.layers.insects > 0.3, `night insects ${night.layers.insects}`);
   assert.ok(night.layers.birds < 0.05);
   const high = listen({ planets: [planet({ fields: forest })] }, 450);
-  assert.ok(high.layers.wind > day.layers.wind + 0.2, `wind ${day.layers.wind} → ${high.layers.wind}`);
+  assert.equal(high.layers.wind, 0, 'no wind in still air (tests/audio-wind.test.ts)');
   assert.ok(high.layers.birds < day.layers.birds * 0.3, 'small sounds fade with height');
 });
 

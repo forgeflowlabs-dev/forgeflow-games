@@ -181,7 +181,7 @@ function rules(P: string, T: string): Rule[] {
       (_m, k) => `give ${k.T} food`],
     [r('(?:give|send|bring|get)(?: <P>)? (?:some |more |fresh )?(?:water|rain|something to drink)(?: (?:to|for) <P>)?|water (?:(?:the|their|my|<T>\'?s?) )?(?:crops|fields|farms|gardens|plants|land)(?: (?:in|of|at|near) <T>)?|<P> (?:is|are) thirsty'), (_m, k) => `make it rain on ${k.T}`],
     [r('(?:heal|cure|mend|treat|nurse|save|help) (?:all )?(?:the |their |my |those who are )?(?:sick|ill|diseased|sickness|disease|dying)(?: people| ones| children)?(?: (?:in|of|at) <T>)?|(?:make|get) (?:the sick|<P>) (?:well|healthy|better)(?: again)?|(?:stop|end) (?:the|their) (?:sickness|disease|dying|coughing)(?: in <T>)?|the sick (?:must|should|will|shall) be (?:healed|cured|well)|let the sick be (?:healed|cured|well)|<P> (?:is|are) (?:sick|ill)'), (_m, k) => `cure ${k.T}`],
-    [r('(?:heal|mend|nurse) (?:<P>|(?:the )?(?:wounded|injured|hurt)(?: (?:in|of) <T>)?)'), (_m, k) => `heal the people of ${k.T}`],
+    [r('(?:heal|mend|nurse) (?:<P>|(?:the )?(?:wounded|injured|hurt)(?: (?:in|of) <T>)?)'), (m, k) => (/\b(everyone|everybody)\b/.test(m[0]) ? null : `heal the people of ${k.T}`)],
     [r('(?:make|let|help|have) <P> (?:be |feel )?(?:happy|glad|joyful|merry|content|smile|laugh|cheerful|feel better|at peace)|(?:cheer(?: up)?|comfort|console|encourage|gladden|reward|praise) <P>(?: up)?|bless <P>'), (_m, k) => `bless ${k.T}`],
     [r('(?:protect|shield|guard|defend|keep) <P>(?: safe)?(?: (?:from|against) (?:harm|danger|everything|evil|all harm|the wolves|the storm|the wind|the cold))?'), (_m, k) => `shield ${k.T}`],
     [r('(?:help|save|rescue|aid|look after|take care of|watch over|care for|be good to|do something for) <P>'), (_m, k) => ask(`Help ${k.T} how?`, ...helps(k))],
@@ -311,7 +311,8 @@ export function plainClause(u: Universe, p: Planet | undefined, clause: string, 
   if (polite && polite !== t && !/^(there|be)\b/.test(polite)) t = polite;
   const towns = live.filter((l) => l.kind === 'settlement');
   const T = towns.map((l) => esc(l.name)).join('|') || '\\b\\B';
-  const said = towns.filter((l) => new RegExp(`\\b${esc(l.name)}\\b`).test(t));
+  // (a town of a long name is known by its first word too: one town, said once)
+  const said = towns.filter((l, i) => new RegExp(`\\b${esc(l.name)}\\b`).test(t) && !towns.slice(0, i).some((o) => o.id === l.id && o.planet === l.planet && new RegExp(`\\b${esc(o.name)}\\b`).test(t)));
   const other = named !== undefined ? p.people.settlement(named) : undefined;
   const st = said.length ? p.people.settlement(said[0].id) ?? null : other && other.fallen < 0 ? other : townMeant(u, p)?.st ?? null;
   // a person's name alone after a word of healing or looking: that person, not the ground they stand on
