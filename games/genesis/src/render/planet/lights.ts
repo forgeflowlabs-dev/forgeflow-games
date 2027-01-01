@@ -74,6 +74,8 @@ const SH_STRIP = !perfSwitch('shcolour', false);
  * and crowds are not drawn into cascades >= 2 (Renderer.perCascade). A kept tile is read with the matrix it was drawn
  * with, so the receivers sample exactly the old depth at the right place.
  */
+/** stage 1 `?shsnap=0` = the shadow maps' texel grid slides with the camera (and the light lags a frame), as before */
+const SH_SNAP = perfSwitch('shsnap');
 export const SH_CACHE = perfSwitch('shcache', false);
 const SH_CACHE_H = 100;
 const SH_CACHE_AGE = 6;
@@ -83,6 +85,7 @@ const _ls = new Vector3();
 const _up = new Vector3();
 const _bias = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 const _tile = new Matrix4();
+const _anchor = new Vector3();
 const _m = new Matrix4();
 
 export class SunShadows {
@@ -193,8 +196,9 @@ export class SunShadows {
   /**
    * Fit `count` cascades to the camera between `near` and `far` (view depth, m) for a sun travelling along `sunDir`
    * (world, pointing TO the sun). `casterReach` extends each light box toward the sun to catch distant casters.
+   * `anchor`: a point fixed to the ground (the planet's centre, world = camera-relative): the texel grid hangs on it.
    */
-  fit(camera: PerspectiveCamera, sunDir: Vector3, count: number, near: number, far: number, casterReach: number): void {
+  fit(camera: PerspectiveCamera, sunDir: Vector3, count: number, near: number, far: number, casterReach: number, anchor?: Vector3): void {
     this.cascades = Math.max(0, Math.min(4, count));
     const u = this.uniforms;
     u.uShadowCount.value = this.cascades;
@@ -239,6 +243,9 @@ export class SunShadows {
       const eye = _ls.copy(sunDir).multiplyScalar(r + casterReach).add(_c);
       cam.position.copy(eye);
       cam.up.copy(_up);
+      // (stage 1: lookAt() reads the position out of matrixWorld, which these cameras only update below: the light came
+      // from where LAST frame's box stood, so its direction swung, and every shadow with it, whenever the view turned)
+      if (SH_SNAP) { cam.updateMatrix(); cam.updateMatrixWorld(true); }
       cam.lookAt(_c);
       cam.updateMatrix();
       cam.updateMatrixWorld(true);
@@ -247,8 +254,16 @@ export class SunShadows {
       this.texel[k] = texel;
       const inv = _m.copy(cam.matrixWorld).invert();
       const lc = _ls.copy(_c).applyMatrix4(inv);
-      lc.x = Math.round(lc.x / texel) * texel;
-      lc.y = Math.round(lc.y / texel) * texel;
+      // (stage 1: light space starts at the box itself, so its centre was always (0, 0) and nothing was ever snapped:
+      // the grid slid over the ground with the camera and every shadow edge crawled. It hangs on the ground now.)
+      if (SH_SNAP && anchor) {
+        _anchor.copy(anchor).applyMatrix4(inv);
+        lc.x = _anchor.x + Math.round((lc.x - _anchor.x) / texel) * texel;
+        lc.y = _anchor.y + Math.round((lc.y - _anchor.y) / texel) * texel;
+      } else {
+        lc.x = Math.round(lc.x / texel) * texel;
+        lc.y = Math.round(lc.y / texel) * texel;
+      }
       cam.left = lc.x - r; cam.right = lc.x + r; cam.bottom = lc.y - r; cam.top = lc.y + r;
       cam.near = 0.5; cam.far = r * 2 + casterReach;
       cam.updateProjectionMatrix();

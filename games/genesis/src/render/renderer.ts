@@ -605,7 +605,7 @@ export class Renderer {
       const near = Math.max(0.5, Math.min(alt * 0.2, 50));
       // (PERF s27 `?shcache=1`: a terrain patch built = casters changed: every cascade is drawn)
       this.shadows.casterSig = primaryVis.lod.stats.builtTotal;
-      this.shadows.fit(cam, _sun, q.shadowCascades, near, far, Math.min(4000, pv.params.radius));
+      this.shadows.fit(cam, _sun, q.shadowCascades, near, far, Math.min(4000, pv.params.radius), _v3.setFromMatrixPosition(primaryVis.group.matrixWorld));
       const vis = primaryVis;
       this.shadowCull(vis, camSunEl);
       // (the light boxes clip at their near and far planes, as they always did)

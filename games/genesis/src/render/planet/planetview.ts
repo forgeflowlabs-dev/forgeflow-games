@@ -11,6 +11,7 @@ import type { CloudPass } from '../sky/clouds.ts';
 import type { SunShadows } from './lights.ts';
 import { FieldTextures } from './fieldtex.ts';
 import { ChunkLOD } from './chunks.ts';
+import { SEA_STEP, SeaSheet } from './seasheet.ts';
 import { DirFieldCube } from './dirtex.ts';
 import { kindCode, makePlanetUniforms, makeTerrainBakeMaterial, makeTerrainDepthMaterial, makeTerrainMaterial, makeTerrainZpreMaterial, paletteFor, type PlanetShaderUniforms } from './terrainmat.ts';
 import { TCACHE, TerrainCache } from './tcache.ts';
@@ -85,6 +86,8 @@ export class PlanetVisual {
   readonly depthMats: ShaderMaterial[] = [];
   readonly waterMats: ShaderMaterial[] = [];
   cloudCube: DirFieldCube | null = null;
+  /** (stage 1) the water sheets' own, coarser lattice (seasheet.ts) */
+  readonly seaSheet = new SeaSheet();
   /** last frame's body → clip transform (water SSR reprojection) */
   private readonly prevBodyToClip = new Matrix4();
   hasClouds = false;
@@ -247,9 +250,15 @@ export class PlanetVisual {
     u.uShadowOn.value = ctx.primary && ctx.shadows ? 1 : 0;
     // LOD
     this.lod.setShadowCasting(ctx.primary && ctx.shadows);
+    const wind = (this.waterMats[0]?.uniforms.uWind.value as number | undefined) ?? 1;
     this.lod.select({
       camBody: this.camBody, frustum: ctx.frustum, bodyToWorld: g.matrixWorld, K: ctx.K, frame: ctx.frame, buildBudget: ctx.budget, buildMs: ctx.buildMs,
+      sea: 2.2 * wind, tide: (u.uTide.value as Vector4).w,
     });
+    if (SEA_STEP) this.seaSheet.update(this.lod, this.camBody, 0.5 * (ctx.renderH ?? 1080) * ctx.proj.elements[5], {
+      surface: pv.fields.get('surface') ?? null, waterLevel: this.fields.waterLevel, waterDepth: this.fields.waterDepth, geomVersion: this.fields.geomVersion,
+      flow: this.fields.tex.F.image.data as Float32Array, wind: this.fields.tex.D.image.data as Float32Array,
+    }, wind, (u.uTide.value as Vector4).w);
     // trees near the camera (primary planet only)
     const veg = this.vegetation;
     veg.range = VEG_RANGE_PROBE > 0 && ctx.vegRange > 0 ? VEG_RANGE_PROBE : ctx.vegRange;
@@ -324,6 +333,7 @@ export class PlanetVisual {
 
   dispose(): void {
     this.tcache?.dispose();
+    this.seaSheet.dispose();
     this.tcacheMat?.dispose();
     for (const m of this.zpreMats) m.dispose();
     this.lod.dispose();

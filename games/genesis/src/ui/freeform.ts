@@ -257,7 +257,7 @@ export class Freeform {
     const names = new Set<string>();
     for (const pv of this.host.view.planets) for (const s of pv.settlements) for (const w of s.name.toLowerCase().split(/\s+/)) names.add(w);
     // the parser's own "did you mean …" phrasings (not the words of a town's name), below a strong match of our own
-    const dm = /did you mean ([^?]+)\?/i.exec(msg);
+    const dm = /(?:did you mean|what i can do:) ([^?]+)[?.]/i.exec(msg);
     if (dm) for (const m of dm[1].matchAll(/["“]([^"”]+)["”]/g)) {
       const phrase = m[1].trim();
       if (phrase.length < 3 || names.has(phrase.toLowerCase())) continue;

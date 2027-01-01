@@ -42,6 +42,7 @@ import type { FullscreenQuad } from '../post/fsquad.ts';
 import { perfList, perfNum, perfNumEff } from '../perfswitch.ts';
 import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
+import { SEA_PIX } from './seasheet.ts';
 
 /** `wfast=3` (the default since the release; `?wfast=0` = ocean.ts's reference water, 1 / 2 = the s21 variants): the restructured water (this file) */
 export const WFAST3 = perfNumEff('wfast', 3) === 3;
@@ -119,6 +120,41 @@ function foamNoiseMap(): DataTexture {
   return (noiseMap = t);
 }
 
+/**
+ * (stage 1, `?seapix=0` off) THE WAVES' NORMALS PER PIXEL. The vertices used to carry the 7 long waves' gradients, so a
+ * wave lived only as far as the lattice could carry it (the 5 m waves to ~80-160 m, the 21 m ones to ~400 m; beyond, a
+ * tiling ripple map stood in), and the sheet had to keep the terrain's tiny triangles. Now the vertices carry only each
+ * wave's amplitude (sea state, depth, wind: smooth over tens of metres) and the pixel adds the waves up itself, each
+ * until its own wavelength is too small for the pixel: the same shape near by, real waves further out, and a sheet that
+ * may be as coarse as it is flat (seasheet.ts). Cost: 7 cosines and 2 taps of the 8-bit noise map, 1 vec4 less to
+ * interpolate; the crests' wandering and grouping (4 simplex noises a vertex before) come from those two taps, in both
+ * stages, so the shading follows the displaced geometry.
+ */
+const WAVE_L = [21, 13, 8.5, 5.3];
+const WAVE_D = [[0.82, 0.11, 0.56], [-0.31, 0.27, 0.91], [0.55, -0.48, -0.68], [-0.77, 0.6, 0.2]];
+const SWELL_L = [0, 1, 2].map((i) => 34 * 1.6 ** i);
+const SWELL_D = [0, 1, 2].map((i) => [Math.cos(i * 2.4 + 0.7), Math.sin(i * 1.7), Math.sin(i * 2.4 + 0.7)]);
+const glf = (x: number): string => { const t = x.toPrecision(9); return /[.e]/.test(t) ? t : `${t}.0`; };
+const gv = (v: number[]): string => `vec${v.length}(${v.map(glf).join(', ')})`;
+const unit = (v: number[]): number[] => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+const SEA_WAVES = /* glsl */ `
+// ocean.ts GW_D / the swell, as matrices: column i = wave i's unit direction; k = 2 pi / L, w = sqrt(9.8 k)
+const mat4x3 F3WD = mat4x3(${WAVE_D.map((d) => gv(unit(d))).join(', ')});
+const mat3 F3SD = mat3(${SWELL_D.map((d) => gv(unit(d))).join(', ')});
+const vec4 F3WK = ${gv(WAVE_L.map((l) => (2 * Math.PI) / l))};
+const vec4 F3WW = ${gv(WAVE_L.map((l) => Math.sqrt((9.8 * 2 * Math.PI) / l)))};
+const vec3 F3SK = ${gv(SWELL_L.map((l) => (2 * Math.PI) / l))};
+const vec3 F3SW = ${gv(SWELL_L.map((l) => Math.sqrt((9.8 * 2 * Math.PI) / l)))};
+// each wave's share of the phase warp (gwPhase) and of the two group noises (gwGroup)
+const vec4 F3WP = ${gv([0, 1, 2, 3].map((i) => 0.7 + 0.3 * ((i * 0.618) % 1)))};
+const vec4 F3GX = ${gv([0, 1, 2, 3].map((i) => 0.6 * Math.cos(i * 2.3)))};
+const vec4 F3GY = ${gv([0, 1, 2, 3].map((i) => 0.6 * Math.sin(i * 2.3)))};
+// two taps of the noise map (tiles 192 m and 610 m, turned and drifting apart: together they do not repeat in sight)
+// -> x = the crests' phase warp, yz = the group noises; the old fields' scales (47 / 15 m and 28 / 11 m simplex)
+const vec2 F3T1 = vec2(1.0 / 192.0, 1.0 / 610.0);
+vec3 f3GwOf(vec4 a, vec4 b) { return vec3(b.b * 1.6 + a.g * 1.1 + a.a * 0.7, a.b * 0.75 + b.a * 0.55, a.a * 0.7 + b.a * 0.6 + b.g * 0.35); }
+`;
+
 // ───────────────────────────── vertex: the low-frequency terms ─────────────────────────────
 const VERT_DECL = /* glsl */ `
 ${ATMO_PARS}
@@ -135,9 +171,26 @@ uniform vec4 uSilt[4];
 uniform float uSiltK[4];
 uniform float uF3KR;  // 1 / (K R): the LOD's lattice spacing per metre of selection distance (s25b; 0 = unknown)
 // (wfast=3) xyz = a wave group's surface gradient (body frame), w = its slope variance: short Gerstner, long, swell
-varying vec4 vF3A;
+${SEA_PIX ? `varying vec4 vF3A;    // (seapix) the 4 Gerstner waves' slope amplitudes (21, 13, 8.5, 5.3 m)
+varying vec3 vF3S;    // the swell's (34, 54, 87 m)
+uniform sampler2D uF3Noise;
+${SEA_WAVES}
+// (the fragment's f3Gw at the finest mip: the displaced sheet and its shading read one field)
+vec3 f3GwV(vec3 P, float t) {
+  vec3 w = pow(abs(normalize(P)), vec3(6.0));
+  w /= w.x + w.y + w.z;
+  w *= step(0.02, w);
+  w /= w.x + w.y + w.z;
+  vec3 q = P * F3T1.x, r = P * F3T1.y;
+  vec2 dq = vec2(0.0, t * 0.0025), dr = vec2(t * 0.0006, 0.37);
+  vec4 a = vec4(0.0), b = vec4(0.0);
+  if (w.x > 0.0) { a += w.x * textureLod(uF3Noise, q.yz + dq, 0.0); b += w.x * textureLod(uF3Noise, vec2(r.z, -r.y) + dr, 0.0); }
+  if (w.y > 0.0) { a += w.y * textureLod(uF3Noise, q.zx + dq, 0.0); b += w.y * textureLod(uF3Noise, vec2(r.x, -r.z) + dr, 0.0); }
+  if (w.z > 0.0) { a += w.z * textureLod(uF3Noise, q.xy + dq, 0.0); b += w.z * textureLod(uF3Noise, vec2(r.y, -r.x) + dr, 0.0); }
+  return f3GwOf(a * 2.0 - 1.0, b * 2.0 - 1.0);
+}` : `varying vec4 vF3A;
 varying vec4 vF3B;
-varying vec4 vF3S;
+varying vec4 vF3S;`}
 varying vec4 vF3Sun;  // sun colour at the surface (transmittance x cloud shadow; no cascades) + variance the lattice drops
 varying vec4 vF3Sky;  // sky irradiance + night floor, w = silt
 varying vec4 vF3Ext;  // extinction x 1.25 (1/m), w = the moon's cloud shadow
@@ -154,7 +207,9 @@ float f3CloudSh(vec3 P, vec3 sunB) {
 
 const VERT_MAIN = /* glsl */ `
   // ── PERF s25 wfast=3: the low-frequency terms per vertex (oceanfast.ts) ──
-  vF3A = vec4(0.0); vF3B = vec4(0.0); vF3S = vec4(0.0); vF3Sun = vec4(0.0); vF3Sky = vec4(0.0);
+  ${SEA_PIX ? `vF3A = vec4(0.0); vF3S = vec3(0.0);
+  // (zcons.ts: the sheet's edges join up to 8 lattice steps: seasheet.ts)
+  tZEdge = max(tZEdge, 9.0 * uMorph.z + 4.0);` : 'vF3A = vec4(0.0); vF3B = vec4(0.0); vF3S = vec4(0.0);'} vF3Sun = vec4(0.0); vF3Sky = vec4(0.0);
   vF3Ext = vec4(0.5, 0.25, 0.2, 1.0); vF3Alb = vec4(0.0); vF3Cld = vec4(0.0);
   if (vDepth > -40.0) {
     vec3 fP = tPos - disp;          // the rest point: the Gerstner normal belongs to it
@@ -164,7 +219,17 @@ const VERT_MAIN = /* glsl */ `
     float fG = seaState(vWind) * fFetch;
     float fSea = uWind * fG;
     float fCalm = smoothstep(0.3, 4.0, vDepth) * (1.0 - smoothstep(0.05, 0.4, vIce));
-    // the lattice spacing here (an upper bound: ChunkLOD.skirtDepth = max(1.5, 1.5 x spacing); doubled while morphing)
+    ${SEA_PIX ? `// (seapix) each wave's slope amplitude; its phase, grouping and sum are the pixel's
+    for (int i = 0; i < 4; i++) {
+      vec3 d = waveTan(F3WD[i], fUp);
+      vF3A[i] = GW_A[i] * fSea * fCalm * windFeed(d, wT, i < 2 ? 1.0 : 0.5) * smoothstep(0.15, 0.45, length(d)) * F3WK[i];
+    }
+    for (int i = 0; i < 3; i++) {
+      vec3 d = waveTan(F3SD[i], fUp);
+      vF3S[i] = 0.0691150 * fSea * fCalm * smoothstep(1.5, 8.0, vDepth) * windFeed(d, wT, 1.0) * smoothstep(0.15, 0.45, length(d));
+    }
+    const float fLost = 0.0;
+    const vec2 fGw = vec2(0.8);  // (the group noise's say is the pixel's: clamp(0.6 + 0.5 x 0.8) = 1)` : `    // the lattice spacing here (an upper bound: ChunkLOD.skirtDepth = max(1.5, 1.5 x spacing); doubled while morphing)
     // (s25b: CONTINUOUS across patch borders: the old per-level uMorph.z / 1.5 x (1 + tMorph) clamps at 1 m for every
     // level finer than 1 m (skirtDepth = max(1.5, 1.5 spacing)), so two fine levels disagreed 2 m / 1 m along their
     // border: the waves' kept share, the roughness, the glitter and the mirrored clouds stepped there — the Mac's
@@ -206,7 +271,7 @@ const VERT_MAIN = /* glsl */ `
       vF3S += vec4(d * (a * fv * cos(k * dot(fP, D) - sqrt(9.8 * k) * uTime + fi * 2.1)), 0.5 * a * a * fv);
       fLostS += 0.5 * a * a * (1.0 - fv);
     }
-    vF3Sun.w = fLostS;
+    vF3Sun.w = fLostS;`}
     // the ripple map's amplitudes (wfast=2's calibration), swelling and fading with the long waves' group noise; tile B
     // also carries the Gerstner waves the lattice cannot (the same 1-9 m band; 0.0145 = the map's slope variance)
     float kA = 1.15 * uWind * mix(fG, fG * fG, 0.6) * clamp(0.6 + 0.5 * fGw.y, 0.2, 1.3);
@@ -259,9 +324,11 @@ uniform sampler2D uF3Noise;
 uniform highp sampler2D uF3Mask;  // (s25c) per 4-px screen column: x = min, y = max screen v of land pixels, z = their nearest depth
 uniform float uF3MaskOn;
 float gF3Steps = -1.0;            // (ssrdbg) -1 = no SSR attempted, -2 = skipped by the mask, else depth taps taken
-varying vec4 vF3A;
+${SEA_PIX ? `varying vec4 vF3A;
+varying vec3 vF3S;
+${SEA_WAVES}` : `varying vec4 vF3A;
 varying vec4 vF3B;
-varying vec4 vF3S;
+varying vec4 vF3S;`}
 varying vec4 vF3Sun;
 varying vec4 vF3Sky;
 varying vec4 vF3Ext;
@@ -284,6 +351,16 @@ vec4 f3Tri(sampler2D m, vec3 Q, vec3 inv, vec2 drift) {
 // (S: a stretch of the body frame, so the taps' derivatives follow it: whitecaps and gale streaks are anisotropic)
 vec4 f3N(vec3 P, vec3 S, float tile, vec2 drift) { return f3Tri(uF3Noise, P, S / tile, drift) * 2.0 - 1.0; }
 vec4 f3N(vec3 P, float tile, vec2 drift) { return f3N(P, vec3(1.0), tile, drift); }
+${SEA_PIX ? `// the long waves' phase warp (x) and group noises (yz) at the pixel
+vec3 f3Gw(vec3 P, float t) {
+  vec4 a = vec4(0.0), b = vec4(0.0);
+  vec3 q = P * F3T1.x, r = P * F3T1.y, qx = gF3Px * F3T1.x, qy = gF3Py * F3T1.x, rx = gF3Px * F3T1.y, ry = gF3Py * F3T1.y;
+  vec2 dq = vec2(0.0, t * 0.0025), dr = vec2(t * 0.0006, 0.37);
+  if (gF3W.x > 0.0) { a += gF3W.x * textureGrad(uF3Noise, q.yz + dq, qx.yz, qy.yz); b += gF3W.x * textureGrad(uF3Noise, vec2(r.z, -r.y) + dr, vec2(rx.z, -rx.y), vec2(ry.z, -ry.y)); }
+  if (gF3W.y > 0.0) { a += gF3W.y * textureGrad(uF3Noise, q.zx + dq, qx.zx, qy.zx); b += gF3W.y * textureGrad(uF3Noise, vec2(r.x, -r.z) + dr, vec2(rx.x, -rx.z), vec2(ry.x, -ry.z)); }
+  if (gF3W.z > 0.0) { a += gF3W.z * textureGrad(uF3Noise, q.xy + dq, qx.xy, qy.xy); b += gF3W.z * textureGrad(uF3Noise, vec2(r.y, -r.x) + dr, vec2(rx.y, -rx.x), vec2(ry.y, -ry.x)); }
+  return f3GwOf(a * 2.0 - 1.0, b * 2.0 - 1.0);
+}` : ''}
 // the ripple map in one projection (wfast=2's ripTap): q, its derivatives, the tiles' amplitudes (0 = skipped)
 vec2 f3RipP(vec2 q, vec2 dx, vec2 dy, float t, float kA, float kB) {
   vec2 g = vec2(0.0), r;
@@ -502,14 +579,24 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   gF3W = wq / (wq.x + wq.y + wq.z);
   float calm = smoothstep(0.3, 4.0, vDepth) * (1.0 - smoothstep(0.05, 0.4, vIce));
   float flowSpd = length(vFlow);
-  // ── normal: the vertex's wave groups, faded where the pixel cannot draw them (their slope variance to the roughness)
+  ${SEA_PIX ? `// ── normal: the long waves, each until its wavelength is too small for the pixel (its variance to the roughness) ──
+  vec4 fW4 = 1.0 - smoothstep(vec4(0.04), vec4(0.13), fwE * F3WK * 0.159155);
+  vec3 fW3 = 1.0 - smoothstep(vec3(0.025), vec3(0.07), fwE * F3SK * 0.159155);
+  vec3 gwn = fw < 6.0 ? f3Gw(P, uTime) * (1.0 - smoothstep(3.0, 6.0, fw)) : vec3(0.0);
+  vec4 aW = vF3A * clamp(0.6 + F3GX * gwn.y + F3GY * gwn.z, 0.15, 1.4);
+  vec3 gradLong = vec3(0.0);
+  if (fW3.z > 0.0) {
+    gradLong = F3WD * (aW * fW4 * cos(F3WK * (P * F3WD) - F3WW * uTime + gwn.x * F3WP))
+      + F3SD * (vF3S * fW3 * cos(F3SK * (P * F3SD) - F3SW * uTime + vec3(0.0, 2.1, 4.2)));
+    gradLong -= up * dot(gradLong, up);
+  }` : `  // ── normal: the vertex's wave groups, faded where the pixel cannot draw them (their slope variance to the roughness)
   float fA = 1.0 - smoothstep(0.04, 0.13, fwE / 5.3);
   float fB = 1.0 - smoothstep(0.04, 0.13, fwE / 13.0);
   float fS = 1.0 - smoothstep(0.025, 0.07, fwE / 34.0);
-  vec3 gradLong = vF3A.xyz * fA + vF3B.xyz * fB + vF3S.xyz * fS;
+  vec3 gradLong = vF3A.xyz * fA + vF3B.xyz * fB + vF3S.xyz * fS;`}
   ${CUT.has('spdbg2') ? 'gl_FragColor = vec4(fract(vF3Ext.w), vF3Sky.w, clamp(vF3Alb.w / 3.0, 0.0, 1.0), 1.0); return;' : ''}
-  ${CUT.has('spdbg') ? 'gl_FragColor = vec4(clamp(vF3Cld.w / 3.0, 0.0, 1.0), clamp(vF3A.w * 40.0, 0.0, 1.0), clamp(vF3B.w * 40.0, 0.0, 1.0), 1.0); return;' : ''}
-  float unres = vF3A.w * (1.0 - fA) + vF3B.w * (1.0 - fB) + vF3S.w * (1.0 - fS) + vF3Sun.w;
+  ${CUT.has('spdbg') && !SEA_PIX ? 'gl_FragColor = vec4(clamp(vF3Cld.w / 3.0, 0.0, 1.0), clamp(vF3A.w * 40.0, 0.0, 1.0), clamp(vF3B.w * 40.0, 0.0, 1.0), 1.0); return;' : ''}
+  ${SEA_PIX ? 'float unres = 0.5 * (dot(aW * aW, 1.0 - fW4) + dot(vF3S * vF3S, 1.0 - fW3));' : 'float unres = vF3A.w * (1.0 - fA) + vF3B.w * (1.0 - fB) + vF3S.w * (1.0 - fS) + vF3Sun.w;'}
   float res = 0.0;
   vec3 grad = gradLong;
   ${f.detail ? `{
@@ -518,7 +605,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     float fwM = max(min(lx, ly), max(lx, ly) / 8.0);
     float mA = clamp(log2(max(fwM * 48.0, 1e-4)) / 4.0, 0.0, 1.0);
     float mB = clamp(log2(max(fwM * 6.9, 1e-4)) / 4.0, 0.0, 1.0);
-    float kA = vF3Alb.w, kB = vF3Cld.w;
+    float kA = vF3Alb.w${SEA_PIX ? ' * clamp(0.6 + 0.5 * gwn.z, 0.2, 1.3)' : ''}, kB = vF3Cld.w${SEA_PIX ? ' * clamp(0.6 + 0.5 * gwn.y, 0.2, 1.3)' : ''};
     float vA = 0.0145 * kA * kA, vBv = 0.0145 * kB * kB;
     unres += vA * mA + vBv * mB;
     res += vA * (1.0 - mA) + vBv * (1.0 - mB);
@@ -807,6 +894,12 @@ export function fastOceanShaders(vert: string, frag: string, rippleMap: () => Da
     return null;
   }
   if (morph && !morphs.includes(morph)) morphs.push(morph);
+  if (SEA_PIX) {
+    // (the noises of the displaced waves from the map the pixel reads; the pixel works at the wave's rest point)
+    const gw = /float gwW = gwWarpAt\(tPos, uTime\);\s*vec2 gwG = gwGroupAt\(tPos, uTime\);/;
+    if (!gw.test(vert) || !vert.includes('vBodyPos = tPos;')) { console.warn('seapix: ocean vertex anchors not found'); }
+    vert = vert.replace(gw, 'vec3 gwN = f3GwV(tPos, uTime); float gwW = gwN.x; vec2 gwG = gwN.yz;').replace('vBodyPos = tPos;', 'vBodyPos = tPos - disp;');
+  }
   const f: F3Flags = {
     detail: !CUT.has('nodetail'), reflect: !CUT.has('noreflect'), ssr: !CUT.has('nossr'), refract: !CUT.has('norefract'),
     foam: !CUT.has('nofoam'), sky: !CUT.has('nosky'), landCut: frag.slice(fMain, fBody).includes('float landCut'),

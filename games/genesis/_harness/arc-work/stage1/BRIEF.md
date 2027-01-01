@@ -120,3 +120,16 @@ is the loudest ambience at 500 m; birds are pure oscillators; the village murmur
 4. Repairs from the audit: resume after a system pause (statechange, next click or key); the cue gate checks distance before it closes; the hand's gust does not depend on the frame rate; music and cues keep going when the picture is slow; the cues that are silent by mistake get a sound.
 5. The approved music stays as it is, note for note and at its loudness.
 Proof: the audit's lab renders before and after (loudness, spectra, seams), tests, and a 60 s listening file per place for the owner in `/tmp/claude-0/s/137352571416/scratchpad/listen/` (not in the repository).
+
+## Material orders (lead, 2027-01-01, after looking at the pictures of all 30 proposed pieces; table with stores, sizes and licences in `_harness/arc-work/material/MODELS.md`)
+Taken (22 village things, all CC BY 4.0, credit lines needed): old-barrel, rowboat-496e72, medieval-wooden-cart-c4ee19, medieval-well-a418c9, campfire-1f6834 (the iron pot only from the iron age on), ancient-clay-pot, sack,
+vintage-basket, old-wooden-bucket, realistic-boulder, mossy-rock-pack, log-001, wooden-stump, wooden-trough, medieval-stall-4a5a40, rustic-wooden-dock, medieval-plough, anvil, bellows, nordic-shield, tribal-drum, tribal-spear.
+Not taken: every animal (none has a walk cycle, ours move), the longship (one people's style only), the dead tree (looks like a fairy tale).
+- town, new item 7: put these in as ONE shared batch: simplified (near at most 1,500 triangles, far at most 250, gone when under 2 pixels), all pictures together on one 4096 sheet (colour, normal, roughness), instanced, drawn in at most
+  2 calls, culled like the buildings, shadows only near. Placed by what the town really does and owns: wells where they fetch water, sacks and jars at stores, carts at the gate and on roads, stalls on the open place on market days, boats and docks at real water, plough at fields,
+  logs and stump where wood is cut, anvil and bellows at the smith, by era. Ours are replaced where the new piece is clearly better, kept where not: judge by pictures side by side. Download at most 8 MB, GPU memory at most 60 MB. Fetch the pieces with
+  `git -C /home/user/forgeflow-open-assets[-N] show HEAD:KIND/NAME/NAME.glb` (read only; process them in the scratch folder, only the finished sheet and mesh file go into the repository), keep the conversion script in `_harness/`, credit lines on the credits page (src/ui/credits.ts, additive).
+- life, new item 7: movements. The SDK store holds CC0 movements for a human figure (people-moves, move-walk-run, move-farm, move-tools, move-chop, move-fishing, move-carry, move-pray-clap, move-rest, move-sit, move-sword, move-polearm, move-shield, move-hit,
+  move-death, move-cheer, move-talk, move-dance, move-throw; /home/user/forgeflow-sdk, branch origin/claude/keen-sagan-x5es64, store/files/moves/*.glb). Carry the ones our people need over to our own figures as a small baked pose sheet read by the crowd shader, so that the cost per person
+  does not rise, in place of the hand-made poses where they look better. Mixamo movements are NOT to be used: this repository is public and the CC0 set covers the need.
+- Free 2K-4K surfaces (Poly Haven, ambientCG, CC0) for ground, bark, leaves, walls and roofs come in a later lane, when fps-land and town are done.

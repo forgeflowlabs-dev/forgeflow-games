@@ -75,6 +75,8 @@ export interface CommandResult {
   refusal?: { kind: 'covenant'; covenant: number; vow: Vow };
   /** additive (stage 1): the freeform preview in a bound world — per act of `resolved`, its price or why it is refused (null: not a power) */
   gate?: (ActGate | null)[];
+  /** additive (stage 1): words that ask to be shown something ("show me the village"): what the camera should go to */
+  look?: EntityRef;
 }
 
 /** what one act of a sentence would cost now (the same fields as a power's row in query 'powers'), or why it is refused */

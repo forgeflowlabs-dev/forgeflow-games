@@ -9,3 +9,6 @@
 
 Budgets: everything new together at most 30 MB to download, loaded after the first picture; GPU memory at most +150 MB over today's 874 MB, paid for by the savings of the frame-rate lanes; no new
 per-frame cost that is not saved elsewhere (Ultra must reach 15 fps on the owner's M5).
+
+Scan stores, listed 2027-01-01 (read only, nothing taken): 8,888 items in stores 1 to 30, 31 to 40 empty; almost all pictures 4096 px. Every item carries the note "not in a published browser game until Epic confirms", so the
+same needs (ground, bark, leaves, thatch, mud brick, timber, stone, roofs) are covered from Poly Haven and ambientCG (CC0) instead. The full list stays outside this public repository.

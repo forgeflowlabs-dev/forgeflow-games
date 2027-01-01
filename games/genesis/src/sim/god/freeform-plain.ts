@@ -90,6 +90,9 @@ interface Known { u: Universe; p: Planet; st: Settlement; T: string; leader: str
 
 type Rule = [RegExp, string | ((m: RegExpMatchArray, k: Known) => string | Plain | null)];
 
+/** the god walks in a person's body: "go to the village" is then a walk, not a look */
+const possessing = (u: Universe): boolean => u.god.possession.some((q) => q.god === 0);
+
 const ask = (lead: string, ...says: string[]): Plain => ({ ask: askWith(lead, says) });
 
 /** the sentence that answers a prayer of each kind */
@@ -108,7 +111,7 @@ function helps(k: Known): string[] {
 /** the rules for a clause, tried in order; `$T` the town, `$L` its leader, `$S` its people's name. P: the people, or a town */
 function rules(P: string, T: string): Rule[] {
   const PT = `(?:${P})(?: (?:in|of|at|from) (?:${T}))?`;
-  const r = (s: string): RegExp => new RegExp(`^${s.replace(/<P>/g, PT).replace(/<T>/g, `(?:${T})`)}$`);
+  const r = (s: string): RegExp => new RegExp(`^(?:${s.replace(/<P>/g, PT).replace(/<T>/g, `(?:${T})`)})$`);
   return [
     // ── the player's own questions ──
     [r('(?:please )?(?:help|help me|what can (?:i|you) (?:do|say|ask)(?: now| here| next)?|what (?:should|do|must) i do(?: now| next| here)?|what now|how do i (?:play|start|begin)|how does this work|commands|options|what are my powers|show me what i can do|list powers)'),
@@ -117,7 +120,7 @@ function rules(P: string, T: string): Rule[] {
     [r('(?:do nothing|nothing|never ?mind|no|yes|ok|okay|hello|hi|hey|goodbye|bye|thank you|thanks|amen)'), () => ({ answer: 'Nothing is done.' })],
     // ── looking ──
     [r('(?:show me|go to|take me to|bring me to|fly to|look at|look over|look on|zoom (?:in )?(?:to|on)|let me see|i want to see|find|return to)(?: the)? <P>'),
-      (_m, k) => (k.u.god.possessed ? null : { answer: `${k.T}.`, look: { kind: 'settlement', id: k.st.id, planet: k.p.id } })],
+      (_m, k) => (possessing(k.u) ? null : { answer: `${k.T}.`, look: { kind: 'settlement', id: k.st.id, planet: k.p.id } })],
     [/^show me\b(?! how\b).*/, (_m, k) => ask('Look at what? Name a town or a person.', `show me ${k.T}`, `show me ${k.leader}`)],
     // ── prayers and moods, asked ──
     [r('(?:what (?:do|does) <P> (?:want|need|wish for|ask for|pray for|ask of me)|(?:what|why) are <P> praying(?: for)?|why (?:do|does) <P> pray|are <P> praying|what is <P> praying for|who (?:prays|is praying))'), (_m, k) => `what does ${k.T} pray for`],
@@ -135,7 +138,7 @@ function rules(P: string, T: string): Rule[] {
       ? ask('They hear you through your prophet and in signs.', `tell ${k.T} through ${k.prophet} that rain will come in two days`, `show ${k.T} a sign`)
       : ask('They hear you in signs, or through a prophet.', `show ${k.T} a sign`, `make ${k.leader} my prophet`))],
     // ── what they pray for ──
-    [r('(?:answer|grant|hear|fulfil|fulfill) (?:the |their |a |every |all )?(?:prayers?|wish(?:es)?|pleas?)(?: of <P>)?|answer <P>|listen to <P>'), (_m, k) => (k.prays ? `answer the prayers of ${k.prays.name}` : { answer: 'Nobody prays for anything now.' })],
+    [r('(?:answer|grant|hear|fulfil|fulfill) (?:the |their |a |every |all )?(?:prayers?|wish(?:es)?|pleas?)(?: of <P>)?|answer <P>|listen to <P>'), (m, k) => (k.prays ? `answer the prayers of ${k.prays.name}` : new RegExp(`\\b(?:${T})\\b`).test(m[0]) ? null : { answer: 'Nobody prays for anything now.' })],
     // ── mercy ──
     [r('(?:forgive|pardon) <P>'), (_m, k) => (defied(k) ? `forgive ${k.T}` : { answer: `${k.T} has done nothing that needs forgiving.` })],
     [r('(?:make|let) <P> forgive me'), (_m, k) => ask('That is theirs to give.', `bless ${k.T}`, `make ${k.T} love me`)],
@@ -178,10 +181,10 @@ function rules(P: string, T: string): Rule[] {
     // ── land and water ──
     [/^(?:make|create|dig|add|put)(?: me)? (?:a |an |some )(?:small |big |new |little )?(?:lake|pond|pool)\b(.*)$/, (m) => `pour water${m[1] || ' here'}`],
     [/^(?:make|create|add|put)(?: me)? (?:a |an |some )(?:small |new |little |big )?hills?\b(.*)$/, (m) => `raise the land${m[1] || ' here'}`],
-    [/^(?:(?:make|create|dig|cut) (?:a |an |some )(?:small |new |little |big |deep )?(?:valley|hole|pit|ditch)s?|dig)\b(.*)$/, (m) => `lower the land${m[1] || ' here'}`],
+    [/^(?:(?:make|create|dig|cut) (?:a |an |some )(?:small |new |little |big |deep )?(?:valley|hole|pit|ditch)s?|dig(?= here|$))\b(.*)$/, (m) => `lower the land${m[1] || ' here'}`],
     [/^(?:split|part|divide|open) the (?:sea|seas|ocean|water|waters|river)\b.*$/, () => ask('The water will not part.', 'lower the seas', 'raise the land here')],
     [/^(?:split|move|break|shift) (?:the|a|that|this) (?:mountain|hill)s?\b.*$/, () => ask('A mountain does not move; the land can rise and sink.', 'raise the land here', 'lower the land here')],
-    [/\b(?:turn|make|change)\b.*\b(?:river|rivers|water|waters|sea|seas|lake|rain)\b.*\bblood(?:y| red)?\b.*/, (_m, k) => ask('Water stays water; the rain can fall red.', `send red rain on ${k.T}`)],
+    [/^(?:turn|change|make) (?:the |all the |their |all )?(?:rivers?|waters?|seas?|lakes?|ocean)(?: (?:in|of|near|at) .+?)? (?:in ?to |to |run |run with )?(?:blood|blood red|bloody|red)$/, (_m, k) => ask('Water stays water; the rain can fall red.', `send red rain on ${k.T}`)],
     [/^(?:build|make|put)(?: me)? (?:a |the )?bridges?\b.*$/, () => ask('There are no bridges in this world yet.', 'raise the land here')],
     [/^(?:dry|empty) (?:up |out )?the (?:river|lake|pond|water|sea)\b(.*)$/, (m) => `drain the water${m[1] || ' here'}`],
     [/^(?:a )?(?:bigger|larger|more|deeper|higher) (?:seas?|oceans?)$|^make the (?:seas?|oceans?) (?:bigger|larger|deeper|higher|rise)$/, () => 'raise the seas'],
@@ -191,6 +194,8 @@ function rules(P: string, T: string): Rule[] {
     [r('(?:make|let|help) (?:the |their |<T>\'?s? )?(?:crops?|fields?|harvest|farms?)(?: (?:in|of|near) <T>)? (?:grow|grow faster|grow well|better|rich|plentiful|good)|bless (?:the|their) (?:harvest|crops|fields|land)|(?:a )?(?:good|better|rich|great) harvest(?: (?:for|to|in) <P>)?|make the (?:land|soil|ground|earth) (?:rich|fertile|better|good)'), (_m, k) => `make the land around ${k.T} fertile`],
     [r('(?:make |add |grow |plant |more |some )+trees?(?: grow)?(?: (?:near|around|by|in|at) <P>)?|make (?:the )?trees grow|a forest'), (_m, k) => `plant trees near ${k.T}`],
     [r('(?:make|add|create|bring|send|spawn|give(?: <P>)?)(?: me)? (?:some |more |new |wild )?(?:animals?|beasts?|wildlife|creatures?)(?: (?:to|for|near|in) <P>)?'), (_m, k) => ask('Which animals?', `send deer to ${k.T}`, `send sheep to ${k.T}`, `send wolves to ${k.T}`)],
+    [r('(?:drop|hurl|throw|roll|toss|fling) (?:a |an |some |the )?(?:big |huge |giant |large )?(?:rock|boulder|stone)s?(?: (?:on|onto|at|into|over) <P>)'), (_m, k) => `throw a rock at ${k.T}`],
+    [r('name <T> (.+)'), (m, k) => `rename ${k.T} to ${m[1].replace(/^(?:to|as) /, '')}`],
     // ── fire ──
     [r('(?:stop|put out|douse|end|fight|extinguish|quench|kill|drown) (?:the |that |this |all the |every )?(?:fires?|flames?|burning|blaze|wildfire)(?: (?:in|at|near) <T>)?|<P> (?:is|are) (?:on fire|burning)'), (m, k) => (new RegExp(`\\b(?:${T})\\b`).test(m[0]) || !k.u.focus ? `put out the fires in ${k.T}` : 'put out the fires here')],
     // ── building ──
@@ -207,10 +212,14 @@ function defied(k: Known): boolean {
 
 /** politeness and wishing in front of what is asked ("please", "can you", "i want you to") */
 const POLITE = /^(?:(?:please|now|just|oh|o|hey|god|dear god|then|can you|could you|would you|will you|i want you to|i want to|i would like (?:you )?to|i'd like to|i wish to|let me|let's|lets|let us|we should|you must|you should|go and)\s+)+/;
-const WANT = /^(?:i want|i need|i wish for|i would like|i'd like|bring me|get me|give me|make me) (?!to\b|them\b|everyone\b|everybody\b|the people\b|my people\b)(.+)$/;
+const WANT = /^(?:i want|i need|i wish for|i would like|i'd like|bring me|get me|give me) (?!to\b|them\b|everyone\b|everybody\b|the people\b|my people\b)(.+)$/;
+
+function lookAtLeader(k: Known): Plain {
+  return { answer: `${k.leader}.`, look: { kind: 'agent', id: k.st.leader, planet: k.p.id } };
+}
 
 /** a clause a new player might say, or null when the parser reads it itself */
-export function plainClause(u: Universe, p: Planet | undefined, clause: string, live: LiveName[]): Plain | null {
+export function plainClause(u: Universe, p: Planet | undefined, clause: string, live: LiveName[], named?: number): Plain | null {
   if (!p) return null;
   let t = clause.trim().replace(/[.,;:]+$/, '').replace(/\s+please$/, '').trim();
   const polite = t.replace(POLITE, '');
@@ -218,12 +227,13 @@ export function plainClause(u: Universe, p: Planet | undefined, clause: string, 
   const towns = live.filter((l) => l.kind === 'settlement');
   const T = towns.map((l) => esc(l.name)).join('|') || '\\b\\B';
   const said = towns.filter((l) => new RegExp(`\\b${esc(l.name)}\\b`).test(t));
-  const st = said.length ? p.people.settlement(said[0].id) ?? null : townMeant(u, p)?.st ?? null;
+  const other = named !== undefined ? p.people.settlement(named) : undefined;
+  const st = said.length ? p.people.settlement(said[0].id) ?? null : other && other.fallen < 0 ? other : townMeant(u, p)?.st ?? null;
   // a person's name alone after a word of healing or looking: that person, not the ground they stand on
   const who = live.find((l) => l.kind === 'agent' && new RegExp(`^(?:heal|mend|nurse|cure|treat) ${esc(l.name)}$`).test(t));
   if (who) return { cmd: { c: { k: 'agent.heal', id: who.id, planet: who.planet }, label: 'heal one person' } };
   const seen = live.find((l) => l.kind === 'agent' && new RegExp(`^(?:show me|go to|take me to|look at|find|let me see|fly to) ${esc(l.name)}$`).test(t));
-  if (seen && !u.god.possessed) return { answer: `${seen.name.replace(/\b[a-z]/g, (c) => c.toUpperCase())}.`, look: { kind: 'agent', id: seen.id, planet: seen.planet } };
+  if (seen && !possessing(u)) return { answer: `${seen.name.replace(/\b[a-z]/g, (c) => c.toUpperCase())}.`, look: { kind: 'agent', id: seen.id, planet: seen.planet } };
   if (!st) return t !== clause ? { text: t } : null;
   if (said.length > 1) return t !== clause ? { text: t } : null;
   const P = `them|they|my people|the people|these people|those people|everyone|everybody|the hungry|the poor|the villagers|villagers|the townsfolk|the folk|the children|my children|(?:the )?(?:people|folk|villagers|children|men and women) of (?:${T})|${T}`;
@@ -244,7 +254,7 @@ export function plainClause(u: Universe, p: Planet | undefined, clause: string, 
   };
   // "make the chief my prophet", "kill the king": the one who leads the town
   const lead = t.match(/^(make|anoint|kill|smite|slap|stroke|heal|bless|inspire|possess|lift|pick up|grab|show me|follow|strike) (?:the|their|my) (?:leader|chief|king|queen|elder|ruler)( my prophet)?$/);
-  if (lead && k.leader !== st.name) return lead[1] === 'show me' ? plainClause(u, p, `show me ${k.leader.toLowerCase()}`, live) : { text: `${lead[1]} ${k.leader.toLowerCase()}${lead[2] ?? ''}` };
+  if (lead && k.leader !== st.name) return lead[1] === 'show me' ? lookAtLeader(k) : { text: `${lead[1]} ${k.leader.toLowerCase()}${lead[2] ?? ''}` };
   const list = rules(P, T);
   for (const text of [t, ...(WANT.test(t) ? [t.replace(WANT, 'send $1')] : [])]) {
     for (const [re, out] of list) {
@@ -252,7 +262,7 @@ export function plainClause(u: Universe, p: Planet | undefined, clause: string, 
       if (!m) continue;
       const v = typeof out === 'string' ? out : out(m, k);
       if (v === null) continue;
-      return typeof v === 'string' ? { text: v.toLowerCase() } : v;
+      return typeof v === 'string' ? { text: v } : v;
     }
   }
   return t !== clause.trim() ? { text: WANT.test(t) ? t.replace(WANT, 'send $1') : t } : null;

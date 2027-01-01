@@ -54,6 +54,7 @@ export const NO_SHAPESHIFT = (nm: string): string => `No one changes shape in th
  *  polite refusal"): the answer to inventing or teaching a fantasy power */
 export const NO_FANTASY = (w: string): string => `There is no ${w} in this world: people can only learn what is real. Teach them something they could discover — writing, medicine, the wheel, astronomy.`;
 import { intentSigns, signsWrath } from './freeform-signs.ts';
+import { askWith, nameTheTown, plainClause, type Plain } from './freeform-plain.ts';
 import { intentContent } from './freeform-content.ts';
 import { intentHistory } from './freeform-history.ts';
 import { TEMPERAMENTS } from './rivals.ts';
@@ -794,6 +795,23 @@ function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0): P
     if (u.focus === null && reg.schema(head)?.params.pos?.required && c.pos === undefined && c.lat === undefined) c.pos = [0, 0, 1];
     return finish(cx, [c], [`→ ${head}`]);
   }
+  // 1b. plain words (god/freeform-plain.ts): "the village" by its name, and what a new player says in the parser's own words
+  const named0 = nameTheTown(u, p, text0, cx.live);
+  if (named0.ask) return { ok: false, msg: named0.ask };
+  let text0b = named0.text;
+  let names = named0.name ? ` x ${named0.name}` : '';
+  const relive = (): void => { if (names) cx.live = liveNames(u, raw + names); };
+  relive();
+  const told = (q: Plain): ParseOut | null => (q.ask ? { ok: false, msg: q.ask } : q.answer ? { ok: true, msg: q.answer, resolved: [], ...(q.look ? { look: q.look } : {}) }
+    : q.cmd ? finish(cx, [q.cmd.c], [`→ ${q.cmd.label}`]) : null);
+  // (words that are a power's own name mean that power: "fair weather", "warmer")
+  const isPower = (t: string): boolean => powersByPhrase(u.content).has(phraseKey(t));
+  const whole = isPower(text0b) ? null : plainClause(u, p, text0b, cx.live);
+  if (whole) {
+    const out = told(whole);
+    if (out) return out;
+    if (whole.text) { names += ` x ${whole.text}`; text0b = whole.text.toLowerCase(); relive(); }
+  }
   // 2. the past: "<n> days ago, <act>" / "yesterday <act>"
   const ago = text0.match(/^(?:in the past,?\s*)?(?:(\d+(?:\.\d+)?|[a-z]+) (minutes?|hours?|days?|weeks?|years?) ago|yesterday|last night)[,:]?\s+(.+)$/) ?? text0.match(/^(.+?),?\s+(?:(\d+(?:\.\d+)?|[a-z]+) (minutes?|hours?|days?|weeks?|years?) ago|yesterday)$/);
   if (ago && depth === 0) {
@@ -810,7 +828,7 @@ function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0): P
     }
   }
   // 3. clauses ("A and B" for two settlements named together stays one place pair, like "between A and B")
-  let text = text0.replace(/\bbetween (\S+(?: \S+)?) and /g, 'between $1 & ');
+  let text = text0b.replace(/\bbetween (\S+(?: \S+)?) and /g, 'between $1 & ');
   const sts = cx.live.filter((l) => l.kind === 'settlement');
   for (const a of sts) for (const b of sts) {
     if (a.id === b.id) continue;
@@ -829,6 +847,18 @@ function parseText(u: Universe, reg: CommandRegistry, raw: string, depth = 0): P
     const v = clauses[0].text.replace(/^(?:o|oh|hear me|listen|my prophet|prophet)\s+/, '').replace(/[.:]+$/, '').trim();
     const who = cx.live.find((l) => l.kind === 'agent' && l.name === v);
     if (who) { cx.addressee = who; clauses.shift(); clauses[0].join = ''; }
+  }
+  // each clause of a longer sentence in plain words too ("feed them and heal the sick"), about the town the sentence names
+  if (clauses.length > 1) {
+    const inAll = [...new Set(cx.live.filter((l) => l.kind === 'settlement' && wordAt(text, l.name) >= 0).map((l) => l.id))];
+    for (const c of clauses) {
+      const q = isPower(c.text) ? null : plainClause(u, p, c.text, cx.live, inAll.length === 1 ? inAll[0] : undefined);
+      if (!q) continue;
+      const out = q.cmd ? null : told(q);
+      if (out && !out.ok) return out;
+      if (q.text) { names += ` x ${q.text}`; c.text = q.text.toLowerCase(); }
+    }
+    relive();
   }
   const lifted =clauses.map((c) => ({ ...c, ...lift(u, p, L, cx.live, c.text) }));
   // places shared: one place named in the whole sentence is everyone's; else forward, then backward across and / ","
@@ -989,24 +1019,32 @@ function dependsOnMade(cx: PCtx2, c: Command): boolean {
   return false;
 }
 
-/** nothing understood: say what can be done, with the nearest words and powers */
+/** nothing understood: say so in one sentence, with up to three things near to it that the parser does carry out */
 function nothing(cx: PCtx2, text: string): ParseOut {
-  const words = text.split(/\s+/).filter((w) => w.length > 2 && !cx.L.stop.has(w));
-  const vocabWords = [...new Set([...cx.u.content.powers.list.flatMap((pw) => [pw.name.toLowerCase(), ...pw.synonyms]), ...PARAMS.map((p) => p.path), ...cx.u.content.disasters.ids(), ...cx.u.content.weather.ids(), ...cx.u.content.animals.ids()])];
-  const near = [...new Set(words.map((w) => suggest(w, vocabWords)).filter((x) => x))];
-  // powers that share a word with the request ("make the river flow backwards" -> carve a river ...)
-  const related: string[] = [];
-  for (const pw of cx.u.content.powers.list) {
-    if (related.length >= 4) break;
-    const ws = [pw.name.toLowerCase(), ...pw.synonyms].join(' ').split(/[^a-z]+/);
-    if (words.some((w) => w.length > 3 && ws.includes(w))) related.push(pw.name.toLowerCase());
-  }
-  const hint = [...near.slice(0, 4).map((n) => `"${n}"`), ...related.filter((r) => !near.includes(r)).slice(0, 3).map((r) => `"${r}"`)];
-  return {
-    ok: false,
-    msg: `I don't know how to do that yet${hint.length ? ` — did you mean ${hint.join(', ')}?` : '.'} Here is what I can do with that: ${canDo(cx.u)}`,
-  };
+  const words = text.split(/\s+/).filter((w) => w.length > 3 && !cx.L.stop.has(w) && !PLAIN_WORDS.test(w) && !cx.live.some((l) => wordAt(l.name, w) >= 0));
+  // the powers that share a word with the request, then those a letter or two away from one
+  const scored: { say: string; n: number; i: number }[] = [];
+  cx.u.content.powers.list.forEach((pw, i) => {
+    if (/^(meta|focus|content)\b/.test(pw.command)) return;
+    let best = '', n = 0;
+    for (const t of [pw.name.toLowerCase(), ...pw.synonyms]) {
+      if (!/^[a-z' -]+$/.test(t)) continue;
+      const ws = t.split(/[^a-z]+/);
+      const hit = words.filter((w) => ws.some((q) => q === w || (q.length > 3 && (singular(q) === singular(w) || (w.length > 4 && q.slice(0, 3) === w.slice(0, 3) && suggest(w, [q]) === q))))).length;
+      if (hit && hit * 10 - ws.length > n) { n = hit * 10 - ws.length; best = t; }
+    }
+    if (best) scored.push({ say: best, n, i });
+  });
+  scored.sort((a, b) => b.n - a.n || a.i - b.i);
+  const say = [...new Set(scored.map((q) => q.say))].slice(0, 3);
+  if (say.length) return { ok: false, msg: askWith("I don't know how to do that yet.", say) };
+  const t = cx.p?.people?.settlements.find((q) => q.fallen < 0);
+  const can = t ? [`make it rain on ${t.name}`, `give ${t.name} food`, `show ${t.name} a sign`] : ['make it rain here', 'raise the land here', 'plant trees here'];
+  return { ok: false, msg: `I don't know how to do that yet. What I can do: ${can.map((q) => `"${q}"`).join(', ')}.` };
 }
+
+/** words too common to suggest a power by */
+const PLAIN_WORDS = /^(make|give|send|have|want|need|show|tell|take|bring|come|people|town|village|them|they|their|your|with|from|into|that|this|what|when|where|which|there|here|more|some|good|like|look|stop|start|find|best|every|everyone|everything|something|world|back|away|never|always|again|would|could|should|about|over|under|near|around|around|thing|things)$/;
 
 // ───────────────────────────── one clause ─────────────────────────────
 
@@ -1221,7 +1259,8 @@ function listWords(xs: string[], max = 8): string {
 function intentAsk(c: Clause): boolean {
   const { cx, mods, full } = c;
   const { u, p } = cx;
-  const q = /\?\s*$/.test(cx.raw) && /^(how|what|whats|where|wheres|who|whos|whom|which|when|why|is|are|am|was|were|does|do|did|has|have|tell me)\b/.test(full);
+  // (a question is a question without its mark too: "is it raining", "are they sick" never make rain or sickness)
+  const q = (/\?\s*$/.test(cx.raw) || /^(?:what|whats|what's|who|whos|who's|where|when|which|why|how|is|are|am|was|were|did|does|do (?:they|the|you|we|i|my|people|any|all|your|these|those))\b/.test(full) && !powersByPhrase(u.content).has(phraseKey(full))) && /^(how|what|whats|where|wheres|who|whos|whom|which|when|why|is|are|am|was|were|does|do|did|has|have|tell me)\b/.test(full);
   if (!p || !(q || /^(how many|how much|how old|how big|how long|what is|what's|whats|what are|what does|what do|where is|where's|wheres|where are|who is|who's|whos|who are|who leads|who rules|is there|are there|tell me about)\b/.test(full))) return false;
   cx.answered = true;
   const say = (msg: string): boolean => c.ask(msg);
@@ -3281,22 +3320,19 @@ function intentInvent(c: Clause): boolean {
   if (fw) return c.ask(NO_FANTASY(fw));
   const obj = objectOf(cx, s, createV);
   if (!obj || !plausibleNew(cx, obj)) return false;
-  const sing = singular(obj.split(' ').pop() ?? obj);
-  const id = slug(obj);
-  cx.made.add(id);
-  // an animal word (real, or a myth with a real nearest kind: "invent a winged horse") is content.animal, which makes only
-  // real animals (life/fauna.ts animalWord) — never an item called "Winged horse"
+  // (stage 1, audit G8: nothing is made up out of a word nobody knows ("make more people", "give Aru a hero"): it asks, and
+  //  "invent ..." says it is meant)
   const aw = animalWord(cx.u.content, obj).kind;
+  const sing = singular(obj.split(' ').pop() ?? obj);
   if (((L.animalish.has(sing) || L.animalish.has(obj)) && !L.creatureWords.includes(sing)) || aw === 'real' || aw === 'fantasy' || aw === 'base') { c.add({ k: 'content.animal', name: singular(obj), ...(mods.qty ? { count: mods.qty } : {}) }, `a new animal: ${obj}`); return true; }
-  if (isAbstract(L, obj)) { c.add({ k: 'content.idea', name: obj, effect: effectOf(L, obj), mult: 1.4 }, `invent the idea of ${obj}`); return true; }
-  c.add({ k: 'content.item', name: obj, tags: tagsOf(L, obj) }, `invent ${obj}`);
-  c.add({ k: 'settlement.introduce', item: id }, 'set it among them');
-  return true;
+  return c.ask(askWith(`There is no "${obj}" in this world.`, [`invent ${obj}`]));
 }
 
 /** "make the world a paradise", "an eden": health, plenty, clear skies everywhere */
 function intentParadise(c: Clause): boolean {
   if (!/\b(paradise|eden|heaven on earth|garden of the gods|utopia|golden world)\b/.test(c.full)) return false;
+  // ("call the village Eden", "rename Aru to Paradise": a name given, not a paradise made)
+  if (c.mods.place?.settlement !== undefined && /\b(rename|call|name)\b/.test(c.full)) return false;
   c.add({ k: 'life.heal', everywhere: true }, 'every sickness healed');
   c.add({ k: 'weather.clear', everywhere: true }, 'clear skies');
   c.add({ k: 'set', path: 'disasters.natural', value: 0 }, 'no more natural disasters');

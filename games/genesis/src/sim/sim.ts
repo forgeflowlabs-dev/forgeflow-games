@@ -174,7 +174,7 @@ export class Sim {
     this.registry.register('freeform', ({ u }, a) => {
       const r = parseFreeform(u, this.registry, String(a.text ?? ''));
       // (ok with nothing to do: a question answered from the world — the reply is the answer)
-      if (!r.ok || !r.resolved?.length) return { ok: r.ok && !!r.msg, msg: r.msg ?? 'Nothing to do.', resolved: r.resolved };
+      if (!r.ok || !r.resolved?.length) return { ok: r.ok && !!r.msg, msg: r.msg ?? 'Nothing to do.', resolved: r.resolved, ...(r.look ? { look: r.look } : {}) };
       // every act of the sentence passes the gate and pays its own way (god/powers.ts)
       return runWords(u, this.registry, r.resolved);
     }, { desc: 'Do what the words say', category: 'Meta', params: { text: { type: 'string', required: true } } });

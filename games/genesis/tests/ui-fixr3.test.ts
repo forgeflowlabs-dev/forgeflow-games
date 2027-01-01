@@ -29,7 +29,9 @@ function rig(o: { slow?: number } = {}) {
       save: async () => { if (o.slow && !gate) await new Promise<void>((ok) => { gate = ok; }); return bytes(); },
       load: async () => { loads.push('load'); return { ok: true }; }, loaded() {},
     },
-    store: { put: async (r: { id: string; name: string }) => { kept.push(`${r.id}:${r.name}`); }, get: async () => undefined },
+    // (stage 1: an autosave is a record of its own under its world, 'auto-<world>-…'; here it reads as 'auto')
+    store: { put: async (r: { id: string; name: string }) => { kept.push(`${r.id.startsWith('auto-') ? 'auto' : r.id}:${r.name}`); }, get: async () => undefined, list: async () => [], del: async () => {}, setWorld: async () => {} },
+    worldId: 'W', autoSeq: 0, autoSlot: null,
     describe: () => ({ world: 'Gaia', worlds: ['Gaia'], calendar: 'Year 1', summary: '' }),
     nameIn, panel: { isOpen: false, close() {} }, lastAuto: performance.now(), autoAt: 0, actedAt: null, firstAuto: true, lastThumb: null, last: null,
     busy: false, busyWhat: null, queue: Promise.resolve(), autoQueued: null,

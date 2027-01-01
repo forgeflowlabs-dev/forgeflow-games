@@ -28,8 +28,9 @@ function scene(R: number, camH: number, tilt: number, sunEl: number, dist: numbe
   const sa = rnd() * 6.283;
   const sun = east.clone().multiplyScalar(Math.cos(sa)).addScaledVector(north, Math.sin(sa)).multiplyScalar(Math.cos(sunEl)).addScaledVector(up, Math.sin(sunEl)).normalize();
   const sh = new SunShadows(2048);
-  sh.fit(pc, sun, 4, Math.max(0.5, Math.min(camH * 0.2, 50)), dist, Math.min(4000, R));
-  return { up, cam, look, pc, b2w, sun, sh };
+  const near = Math.max(0.5, Math.min(camH * 0.2, 50));
+  sh.fit(pc, sun, 4, near, dist, Math.min(4000, R), cam.clone().negate());
+  return { up, cam, look, pc, b2w, sun, sh, near };
 }
 
 test('the swept test never leaves out a caster whose shadow a pixel of the cascade reads', () => {
@@ -45,13 +46,16 @@ test('the swept test never leaves out a caster whose shadow a pixel of the casca
       const inv = new Matrix4().copy(S.pc.projectionMatrix).invert();
       for (let i = 0; i < 400; i++) {
         // a pixel's ground: a view ray at a depth in the slab, over the lowest ground and lit by a sun that is up there
-        const z = near + rnd() * (S.sh.splits[k] - near);
+        const z = Math.max(near, S.near) + rnd() * (S.sh.splits[k] - Math.max(near, S.near));
         const p = new Vector3(rnd() * 2 - 1, rnd() * 2 - 1, 0.5).applyMatrix4(inv); p.multiplyScalar(-z / p.z);
         p.applyMatrix4(S.pc.matrixWorld).add(S.cam);
         const h = p.length();
         if (h < R + floor) continue;
         // a caster holding a point of the way to the sun (inside the light box: 4000 m or R toward the sun)
         const t = rnd() * rnd() * 0.98 * Math.min(4000, R);
+        // (light that comes from under the lowest ground is stopped by the ground on the way, whatever stands beyond)
+        const low = Math.max(0, Math.min(t, -p.dot(S.sun)));
+        if (p.clone().addScaledVector(S.sun, low).length() < R + floor) continue;
         const q = p.clone().addScaledVector(S.sun, t), r = 0.2 + rnd() * rnd() * 120;
         const c = q.clone().addScaledVector(dirRnd(), r * rnd());
         const got = pass.test(c.x, c.y, c.z, r);
@@ -76,8 +80,8 @@ function coast() {
   const surface = new Float32Array(n), waterLevel = new Float32Array(n), waterDepth = new Float32Array(n);
   for (let c = 0; c < n; c++) {
     const x = grid.pos[c * 3];
-    const land = 12 + 40 * Math.max(0, Math.sin(grid.pos[c * 3 + 1] * 23) * Math.cos(grid.pos[c * 3 + 2] * 19));
-    const s = x > 0 ? Math.min(land, 4 + x * 400) : Math.max(-160, x * R * 0.6);
+    const land = 12 + 70 * Math.max(0, Math.sin(grid.pos[c * 3 + 1] * 23) * Math.cos(grid.pos[c * 3 + 2] * 19));
+    const s = x > 0 ? Math.min(land, 4 + x * 900) : x > -0.1 ? x * 300 : Math.max(-160, -30 + (x + 0.1) * 1300);
     surface[c] = s;
     if (s < -0.02) { waterDepth[c] = -s; waterLevel[c] = 0; } else waterLevel[c] = s < 30 ? Math.min(0, s - 0.3) : s - 30;
   }
@@ -92,9 +96,9 @@ test('the deep sea bed casts nothing, and no ray from seen ground to the sun mee
   const { grid, R, fields, lod } = coast();
   const up = new Vector3(0.02, 0.62, 0.78).normalize();
   const cam = up.clone().multiplyScalar(R + 70 + Math.max(0, grid.sample(fields.surface, up.x, up.y, up.z)));
-  // out to sea, 12 deg down
+  // along the coast, a little out to sea, 12 deg down
   const west = new Vector3(-1, 0, 0).addScaledVector(up, up.x).normalize();
-  const look = west.clone().multiplyScalar(Math.cos(0.21)).addScaledVector(up, -Math.sin(0.21)).normalize();
+  const look = west.clone().multiplyScalar(0.25).addScaledVector(up.clone().cross(west), 0.968).multiplyScalar(Math.cos(0.21)).addScaledVector(up, -Math.sin(0.21)).normalize();
   const pc = new PerspectiveCamera(50, 16 / 9, 0.05, 2e7);
   pc.up.copy(up); pc.lookAt(look); pc.updateMatrixWorld(true);
   const b2w = new Matrix4().makeTranslation(-cam.x, -cam.y, -cam.z);
@@ -113,7 +117,7 @@ test('the deep sea bed casts nothing, and no ray from seen ground to the sun mee
     const south = up.clone().cross(west).normalize();
     const sun = west.clone().multiplyScalar(0.8).addScaledVector(south, 0.6).multiplyScalar(Math.cos(el)).addScaledVector(up, Math.sin(el)).normalize();
     const sh = new SunShadows(2048);
-    sh.fit(pc, sun, 4, 14, 1580, Math.min(4000, R));
+    sh.fit(pc, sun, 4, 14, 1580, Math.min(4000, R), cam.clone().negate());
     for (let k = 0; k < 4; k++) {
       const cc = sh.centers[k].clone().add(cam), r = sh.radii[k], near = k ? sh.splits[k - 1] : 0, slack = slabSlack(sh.texel[k], sh.splits[k]);
       const box = sh.cascadeFrustum(k, new Frustum());
@@ -139,7 +143,7 @@ test('the deep sea bed casts nothing, and no ray from seen ground to the sun mee
         for (let t = 3; t < 1500; t *= 1.03, t += 0.5) {
           q.copy(pt).addScaledVector(sun, t);
           const len = q.length(), gg = ground(w.copy(q).divideScalar(len));
-          if (len > R + 60) break;
+          if (len > R + 90) break;
           // (relief inside a cell, the lattice's chords: 3 m under the cells' plane is surely ground)
           if (len > R + gg - 3) continue;
           let inAny = false, on = false;
