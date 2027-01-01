@@ -20,6 +20,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, Group, Matrix4, type IUn
 import type { BuildingBlock, SettlementView } from '../../sim/types.ts';
 import { BuildingFlag } from '../../sim/types.ts';
 import type { PlanetView } from '../../client/worldview.ts';
+import { REPLACED, things, thingFar, thingNear, thingsOf, type ThingId, type ThingMesh } from './things.ts';
 import { groundHeight } from '../../sim/grid/surface.ts';
 import { hashFloat } from '../../sim/core/rng.ts';
 import { SURF, buildingAt, dwellingFamily, eraIndex, materialAt, shelterKind, type BuildFamily, type BuildingKind } from './catalog.ts';
@@ -104,6 +105,8 @@ interface Rec {
   drape?: (x: number, z: number) => number;
   /** the earth bank round its footing on a slope (undefined: not made yet, null: none needed) */
   bank?: BufferGeometry | null;
+  /** the village things about it (things.ts), in the body frame (undefined: not placed yet) */
+  things?: { id: ThingId; m: Float32Array; x: number; y: number; z: number; tone: number }[];
   /** it burned (seen burning, or a ruin first seen on burnt ground or beside a fire): its ruin is charred */
   burnt?: boolean;
 }
@@ -142,6 +145,8 @@ const LOD_BAND = 14;
 const MAX_DIST = 3600;
 /** yard props are drawn this close (m) */
 const YARD_DIST = 320;
+/** and the largest of the village things (things.ts thingFar) */
+const THING_DIST = 900;
 /** the kinds people live in (their yards are dressed) */
 const DWELLINGS = new Set<BuildingKind>(['hut', 'wattle', 'mudbrick', 'stone-house', 'timber', 'half-timber', 'brick-house', 'longhouse']);
 /**
@@ -178,6 +183,8 @@ export class Buildings {
   /** yard props around dwellings: prop|variant -> geometry */
   private yard = new Map<string, BufferGeometry>();
   private rubble: BufferGeometry[] = [];
+  /** the village things are there (things.ts): the yards were dressed anew */
+  private hasThings = false;
   castShadows = false;
   enabled = true;
   /** front doors of every building of a settlement (ambient crowds stand and walk there) */
@@ -312,7 +319,7 @@ export class Buildings {
   }
 
   /** place a dwelling's yard props (1–3, chosen and placed by a hash of its id) */
-  private yardFor(r: Rec, era: number): void {
+  private yardFor(r: Rec, era: number, own: boolean): void {
     const pool: YardProp[] = era <= 2 ? ['firewood', 'rack', 'firewood'] : era <= 5 ? ['woodpile', 'barrels', 'fence', 'garden', 'rack'] : era <= 8 ? ['woodpile', 'barrels', 'fence', 'garden', 'cart', 'laundry'] : ['barrels', 'laundry', 'cart', 'garden'];
     const n = 1 + Math.floor(hashFloat(r.id, 0x7a1) * 2.6);
     const used = new Set<number>();
@@ -322,6 +329,8 @@ export class Buildings {
       let slot = Math.floor(hashFloat(r.id, i, 0x7a3) * 3);
       while (used.has(slot) && used.size < 3) slot = (slot + 1) % 3;
       used.add(slot);
+      // (the kit's barrels and cart give way to the things once those are there)
+      if (own && REPLACED.has(prop)) continue;
       const along = (hashFloat(r.id, i, 0x7a4) - 0.5) * 0.5;
       const gap = prop === 'garden' || prop === 'fence' ? 1.7 : prop === 'cart' || prop === 'laundry' ? 2.1 : 0.7;
       // clear of the house's own extent (eaves, an annex on one side)
@@ -337,6 +346,42 @@ export class Buildings {
       const tone = 0.9 + 0.2 * hashFloat(r.id, i, 0x7a6);
       const b = this.bFar;
       b.add(b.geom(g), _m4, _c.setRGB(tone, tone, tone), 1, 0, 0, 0, 1, 1, 1, r.seed, 0, 0, 0);
+    }
+  }
+
+  /**
+   * The village things about a building (things.ts): each stands on the ground where it is, upright, and is left out over
+   * water, in a pit or up a bank. Placed once, drawn from the near / far batches of the buildings themselves.
+   */
+  private placeThings(r: Rec, era: number, pv: PlanetView): NonNullable<Rec['things']> {
+    const out: NonNullable<Rec['things']> = [], m = r.m, R = pv.params.radius;
+    const ext = r.variant.meshes[0]?.ext ?? [-r.w / 2, r.w / 2, -r.d / 2, r.d / 2];
+    const water = pv.layers.water, floor = Math.hypot(r.px, r.py, r.pz);
+    for (const t of thingsOf(r.kind, r.id, era, ext as [number, number, number, number])) {
+      const qx = r.ux + (m[0] * t.x + m[8] * t.z) / R, qy = r.uy + (m[1] * t.x + m[9] * t.z) / R, qz = r.uz + (m[2] * t.x + m[10] * t.z) / R;
+      const l = Math.hypot(qx, qy, qz), ux = qx / l, uy = qy / l, uz = qz / l;
+      const g = groundHeight(pv.ground, ux, uy, uz);
+      if (Math.abs(g - floor) > (r.kind === 'dock' ? 4 : 1.1)) continue;
+      if (water && pv.grid.sample(water, ux, uy, uz) > 0.05) continue;
+      const q = new Matrix4().fromArray(m).multiply(_yl.makeRotationY(t.yaw)), e = q.elements, h = g + t.up - 0.02;
+      for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= t.k;
+      e[12] = ux * h; e[13] = uy * h; e[14] = uz * h;
+      out.push({ id: t.id, m: new Float32Array(e), x: e[12], y: e[13], z: e[14], tone: 0.88 + 0.22 * hashFloat(r.id, out.length, 0x7b1) });
+    }
+    return out;
+  }
+
+  private putThings(r: Rec, era: number, pv: PlanetView, T: Map<ThingId, ThingMesh>, camX: number, camY: number, camZ: number): void {
+    r.things ??= this.placeThings(r, era, pv);
+    for (const t of r.things) {
+      const mesh = T.get(t.id);
+      if (!mesh) continue;
+      const d = Math.hypot(t.x - camX, t.y - camY, t.z - camZ), sw = thingNear(mesh.long);
+      if (d > thingFar(mesh.long)) continue;
+      const near = d < sw, b = near ? this.bNear : this.bFar;
+      _m4.fromArray(t.m);
+      b.add(b.geom(near ? mesh.near : mesh.far), _m4, _c.setRGB(t.tone, t.tone, t.tone), 1, 0, 0, 0, 1, 1, 1, r.seed, 0, 0, 0);
+      if (d < 70) this.bShadow.add(this.bShadow.geom(mesh.far), _m4, _c, 1, 0, 0, 0, 1, 1, 1, r.seed, 0, 0, 0);
     }
   }
 
@@ -509,7 +554,11 @@ export class Buildings {
     const nl = this.nightLights(pv.settlements);
     const families = this.buildFamilies(pv.settlements, b);
     const water = pv.fields.get('water'), surface = pv.fields.get('surface');
-    const gates = this.gateFinder(pv, b);
+    // (stage 1 TOWN: a town's ring says itself which piece is its gate; only an older save's wall is asked where a street
+    // runs through it)
+    const ringed = new Set<number>();
+    for (let i = 0; i < b.count; i++) if (b.flags[i] & BuildingFlag.gate) ringed.add(b.settlement[i]);
+    const gates = this.gateFinder(pv, b, ringed);
     const next: Rec[] = [];
     const nextById = new Map<number, Rec>();
     for (let i = 0; i < b.count; i++) {
@@ -526,10 +575,12 @@ export class Buildings {
       const px = b.pos[i * 3], py = b.pos[i * 3 + 1], pz = b.pos[i * 3 + 2];
       let rot = b.rot[i];
       // a wall segment a street runs through is drawn as a gatehouse across that street
-      if (kind === 'wall' && gates(px, py, pz)) { kind = 'gate'; const L = Math.max(w, d); d = Math.max(5, Math.min(w, d) * 2.5); w = Math.max(9, L); rot += Math.PI / 2; }
+      // (a long piece of a ring is no thicker for it)
+      if (kind === 'wall' && sc > 1.3) w = Math.max(0.75, Math.round(look.w * 1.3 * 4) / 4);
+      if (kind === 'wall' && ((b.flags[i] & BuildingFlag.gate) || (!ringed.has(b.settlement[i]) && gates(px, py, pz)))) { kind = 'gate'; const L = Math.max(w, d); d = Math.max(5, Math.min(w, d) * 2.5); w = Math.max(9, L); rot += Math.PI / 2; }
       // a temple is built in its people's tradition (their dwellings: earthen, timber or masonry)
       const family = kind === 'temple' ? families.get(b.settlement[i]) : undefined;
-      const skey = `${b.type[i]}|${b.material[i]}|${style}|${st.era}|${st.mood}|${px.toFixed(6)}|${py.toFixed(6)}|${pz.toFixed(6)}|${b.rot[i].toFixed(3)}|${sc.toFixed(2)}${family ? `|${family}` : ''}`;
+      const skey = `${b.type[i]}|${b.material[i]}|${style}|${st.era}|${st.mood}|${px.toFixed(6)}|${py.toFixed(6)}|${pz.toFixed(6)}|${b.rot[i].toFixed(3)}|${sc.toFixed(2)}${kind === 'gate' ? '|g' : ''}${family ? `|${family}` : ''}`;
       const state: [number, number, number, number] = [b.progress[i], b.damage[i], b.flags[i], effectiveLight(b.light[i], b.flags[i], nl.get(b.settlement[i]) ?? 1)];
       let rec = this.byId.get(id);
       const moved = rec ? touched(px, py, pz, w, d) : true;
@@ -575,7 +626,7 @@ export class Buildings {
    * Street crossings of walls: the road chains (render/life/roadnet.ts) around every settlement that has wall
    * segments, and a test "does a street centreline pass within 5 m of this point".
    */
-  private gateFinder(pv: PlanetView, b: BuildingBlock): (x: number, y: number, z: number) => boolean {
+  private gateFinder(pv: PlanetView, b: BuildingBlock, skip: Set<number>): (x: number, y: number, z: number) => boolean {
     const road = pv.fields.get('road');
     if (!road) return () => false;
     const R = pv.params.radius;
@@ -583,7 +634,7 @@ export class Buildings {
     const done = new Set<number>();
     for (let i = 0; i < b.count; i++) {
       const s = b.settlement[i];
-      if (done.has(s) || buildingAt(b.type[i]).kind !== 'wall') continue;
+      if (done.has(s) || skip.has(s) || buildingAt(b.type[i]).kind !== 'wall') continue;
       done.add(s);
       const sv = pv.settlements.find((q) => q.id === s);
       const c: [number, number, number] = sv ? [sv.pos[0], sv.pos[1], sv.pos[2]] : [b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]];
@@ -767,7 +818,7 @@ export class Buildings {
   private dropOwn(r: Rec): void {
     for (const g of r.own ?? []) if (g) { for (const b of this.batches) b.dropGeom(g); g.dispose(); }
     if (r.bank) { for (const b of this.batches) b.dropGeom(r.bank); r.bank.dispose(); }
-    r.own = undefined; r.ownSrc = undefined; r.bank = undefined;
+    r.own = undefined; r.ownSrc = undefined; r.bank = undefined; r.things = undefined;
   }
 
   /**
@@ -1219,6 +1270,7 @@ export class Buildings {
     }
     const pend = this.buildPending(pv, camX, camY, camZ);
     const moved = Math.hypot(camX - this.lastCam[0], camY - this.lastCam[1], camZ - this.lastCam[2]);
+    if (!this.hasThings && things()) { this.hasThings = true; this.dirty = true; }
     // (while buildings are cross-fading between LODs the instances are rewritten every couple of metres)
     if (!this.dirty && moved < (this.fading ? 2 : 8) && !pend) {
       // state-only changes (a wall rising, a fire lit): rewrite those instances' state in place
@@ -1239,6 +1291,7 @@ export class Buildings {
     this.lastCam = [camX, camY, camZ];
     for (const b of this.batches) b.begin();
     let inst = 0;
+    const T = things();
     for (const r of this.recs) {
       const v = r.from && !r.from.pending && tick < (r.swapAt ?? 0) ? r.from : r.variant;
       if (v.pending || r.covered) continue;
@@ -1297,7 +1350,9 @@ export class Buildings {
       }
       // a household's yard: a woodpile, barrels, a fence run, a kitchen garden, a cart, washing, a drying rack — by era,
       // a few per house by the side and back walls (no house stood alone on bare smeared dirt)
-      if (progress >= 0.999 && !(flags & BuildingFlag.ruined) && dist < YARD_DIST && DWELLINGS.has(r.kind)) this.yardFor(r, v.spec.era);
+      if (progress >= 0.999 && !(flags & BuildingFlag.ruined) && dist < YARD_DIST && DWELLINGS.has(r.kind)) this.yardFor(r, v.spec.era, T !== null);
+      // ... and the things of the village: what its people use, beside the house or the workplace it belongs to
+      if (T && progress >= 0.999 && !(flags & (BuildingFlag.ruined | BuildingFlag.burning)) && dist < THING_DIST) this.putThings(r, v.spec.era, pv, T, camX, camY, camZ);
       // rubble heaps on ruins: the fallen roof and walls spread a little beyond the footprint
       const ruined = (flags & BuildingFlag.ruined) !== 0 || damage > 0.62;
       if (ruined && dist < 1500) {

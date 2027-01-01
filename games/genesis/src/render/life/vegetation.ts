@@ -21,6 +21,7 @@
 //     Per tree: snow on the branches, fire char (a past fire's scar or the fire burning there now), leaf fall of
 //     deciduous species from late autumn to spring. Trees cast shadows.
 
+import { townClearings } from './townground.ts';
 import { VZPRE, ZPRE_LAYER, ZPRE_INVARIANT } from '../overdraw.ts';
 import { shadeCut } from '../shaders/shadecut.ts';
 /** PERF s19 bisection `?vshade=` (shaders/shadecut.ts): nonoise novor fbm1 noshadow all */
@@ -603,7 +604,8 @@ ${OCC_FADE ? `    nearK = max(nearK, smoothstep(0.1, 0.8, vOccK));
 #ifdef SCANS
   // (lane surfaces) photographed bark of the tree's kind, one read in place of the two noises below
   vec2 bDx = dFdx(vLeafUv), bDy = dFdy(vLeafUv);
-  if (uScanBarkOn > 0.5) {
+  // (u 0: a far tree's hull, which has no bark coordinates, and the cover's stones)
+  if (uScanBarkOn > 0.5 && vLeafUv.x > 0.5) {
     if (barkAA > 0.001 && vLeaf < 0.5) {
       float bl = floor(vLeafUv.x * 0.125);
       barkPic = textureGrad(uScanBark, vec3(vLeafUv, clamp(bl, 0.0, 3.0)), bDx, bDy).rgb * 4.0;
@@ -1338,7 +1340,8 @@ export class Vegetation {
         h = (Math.imul(h, 31) + Math.round((b.scale[i] || 1) * 20)) | 0;
       }
     }
-    const sig = `${pv.id}|${n}|${h}|${tc.sig}`;
+    const town = pv.settlements?.length ? townClearings(pv, true) : null;
+    const sig = `${pv.id}|${n}|${h}|${tc.sig}|${town?.key ?? ''}`;
     if (sig === this.clearSig) return;
     this.clearSig = sig;
     const g = pv.grid, R = pv.params.radius;
@@ -1372,6 +1375,8 @@ export class Vegetation {
         a.push(ux, uy, uz, clear + SHRUB_CLOSER);
       }
     }
+    // (stage 1 TOWN: no tree stands in a town's ways or on its open place)
+    if (town) for (const [c, d] of town.at) { const a = next.get(c); if (a) a.push(...d); else next.set(c, d.slice()); }
     let changed = false;
     const same = (x: number[] | undefined, y: number[] | undefined): boolean => {
       if (!x || !y) return x === y;

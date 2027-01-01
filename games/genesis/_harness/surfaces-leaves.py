@@ -172,7 +172,7 @@ def frond():
         for s in (1, -1):
             ln = T * .37 * np.sin(np.pi * (.2 + t * .75)) * (.85 + rng.random() * .25)
             p = big[rng.integers(len(big))]
-            put(tile, p, x, y, a + s * (.9 - t * .35 + rng.random() * .12), ln, 8.5 * K * (.85 + .3 * rng.random()), .85 + .3 * rng.random())
+            put(tile, p, x, y, a + s * (.9 - t * .35 + rng.random() * .12), ln, 5.4 * K * (.85 + .3 * rng.random()), .85 + .3 * rng.random())
     twig(tile, main, 3.8 * K, 1.2 * K, (150, 132, 84))
     return tile
 

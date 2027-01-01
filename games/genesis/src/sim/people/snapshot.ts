@@ -3,6 +3,7 @@
 // caste, a tint from the species' palette), animals materialised around their herds, buildings as a BuildingBlock,
 // settlements as SettlementViews, population per species. Fresh typed arrays every time (transferable).
 
+import { townView } from './townview.ts';
 import type { BuildingBlock, MoverBlock, SettlementView } from '../types.ts';
 import { AgentFlag, AnimalFlag, AnimState, BuildingFlag } from '../types.ts';
 import type { Universe } from '../world/universe.ts';
@@ -265,6 +266,7 @@ export function settlementViews(u: Universe, p: Planet): SettlementView[] {
       population: agents + cohort, agents, cohort, alignment: st.culture.alignment, belief: st.belief, god: st.god,
       era: ERAS[st.era] ?? 'stone', color: st.color, polity: st.polity, language: st.language, nightLight: st.nightLight,
       knowledgeCount: st.library.length, flags,
+      town: st.fallen < 0 ? townView(x, st) : undefined,
       style: styleVariant(st), music: musicOf(st, war), polityName: st.band ? undefined : polityName(x, ps.polity(st.polity)),
       war: war ? ps.settlements.filter((o) => o.fallen < 0 && !o.band && foes.includes(o.polity)).map((o) => o.id) : [],
       trade, besieged: st.besieged >= 0, age: st.age.kind, disbelief: st.recent.disbelief ?? 0,

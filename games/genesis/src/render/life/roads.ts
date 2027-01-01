@@ -27,6 +27,7 @@ import { lampPostMesh } from '../gen/buildinggen.ts';
 import { makeBuildingDepthMaterial, makeBuildingMaterial } from './buildingmat.ts';
 import type { LightSource } from './nightlights.ts';
 import { extractRoads, roadWidth } from './roadnet.ts';
+import { joinTowns, townChains, townStamp, type WayChain } from './townways.ts';
 import { NOISE_GLSL } from '../shaders/noise.glsl.ts';
 import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
@@ -47,9 +48,11 @@ const DENSE_STEP = 0.75;
 /** across-road columns (−1..1): a footpath or lane, and a wide street near the camera */
 const ACROSS_NARROW = [-1, -0.45, 0, 0.45, 1];
 const ACROSS_WIDE = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+/** across-road columns of an open place of radius r: about a metre and a half apart (near the camera), three farther out */
+const columns = (r: number, dense: boolean): number[] => { const n = Math.max(4, 2 * Math.ceil(r / (dense ? 1.5 : 3))); return Array.from({ length: n + 1 }, (_, k) => (2 * k) / n - 1); };
 /** a footpath's width (m) for a wear value — must match the trail branch of halfW in FRAG_SURFACE / FRAG_LAMPS */
 function trailWidth(wear: number): number {
-  return 0.55 + 0.75 * Math.max(0, Math.min(1, (wear - TRAIL) / 0.5));
+  return 0.55 + 0.75 * Math.max(0, Math.min(1, (wear - TRAIL) / 0.5)) + 1.9 * Math.max(0, Math.min(1, (wear - 0.7) / 0.3));
 }
 /** street lamps by light kind: spacing along the street (m) — must match lampSpec() in the ribbon shader */
 const LAMP: Record<number, { spacing: number }> = { 2: { spacing: 34 }, 3: { spacing: 24 }, 4: { spacing: 30 } };
@@ -101,7 +104,10 @@ float rAA(float fw, float f) { return 1.0 - smoothstep(0.15, 0.6, fw / f); }
 
 const FRAG_SURFACE = /* glsl */ `
   float along = vRoad.x, across = vRoad.y, tier = vRoad.z, wear = vRoad.w;
-  float halfW = tier < 0.5 ? (0.55 + 0.75 * clamp((wear - 0.2) / 0.5, 0.0, 1.0)) * 0.5 : max(0.8, 1.6 + clamp((wear - 0.55) / 0.4, 0.0, 1.0) * 4.4) * 0.5;
+  float halfW = tier < 0.5 ? (0.55 + 0.75 * clamp((wear - 0.2) / 0.5, 0.0, 1.0) + 1.9 * clamp((wear - 0.7) / 0.3, 0.0, 1.0)) * 0.5 : max(0.8, 1.6 + clamp((wear - 0.55) / 0.4, 0.0, 1.0) * 4.4) * 0.5;
+  // (a town's open place: its half width comes in aLamp, negative — a disc of trodden ground, no ruts, no kerbs)
+  bool place = vLamp < -0.25;
+  if (place) halfW = -vLamp;
   vec2 ruv = vec2(along, across * halfW);
   float fw = length(fwidth(ruv));
   vec3 alb;
@@ -112,7 +118,7 @@ const FRAG_SURFACE = /* glsl */ `
     // dirt: trodden earth, two wheel ruts (not on a footpath: no wheels yet), grass creeping in from the verges, soft
     // edges; a footpath is fainter where fewer feet have passed
     vec3 earth = vec3(0.16, 0.12, 0.08) * (0.88 + 0.14 * n1);
-    float ruts = (1.0 - smoothstep(0.0, 0.18, abs(abs(ruv.y) - halfW * 0.45))) * rAA(fw, 0.2) * step(0.5, tier);
+    float ruts = (1.0 - smoothstep(0.0, 0.18, abs(abs(ruv.y) - halfW * 0.45))) * rAA(fw, 0.2) * step(0.5, tier) * (place ? 0.0 : 1.0);
     float grit = snoise(vec3(ruv * 4.0, 7.0)) * rAA(fw, 0.12);
     alb = earth * (0.9 + 0.1 * grit) * (1.0 - 0.18 * ruts);
     float verge = smoothstep(0.55, 1.0, edge + 0.15 * snoise(vec3(ruv * 1.3, 1.0)));
@@ -121,7 +127,14 @@ const FRAG_SURFACE = /* glsl */ `
     alpha = 1.0 - smoothstep(0.7, 1.0, edge + 0.12 * snoise(vec3(ruv * 0.9, 5.0)));
     // a dead end fades into the ground over its last couple of metres
     alpha *= smoothstep(0.0, 2.2, vEnd + 0.7 * snoise(vec3(ruv * 0.8, 11.0)));
-    if (tier < 0.5) {
+    if (place) {
+      // many feet, no one line: packed in the middle, grass holding out in patches toward the rim
+      float rim = (1.0 - edge) * halfW;
+      alpha = smoothstep(0.0, 3.2, min(rim, vEnd) + 1.1 * snoise(vec3(ruv * 0.45, 5.0)) + 0.4 * n1);
+      alb = mix(earth * (0.95 + 0.12 * grit), vec3(0.235, 0.195, 0.143) * (0.92 + 0.12 * n1 + 0.06 * grit), 0.55);
+      alpha *= 0.55 + 0.4 * wear;
+    }
+    if (tier < 0.5 && !place) {
       // a footpath: packed, dusty ground (lighter than a cart road's mud), see-through at its edges and where the grass
       // still wins — a trace over the ground beneath rather than a dark stripe painted on it
       alb = mix(alb, vec3(0.25, 0.205, 0.15) * (0.9 + 0.14 * n1), 0.65);
@@ -140,7 +153,7 @@ const FRAG_SURFACE = /* glsl */ `
     alb = mix(vec3(0.1, 0.09, 0.075), vec3(0.175, 0.165, 0.15) * (0.75 + 0.45 * vv.z), mix(0.85, stone, k));
     h = stone * (1.0 - vv.x) * k;
     alb *= mix(1.0, 0.72, smoothstep(0.5, 0.86, edge) * (0.6 + 0.4 * n1));
-    float kerb = smoothstep(0.86, 0.9, edge);
+    float kerb = place ? 0.0 : smoothstep(0.86, 0.9, edge);
     alb = mix(alb, vec3(0.2, 0.195, 0.185) * (0.9 + 0.15 * n1), kerb);
     rgh = 0.7;
   } else {
@@ -178,12 +191,12 @@ const FRAG_SURFACE = /* glsl */ `
       // macadam: dark fine grain, oil stains, a painted centre line
       float grain = snoise(vec3(ruv * 9.0, 1.0)) * rAA(fw, 0.05);
       alb = vec3(0.055, 0.055, 0.058) * (0.92 + 0.12 * grain + 0.1 * n1);
-      float line = (1.0 - smoothstep(0.05, 0.08, abs(ruv.y))) * step(0.4, fract(along / 6.0));
+      float line = (1.0 - smoothstep(0.05, 0.08, abs(ruv.y))) * step(0.4, fract(along / 6.0)) * (place ? 0.0 : 1.0);
       alb = mix(alb, vec3(0.62, 0.58, 0.45), line * 0.8);
       h = grain * 0.03;
       rgh = 0.82;
     }
-    float kerb = smoothstep(0.9, 0.93, edge);
+    float kerb = place ? 0.0 : smoothstep(0.9, 0.93, edge);
     alb = mix(alb, vec3(0.19, 0.185, 0.175), kerb);
     h += kerb * 0.6;
   }
@@ -214,7 +227,7 @@ const FRAG_LAMPS = /* glsl */ `
     float night = smoothstep(0.08, -0.1, dot(normalize(vBodyPos), uSunDirBody));
     if (night > 0.0) {
       vec3 ls = lampSpec(floor(vLamp + 0.5));
-      float halfW2 = vRoad.z < 0.5 ? (0.55 + 0.75 * clamp((vRoad.w - 0.2) / 0.5, 0.0, 1.0)) * 0.5 : max(0.8, 1.6 + clamp((vRoad.w - 0.55) / 0.4, 0.0, 1.0) * 4.4) * 0.5;
+      float halfW2 = vRoad.z < 0.5 ? (0.55 + 0.75 * clamp((vRoad.w - 0.2) / 0.5, 0.0, 1.0) + 1.9 * clamp((vRoad.w - 0.7) / 0.3, 0.0, 1.0)) * 0.5 : max(0.8, 1.6 + clamp((vRoad.w - 0.55) / 0.4, 0.0, 1.0) * 4.4) * 0.5;
       float n0 = floor(vRoad.x / ls.x);
       float acrossM = vRoad.y * halfW2;
       float pool = 0.0;
@@ -273,7 +286,7 @@ function makeRoadMaterial(shared: Record<string, IUniform>, transparent: boolean
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${FRAG_LIGHT}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FRAG_AMBIENT}`);
   };
-  mat.customProgramCacheKey = () => `genesis-road-v5-${transparent ? 't' : 'o'}`;
+  mat.customProgramCacheKey = () => `genesis-road-v6-${transparent ? 't' : 'o'}`;
   return mat;
 }
 
@@ -457,7 +470,7 @@ export class Roads {
     if (off || !road) { this.dirt.visible = this.paved.visible = false; this.stamp = ''; if (this.lampLights.length) { this.lampLights = []; this.lampVersion++; } return; }
     this.dirt.visible = this.dirt.geometry.index !== null && this.dirt.geometry.drawRange.count > 0;
     this.paved.visible = this.paved.geometry.index !== null && this.paved.geometry.drawRange.count > 0;
-    const fieldStamp = `${pv.fieldVersion.get('road') ?? 0}|${pv.fieldVersion.get('surface') ?? 0}|${pv.settlements.length}`;
+    const fieldStamp = `${pv.fieldVersion.get('road') ?? 0}|${pv.fieldVersion.get('surface') ?? 0}|${pv.settlements.length}|${townStamp(pv, camX / rc, camY / rc, camZ / rc, RANGE / R)}`;
     const stamp = `${fieldStamp}|${buildings.layoutVersion}`;
     const moved = Math.hypot(camX - this.lastCam[0], camY - this.lastCam[1], camZ - this.lastCam[2]);
     if (stamp === this.stamp && moved < 120) return;
@@ -473,9 +486,13 @@ export class Roads {
     // (a fire, a hard winter) broke streets into floating strips
     const buf = this.roadBuf && this.roadBuf.length === road.length ? this.roadBuf : (this.roadBuf = new Float32Array(road.length));
     for (const c of cells) buf[c] = this.wasRoad.has(c) ? Math.min(1, road[c] + TRAIL_HOLD) : road[c];
-    const chains = extractRoads(pv.grid, buf, cells, R, TRAIL, 2);
+    const worn = extractRoads(pv.grid, buf, cells, R, TRAIL, 2);
     this.wasRoad.clear();
-    for (const ch of chains) for (const c of ch.cells) this.wasRoad.add(c);
+    for (const ch of worn) for (const c of ch.cells) this.wasRoad.add(c);
+    // (stage 1 TOWN) inside a town its own ways are drawn (render/life/townways.ts); the roads of the field, which run
+    // from cell centre to cell centre, are cut where the town begins and joined to them
+    const own = townChains(pv, camX / rc, camY / rc, camZ / rc, RANGE / R);
+    const chains: WayChain[] = own.length ? [...joinTowns(pv, worn, own), ...own] : worn;
     // the era a chain is paved by: the nearest settlement within reach
     let chainEra = -1;
     const tierAt = (ux: number, uy: number, uz: number): number => {
@@ -519,7 +536,7 @@ export class Roads {
     const waterF = pv.fields.get('water') ?? null;
     // dead ends: a chain end no other chain meets (junction ends run on into the next chain)
     const ends = new Map<number, number>();
-    for (const ch of chains) if (!ch.loop && ch.cells.length) for (const c of [ch.cells[0], ch.cells[ch.cells.length - 1]]) ends.set(c, (ends.get(c) ?? 0) + 1);
+    for (const ch of chains) if (!ch.loop && !ch.ends && ch.cells.length) for (const c of [ch.cells[0], ch.cells[ch.cells.length - 1]]) ends.set(c, (ends.get(c) ?? 0) + 1);
     // the highest of the ground under a ribbon vertex and half-way to its neighbours (detail relief between the
     // samples poked through the paving), plus a few centimetres
     const groundMax = (px: number, py: number, pz: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number): number => {
@@ -577,7 +594,7 @@ export class Roads {
       const np = pts.length / 3;
       let total = 0;
       for (let i = 1; i < np; i++) total += Math.hypot(pts[i * 3] - pts[(i - 1) * 3], pts[i * 3 + 1] - pts[(i - 1) * 3 + 1], pts[i * 3 + 2] - pts[(i - 1) * 3 + 2]) * R;
-      const dead0 = !ch.loop && ends.get(ch.cells[0]) === 1, dead1 = !ch.loop && ends.get(ch.cells[ch.cells.length - 1]) === 1;
+      const dead0 = ch.ends ? ch.ends[0] : !ch.loop && ends.get(ch.cells[0]) === 1, dead1 = ch.ends ? ch.ends[1] : !ch.loop && ends.get(ch.cells[ch.cells.length - 1]) === 1;
       const mid = Math.floor(np / 2);
       const tier = tierAt(pts[mid * 3], pts[mid * 3 + 1], pts[mid * 3 + 2]);
       // the footprints near the chain: within its cap (centre + angular radius) and a generous margin of the 26 m
@@ -598,7 +615,8 @@ export class Roads {
           if (lim >= Math.PI || cs >= Math.cos(lim)) curFoot.push(f);
         }
       }
-      const key = chainKey(pv, ch.cells, pts, wr, dense, dead0, dead1, tier, chainEra, curFoot, waterF);
+      const disc = ch.place ?? 0;
+      const key = `${disc}|` + chainKey(pv, ch.cells, pts, wr, dense, dead0, dead1, tier, chainEra, curFoot, waterF);
       const kept = Roads.keepChains ? this.chainCache.get(key) : undefined;
       if (kept) {
         nextCache.set(key, kept);
@@ -619,7 +637,7 @@ export class Roads {
         wMax = Math.max(wMax, th === 0 ? trailWidth(wr[i]) : roadWidth(wr[i]));
         if (dense[i]) anyDense = true;
       }
-      const ACROSS = anyDense && wMax > 2.4 ? ACROSS_WIDE : ACROSS_NARROW;
+      const ACROSS = disc ? columns(disc, anyDense) : anyDense && wMax > 2.4 ? ACROSS_WIDE : ACROSS_NARROW;
       const nc = ACROSS.length;
       let along = 0;
       let nextLamp = 0.5 * spacing, lampN = 0;
@@ -641,10 +659,11 @@ export class Roads {
         // a dead end narrows to a rounded tip over its last metres
         const endDist = Math.min(dead0 ? along : 1e3, dead1 ? total - along : 1e3);
         const tt = Math.min(1, endDist / 2.5);
-        const half = (tierHere === 0 ? trailWidth(wear) : roadWidth(wear)) * 0.5 * (0.45 + 0.55 * tt * tt * (3 - 2 * tt));
+        // (an open place is a disc: each row as wide as the circle there)
+        const half = disc ? Math.max(0.3, Math.sqrt(Math.max(0, along * (2 * disc - along)))) : (tierHere === 0 ? trailWidth(wear) : roadWidth(wear)) * 0.5 * (0.45 + 0.55 * tt * tt * (3 - 2 * tt));
         const g0 = groundHeight(pv.ground, ux, uy, uz);
         // the lamp kind here: only where houses line the street
-        const lampHere = lampKind && housed(ux * g0, uy * g0, uz * g0, 26) ? lampKind : 0;
+        const lampHere = disc ? -half : lampKind && housed(ux * g0, uy * g0, uz * g0, 26) ? lampKind : 0;
         while (lampKind && along >= nextLamp) {
           const side = lampN % 2 === 0 ? 1 : -1;
           const off = (half + 0.45) * side;
@@ -652,7 +671,7 @@ export class Roads {
           const ll = Math.hypot(lx, ly, lz);
           lx /= ll; ly /= ll; lz /= ll;
           const gl = groundHeight(pv.ground, lx, ly, lz);
-          if (lampHere && !inside(lx * gl, ly * gl, lz * gl)) {
+          if (lampHere > 0 && !inside(lx * gl, ly * gl, lz * gl)) {
             // local frame: Y up, +Z toward the road (−side), X = Y × Z
             const zx = -sx * side, zy = -sy * side, zz = -sz * side;
             const xx = ly * zz - lz * zy, xy = lz * zx - lx * zz, xz = lx * zy - ly * zx;
@@ -665,7 +684,7 @@ export class Roads {
         // (judged on the nearest cell: an interpolated sample picks up the sea next to every coastal street)
         const row: Row = { skip: false, dense: dense[i], u: [], g: [], along, tier: tierHere, wear, lamp: lampHere, end: Math.min(endDist, 50) };
         rows.push(row);
-        if (inside(ux * g0, uy * g0, uz * g0) || (waterF && waterF[pv.grid.nearestCell(ux, uy, uz)] > 0.25)) { row.skip = true; continue; }
+        if ((!disc && inside(ux * g0, uy * g0, uz * g0)) || (waterF && waterF[pv.grid.nearestCell(ux, uy, uz)] > 0.25)) { row.skip = true; continue; }
         // the along-neighbours (half a step either way bounds the relief between coarse ribbon rows)
         const ip = Math.max(0, i - 1), inx = Math.min(np - 1, i + 1);
         for (const a of ACROSS) {

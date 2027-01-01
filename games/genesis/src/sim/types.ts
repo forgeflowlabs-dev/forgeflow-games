@@ -337,6 +337,19 @@ export interface BuildingBlock {
 
 export const BuildingFlag = { burning: 1, ruined: 2, abandoned: 4, sacred: 8, walled: 16, occupied: 32, working: 64, lit: 128, /** a wall piece that is the ring's gate (people/townwall.ts) */ gate: 256 } as const;
 
+/** a town's open place and ways, as they are worn (people/townview.ts); `key` changes with them */
+export interface TownView {
+  key: number;
+  at: UnitVec;
+  /** radius (m) of the open place and how trodden it is, 0..1 */
+  open: number;
+  use: number;
+  /** the ways' lines (unit vectors, three numbers a point), how trodden, and 1 for a side lane */
+  ways: { pts: number[]; use: number; lane: number }[];
+  /** worn lines from doors to the ways: two unit vectors each */
+  doors: number[];
+}
+
 export interface SettlementView {
   id: number;
   name: string;
@@ -369,6 +382,8 @@ export interface SettlementView {
    * bits 0-1 = the language's own variant. Benevolent cultures (alignment > 0.25) build warm, open, colourful.
    */
   style?: number;
+  /** the town's open place and ways (stage 1 TOWN); absent: a band, or a town whose plan is not drawn yet */
+  town?: TownView;
   /**
    * emergent culture music hint (CONTRACT §17): mode 0 ionian 1 dorian 2 phrygian 3 lydian 4 mixolydian 5 aeolian
    * 6 locrian (benevolent -> lydian / ionian, fearful -> phrygian / locrian), tempo in bpm, instrument set by era

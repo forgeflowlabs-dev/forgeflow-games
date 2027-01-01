@@ -20,6 +20,7 @@
 //     instances shrink into the ground across a hand-over band at the edge of the range (no popping, no speckle).
 //     Ground cover casts no shadows (too small to matter at the cascade resolutions).
 
+import { cleared, townClearings } from './townground.ts';
 import { uploadPrefix } from '../upload.ts';
 import { FREEZE } from '../freeze.ts';
 import { Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, DynamicDrawUsage, type IUniform } from 'three';
@@ -288,6 +289,7 @@ export class GroundCover {
       for (let e = g.nbrStart[c]; e < g.nbrStart[c + 1]; e++) acc = (acc * 31 + Math.floor(Math.min(f[g.nbr[e]], mx) / q)) | 0;
       sig = (Math.imul(sig, 0x9e3779b1) + acc + k) | 0;
     }
+    if (pv.settlements?.length) sig = (sig + (townClearings(pv, false).hash.get(c) ?? 0)) | 0;
     return sig;
   }
 
@@ -309,6 +311,8 @@ export class GroundCover {
     const R = pv.params.radius;
     const F = (n: string) => pv.fields.get(n as never) as Float32Array | undefined;
     const grassF = F('grass'), soil = F('soil'), sand = F('sand'), snow = F('snow'), water = F('water'), road = F('road');
+    // (stage 1 TOWN: the ways, the open place, the walls and doorsteps of a town are trodden bare)
+    const town = pv.settlements?.length ? townClearings(pv, false).at.get(c) : undefined;
     const moist = F('moisture'), temp = F('temperature'), tree = F('tree'), crop = F('crop'), cropSp = F('cropSpecies'), sal = F('salinity');
     const surfF = F('surface');
     // the wild grass-layer species of this cell (the sim's grassSpecies): wild grain stands, mushrooms, herbs,
@@ -338,7 +342,7 @@ export class GroundCover {
         // the cell that dominates this point's sim triangle owns it (a partition of the sphere)
         const owner = h.wa >= h.wb && h.wa >= h.wc ? h.a : h.wb >= h.wc ? h.b : h.c;
         if (owner !== c) continue;
-        if (this.inTowerSite(dx, dy, dz, R)) continue;
+        if (this.inTowerSite(dx, dy, dz, R) || (town && cleared(town, dx, dy, dz, R))) continue;
         const at = (f: Float32Array | undefined) => (f ? f[h.a] * h.wa + f[h.b] * h.wb + f[h.c] * h.wc : 0);
         const wat = at(water);
         const r1 = hashFloat(c, k, 5), r2 = hashFloat(c, k, 6), r3 = hashFloat(c, k, 14);
@@ -503,6 +507,7 @@ export class GroundCover {
     if (PLANT_PROBE.version !== this.probeV) { this.probeV = PLANT_PROBE.version; this.cache.clear(); this.stale.clear(); this.farCache.clear(); this.lastFrame = -1e9; this.farLastFrame = -1e9; }
     let stamp = '';
     for (const k of SIG_FIELDS) stamp += (pv.fieldVersion.get(k as never) ?? 0) + '|';
+    if (pv.settlements?.length) stamp += townClearings(pv, false).key;
     if (stamp !== this.stamp) {
       this.stamp = stamp;
       for (const [c, e] of this.cache) if (!this.stale.has(c) && this.signature(pv, c) !== e.sig) this.stale.add(c);

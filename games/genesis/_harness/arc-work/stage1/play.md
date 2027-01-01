@@ -20,7 +20,14 @@ defiance, two prayers, contact, sick, store (two forms), heir, lost child, word,
 - ui/whispers.ts (new), ui/decision.ts GreatEase, ui/toasts.ts hands events on, ui/shell.ts wires, hud.ts pool(). prayers.ts latePrayer + relationship.ts prayer.answer: a lapsed prayer can be answered by its id for 6 days. Tests: tests/play-hints.test.ts.
 
 ## Numbers
-Known reached on day (before -> after): shore 1 once 20.75 -> never in 45; barren once 23.5 -> never; babel once 15.75 -> 15.75, because that script also answers the tower card on day 11.75 (an act, 6 days of talk); with no answer at all the count stops at 26 of 30 on day 13.7 and stands. Others after the queue.
+Day on which Known is reached (audit script, n 20; before -> after A and D; "once" = six free acts on day 1, then nothing):
+| | once | kind | harsh | mixed | free |
+|---|---|---|---|---|---|
+| shore 1 | 20.75 -> never in 45 | 21.75 -> 21.75 | 26.75 -> 25.75 | 23.75 -> 21.75 | 21.75 -> 21.75 |
+| shore 2 | 20.75 -> never in 45 | 21.75 -> 21.75 (A only) | 22.75 -> 24.75 | not run | 21.75 -> not rerun |
+| barren 20260 | 23.5 -> never in 45 | never (extinct day 11) | never | 26.5 -> 23.5 | never |
+| babel | 15.75 -> 15.75 * | 16.75 | 16.75 -> 16.75 | 17.75 -> 16.75 | not finished |
+* the script also answers the tower card on day 11.75, which is an act. With no answer the count stops at 26 of 30 on day 13.7 and stands. Cells with one number: before only.
 Same bolt a day, 8 days, faith/fear: 0.87/0.95 -> 0.73/0.90 (test), belief8 0.91/0.99 -> 0.82/0.91 (seed 5), 0.88/0.96 -> 0.79/0.93 (seed 7). Varied acts 0.81/0.52 -> 0.81/0.52.
 Choices in 60 days (before: 0): shore 1 13, shore 2 10, barren 20260 11, babel 14, neighbours 15. Cost of the hourly look: 0.37 ms in babel with 390 people, 0.42 % of the tick at most.
 

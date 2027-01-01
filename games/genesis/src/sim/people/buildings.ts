@@ -12,7 +12,7 @@ import type { Planet } from '../world/planet.ts';
 import { BuildingFlag } from '../types.ts';
 import { hash32, hashFloat } from '../core/rng.ts';
 import { igniteCell } from '../fields/fire.ts';
-import { offsetPoint, distM, spotInCell, aboveWater, dryAt, dryCell, standingWater, FLOODED_DEPTH, STANDING_WATER_MAX } from './world.ts';
+import { offsetPoint, distM, spotInCell, aboveWater, waterDepthAt, dryAt, dryCell, standingWater, FLOODED_DEPTH, STANDING_WATER_MAX } from './world.ts';
 import { storeAdd, storeHas, storeTake } from './store.ts';
 import { availability } from './resources.ts';
 import { checkLoss, recomputeWritten } from './knowledge.ts';
@@ -339,12 +339,14 @@ export function findSite(x: PCtx, st: Settlement, t: number): Site | null {
   // (Lane B) every building but one made for the water stands with its whole footprint on dry ground (world.ts dryAt)
   const shoreKind = waterside(def);
   if (shoreKind && st.res) {
-    const c = st.res.fish[0] ?? st.res.water[0];
-    // (punch P04) on the shore itself, its pier out over the water: the spiral below kept every spot on dry cells around
-    // a point 0.3 of the way to the water's centre, ~30 m short of the shore drawn between them, and faced the pier home
-    const shore = c !== undefined ? shoreSite(x, st, t, c) : null;
-    if (shore) return shore;
-    if (c !== undefined) {
+    // (stage 1 TOWN: at water boats can float on, not a brook: a pier stood on a lawn above 0.4 m of running water)
+    const waters = st.res.fish.filter((w) => realWater(p, w)).slice(0, 6);
+    if (!waters.length) return null;
+    for (const w of waters) { const at = shoreSite(x, st, t, w); if (at) return at; }
+    if (fn === 'dock') return null;
+    const c = waters[0];
+    // (punch P04: on the shore itself, its pier out over the water; else a spiral of spots about the shore)
+    {
       const P = p.grid.pos;
       centre = [P[c * 3], P[c * 3 + 1], P[c * 3 + 2]];
       // the shore: the dry neighbour of that water nearest home, a little way out from its centre towards the water
@@ -425,6 +427,17 @@ export function findSite(x: PCtx, st: Settlement, t: number): Site | null {
  */
 export const DOCK_T = [0.48, 0.45, 0.42, 0.38, 0.33], YARD_T = [0.4, 0.35, 0.3, 0.25];
 
+/** water a pier and its boats belong to: a cell of it about a metre deep or more, with more water beside it */
+export function realWater(p: Planet, c: number): boolean {
+  const w = p.f.water, g = p.grid;
+  if (w[c] < 0.9) return false;
+  let n = 0;
+  for (let e = g.nbrStart[c]; e < g.nbrStart[c + 1]; e++) if (w[g.nbr[e]] >= 0.6) n++;
+  return n >= 1;
+}
+/** how far (m) out along its heading a pier's end stands, and the water (m) it must stand in */
+const PIER_OUT = 11, PIER_DEPTH = 0.35;
+
 /** (punch P04) a spot on the shore of water cell c for a dock-like building t of st, facing the water; null if none */
 function shoreSite(x: PCtx, st: Settlement, t: number, c: number): { pos: [number, number, number]; cell: number; rot: number } | null {
   const p = x.p, g = p.grid, P = g.pos, R = p.st.radius;
@@ -452,6 +465,10 @@ function shoreSite(x: PCtx, st: Settlement, t: number, c: number): { pos: [numbe
       for (const side of [0, 1, -1, 2, -2]) {
         if (side === 0) { out[0] = pt[0]; out[1] = pt[1]; out[2] = pt[2]; } else offsetPoint(pt, Math.abs(side) * (def.footprint + 3), Math.PI / 2 - h + (side > 0 ? Math.PI / 2 : -Math.PI / 2), R, out);
         if (p.cellAt(out) !== o) continue;
+        if (def.function === 'dock') {
+          const end = offsetPoint(out, PIER_OUT, Math.PI / 2 - facing(out, wc), R);
+          if (waterDepthAt(p, end) < PIER_DEPTH) continue;
+        }
         let clear = true;
         for (const b of x.ps.buildings) {
           if (Math.abs(b.pos[0] - out[0]) + Math.abs(b.pos[1] - out[1]) + Math.abs(b.pos[2] - out[2]) > 0.05) continue;
@@ -548,7 +565,8 @@ function placeBuilding(x: PCtx, st: Settlement, t: number, mat: number, site: Si
   const id = x.u.ids.alloc('building');
   const b: Building = {
     id, type: t, material: mat, style: styleOf(st), pos: site.pos, cell: site.cell, rot: Math.round(site.rot * 1000) / 1000,
-    scale: site.scale ?? Math.round((0.92 + 0.16 * hashFloat(id, 0x5ca1)) * 1000) / 1000,
+    // (stage 1 TOWN: no two houses of a street the same size — a small one, a large one; the works as before)
+    scale: site.scale ?? Math.round((def.function === 'shelter' ? 0.86 + 0.3 * hashFloat(id, 0x5ca1) : 0.92 + 0.16 * hashFloat(id, 0x5ca1)) * 1000) / 1000,
     progress: complete ? 1 : 0, delivered: complete ? def.cost : 0, damage: 0, settlement: st.id,
     flags: site.gate ? BuildingFlag.gate : 0, books: [], built: complete ? x.tick : -1, fuel: 0, occupants: 0, household: -1,
   };

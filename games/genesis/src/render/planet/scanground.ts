@@ -86,7 +86,9 @@ vec3 scanRock(int layer, float band) { return mix(vec3(1.0), scanAt(layer, scRv,
 vec3 scan2(int la, int lb, float w) {
   if (w <= 0.02) return scan(la);
   if (w >= 0.98) return scan(lb);
-  return mix(scan(la), scan(lb), w);
+  // (whichever stands higher here shows through first: leaves lie on needles, tufts stand in straw — not a double exposure)
+  vec3 a = scan(la), b = scan(lb);
+  return mix(a, b, smoothstep(0.3, 0.7, w + 0.35 * (w * (1.0 - w) * 4.0) * (dot(b - a, vec3(0.25, 0.65, 0.1)))));
 }
 float scLum(vec3 c) { return dot(c, vec3(0.25, 0.65, 0.1)); }
 /** the relief a picture's brightness stands for, -1 .. 1.5 */

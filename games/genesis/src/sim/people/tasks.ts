@@ -6,6 +6,7 @@
 // ancestor); elsewhere a bounded A*. Segment duration = distance / (walk speed × species × age × health × terrain ×
 // road × weather). Every segment wears the cell it enters (roads emerge from traffic).
 
+import { inTown, townStep } from './townwalk.ts';
 import type { PCtx } from './ctx.ts';
 import type { Settlement } from './state.ts';
 import { AgentFlag, AnimState } from '../types.ts';
@@ -174,6 +175,41 @@ function fireCost(p: PCtx['p']): (c: number) => number {
   return (c) => { const h = heat(p, c); return h > FIRE_HERE ? 1 + 12 * Math.min(1, h) : 1; };
 }
 
+/**
+ * (stage 1 TOWN) In their own town people take its ways — from a door to the way, along it, out by a gate: the leg ends at
+ * the next corner (written into `goal`; its cell is returned) and the walk goes on from there (people/townwalk.ts). The
+ * route's cells inside the town are passed over. -1: an ordinary leg (out in the country, in a hurry, afloat, or at the
+ * speeds that batch legs).
+ */
+function townLeg(x: PCtx, s: number, goal: number[]): number {
+  const A = x.A, p = x.p;
+  if (A.boat[s] >= 0 || HURRY.has(A.task[s]) || x.info[A.species[s]].def.fly || legOf(x, MAX_LEG, A.task[s]) !== MAX_LEG) return -1;
+  const st = x.ps.settlement(A.settlement[s]);
+  if (!st || !inTown(x, st, _a)) return -1;
+  const base = s * PATH_MAX;
+  // the first place of the route outside the town, or its end
+  let k = A.pathPos[s];
+  const P = p.grid.pos;
+  while (k < A.pathLen[s]) {
+    const o = A.path[base + k] * 3;
+    _c[0] = P[o]; _c[1] = P[o + 1]; _c[2] = P[o + 2];
+    if (p.f.water[A.path[base + k]] > 0.6) return -1;
+    if (!inTown(x, st, _c)) break;
+    k++;
+  }
+  if (k < A.pathLen[s]) spotInCell(p, A.path[base + k], A.id[s], k + 8, goal);
+  else { if (A.pathLen[s] >= PATH_MAX) return -1; goal[0] = A.gx[s]; goal[1] = A.gy[s]; goal[2] = A.gz[s]; if (!inTown(x, st, goal)) return -1; }
+  if (!townStep(x, st, _a, goal, A.id[s])) return -1;
+  const c = p.cellAt(goal);
+  if (p.f.water[c] > 0.6) return -1;
+  A.pathPos[s] = k;
+  return c;
+}
+const _c = [0, 0, 0];
+
+/** who runs in a straight line, ways or no ways */
+const HURRY: ReadonlySet<number> = new Set([TASK.flee, TASK.evacuate, TASK.shelter, TASK.fight]);
+
 /** at a segment end: walk on, or arrive */
 export function nextSegment(x: PCtx, s: number): void {
   const A = x.A;
@@ -185,7 +221,9 @@ export function nextSegment(x: PCtx, s: number): void {
   const goal = _b;
   // (SIM perf push 3: this segment ends at the task's goal point — at 1000x the work then follows without a wake-up)
   let atGoal = false;
-  if (A.pathPos[s] < A.pathLen[s]) {
+  const c = townLeg(x, s, goal);
+  if (c >= 0) to = c;
+  else if (A.pathPos[s] < A.pathLen[s]) {
     to = A.path[s * PATH_MAX + A.pathPos[s]];
     A.pathPos[s]++;
     if (A.pathPos[s] >= A.pathLen[s] && to === goalCell(x, s)) {

@@ -13,8 +13,8 @@ import { DataArrayTexture, Texture, Vector4, type IUniform, type WebGLRenderer }
 import { perfSwitchNote } from '../perfswitch.ts';
 import { scheduleUpload } from '../uploadsched.ts';
 
-export type ScanGroup = 'ground' | 'leaves' | 'bark' | 'walls';
-const GROUPS: ScanGroup[] = ['ground', 'leaves', 'bark', 'walls'];
+export type ScanGroup = 'ground' | 'leaves' | 'bark' | 'walls' | 'things';
+const GROUPS: ScanGroup[] = ['ground', 'leaves', 'bark', 'walls', 'things'];
 
 const empty = (): DataArrayTexture => { const t = new DataArrayTexture(new Uint8Array([137, 137, 137, 255]), 1, 1, 1); t.needsUpdate = true; return t; };
 const vec = (n: number): Vector4[] => Array.from({ length: n }, () => new Vector4(1, 1, 0, 0));
@@ -24,8 +24,9 @@ export const SCAN_UNIFORMS: Record<string, IUniform> = {
   uScanLeaf: { value: null }, // the foliage atlas (leaftex.ts leafUniform: the painted one until the pack is ready)
   uScanBark: { value: empty() }, uScanBarkOn: { value: 0 }, uScanBarkK: { value: vec(4) },
   uScanWall: { value: empty() }, uScanWallOn: { value: 0 }, uScanWallK: { value: vec(11) },
+  uScanThing: { value: empty() }, uScanThingOn: { value: 0 }, uScanThingK: { value: vec(2) }, // (lane town, life/things.ts: one sheet, colour and normal + roughness)
 };
-const NAME: Record<ScanGroup, string> = { ground: 'uScan', leaves: 'uScanLeaf', bark: 'uScanBark', walls: 'uScanWall' };
+const NAME: Record<ScanGroup, string> = { ground: 'uScan', leaves: 'uScanLeaf', bark: 'uScanBark', walls: 'uScanWall', things: 'uScanThing' };
 
 /** epoch: counts the packs that became ready (the ground's tile cache bakes anew); own: the private set is in this build */
 export const SCAN_STATE = { started: false, epoch: 0, own: false, format: '', downloadBytes: 0, gpuBytes: 0, ready: [] as ScanGroup[], errors: [] as string[] };

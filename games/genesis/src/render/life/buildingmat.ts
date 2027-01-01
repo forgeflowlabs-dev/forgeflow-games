@@ -29,6 +29,7 @@ import { SHADOW_GLSL } from '../planet/lights.ts';
 import { MOON_PARS, moonDirect } from '../shaders/moon.glsl.ts';
 import { orthoDepth } from '../shaders/zcons.ts';
 import { SCANS } from '../planet/scanground.ts';
+import { SCAN_UNIFORMS } from '../gen/scans.ts';
 import { SCAN_WALL_GLSL, SCAN_WALL_UNIFORMS } from './scanwall.ts';
 
 /** instances per row of a batch's instance-data texture (render/life/bldbatch.ts): 3 texels each */
@@ -222,12 +223,21 @@ float courses(vec2 uv, vec2 size, float joint, float offset, float salt, float f
 // an overlap shadow along the bottom of each course (fraction w of the course height h): antialiased the same way
 float overlapAA(float fy, float w, float h, float fw) { return mix(1.0 - w * 0.5, smoothstep(0.0, w, fy), aaL(fw, w * h)); }
 
+${SCANS ? 'uniform mediump sampler2DArray uScanThing;' : ''}
 struct BSurf { vec3 col; float h; float rough; float metal; };
 
 ${SCAN_WALL_GLSL}
 BSurf surfaceOf(int s, vec2 uv, vec3 base, float seed, float fw, float isRoof) {
   BSurf o;
   o.col = base; o.h = 0.0; o.rough = 0.85; o.metal = 0.0;
+#ifdef SCANS
+  // (lane town, things.ts) a thing of the village: its own picture, read from the things' sheet
+  if (s == 60) {
+    o.col = base * texture(uScanThing, vec3(uv, 0.0)).rgb;
+    o.rough = texture(uScanThing, vec3(uv, 1.0)).b;
+    return o;
+  }
+#endif
   float id; vec2 f;
   float n1 = snoise(vec3(uv * 0.9, seed * 13.0));
 #ifdef SCANS
@@ -743,6 +753,7 @@ export function makeBuildingMaterial(shared: Record<string, IUniform>, doubleSid
     for (const k of Object.keys(shared)) shader.uniforms[k] = shared[k];
     shader.uniforms.uBldDebug = debug;
     Object.assign(shader.uniforms, SCAN_WALL_UNIFORMS);
+    if (SCANS) shader.uniforms.uScanThing = SCAN_UNIFORMS.uScanThing;
     if (instData) shader.uniforms.uBldInst = instData;
     shader.vertexShader = shader.vertexShader
       .replace('#include <clipping_planes_pars_vertex>', `#include <clipping_planes_pars_vertex>\n${VERT_PARS}\n${CLOTH_GLSL}`)
@@ -776,12 +787,23 @@ export function makeBuildingMaterial(shared: Record<string, IUniform>, doubleSid
     vec3 bn = abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2);
     float bl = length(bn);
     if (bl > 1e-20 && !isnan(bl)) normal = bn / bl;
+#ifdef SCANS
+    if (surfId > 59.5) {
+      // (lane town) a village thing: the normal of its own picture, its tangents from how the sheet lies on the face
+      vec2 du = dFdx(vKUv), dv = dFdy(vKUv);
+      vec3 tp = cross(sy, normal), bp = cross(normal, sx);
+      vec3 T = tp * du.x + bp * dv.x, B = tp * du.y + bp * dv.y;
+      float mx = max(dot(T, T), dot(B, B));
+      vec2 nt = texture(uScanThing, vec3(vKUv, 1.0)).rg * 2.0 - 1.0;
+      if (mx > 1e-20) { float im = inversesqrt(mx); vec3 tn = T * im * nt.x - B * im * nt.y + normal * sqrt(max(0.05, 1.0 - dot(nt, nt))); normal = normalize(tn); }
+    }
+#endif
   }`)
       .replace('#include <emissivemap_fragment>', FRAG_EMISSIVE)
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${FRAG_LIGHT}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FRAG_AMBIENT}`);
   };
-  mat.customProgramCacheKey = () => 'genesis-building-v7' + BSHADE.key + (SCANS ? '-scan' : '');
+  mat.customProgramCacheKey = () => 'genesis-building-v8' + BSHADE.key + (SCANS ? '-scan' : '');
   return mat;
 }
 

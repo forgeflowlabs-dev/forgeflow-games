@@ -148,7 +148,7 @@ export const USE: Record<string, Use> = {
   peace: { now: { need: { safety: 0.35, rest: 0.15, belonging: 0.1 } }, h: 72, hour: { need: { safety: 0.01 } }, line: 'The spears are put away at {town}.' },
   war: { now: { need: { safety: -0.3, rest: -0.1 }, food: 0.06, wood: 0.06 }, h: 72, hour: { need: { safety: -0.01 } }, line: 'At {town} they sharpen wood for spears and sleep in turns.' },
   'give-law': { now: { need: { safety: 0.12, belonging: 0.08, curiosity: -0.06 } }, h: 72, hour: { need: { safety: 0.004 } }, line: 'A law stands at {town}. They know better what is asked of them.' },
-  repeal: { now: { need: { curiosity: 0.15, safety: -0.08, rest: 0.08 } }, h: 48, hour: { need: { curiosity: 0.004 } }, line: 'A law was lifted at {town}. They do again what they had stopped doing.' },
+  repeal: { now: { need: { curiosity: 0.2, safety: -0.12, rest: 0.1 } }, h: 60, hour: { need: { curiosity: 0.014, safety: -0.008 } }, line: 'A law was lifted at {town}. They do again what they had stopped doing.' },
   forbid: { now: { need: { curiosity: -0.2, safety: -0.06 }, fear: 0.02 }, h: 72, hour: { need: { curiosity: -0.005 } }, line: 'One thing is forbidden at {town}, and it is spoken of in low voices.' },
   // ── ideas ──
   forget: { now: { need: { curiosity: -0.15, belonging: -0.12, safety: -0.08 }, fear: 0.03 }, h: 48, hour: { need: { belonging: -0.005 } }, line: 'Someone at {town} began a sentence and did not know its end. The others finish the work without them.' },
@@ -173,8 +173,8 @@ export const USE: Record<string, Use> = {
   'sacred-place': { far: 500, now: { need: { faith: 0.3, belonging: 0.12 }, food: 0.03 }, h: 120, hour: { need: { faith: 0.006, belonging: 0.003 } }, line: 'The people of {town} walk to the sacred place, and leave food there.' },
   'sacred-animal': { now: { need: { faith: 0.3, belonging: 0.1 }, food: 0.04 }, h: 120, hour: { need: { faith: 0.006 } }, line: 'No one at {town} hunts the sacred beast now. The pots are emptier and the songs are longer.' },
   'omen-rainbow': { now: { need: { safety: 0.15, faith: 0.15, belonging: 0.1 } }, h: 36, hour: { need: { safety: 0.005 } } },
-  'prophet-call': { now: { need: { faith: 0.25, curiosity: 0.1 } }, h: 72, hour: { need: { faith: 0.006 } } },
-  'prophet-foretell': { now: { need: { curiosity: 0.12, safety: -0.06, faith: 0.1 } }, h: 48, hour: { need: { faith: 0.005 } }, line: 'They wait at {town} to see if the word comes true.' },
+  'prophet-call': { now: { need: { faith: 0.25, curiosity: 0.2, belonging: 0.12 } }, h: 72, hour: { need: { faith: 0.006, curiosity: 0.012, belonging: 0.008 } } },
+  'prophet-foretell': { now: { need: { curiosity: 0.2, safety: -0.12, faith: 0.1 } }, h: 48, hour: { need: { faith: 0.005, curiosity: 0.014, safety: -0.008 } }, line: 'They wait at {town} to see if the word comes true.' },
   // ── disasters and what steers them ──
   'disaster-swarm': { now: { food: 0.45, crop: 0.12, need: { food: -0.2, safety: -0.25 }, fear: 0.18 }, h: 72, hour: { food: 0.006, need: { safety: -0.008 } }, line: 'The locusts ate the fields of {town} to the ground, and then the store.' },
   'disaster-sinkhole': { now: { food: 0.25, wood: 0.25, wet: -0.2, need: { safety: -0.4, water: -0.25, rest: -0.15 }, fear: 0.2 }, h: 72, hour: { need: { safety: -0.012, water: -0.01 } }, line: 'Part of the store of {town} went down the hole, and the well with it. They sleep outside.' },
@@ -185,7 +185,7 @@ export const USE: Record<string, Use> = {
   'disaster-heat-wave': { now: { crop: 0.3, food: 0.2, wet: -0.4, need: { water: -0.4, rest: -0.2, safety: -0.15 }, health: -0.15, fear: 0.08 }, h: 96, hour: { need: { water: -0.024, rest: -0.008 }, wet: -0.006 }, line: 'The great heat holds {town}. The wells are mud, and the old lie in the shade.' },
   'cancel-disaster': { far: 1500, now: { need: { safety: 0.3, rest: 0.15, belonging: 0.1 } }, h: 36, hour: { need: { safety: 0.008 } }, line: 'It stopped. At {town} they came out one by one and counted each other.' },
   'scale-disaster': { far: 1500, now: { need: { safety: -0.18, curiosity: 0.1 } }, h: 24, hour: { need: { safety: -0.005 } }, line: 'They saw it change its size from {town}.' },
-  'move-disaster': { far: 1500, now: { need: { safety: -0.18, faith: 0.15 } }, h: 24, hour: { need: { faith: 0.005 } }, line: 'They saw it turn where no wind blew. At {town} they know someone moved it.' },
+  'move-disaster': { far: 2000, now: { need: { safety: -0.25, faith: 0.15, curiosity: 0.15 }, fear: 0.05 }, h: 36, hour: { need: { safety: -0.012, curiosity: 0.01 } }, line: 'They saw it turn where no wind blew. At {town} they know someone moved it.' },
   'freeze-disaster': { far: 1500, now: { need: { curiosity: 0.3, safety: 0.15, faith: 0.15, rest: -0.05 }, food: 0.02 }, h: 48, hour: { need: { curiosity: 0.01 } }, line: 'It hangs in the air and harms nobody. The people of {town} leave their work and come to look.' },
 };
 /** one consequence at work on one town */

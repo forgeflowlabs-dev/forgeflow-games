@@ -536,7 +536,15 @@ function lookFor(spec: BuildingSpec, rng: Rng): Look {
 
 /** plinth under a rectangular footprint, running 4 m below 0 (meets sloped ground) */
 function plinth(k: KitBuilder, W: number, D: number, h: number, surf: number, col: RGB): void {
-  k.box(-W / 2 - 0.1, -4, -D / 2 - 0.1, W / 2 + 0.1, h, D / 2 + 0.1, surf, PART.plinth, col, { skip: ['bottom'], aoLow: 0.45, aoHigh: 0.85 });
+  // (stage 1 TOWN: a stone foot that widens as it goes down, as a dry-stone footing is laid: on a slope the downhill side
+  // leans into the ground instead of standing there as the side of a box. The same five faces.)
+  const x0 = W / 2 + 0.1, z0 = D / 2 + 0.1, e = 0.34 * (h + 4), x1 = x0 + e, z1 = z0 + e, y = -4;
+  const ao: [number, number, number, number] = [0.45, 0.45, 0.85, 0.85];
+  k.quad([-x1, y, z1], [x1, y, z1], [x0, h, z0], [-x0, h, z0], surf, PART.plinth, col, ao);
+  k.quad([x1, y, -z1], [-x1, y, -z1], [-x0, h, -z0], [x0, h, -z0], surf, PART.plinth, col, ao);
+  k.quad([x1, y, z1], [x1, y, -z1], [x0, h, -z0], [x0, h, z0], surf, PART.plinth, col, ao);
+  k.quad([-x1, y, -z1], [-x1, y, z1], [-x0, h, z0], [-x0, h, -z0], surf, PART.plinth, col, ao);
+  k.quad([-x0, h, z0], [x0, h, z0], [x0, h, -z0], [-x0, h, -z0], surf, PART.plinth, col, 0.85);
 }
 
 interface HouseOpts {
@@ -2428,10 +2436,13 @@ function gate(k: KitBuilder, spec: BuildingSpec, L: Look, rng: Rng, em: Emitter[
       em.push({ p: [x + 1.3, 4.0, 1.4], kind: EMIT.brazier, size: 0.25 });
     }
     k.box(-W / 2 + 2.2, 3.9, -0.3, W / 2 - 2.2, 4.3, 0.3, SURF.bark, PART.frame, WOOD_DARK, {});
-    for (const sx of [-1, 1]) k.box(sx > 0 ? 0.04 : -W / 2 + 2.3, 0, -0.12, sx > 0 ? W / 2 - 2.3 : -0.04, 3.8, 0.12, SURF.planks, PART.door, WOOD, {});
+    // (stage 1 TOWN: the leaves stand open, folded back against the posts: people walk through)
+    const leaf = W / 2 - 2.3;
+    for (const sx of [-1, 1]) k.box(sx > 0 ? leaf - 0.14 : -leaf, 0, -leaf, sx > 0 ? leaf : -leaf + 0.14, 3.8, -0.1, SURF.planks, PART.door, WOOD, {});
     return 7.5;
   }
-  const H = 9, tw = 4.2;
+  // (a passage a cart gets through: the towers give way to it)
+  const H = 9, tw = Math.min(4.2, Math.max(2.6, (W - 3.4) / 2));
   const col = spec.mood < -0.33 ? STONE_DARK : L.wall.col;
   const surf = L.wall.surf === SURF.brick ? SURF.brick : SURF.rubble;
   for (const sx of [-1, 1]) {
@@ -2445,8 +2456,12 @@ function gate(k: KitBuilder, spec: BuildingSpec, L: Look, rng: Rng, em: Emitter[
   const gw = W - 2 * tw;
   k.box(-gw / 2, 4.6, -D / 2 + 0.3, gw / 2, H - 0.8, D / 2 - 0.3, surf, PART.wall, col, {});
   k.box(-gw / 2 - 0.1, 4.6, -D / 2, gw / 2 + 0.1, 5.2, D / 2, SURF.ashlar, PART.trim, mulc(col, 1.2), {});
-  k.box(-gw / 2, 0, -0.15, gw / 2, 4.6, 0.15, SURF.planks, PART.door, WOOD_DARK, {});
-  if (spec.lod === 0) for (let i = 0; i < 5; i++) k.box(-gw / 2 + 0.2 + i * (gw - 0.4) / 4 - 0.04, 0.0, 0.15, -gw / 2 + 0.2 + i * (gw - 0.4) / 4 + 0.04, 4.6, 0.2, SURF.iron, PART.trim, IRON, {});
+  // the two leaves stand open along the passage's sides, iron bands across them
+  for (const sx of [-1, 1]) {
+    const x0 = sx > 0 ? gw / 2 - 0.16 : -gw / 2, z0 = -D / 2 + 0.25, z1 = Math.min(D / 2 - 0.2, z0 + gw / 2);
+    k.box(x0, 0.05, z0, x0 + 0.16, 4.5, z1, SURF.planks, PART.door, WOOD_DARK, {});
+    if (spec.lod === 0) for (const y of [0.9, 2.3, 3.7]) k.box(x0 - 0.03, y, z0 + 0.1, x0 + 0.19, y + 0.1, z1 - 0.1, SURF.iron, PART.trim, IRON, {});
+  }
   return H + 1.1;
 }
 

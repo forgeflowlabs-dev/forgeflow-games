@@ -14,9 +14,9 @@
      "base": "dddf3681d93c45d3277b712e2471212380c489b045e7355a7ee1b45ea4c569ad",
      "height": "3af9d9793e6ac34f19213240dd5e0ac201bd127c6be64ac29e7276e1f695024c"
     },
-    "relief": 0.2,
+    "relief": 0.25,
     "hp": 0.9,
-    "gain": 0.75
+    "gain": 0.95
    },
    "open": {
     "polyhaven": "leafy_grass",
@@ -56,7 +56,7 @@
     },
     "relief": 0.12,
     "hp": 0.9,
-    "gain": 0.75
+    "gain": 0.9
    },
    "open": {
     "polyhaven": "withered_grass",
@@ -92,9 +92,9 @@
      "base": "7a508a4bb5fc05db52bf119a2e2d8ff05b80977daf6c1ecc102c5d285d736522",
      "height": "dc88f0fa40943ec72cff18052ccbb4bb6e21b63fd08e01918d83770289226ca6"
     },
-    "relief": 0.12,
+    "relief": 0.15,
     "hp": 0.9,
-    "gain": 0.75
+    "gain": 0.9
    },
    "open": {
     "polyhaven": "forrest_ground_03",
@@ -119,21 +119,7 @@
   {
    "group": "ground",
    "id": "leaves",
-   "own": {
-    "store": "forgeflow-private-scans-18",
-    "dir": "surface/moist_fallen_leaves_rmqlw0p0",
-    "tile": [
-     0.9,
-     0.9
-    ],
-    "files": {
-     "base": "cddc0bdb61c46a3c63d5c0c6de668e7f962b86256a8f635bab38a7e34753e8dc",
-     "height": "8e383c2ec1cdb2ee7902542ce9ad61268bd1daa57f73c7507a80af2e88f406e3"
-    },
-    "relief": 0.15,
-    "hp": 0.85,
-    "gain": 0.8
-   },
+   "own": null,
    "open": {
     "polyhaven": "dry_decay_leaves",
     "files": {
@@ -150,8 +136,9 @@
      2.0,
      2.0
     ],
-    "relief": 0.2,
-    "hp": 0.85
+    "relief": 0.35,
+    "hp": 0.9,
+    "gain": 1.15
    }
   },
   {

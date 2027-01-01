@@ -104,10 +104,11 @@ for (const group of groups) {
   }
   const layers = list.filter((l) => l.group === group);
   const jobs = layers.map((l) => {
-    const s = OWN ? l.own : l.open;
+    // (a layer without an `own` entry: the CC0 picture is the better one, in both sets)
+    const mine = OWN && l.own != null, s = mine ? l.own : l.open;
     const job = { ...s, files: undefined, id: l.id, size: SIZE, out: join(cache, `${SET}-${l.id}.png`) };
     for (const [m, f] of Object.entries(s.files)) {
-      job[m] = OWN
+      job[m] = mine
         ? have(join(cache, `${s.dir.replaceAll('/', '_')}.${m}.jpg`), f, (to) => writeFileSync(to, execFileSync('git', ['-C', join(STORES, s.store.replace(/-1$/, '')), 'show', `HEAD:${s.dir}/${m}.jpg`], { maxBuffer: 1 << 28 })))
         : have(join(cache, `${s.polyhaven}.${m}.jpg`), f.sha256, (to) => execFileSync('curl', ['-sSfL', '-o', to, f.url]));
     }

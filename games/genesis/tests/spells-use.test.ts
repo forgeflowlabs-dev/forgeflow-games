@@ -7,26 +7,26 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/sim.ts';
 import { USE } from '../src/sim/god/consequences.ts';
-import { NOT_SPELLS, ENDERS, QUIET, base, castOf, ready, preKey, live, grain, noiseOf, felt } from './helpers/spells.ts';
+import { NOT_SPELLS, ENDERS, QUIET, base, castOf, ready, control, live, grain, felt } from './helpers/spells.ts';
 
 const DAY = 1440;
 
 test('use: every real spell leaves the people better or worse a day later, and says so', () => {
   const list = Sim.load(base().bytes).u.content.powers.list.filter((p) => !NOT_SPELLS.has(p.id) && !ENDERS.has(p.id));
   assert.ok(list.length > 120, `${list.length} real spells`);
-  const ctl = new Map<string, { c: Record<string, number>; n: Record<string, number> }>();
   const bad: string[] = [];
   for (const def of list) {
-    const key = preKey(def.id);
-    if (!ctl.has(key)) { const c = live(ready(def.id), DAY); ctl.set(key, { c, n: noiseOf(c, [1, 2, 3].map((k) => live(grain(def.id, k), DAY))) }); }
-    const q = ctl.get(key)!, s = ready(def.id), at = s.u.chronicle.length;
+    const q = control(def.id, [DAY]), s = ready(def.id), at = s.u.chronicle.length;
     const r = s.applyNow(castOf(def, s) as never);
     if (!r.ok) { bad.push(`${def.id}: refused: ${r.msg}`); continue; }
-    const f = felt(q.c, live(s, DAY), q.n).filter((e) => e.k !== 'faith');
+    const f = felt(q.c[0], live(s, DAY), q.n[0]).filter((e) => e.k !== 'faith');
     if (!f.length && !(def.id in QUIET)) bad.push(`${def.id}: nobody is better or worse for it`);
     if (!s.u.chronicle.slice(at).length) bad.push(`${def.id}: the chronicle says nothing`);
   }
   assert.deepEqual(bad, []);
+  // the ruler itself: worlds where nothing was cast, with other grains of chance in them, must not pass for changed
+  const q = control('rain', [DAY]), fooled = [13, 14, 15, 16, 17, 18].filter((k) => felt(q.c[0], live(grain('rain', k), DAY), q.n[0]).some((e) => e.k !== 'faith'));
+  assert.ok(fooled.length <= 1, `${fooled.length} of 6 untouched worlds read as changed`);
   assert.ok(Object.keys(QUIET).length <= 6, 'a handful at most is left quiet, each with its reason');
 });
 

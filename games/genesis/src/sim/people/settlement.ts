@@ -16,6 +16,7 @@ import { birth, die, ageHazard, spawnAgent, insertSorted, worldSalt } from './li
 import { accident, computeEra, hiveShare, learn, libHas, refreshLibrary } from './knowledge.ts';
 import { planBuilding, canBuild, decayBuildings, floodSweep, hearthAccidents, raiseWall, reviseSite, ruin, styleOf } from './buildings.ts';
 import { planOf, wearWays } from './townplan.ts';
+import { betterHomeWanted, clearAway, moveUp, plenty, storeWanted } from './plenty.ts';
 import { updateFlow, updateResources, availability, itemIdx, gatherable, territoryRings } from './resources.ts';
 import { capacity, foodDays, spoil, storeAdd, storeHas, storeAny } from './store.ts';
 import { cellPos, distM, drinkable, dryCell, freshWater, hollowDepth, isLand, offsetPoint, snowWater, sunAt, wellFlows, DROWNED_DEPTH, FLOODED_DEPTH, FLOOD_RUIN_DEPTH, SITE_WET_MAX } from './world.ts';
@@ -838,6 +839,7 @@ export function planJobs(x: PCtx, st: Settlement): void {
   for (let i = 0; i < st.store.length; i++) if (st.store[i] > 0) bump(i, st.store[i]);
   for (const m of members) { if (A.tool[m] >= 0) bump(A.tool[m], 1); if (A.gear[m] >= 0) bump(A.gear[m], 1); }
   const count = (tag: string) => tagCount.get(tag) ?? 0;
+  const P = Math.max(1, members.length);
   let adults = 0;
   for (const m of members) if (!(A.flags[m] & AgentFlag.child)) adults++;
   // places, memoised by what a recipe asks of one (many recipes ask the same: a fire of 200 °C...)
@@ -846,6 +848,8 @@ export function planJobs(x: PCtx, st: Settlement): void {
     if (n <= 0 || !has(k) || jobs.some((j) => j.k === k)) return;
     const r = x.rt.list[k];
     if (r.kind !== 'craft') return;
+    // (stage 1 TOWN: nobody makes more of what the store is full of — people/plenty.ts)
+    if (r.outItems.length && r.outItems.every(([it]) => plenty(x, st, it, P))) return;
     if (!inputsAvailable(x, st, k)) return;
     const key = `${r.needs.join(',')}|${r.heat}|${r.near.join(',')}|${r.biomes.join(',')}`;
     let place = placeMemo.get(key);
@@ -868,7 +872,6 @@ export function planJobs(x: PCtx, st: Settlement): void {
   }
   // food processing: cook raw food, bake, grind, smoke surplus — while what it makes is short (SIMFIX 1: always first
   // and always doable in a town with a grain store, it was all the crafters ever made)
-  const P = Math.max(1, members.length);
   if (count('cooked') < P * 3) for (const k of producersOf('cooked')) add(k, 2);
   if (count('flour') < P * 1.5) for (const k of producersOf('flour')) add(k, 2);
   // tools for the workers
@@ -973,7 +976,8 @@ function planWants(x: PCtx, st: Settlement): void {
   for (const [it, w] of wantChain(x, st, can).items) want(it, w);
   // most wanted first (ties by item index), only what grows or lies within reach
   const out: number[] = [];
-  for (const it of L) if (st.res && (st.res.items[String(it)]?.length ?? 0) > 0) out.push(it);
+  // (stage 1 TOWN: what the store has plenty of is left where it lies, unless a site waits for it — people/plenty.ts)
+  for (const it of L) if (st.res && (st.res.items[String(it)]?.length ?? 0) > 0 && (W[it] >= 4 || !plenty(x, st, it, members))) out.push(it);
   out.sort((a, b) => W[b] - W[a] || a - b);
   for (const it of L) W[it] = 0;
   st.wants = out.slice(0, 10);
@@ -1043,10 +1047,7 @@ export function planConstruction(x: PCtx, st: Settlement): void {
   }
   if (st.sites.length >= 2) return;
   // storage
-  const cap = capacity(x, st);
-  let stored = 0;
-  for (const q of st.store) stored += q;
-  if (stored > cap * 0.75) {
+  if (storeWanted(x, st)) {
     if (ok('granary') && plan('granary')) return;
     if (ok('store-pit') && plan('store-pit')) return;
   }
@@ -1074,7 +1075,9 @@ export function planConstruction(x: PCtx, st: Settlement): void {
   if (atWar(x, st) && ok('tower') && mine.filter((b) => x.c.buildings.list[b.type].id === 'tower').length < 2
     && mine.filter((b) => x.c.buildings.list[b.type].function === 'wall').length >= 6 && plan('tower')) return;
   // (stage 1 TOWN: one closed ring with gates, piece by piece; one that is begun is finished — buildings.ts raiseWall)
-  raiseWall(x, st, !!threatened);
+  if (raiseWall(x, st, !!threatened)) return;
+  // (stage 1 TOWN: and with everything else standing, houses in place of the huts — people/plenty.ts)
+  if (!st.sites.length && ok('house') && betterHomeWanted(x, st)) plan('house');
 }
 
 /**
@@ -1251,6 +1254,9 @@ function daily(x: PCtx, st: Settlement): void {
   // (Lane B) a finished building standing in water is lost to it (buildings.ts floodSweep)
   floodSweep(x, st);
   hearthAccidents(x, st);
+  // (stage 1 TOWN: ruins and stores nobody needs are taken apart, families move out of huts — people/plenty.ts)
+  moveUp(x, st);
+  clearAway(x, st);
   // belief, alignment, taboos and sacred things, the parties, households (culture.ts, social.ts)
   cultureDaily(x, st);
   factionsDaily(x, st);

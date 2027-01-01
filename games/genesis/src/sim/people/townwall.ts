@@ -19,7 +19,7 @@ export const PIECE_M = 16, GATE_M = 9;
 const OVERLAP = 0.7;
 /** free ground (m) between the outermost houses and the wall */
 const MARGIN = 9;
-const SLOT = 5;
+export const SLOT = 5;
 /** the wall drawn is 1.7 × footprint long at scale 1 (render/life/catalog.ts) */
 const DRAWN = 1.7;
 /** buildings that stand outside a town by their nature: no wall goes round them */
@@ -119,6 +119,15 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
       const fp = x.c.buildings.list[b.type].footprint * 0.85;
       if (Math.abs(outsideOf(flat, _l[0], _l[1])) < fp + 2.5) { add(_l[0], _l[1], fp + 5); hit = true; }
     }
+    // (a main way keeps clear of the wall until it goes out)
+    for (const w of plan.ways) {
+      if (w.from >= 0) continue;
+      const L = wayLength(w);
+      let last = 0;
+      const q = { x: 0, y: 0, h: 0 };
+      for (let s = 0; s <= L; s += 4) { wayPoint(w, s, q); if (outsideOf(flat, q.x, q.y) <= 0) last = s; }
+      for (let s = 0; s < last - 12; s += 4) { wayPoint(w, s, q); if (outsideOf(flat, q.x, q.y) > -5) { add(q.x, q.y, 7); hit = true; } }
+    }
     if (!hit) break;
     H = hullOf(pts);
   }
@@ -176,7 +185,7 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
   for (const b of x.ps.of(st.id)) {
     if (b.flags & BuildingFlag.ruined || isWall(x, b)) continue;
     toLocal(f, b.pos, _l);
-    solid.push(_l[0], _l[1], x.c.buildings.list[b.type].footprint * 0.85 + 1.9);
+    solid.push(_l[0], _l[1], x.c.buildings.list[b.type].footprint * 0.85 + 1.6);
   }
   const clearOf = (pts: number[]): boolean => {
     const t: TownWay = { pts, from: -1, at: 0, to: 0, use: 0, reach: 0 };
@@ -188,7 +197,7 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
     if (!c) continue;
     if (far(c.s) && (w.from < 0 || doorsOut(w, c.along))) {
       gates.push(c.s);
-      for (const k of [1, 0.6, 0.35]) if (square(w, c.along, at(c.s), at(c.s + 1), k, clearOf)) break;
+      for (const k of [1, 0.75, 0.5, 0.35, 0.2]) if (square(w, c.along, at(c.s), at(c.s + 1), k, clearOf)) break;
       continue;
     }
     // (a second way beside a gate goes out by that gate)
@@ -237,7 +246,7 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
     const a = g + GATE_M / 2;
     let len = ((h - GATE_M / 2 - a) % P + P) % P;
     if (gates.length === 1) len = P - GATE_M;
-    const m = Math.max(1, Math.round(len / PIECE_M));
+    const m = Math.max(1, Math.ceil(len / (PIECE_M + 2)));
     for (let i = 0; i < m; i++) put(a + (len * i) / m, a + (len * (i + 1)) / m, 0);
   }
   plan.rev++;

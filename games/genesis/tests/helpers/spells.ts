@@ -38,9 +38,9 @@ const MORE: Record<string, Record<string, unknown>> = {
   'set-hour': { hour: 0 }, 'day-length': { hours: 40 }, 'year-length': { days: 24 }, 'axial-tilt': { degrees: 50 }, atmosphere: { o2: 0.1 }, 'star-kind': { kind: 'M' }, 'star-brightness': { luminosity: 1.4 },
   gravity: { gravity: 20 }, magnetism: { magnetism: 0 }, spin: { spin: 60 }, warmth: { temperatureOffset: 8 }, 'move-world': { distance: 1.4 }, 'seed-species': { species: 'rabbit' }, plant: { species: 'berry-bush' },
   'paint-biome': { biome: 'desert' }, animals: { species: 'deer' }, breed: { species: 'deer' }, cull: { species: 'deer' }, extinct: { species: 'deer' }, 'invent-animal': { name: 'zebra', like: 'wild-horse' },
-  gift: { items: { bread: 20 } }, teach: { knowledge: 'farming' }, 'introduce-item': { item: 'rope', qty: 10 }, 'introduce-idea': { idea: 'farming' }, 'introduce-artifact': { artifact: 'telescope', qty: 1 },
+  gift: { items: { bread: 20 } }, teach: { knowledge: 'iron-smelting', force: true }, 'introduce-item': { item: 'rope', qty: 10 }, 'introduce-idea': { idea: 'writing', force: true }, 'introduce-artifact': { artifact: 'telescope', qty: 1 },
   'introduce-animal': { animal: 'goat', qty: 6 }, 'introduce-crop': { crop: 'rice' }, 'introduce-disease': { disease: 'wasting-cough', qty: 3 }, 'introduce-people': { people: 'plains-folk', qty: 6 }, 'introduce-substance': { substance: 'iron' },
-  withdraw: { item: 'wood' }, 'invent-thing': { name: 'starwood' }, 'invent-idea': { name: 'night singing' }, 'invent-weather': { name: 'glass rain' }, cast: { kind: 'food' }, 'set-law': { path: 'planet.gravity', value: 14 },
+  withdraw: { item: 'wood' }, 'invent-thing': { name: 'starwood' }, 'invent-idea': { name: 'night singing' }, 'invent-weather': { name: 'glass rain' }, cast: { kind: 'food' }, 'set-law': { path: 'climate.offset', value: 9 },
   'species-law': { value: 3 }, 'give-law': { law: 'peace' }, repeal: { law: 'peace' }, forbid: { knowledge: 'bows' }, build: { type: 'shrine' }, role: { role: 'priest' }, omen: { kind: 'comet' }, 'sacred-place': { kind: 'grove' },
   'sacred-animal': { animal: 'deer' }, 'sway-belief': { feeling: 'love' }, 'hold-season': { season: 'winter' }, 'world-weather': { kind: 'storm' }, wind: { from: 'north', strength: 25 }, 'prophet-foretell': { what: 'rain' }, 'raise-seas': {}, 'move-disaster': {},
 };
@@ -63,6 +63,7 @@ export function castOf(def: PowerDef, s: Sim): Cmd {
   if (def.id === 'move-disaster') c.to = off(a, 2500, R);
   if (/^(scale|move|freeze|cancel)-disaster$/.test(def.id)) { c.id = s.u.god.disasters[0]?.id; delete c.pos; }
   if (def.id === 'scale-disaster') c.factor = 2;
+  if (def.id === 'merge') { c.settlement = Math.max(...p.people.settlements.map((q) => q.id)); c.other = b.aru; delete c.pos; }
   if (def.id === 'add-moon') delete c.pos;
   // (a planet-scale disaster is refused below huge)
   if (def.command === 'disaster.spawn' && s.u.content.disasters.find(String(def.params.kind))?.minWrath) c.wrath = 0.85;
@@ -70,7 +71,7 @@ export function castOf(def: PowerDef, s: Sim): Cmd {
 }
 const TORNADO = [{ k: 'disaster.spawn', kind: 'tornado', pos: 'A' }];
 const PRE: Record<string, Cmd[]> = {
-  'cancel-disaster': TORNADO, 'scale-disaster': TORNADO, 'move-disaster': TORNADO, 'freeze-disaster': TORNADO, 'prophet-foretell': [{ k: 'prophet.call', agent: 'H' }], repeal: [{ k: 'settlement.law', settlement: 'a', law: 'peace' }],
+  'cancel-disaster': TORNADO, 'scale-disaster': TORNADO, 'move-disaster': TORNADO, 'freeze-disaster': TORNADO, merge: [{ k: 'settlement.split', settlement: 'a' }], 'prophet-foretell': [{ k: 'prophet.call', agent: 'H' }], repeal: [{ k: 'settlement.law', settlement: 'a', law: 'peace' }],
   peace: [{ k: 'settlement.start-war', settlement: 'a', other: 'l' }], extinguish: [{ k: 'fire.ignite', pos: 'A' }], cure: [{ k: 'settlement.introduce', settlement: 'a', disease: 'wasting-cough', qty: 6 }],
 };
 /** the world ready for a spell: what it needs to act on is there already (a fire to put out, a sickness to cure) */
@@ -123,9 +124,27 @@ export function grain(id: string, k: number): Sim {
   return s;
 }
 /** the smallest difference that counts, whatever the noise */
-const LEAST: Record<string, number> = { pop: 0.9, ruined: 0.9, sick: 0.9, food: 0.25, wood: 0.15, goods: 0.08, crop: 0.1, ground: 0.02 };
+const LEAST: Record<string, number> = { pop: 0.9, ruined: 0.9, sick: 0.9, food: 0.25, wood: 0.15, goods: 0.2, crop: 0.1, ground: 0.02 };
 export function noiseOf(ctl: Record<string, number>, nulls: Record<string, number>[]): Record<string, number> {
-  return Object.fromEntries(Object.keys(ctl).map((k) => [k, Math.max(LEAST[k] ?? 0.02, 1.25 * Math.max(...nulls.map((q) => Math.abs(q[k] - ctl[k]))))]));
+  return Object.fromEntries(Object.keys(ctl).map((k) => [k, Math.max(LEAST[k] ?? 0.02, 1.35 * Math.max(...nulls.map((q) => Math.abs(q[k] - ctl[k]))))]));
+}
+/**
+ * the world with nothing cast and what chance makes of it, `ticks` on (one entry a stop): twelve worlds with a grain of
+ * chance for the common start, four more for a start of its own. (Three were too few: 7 of 15 worlds where nothing had been
+ * cast passed for changed.)
+ */
+const known = new Map<string, { c: Record<string, number>[]; n: Record<string, number>[] }>();
+export function control(id: string, stops: number[]): { c: Record<string, number>[]; n: Record<string, number>[] } {
+  const key = preKey(id) + stops.join();
+  let q = known.get(key);
+  if (!q) {
+    const run = (s: Sim) => { let t = 0; return stops.map((d) => { const r = live(s, d - t); t = d; return r; }); };
+    const plain = preKey(id) === '[]', c = run(ready(id)), g = Array.from({ length: plain ? 12 : 4 }, (_, i) => run(grain(id, i + 1)));
+    const common = plain ? null : control('rain', stops).n;
+    q = { c, n: stops.map((_, i) => { const n = noiseOf(c[i], g.map((w) => w[i])); if (common) for (const k of Object.keys(n)) n[k] = Math.max(n[k], common[i][k]); return n; }) };
+    known.set(key, q);
+  }
+  return q;
 }
 /** the measures that stand out of the noise, the strongest first */
 export function felt(ctl: Record<string, number>, got: Record<string, number>, noise: Record<string, number>): { k: string; d: number; n: number }[] {
