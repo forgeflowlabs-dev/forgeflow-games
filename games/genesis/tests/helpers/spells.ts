@@ -70,8 +70,10 @@ export function castOf(def: PowerDef, s: Sim): Cmd {
   return c;
 }
 const TORNADO = [{ k: 'disaster.spawn', kind: 'tornado', pos: 'A' }];
+/** the town stands 0.6 m above the sea: these would only drown it, and the sea would do the proving */
+const HIGH = [{ k: 'terrain.raise', pos: 'A', radius: 900, strength: 60 }];
 const PRE: Record<string, Cmd[]> = {
-  'cancel-disaster': TORNADO, 'scale-disaster': TORNADO, 'move-disaster': TORNADO, 'freeze-disaster': TORNADO, merge: [{ k: 'settlement.split', settlement: 'a' }], 'prophet-foretell': [{ k: 'prophet.call', agent: 'H' }], repeal: [{ k: 'settlement.law', settlement: 'a', law: 'peace' }],
+  'cancel-disaster': TORNADO, 'scale-disaster': TORNADO, 'move-disaster': TORNADO, 'freeze-disaster': TORNADO, smooth: HIGH, roughen: HIGH, lower: HIGH, 'paint-biome': HIGH, merge: [{ k: 'settlement.split', settlement: 'a' }], 'prophet-foretell': [{ k: 'prophet.call', agent: 'H' }], repeal: [{ k: 'settlement.law', settlement: 'a', law: 'peace' }],
   peace: [{ k: 'settlement.start-war', settlement: 'a', other: 'l' }], extinguish: [{ k: 'fire.ignite', pos: 'A' }], cure: [{ k: 'settlement.introduce', settlement: 'a', disease: 'wasting-cough', qty: 6 }],
 };
 /** the world ready for a spell: what it needs to act on is there already (a fire to put out, a sickness to cure) */
@@ -124,7 +126,7 @@ export function grain(id: string, k: number): Sim {
   return s;
 }
 /** the smallest difference that counts, whatever the noise */
-const LEAST: Record<string, number> = { pop: 0.9, ruined: 0.9, sick: 0.9, food: 0.25, wood: 0.15, goods: 0.2, crop: 0.1, ground: 0.02 };
+const LEAST: Record<string, number> = { pop: 0.9, ruined: 0.9, sick: 0.9, food: 0.45, wood: 0.15, goods: 0.33, belonging: 0.05, trust: 0.04, fear: 0.04, safety: 0.025, rest: 0.06, water: 0.06, crop: 0.1, ground: 0.02 };
 export function noiseOf(ctl: Record<string, number>, nulls: Record<string, number>[]): Record<string, number> {
   return Object.fromEntries(Object.keys(ctl).map((k) => [k, Math.max(LEAST[k] ?? 0.02, 1.35 * Math.max(...nulls.map((q) => Math.abs(q[k] - ctl[k]))))]));
 }

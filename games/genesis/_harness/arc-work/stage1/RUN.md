@@ -21,3 +21,4 @@
 - shell DONE (shell.md). Open: (a) owner's ruling "my Mac stays on Ultra": holds by name in Chrome; in Safari the name is hidden and the probe with ESTIMATED limits decides: lead fixes before release; (b) a worker call over 120 s counts as a dead simulation: check long jumps (century, step) on a slow machine; (c) CI not run on GitHub; (d) new sentences for approval in shell.md.
 - town resumed.
 - Lead: Safari ('Apple GPU') is no longer weighed by the window's size in autoPick (quality.ts + test). Still open: the probe's reading on a real M5 in Safari is unknown; ask in the next Mac round which preset Auto picks there.
+- 2027-01-01 23:14 UTC: container restarted; nothing on disk lost, tree compiles; spells and surfaces came back by themselves, fps-water, play, life, town resumed by message; autosync cron re-created.

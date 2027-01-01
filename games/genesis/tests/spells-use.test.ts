@@ -73,3 +73,12 @@ test('use: a frozen disaster harms nobody, and people come to look', () => {
   s.step(DAY);
   assert.ok(p.people.agents.count >= pop);
 });
+
+test('use: ground put below the sea is told as what it is, not as a kindness', () => {
+  const s = Sim.load(base().bytes), p = s.u.planets[0], st = p.people.settlement(base().aru)!, n = s.u.chronicle.length;
+  assert.ok(s.applyNow({ k: 'terrain.smooth', pos: [...st.pos] } as never).ok);
+  assert.ok(p.f.surface[st.cell] < p.st.seaLevel, 'the shore town went under');
+  const t = s.u.chronicle.slice(n).map((e) => e.text).join(' ');
+  assert.match(t, /lower than the sea/);
+  assert.doesNotMatch(t, /more home in a day/);
+});

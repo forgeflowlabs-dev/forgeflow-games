@@ -26,6 +26,8 @@ export const SCAN_UNIFORMS: Record<string, IUniform> = {
   uScanWall: { value: empty() }, uScanWallOn: { value: 0 }, uScanWallK: { value: vec(11) },
   uScanThing: { value: empty() }, uScanThingOn: { value: 0 }, uScanThingK: { value: vec(2) }, // (lane town, life/things.ts: one sheet, colour and normal + roughness)
 };
+/** the three.js side of a picture this file uploads itself */
+export const handed = (g: ScanGroup): Texture => (g === 'leaves' ? new Texture() : new DataArrayTexture());
 const NAME: Record<ScanGroup, string> = { ground: 'uScan', leaves: 'uScanLeaf', bark: 'uScanBark', walls: 'uScanWall', things: 'uScanThing' };
 
 /** epoch: counts the packs that became ready (the ground's tile cache bakes anew); own: the private set is in this build */
@@ -138,9 +140,13 @@ export function startScans(r: WebGLRenderer, wanted: ScanGroup[] = GROUPS): void
           if (gl.getError() !== gl.NO_ERROR) fail(g, 'the card refused the format');
           else {
             const u = SCAN_UNIFORMS[NAME[g]];
-            if (g === 'leaves') u.value = new Texture(); // (the painted atlas stays what far crowns take their colours from)
+            // (a texture object three.js has nothing to upload for, version 0: into the placeholder's own it wrote the grey
+            // placeholder again when the pack came before the surface was first drawn. The painted atlas stays what far
+            // crowns take their colours from, so only the array placeholders go)
+            const old = u.value as Texture | null;
+            u.value = handed(g);
+            if (g !== 'leaves') old?.dispose();
             const p = r.properties.get(u.value as object) as { __webglTexture?: WebGLTexture; __webglInit?: boolean };
-            if (p.__webglTexture) gl.deleteTexture(p.__webglTexture);
             p.__webglTexture = t; p.__webglInit = true;
             if (g !== 'leaves') {
               const k = SCAN_UNIFORMS[`${NAME[g]}K`].value as Vector4[];
