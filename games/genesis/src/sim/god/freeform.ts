@@ -1190,7 +1190,7 @@ function sensible(c: Clause, out: Command[]): Command[] {
   // (the moon there is: made no bigger, and no second one hung beside it)
   if (/\bthe moon\b/.test(full) && out.some((q) => q.k === 'world.moon-add')) return refuse(nothing(cx, full).msg!);
   // (a thing said of them is not a thing asked: "the village is cold" never makes it colder)
-  if (/^(?:the |my |their |this |that |it |its |it's |he |she |they |we |i am |i'm )?(?:[a-z'-]+ )?(?:is|are|was|were|am|feels?|seems?|looks?)\b/.test(full) && !/\b(?:be|shall|let|must|should|will|over|ended|done|no longer (?:my|a|our))\b/.test(full) && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
+  if (!out.every((q) => q.k === 'prophet.abandon') && /^(?:the |my |their |this |that |it |its |it's |he |she |they |we |i am |i'm )?(?:[a-z'-]+ )?(?:is|are|was|were|am|feels?|seems?|looks?)\b/.test(full) && !/\b(?:be|shall|let|must|should|will|over|ended|done|no longer (?:my|a|our))\b/.test(full) && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
     return refuse(askWith('What should be done?', town ? [`give ${town.name} food`, `cure ${town.name}`, `make it rain on ${town.name}`] : []));
   }
   const brought = out.find((q) => BRINGS.has(q.k) && q.kind !== 'clear');

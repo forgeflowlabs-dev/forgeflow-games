@@ -1357,7 +1357,7 @@ body.gn-reduce-motion .gn-open-ring-o { animation: none; }
 .gn-insp-tower-opts .gn-decision-says { -webkit-line-clamp: 3; }
 .gn-toasts.gn-toasts-yield { overflow: hidden; justify-content: flex-end; }
 /* the quiet hints after the opening (ui/whispers.ts) */
-.gn-whisper { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%) scale(var(--gn-ui-scale)); transform-origin: bottom center; max-width: min(520px, 62vw); display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 12px;
+.gn-whisper { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%) scale(var(--gn-ui-scale)); transform-origin: bottom center; max-width: min(520px, 62vw); display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 12px;
   border-radius: 10px; background: rgba(12, 15, 25, .8); border: 1px solid var(--gn-line); font: italic 500 12.5px/16px var(--gn-serif); color: var(--gn-ivory); z-index: 4; pointer-events: auto; animation: gnFade .6s ease; }
 .gn-whisper[hidden] { display: none; }
 .gn-whisper button { flex-shrink: 0; background: none; border: 0; padding: 2px 4px; font: 500 10.5px var(--gn-sans); color: var(--gn-ivory-dim); cursor: pointer; white-space: nowrap; }

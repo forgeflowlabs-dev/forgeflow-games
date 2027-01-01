@@ -137,17 +137,18 @@ test('the music is laid down far enough ahead for the picture it plays under', (
   for (const gap of [0.5, 1, 2]) assert.ok(lookahead(gap) > gap * 1.5, `frames ${gap} s apart: ${lookahead(gap)} s ahead`);
 });
 
-test('a picture at one frame a second: the next bar is always written before the last one ends', async () => {
+test('a frame every 1.7 seconds: the next bar is always written before the last one ends', async () => {
   const { a, ctx } = await engine();
   a.warm(true);
   const v = world();
   v.planets[0].settlements = [];
   let dry = 0, seen = 0;
-  for (let t = 0; t < 60; t++) {
+  for (let k = 0; k < 70; k++) {
+    const t = k * 1.7;
     ctx.currentTime = t;
-    for (const p of a.music.players as { nextBar: number }[]) if (t > 6) { seen++; if (p.nextBar < t) dry++; }
+    for (const p of a.music.players as { nextBar: number }[]) if (t > 20) { seen++; if (p.nextBar < t) dry++; }
     a.setListener({ pos: [0, 0, R * 4], quat: [0, 0, 0, 1] }, 0, R * 3);
-    a.update(v, 1);
+    a.update(v, 1.7);
   }
   assert.ok(seen > 20, `music plays (${seen})`);
   assert.equal(dry, 0, `${dry} of ${seen} frames came after the written bars had run out`);

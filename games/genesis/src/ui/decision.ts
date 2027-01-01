@@ -496,7 +496,7 @@ export class DecisionCard {
       const cl = left ? cr.left : shift ?? W / 2 - w / 2;
       if (tr.right > cl - 4 && tr.top < bottom + 6) {
         const x = Math.ceil(tr.right + 10);
-        if (!left && x + w <= W - 12) { shift = x; aside = false; }
+        if (!left && !aside && x + w <= W - 12) shift = x;
         else yieldTo = Math.max(0, Math.floor(tr.bottom - bottom - 8));
       }
     }

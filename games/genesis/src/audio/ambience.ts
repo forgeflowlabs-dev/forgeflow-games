@@ -335,10 +335,10 @@ export class Ambience {
     });
     // the real one: a rocky shore, as loud and as bright as its waves are high; in a storm a second set of waves runs
     // between the first
-    this.realBed('surf', 'sea.surf', 0.42, 1.8, (b, now) => {
+    this.realBed('surf', 'sea.surf', 0.38, 1.8, (b, now) => {
       const so = this.placed(b);
-      const a = b.clip('sea.surf', 1, { filters: [['lowpass', 2500], ['highpass', 190], ['highshelf', 1100, 0.7, 12]], dest: so.input, now });
-      const c = b.clip('sea.surf', 0, { rate: 1.07, heads: 2, filters: [['lowpass', 6000], ['highpass', 220], ['highshelf', 1100, 0.7, 9]], now });
+      const a = b.clip('sea.surf', 1, { filters: [['lowpass', 2500], ['highpass', 170], ['highshelf', 1200, 0.7, 7]], dest: so.input, now });
+      const c = b.clip('sea.surf', 0, { rate: 1.07, heads: 2, filters: [['lowpass', 6000], ['highpass', 220], ['highshelf', 1200, 0.7, 6]], now });
       if (!a || !c) return false;
       b.knobs.f = new Knob(a.f[0].frequency); b.knobs.more = new Knob(c.g.gain);
       b.place = (t) => this.toShore(so, t);
