@@ -265,3 +265,13 @@
 - 2K / 4K (lead's reading): no surface texture the player can come close to is under 2048 px on High, Ultra and Cinematic (4096 where it fills the view), and the picture is drawn at
   the screen's own resolution up to 4K on Ultra. Never paid for by lowering something else.
 - The three open questions (upscaler, Auto preset, repeated wonders fading) were explained to the owner; still not decided.
+
+## Owner rulings 2027-01-01
+- (verbatim) "Yes to all three but more than that I want you to look at our SDK and all of our new stores in github." The three: (1) build the upscaler and compare it side by side, use it only if
+  the difference cannot be seen; (2) a stricter Auto: weak cards start on High or Medium, anyone may still pick Ultra, Ultra itself unchanged, the owner's Mac stays on Ultra; (3) repeated wonders wear off, mildly, and
+  recover after a pause or a different spell.
+- (verbatim) "See if there are any useful sounds, items for our game, textures, water, etc. See if we can improve anything further, but ensure FPS is better. ULTRA must have a minimum of 15fps"
+  => 15 fps is now the FLOOR of Ultra on the owner's M5 MacBook (was a target of 15-25). Met only when a Mac round measures it. Nothing new may cost frame rate that is not saved elsewhere.
+- Material rules (owner's list of 1 January 2027, records in the stores): open stores and SDK store = CC0 / CC BY, credit line on the credits page. Mixamo movements and the professional sounds only INSIDE the
+  finished game, never as loose files and never in this repository, which is PUBLIC. Fab / Quixel scans: "not in a published browser game until Epic confirms": look only, nothing of them in the game, the
+  CDN or this repository until the owner has that answer. The scan stores are read-only: another session is sorting them.

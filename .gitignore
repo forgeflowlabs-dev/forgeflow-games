@@ -115,3 +115,7 @@ games/genesis/dist/
 games/genesis/_shots/
 games/genesis/_harness/_reports/
 games/genesis/_harness/scratch/
+
+# 2027-01-01 — GENESIS: material from the owner's private stores (professional sounds, Mixamo movements). Licensed for use
+# INSIDE the finished game only, never as loose files in this PUBLIC repository. Fetched by games/genesis/_harness/fetch-private.mjs.
+games/genesis/private/

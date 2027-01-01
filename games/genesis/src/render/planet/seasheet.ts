@@ -24,6 +24,7 @@ import { BufferGeometry, Uint16BufferAttribute, type Vector3 } from 'three';
 import { perfNum, perfNumEff, perfSwitch } from '../perfswitch.ts';
 import { NVERT, PATCH_RES, ptIndex } from './patchbuild.ts';
 import type { ChunkLOD, Patch } from './chunks.ts';
+import type { IcoGrid } from '../../sim/grid/icogrid.ts';
 
 const R = PATCH_RES;
 /** the water waves shaded per pixel (oceanfast.ts); the coarser lattice needs it */
@@ -170,8 +171,6 @@ interface SeaPatch {
   rise: number;
   flow: number;
   sea: number;
-  /** highest water level (m above the radius) */
-  top: number;
   /** its three edges and, where an edge is half of a coarser patch's edge, that one (-1: none) */
   edges: Int32Array;
   /** this frame: log2 of its step, and the frame it was drawn */
@@ -202,8 +201,8 @@ export class SeaSheet {
   private ownAt = new Int32Array(4096);
   private fineAt = new Int32Array(4096);
   private tick = 0;
-  /** (probes, tests) sheets drawn per log2 step, patches left out by the horizon */
-  stats = { steps: [0, 0, 0, 0], beyond: 0, triangles: 0 };
+  /** (probes, tests) sheets drawn per log2 step, and their triangles */
+  stats = { steps: [0, 0, 0, 0], triangles: 0 };
 
   private edgeId(lod: ChunkLOD, face: number, x: number, y: number): number {
     const g = lod.grid, fc = g.faceCorners, n = g.n, o = face * 9, u = x / n, v = y / n;
@@ -248,7 +247,7 @@ export class SeaSheet {
   private read(lod: ChunkLOD, p: Patch, f: SeaFields): SeaPatch {
     let q = this.info.get(p);
     if (!q) {
-      q = { version: NaN, depth: 0, rise: 0, flow: 0, sea: 1, top: 0, edges: this.edgesOf(lod, p), s: 0, frame: -1 };
+      q = { version: NaN, depth: 0, rise: 0, flow: 0, sea: 1, edges: this.edgesOf(lod, p), s: 0, frame: -1 };
       this.info.set(p, q);
     }
     if (q.version === f.geomVersion) return q;
@@ -269,7 +268,6 @@ export class SeaSheet {
     q.rise = hi >= lo ? hi - lo : 0;
     q.flow = Math.sqrt(fl);
     q.sea = Math.min(2.2, Math.max(0.3, Math.sqrt(w2) / 7));
-    q.top = hi > -Infinity ? hi : 0;
     return q;
   }
 
@@ -293,21 +291,19 @@ export class SeaSheet {
   }
 
   /**
-   * After ChunkLOD.select(): give every water sheet drawn this frame its index range, and hide those beyond the sea's
-   * horizon. `wind` = the water material's uWind, `lift` = how far above its level the sheet can stand now (m: waves, tide)
+   * After ChunkLOD.select(): give every water sheet drawn this frame its index range. `wind` = the water material's
+   * uWind, `tide` = the pull of a falling moon (ocean.ts uTide.w)
    */
   update(lod: ChunkLOD, cam: Vector3, pxPerRad: number, f: SeaFields, wind = 1, tide = 0): void {
     const st = this.stats;
-    st.steps[0] = st.steps[1] = st.steps[2] = st.steps[3] = 0; st.beyond = 0; st.triangles = 0;
-    if (!SEA_STEP && !SEA_HORIZON) return;
+    st.steps[0] = st.steps[1] = st.steps[2] = st.steps[3] = 0; st.triangles = 0;
+    if (!SEA_STEP) return;
     const t = ++this.tick;
     const rc = cam.length();
     const drawn: Patch[] = [], infos: SeaPatch[] = [];
     for (const p of lod.selected) {
       if (!p.built || !p.hasWater) continue;
       const q = this.read(lod, p, f);
-      if (SEA_HORIZON && lod.sheetBeyondHorizon(p, cam, rc, q.top + tide + 1.5 * q.sea * wind)) { lod.hideSheet(p); st.beyond++; continue; }
-      if (!SEA_STEP) continue;
       q.s = this.want(lod, p, q, lod.sheetDistance(p, cam, rc), pxPerRad, wind * (1 + 0.12 * tide));
       drawn.push(p); infos.push(q);
       const v = q.s - p.level;
@@ -317,7 +313,6 @@ export class SeaSheet {
         if (c >= 0) { if (this.fineAt[c] !== t) { this.fineAt[c] = t; this.fine[c] = v; } else if (v < this.fine[c]) this.fine[c] = v; }
       }
     }
-    if (!SEA_STEP) return;
     const ix = seaIndex(16);
     const e = [0, 0, 0];
     for (let i = 0; i < drawn.length; i++) {
@@ -340,4 +335,122 @@ export class SeaSheet {
   }
 
   dispose(): void { this.ids.clear(); }
+}
+
+// ───────────────────────────── the sea's horizon ─────────────────────────────
+
+/** how far (m) a sheet can stand above or below its level `d` metres away: the displaced waves, a bend of a stepped edge */
+export function seaSwell(d: number, sea: number): number {
+  let m = 0.5;
+  for (const [L, A] of GERSTNER) {
+    const x = Math.min(1, Math.max(0, (d - 5 * L) / (6 * L)));
+    // (ocean.ts: windFeed <= 1.57, gwGroup <= 1.4)
+    m += A * sea * 2.2 * (1 - x * x * (3 - 2 * x));
+  }
+  return m;
+}
+
+const SECTORS = 48, RINGS = 8;
+
+/**
+ * The sea as an occluder. ChunkLOD's own horizon test takes one sphere for everything within an angle of the camera: the
+ * LOWEST surface there, less what relief may dig — over the open sea 4 m and more under the water, and one low beach
+ * anywhere in the disc spoils every direction. From 20 m up that leaves 9-27 % of the patches drawn behind the sea's own
+ * horizon. This one keeps, per compass sector, the surface in a band of rings around the tangent circle (where the sea
+ * is highest against the sky), each cell with its own margin, and the elevation angle below which nothing beyond can be
+ * seen. Only patches lying wholly under water are tested: nothing on them can show, or throw a shadow that shows.
+ */
+export class SeaHorizon {
+  /** per sector: the elevation angle (rad, from the camera) the sea hides everything below, beyond `reach` */
+  private readonly elev = new Float64Array(SECTORS);
+  private readonly low = new Float64Array(SECTORS * RINGS);
+  private reach = Infinity;
+  private on = false;
+  private readonly e = [0, 0, 0];
+  private readonly n = [0, 0, 0];
+  private cx = 0; private cy = 0; private cz = 0; private rc = 0;
+  /** angle from the camera's foot to where a sphere at the sea's level is tangent: nothing nearer is hidden by it */
+  private tan = 0;
+  private radius = 1;
+  private sea = 1;
+  culled = 0;
+
+  /** once a frame, before the selection. `land` = the margin ground may dig under its cell (m) */
+  update(grid: IcoGrid, radius: number, cam: Vector3, surface: ArrayLike<number> | null, level: Float32Array, depth: Float32Array, land: number, sea: number): void {
+    this.culled = 0;
+    this.on = false;
+    const rc = this.rc = cam.length();
+    if (!SEA_HORIZON || !surface || rc - radius > 2500) return;
+    const ux = cam.x / rc, uy = cam.y / rc, uz = cam.z / rc;
+    this.cx = ux; this.cy = uy; this.cz = uz; this.radius = radius; this.sea = sea;
+    // the water under (or nearest) the eye sets where the tangent circle lies
+    const foot = grid.nearestCell(ux, uy, uz);
+    const r0 = radius + Math.max(-50, depth[foot] > 0.5 ? level[foot] : 0);
+    if (rc <= r0 + 1) return;
+    const tan = this.tan = Math.acos(r0 / rc);
+    const step = grid.meanEdgeAngle, lo = tan - step * (RINGS - 2), hi = tan + step * 2;
+    // a frame at the camera's foot: any two directions square to it
+    const e = this.e, n = this.n;
+    if (Math.abs(uy) < 0.9) { e[0] = uz; e[1] = 0; e[2] = -ux; } else { e[0] = 0; e[1] = -uz; e[2] = uy; }
+    const el = Math.hypot(e[0], e[1], e[2]); e[0] /= el; e[1] /= el; e[2] /= el;
+    n[0] = uy * e[2] - uz * e[1]; n[1] = uz * e[0] - ux * e[2]; n[2] = ux * e[1] - uy * e[0];
+    const low = this.low; low.fill(Infinity);
+    const P = grid.pos, N = grid.count, reachA = step * 1.35;
+    const cHi = Math.cos(hi + reachA), cLo = lo - reachA > 0 ? Math.cos(lo - reachA) : 2;
+    for (let c = 0; c < N; c++) {
+      const x = P[c * 3], y = P[c * 3 + 1], z = P[c * 3 + 2];
+      const d = x * ux + y * uy + z * uz;
+      if (d < cHi || d > cLo) continue;
+      const th = Math.acos(Math.min(1, d));
+      const top = depth[c] > 3 ? level[c] - seaSwell(Math.max(0, th - reachA) * radius, sea)
+        : (depth[c] > 0.5 ? Math.max(surface[c], level[c] - 1) : surface[c]) - land;
+      // every ring and sector a triangle with this corner can reach into
+      const r1 = Math.max(0, Math.floor((th - reachA - lo) / step)), r2 = Math.min(RINGS - 1, Math.floor((th + reachA - lo) / step));
+      if (r2 < r1) continue;
+      const az = Math.atan2(x * e[0] + y * e[1] + z * e[2], x * n[0] + y * n[1] + z * n[2]);
+      const wide = th > reachA * 1.01 ? Math.asin(Math.min(1, Math.sin(reachA) / Math.sin(th))) : Math.PI;
+      let s1 = Math.floor(((az - wide) / (2 * Math.PI)) * SECTORS), s2 = Math.floor(((az + wide) / (2 * Math.PI)) * SECTORS);
+      if (s2 - s1 >= SECTORS) { s1 = 0; s2 = SECTORS - 1; }
+      for (let s = s1; s <= s2; s++) {
+        const k = (((s % SECTORS) + SECTORS) % SECTORS) * RINGS;
+        for (let r = r1; r <= r2; r++) if (top < low[k + r]) low[k + r] = top;
+      }
+    }
+    for (let s = 0; s < SECTORS; s++) {
+      let best = -Infinity;
+      for (let r = 0; r < RINGS; r++) {
+        const h = low[s * RINGS + r], a = lo + r * step;
+        if (!Number.isFinite(h) || a < 0) continue;
+        best = Math.max(best, this.angle(a, h), this.angle(a + step, h));
+        const t = radius + h < rc ? Math.acos((radius + h) / rc) : -1;
+        if (t > a && t < a + step) best = Math.max(best, this.angle(t, h));
+      }
+      this.elev[s] = best;
+    }
+    this.reach = hi;
+    this.on = true;
+  }
+
+  /** elevation angle (rad over the camera's horizontal) of a point `th` away, `h` m above the radius */
+  private angle(th: number, h: number): number {
+    const r = this.radius + h;
+    return Math.atan2(r * Math.cos(th) - this.rc, r * Math.sin(th));
+  }
+
+  /** the patch lies wholly under water and wholly behind the sea's horizon */
+  hides(p: Patch): boolean {
+    if (!this.on || !(p.levMax > p.castMax)) return false;
+    const u = p.centerDir, d = u.x * this.cx + u.y * this.cy + u.z * this.cz;
+    const th = Math.acos(Math.min(1, Math.max(-1, d))), near = th - p.angRadius;
+    if (near < this.reach) return false;
+    // (past the tangent circle a shell of one height only sinks with distance: its near edge stands highest)
+    const top = this.angle(near, p.levMax + seaSwell(near * this.radius, this.sea));
+    const e = this.e, n = this.n;
+    const az = Math.atan2(u.x * e[0] + u.y * e[1] + u.z * e[2], u.x * n[0] + u.y * n[1] + u.z * n[2]);
+    const wide = near + p.angRadius < Math.PI / 2 ? Math.asin(Math.min(1, Math.sin(p.angRadius) / Math.sin(th))) : Math.PI;
+    const s1 = Math.floor(((az - wide) / (2 * Math.PI)) * SECTORS), s2 = Math.min(s1 + SECTORS - 1, Math.floor(((az + wide) / (2 * Math.PI)) * SECTORS));
+    for (let s = s1; s <= s2; s++) if (top > this.elev[((s % SECTORS) + SECTORS) % SECTORS] - 1e-5) return false;
+    this.culled++;
+    return true;
+  }
 }

@@ -87,3 +87,36 @@ disaster-swarm, sinkhole, pave, role, wind, birth, sacred-place, sacred-animal, 
 - A dearer spell must not do less than a cheaper one of the same kind (G11): fix the worst cases by effect, not by price or by removing spells.
 - Proof: a table in your report of ALL real spells: what it does to people, measured against a control world after 1 day and after 6 days; and a test that fails when a real spell has no measurable consequence.
   At most a handful may be left quiet, each with the reason.
+
+## SECOND ORDERS (2027-01-01; they add to the lanes above, the newest word wins)
+All eight builders were cut off by a usage limit on 2026-12-22 about 20 minutes in. Their unfinished edits are in the tree (commit b447be6a; diff base af69910f). Builders now run a few at a time: fps-land, fps-water and
+gate first, then play, shell and spells, then life and town. Your first job when you continue: look at your own half-done edits, make the tree compile, write your report file.
+- FLOOR: Ultra must reach at least 15 fps on the owner's M5 MacBook (10.1 measured, 98.5 ms, 1686x963). Every millisecond counts; nothing may be added that is not paid for by a saving.
+- fps-water, new item 7 (owner approved): an UPSCALER. Draw the world smaller (0.67 a side to start) and rebuild the full-size picture from the last frames: sub-pixel camera jitter, motion from depth and camera, history
+  clamped to the neighbourhood, sharpening, the interface always at full size. FSR 1 / FSR 2 (MIT) and three.js's TRAA / TAA (MIT) are allowed sources, recorded. Behind `?upscale=1`, OFF by default on every preset. Prove it with matched stills AND
+  moving sequences against the full-size picture (forest, grass, town, water, night, a fast pan): the owner decides after seeing them side by side.
+- shell, new item 7 (owner approved): a STRICTER AUTO in src/render/quality.ts: the start-up probe must reflect what a real frame costs (texture reads and 4x MSAA, not only arithmetic) and the number of pixels; weak cards start on
+  High or Medium; an M5 stays on Ultra; the saved choice of a player is never changed; Settings shows what Auto chose ('Auto: High'). Unit tests with the audit's list of cards (B1, B11). Also one quiet card, only when the picture has run under 12 fps for 10 s of real play: the measured
+  rate and one button to try the next lighter setting, one to keep this one (offer approved 2026-11-15).
+- play, new item D (owner approved): REPEATED WONDERS WEAR OFF, mildly: the same kind of act before the same town counts fully the first two times in a season (3 days), then 3/4, 1/2, 1/3 (never under 1/3), and is back to full after 6 days without it; any different act is
+  always full. It scales only faith, trust and fear won by seeing it, never the act's physical effect, its price or the harm it does. A single town's belief under one free lightning a day must no longer go from 0.12 to 0.88 in 8 days; two roads and the standing holds stay reachable by varied play.
+  One plain line on the god's card or the spell's tooltip when a town has seen it too often.
+- Material from the owner's stores: the lead picks it and hands it out in a later round. Do not fetch any yourself. This repository is PUBLIC.
+
+## LANE sound (new, 2027-01-01) — port 5239 — owns src/audio/, tests/audio*, NEW _harness/fetch-private.mjs, src/ui/credits.ts (additive)
+The owner heard "an odd sound, almost like heavy wind blowing ... always". The audit found why (`_harness/arc-work/audit/audio.md`): the SEA bed is brown noise that never falls under 0.45 and sounds like wind; the wind bed
+is the loudest ambience at 500 m; birds are pure oscillators; the village murmurs at midnight as loud as at noon; the sound stays dead after the system pauses it; a far thunder closes the gate for a near one.
+1. Real recordings in place of synthetic noise. Private professional sounds (owner's store, clone without files at /home/user/forgeflow-private-sounds, list with licence `list.json`; read only) and CC BY / CC0 loops of the SDK store
+   (/home/user/forgeflow-sdk, branch origin/claude/keen-sagan-x5es64, folder store: sound-water, sound-places, sound-creatures, sound-wood, sound-metal). Lead's shortlist from the private store: water-shore (ocean on rocks loop, small lake beach
+   loop), water-stream (light, strong, River_02), ambience-forest-fantasy (spring forest edge, forest 04, cicadas and crickets), ambience-countryside-night (wheat field insects, horse pasture), bird (Spanish songbirds, woodpecker, red kite),
+   animal (rooster, pig, horses), weather-rain-thunder (long distant thunderstorm; NOT the ones with cars), weather-wind (soft wind in leaves; stalks), fire (wood stove), rumble-earthquake (rock collapse), impact-stone, impact-wood (tree
+   crack and fall), explosion-destruction (wood crash), weapon-melee (shield block), door-gate (wooden door, hinge), ambience-harbour-ship (rope), clock: no. Pick by listening tools (spectrum, loudness, loop seam), no voices, traffic, music or machines.
+2. Rules: the private files go ONLY to `games/genesis/private/` (ignored by git; this repository is PUBLIC) by the new script `_harness/fetch-private.mjs` (a list of store paths + sha256; cuts, loops and encodes them; repeatable on a new machine), and into the
+   build as ONE packed file, never as loose sound files. Without them the game must build and run as today (the synthetic sound is the fallback). CC BY pieces may live in the repository with their credit line on the credits page. Not for AI
+   training. All sound together at most 8 MB more to download, loaded after play has started, decoded in parts (memory under 40 MB).
+3. The mix: sea and river by distance, size and wave height, calm when the water is calm; wind only when it really blows, gentle, and never the loudest thing at any height; birds by day, biome and season, insects at night, silence allowed at times; the
+   village by what people do and the hour (quiet at night); thunder by distance; fire near; battles (lane life sends `battle` events) as shields, wood and voices far off, no gore. Each place must be told apart with eyes closed: coast, river, forest, field, desert, town by day, town
+   by night, high up, orbit: measure the distance between their spectra before and after (audit: sea and wind 3.6 dB apart; aim at 10 or more).
+4. Repairs from the audit: resume after a system pause (statechange, next click or key); the cue gate checks distance before it closes; the hand's gust does not depend on the frame rate; music and cues keep going when the picture is slow; the cues that are silent by mistake get a sound.
+5. The approved music stays as it is, note for note and at its loudness.
+Proof: the audit's lab renders before and after (loudness, spectra, seams), tests, and a 60 s listening file per place for the owner in `/tmp/claude-0/s/137352571416/scratchpad/listen/` (not in the repository).

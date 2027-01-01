@@ -768,6 +768,9 @@ export interface ChunkSelectContext {
    * the same; only when it is reached changes.
    */
   buildMs?: number;
+  /** (seasheet.ts) the strongest sea state the water can show now (default: a gale); a falling moon's tide (m): no sea horizon while it pulls */
+  sea?: number;
+  tide?: number;
 }
 
 /** patches always built in a frame under the time cap (ChunkSelectContext.buildMs) */
@@ -1179,7 +1182,9 @@ export class ChunkLOD {
    * the curved ground can dig below the cells. A sight line from the camera to a point θ away never leaves the disc of
    * radius θ, so a sphere of radius prof(θ) is a valid occluder for everything within θ: each patch is tested against
    * the tightest sphere its own sight lines allow (recomputed as the camera moves ~25 m or the ground changes) */
-  private occ = { prof: new Float64Array(OCC_BINS), x: 0, y: 0, z: 0, version: -1, valid: false };
+  private occ = { prof: new Float64Array(OCC_BINS), margin: 50, x: 0, y: 0, z: 0, version: -1, valid: false };
+
+  readonly seaHorizon = new SeaHorizon();
 
   private updateLocalOccluder(cam: Vector3, rc: number): void {
     const L = this.occ;
@@ -1205,7 +1210,7 @@ export class ChunkLOD {
       if (top < lo[b]) lo[b] = top;
       if (G) { const m = G[c * 4] * G[c * 4] + G[c * 4 + 1] * G[c * 4 + 1] + G[c * 4 + 2] * G[c * 4 + 2]; if (m > g2) g2 = m; }
     }
-    const margin = 3 + curveMargin(this.grid, this.radius, Math.sqrt(g2));
+    const margin = L.margin = 3 + curveMargin(this.grid, this.radius, Math.sqrt(g2));
     let run = Infinity;
     for (let i = 0; i < OCC_BINS; i++) { run = Math.min(run, lo[i]); lo[i] = run; }
     for (let i = 0; i < OCC_BINS; i++) lo[i] = Number.isFinite(lo[i]) ? this.radius + lo[i] - margin : 0;
@@ -1244,6 +1249,8 @@ export class ChunkLOD {
     // ~1.5 km of ground beyond the true horizon "visible". The local occluder profile (updateLocalOccluder) gives each
     // patch the tightest valid sphere for its own sight lines and culls the far side of the horizon
     this.updateLocalOccluder(cam, rc);
+    // (stage 1, seasheet.ts) ... and the open sea's own horizon, per compass sector, for the patches wholly under it
+    if (SEA_HORIZON) this.seaHorizon.update(this.grid, this.radius, cam, this.fields.surface, this.fields.waterLevel, this.fields.waterDepth, this.occ.margin, ctx.tide ? 0 : ctx.sea ?? 2.2);
     const visit = (p: Patch): boolean => {
       this.updateBounds(p);
       if (!this.aboveHorizon(p, cam, rc, rOcc)) { p.split = false; return true; }
@@ -1257,6 +1264,7 @@ export class ChunkLOD {
         const rLoc = this.occluderWithin(Math.acos(cosT) + p.angRadius);
         if (rLoc > rOcc && rc > rLoc && !this.aboveHorizon(p, cam, rc, rLoc)) { p.split = false; this.stats.horizonCulled++; return true; }
       }
+      if (SEA_HORIZON && !ctx.tide && this.seaHorizon.hides(p)) { p.split = false; this.stats.horizonCulled++; return true; }
       _sphere.copy(p.sphere).applyMatrix4(ctx.bodyToWorld);
       if (!ctx.frustum.intersectsSphere(_sphere)) { p.split = false; return true; }
       const d = this.boundDistance(p, cam, rc);
