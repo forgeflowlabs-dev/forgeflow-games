@@ -35,13 +35,14 @@ test('whitecaps: patches on the wave tops in a gale, unchanged in a breeze', () 
   assert.match(frag, /float crest = smoothstep\(0\.75, 1\.15, crestP\)/, 'the crest foam follows the pixel, not the coarse sheet');
 });
 
-test('the edge of the water is eaten by noise as far as metres of bank, never more than 0.6 m deep', () => {
+test('the edge of the water is eaten by noise as far as 3 m of bank, never more than 0.25 m deep, less on a river', () => {
   const bite = grab(/if \(edgeOn\) bite = (.+?);/).replace('length(gd)', 'slope').replace(/nE\.(\w)/g, '$1');
-  const at = (slope: number, n: number): number => glsl(bite, { slope, x: n, y: n, z: n });
-  // a pond lip where the sheet dives 1 m in 25: between 0 and 5 m of bank
+  const at = (slope: number, n: number, riverK = 0): number => glsl(bite, { slope, riverK, x: n, y: n, z: n });
+  // a pond lip where the sheet dives 1 m in 25: between 0 and 3 m of bank
   assert.equal(at(0.04, -1), 0);
-  assert.ok(Math.abs(at(0.04, 1) / 0.04 - 5) < 1e-9);
-  assert.ok(Math.abs(at(0.04, 0) / 0.04 - 2.5) < 1e-9);
-  assert.ok(at(3, 1) <= 0.6);
+  assert.ok(Math.abs(at(0.04, 1) / 0.04 - 3) < 1e-9);
+  assert.ok(Math.abs(at(0.04, 0) / 0.04 - 1.5) < 1e-9);
+  assert.ok(at(3, 1) <= 0.25);
+  assert.ok(at(0.04, 1, 1) / 0.04 < 1.3, 'a river is not pinched off');
   assert.match(frag, /smoothstep\(0\.012, 0\.18, thickE - bite/);
 });

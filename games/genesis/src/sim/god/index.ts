@@ -34,6 +34,7 @@ import { registerSeenCommands } from './seen.ts';
 import { disastersStep, disastersHourly, disasterViews, naturalDisasters } from './disasters.ts';
 import { projectilesStep, projectileViews } from './projectiles.ts';
 import { installPowerHooks, powersQuery, gesturePowers } from './powers.ts';
+import { usesHourly } from './consequences.ts';
 import { worshipOf } from './belief.ts';
 import { registerGodParams } from './godparams.ts';
 import { rebuildContent } from './runtime.ts';
@@ -79,7 +80,7 @@ export function godTick(u: Universe, reg: CommandRegistry, t: number): void {
   for (const p of u.planets) {
     if (!p.alive) continue;
     const ts = t + p.id * 17;
-    if (ts % 60 === 23) { disastersHourly(u, p); disciplesHourly(u, p); rainsHourly(u, p); relationshipHourly(u, p); }
+    if (ts % 60 === 23) { disastersHourly(u, p); disciplesHourly(u, p); rainsHourly(u, p); usesHourly(u, p); relationshipHourly(u, p); }
     const day = Math.max(60, Math.round(p.st.dayHours * 60));
     if (ts % day === 911 % day) { naturalDisasters(u, p); faithDaily(u, p); relationshipDaily(u, p); forestryDaily(u, p); materialsDaily(u, p); }
   }

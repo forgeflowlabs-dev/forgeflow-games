@@ -434,7 +434,11 @@ export function buildRegistry(): CommandRegistry {
   const kinds = (u: Universe) => u.content.weather.ids();
   r.register('weather.paint', ({ u, p, cmd }, a) => {
     if (!p.airy && a.kind !== 'no-atmosphere') return fail(`${p.name} has no air: weather needs an atmosphere.`);
-    const w = paintWeather(u, p, a.kind as string, a.pos!, ownRadius(u, cmd, a), a.duration as number, a.intensity as number, a.pinned as boolean);
+    // (stage 1) the god's storm called again over the same place renews the one that is there: a free spell cannot pile up
+    // six storms on one town
+    const kindIx = u.content.weather.idx(a.kind as string), Rw = ownRadius(u, cmd, a);
+    if (u.god.bound && actor(cmd) === 0) p.weather = p.weather.filter((q) => q.kind !== kindIx || q.pinned || distM(p, q.pos, a.pos!) > Math.max(q.radius, Rw));
+    const w = paintWeather(u, p, a.kind as string, a.pos!, Rw, a.duration as number, a.intensity as number, a.pinned as boolean);
     if (!w) return fail(`Unknown weather '${a.kind}'.`);
     return ok(`${u.content.weather.get(a.kind as string).name} ${where(p, a.pos)}${a.pinned ? ', held there' : ''}.`, [{ kind: 'weather', id: w.id, planet: p.id }]);
   }, {

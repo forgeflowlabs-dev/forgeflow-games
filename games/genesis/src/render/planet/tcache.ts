@@ -48,6 +48,7 @@ import {
 } from 'three';
 import { perfGiven, perfNum, perfSwitch, perfSwitchNote } from '../perfswitch.ts';
 import { texUpload } from '../uploadsched.ts';
+import { SCAN_STATE } from '../gen/scans.ts';
 import { NPTS, NVERT, PATCH_RES } from './patchbuild.ts';
 import type { ChunkLOD, Patch } from './chunks.ts';
 
@@ -360,6 +361,8 @@ export class TerrainCache {
   private fieldEpoch = 0;
   private gkey = '';
   private frame = 0;
+  /** the photographed surfaces the tiles were baked with (gen/scans.ts) */
+  private scanEpoch = 0;
   private pxPerRad = 0;
   private readonly cam = new Vector3();
   private readonly fwd = new Vector3();
@@ -692,6 +695,10 @@ export class TerrainCache {
         else if (lv === 1 && t.baked && !t.dirty && !t.stale) { t.stale = true; st.why.field++; }
       }
       dc.fill(0);
+    }
+    if (this.scanEpoch !== SCAN_STATE.epoch) { // pictures arrived: shown as they are, baked anew behind the uncached ones
+      this.scanEpoch = SCAN_STATE.epoch;
+      for (const t of this.tiles.values()) if (t.baked) t.stale = true;
     }
     const up = _d, f2 = pxPerRad * pxPerRad, rad = this.lod.radius;
     this.queue.length = 0;

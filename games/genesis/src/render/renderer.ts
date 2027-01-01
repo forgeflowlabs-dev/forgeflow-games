@@ -52,6 +52,8 @@ import { perfmon } from './perfmon.ts';
 import { gpuMem } from './gpumem.ts';
 import { ringTick, setRingGL } from './bufring.ts';
 import { flushUploads, setUploadGL, uploadFrameBegin } from './uploadsched.ts';
+import { SCAN_STATE, startScans } from './gen/scans.ts';
+import { SCANS } from './planet/scanground.ts';
 import { BOOT_PROBES, GPU_PROBE, probeGpu, probeLine, type ProbeResult } from './gpuprobe.ts';
 import { perfList, perfNum, perfSwitch, perfSwitchNote } from './perfswitch.ts';
 import { bootTrace } from './boot.ts';
@@ -621,6 +623,7 @@ export class Renderer {
     if (PRE_UPLOAD) flushTextureUploads(r);
     // ROADMAP step 4 (`?upsched=0` off): every buffer / texture / owner upload scheduled this frame, before any pass
     flushUploads(r);
+    if (SCANS && !SCAN_STATE.started && ++this.scanWait > 12) startScans(r); // (lane surfaces) the photographed surfaces, after the first pictures
     // PERF s22/s26 `?tcache=1`: the frame's terrain tile bakes, here in the uploads slot before any pass (the forest
     // floor mask reads the previous frame's shadow maps with their matrices, a consistent pair; a no-op when off)
     primaryVis?.bakeTerrainCache(r, cam);
@@ -1051,6 +1054,7 @@ export class Renderer {
    * the trees' lists go up with them: the lowest ground that is seen in the slab of view depths reading the cascade (let
    * out by the filter's kernel and a camera step), the light box, the slab.
    */
+  private scanWait = 0;
   private planCascades(vis: PlanetVisual): void {
     const sh = this.shadows, inv = _m4c.copy(vis.group.matrixWorld).invert(), R = vis.pv.params.radius;
     // (shadowlattice.ts: the lattice step each patch may cast with, a few patches a frame)

@@ -81,8 +81,8 @@ vec4 histAt(vec2 uv) {
 void main() {
   gE = clamp(texelFetch(tExposure, ivec2(0), 0).r, 1e-3, 1e3);
   vec2 q = vUv * uRes, near = floor(q + uJit);
-  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e9), hi = vec3(-1e9);
-  float ws = 0.0, conf = 0.0, zMin = 1e9;
+  vec3 sum = vec3(0.0), soft = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e9), hi = vec3(-1e9);
+  float wb = 0.0, ws = 0.0, conf = 0.0, zMin = 1e9;
   ivec2 top = ivec2(uRes) - 1;
   vec2 k = uOut / uRes;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
@@ -91,12 +91,14 @@ void main() {
     vec2 d = (near + vec2(float(i), float(j)) + 0.5 - uJit - q) * k;   // in full-size pixels
     float w = exp(-1.1 * dot(d, d));
     sum += c * w; ws += w;
+    float wo = exp(-0.5 * dot(d, d)); soft += c * wo; wb += wo;
     conf = max(conf, w);
     m1 += c; m2 += c * c; lo = min(lo, c); hi = max(hi, c);
     float dz = texelFetch(tDepth, p, 0).r;
     zMin = min(zMin, depthIsSky(dz) ? 1e9 : viewZFromLogDepth(dz, uFar));
   }
   vec3 cur = sum / max(ws, 1e-4);
+  soft /= wb;
   // (no small pixel near this full-size one: the softest guess is still the 3 x 3's own)
   // where was this point a frame ago
   vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, GENESIS_NDC_NEAR, 1.0);
@@ -105,7 +107,7 @@ void main() {
   vec4 pc = sky ? uToPrevSky * vec4(ray, 0.0) : uToPrev * vec4(ray * zMin, 1.0);
   vec2 puv = pc.xy / max(pc.w, 1e-6) * 0.5 + 0.5;
   float n = 0.0;
-  vec3 o = cur;
+  vec3 o = soft;
   if (uValid > 0.5 && pc.w > 0.0 && all(greaterThanEqual(puv, vec2(0.0))) && all(lessThanEqual(puv, vec2(1.0)))) {
     vec4 h = histAt(puv);
     vec3 hc = ycc(squash(h.rgb));
@@ -120,9 +122,13 @@ void main() {
     vec3 held = over > 1.0 ? ctr + dv / over : hc;
     n = h.a * 32.0;
     // what had to be pulled in starts counting afresh, by how far it was out
-    n *= 1.0 / (1.0 + max(over - 1.0, 0.0) * 3.0);
-    n = min(n, mix(24.0, 9.0, clamp(moved, 0.0, 1.0)));
-    o = mix(held, cur, conf / (n + conf));
+    n *= 1.0 / (1.0 + max(over - 1.0, 0.0) * mix(3.0, 10.0, clamp(moved, 0.0, 1.0)));
+    n = min(n, mix(24.0, 7.0, clamp(moved, 0.0, 1.0)));
+    // where little history stands, this frame is taken smoothly (one small pixel's own colour there drew combs along
+    // branches in a pan) and with a full frame's weight, however far its nearest sample lies
+    float young = 1.0 - smoothstep(1.0, 5.0, n);
+    conf = mix(conf, 1.0, young * clamp(moved, 0.0, 1.0));
+    o = mix(held, mix(cur, soft, young), conf / (n + conf));
   }
   gl_FragColor = vec4(unsquash(clamp(rgb(o), 0.0, 0.9995)), min(n + conf, 31.0) / 32.0);
 }

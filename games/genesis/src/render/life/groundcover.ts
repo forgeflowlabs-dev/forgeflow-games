@@ -31,7 +31,7 @@ import { CROP_TYPES, cropClump, fallenLog, flowerClump, grassTuft, mushrooms, st
 import { treeGeometry } from '../gen/treegen.ts';
 import { BASE_PACK } from '../../data/index.ts';
 import type { BufferGeometry } from 'three';
-import { leafClusterTexture } from '../gen/leaftex.ts';
+import { leafUniform } from '../gen/leaftex.ts';
 import { LAZY_POOLS, makeVegMaterial, PLANT_PROBE, PLANT_REGISTRY_LISTENERS, whiteColors } from './vegetation.ts';
 
 /** PERF s15 cut #8 (vegetation.ts LAZY_POOLS): a ground cover pool starts at this many instances and doubles to its cap */
@@ -217,7 +217,7 @@ export class GroundCover {
   constructor(shared: Record<string, IUniform>) {
     this.group.name = 'groundcover';
     this.group.matrixAutoUpdate = false;
-    const leafTex = { value: leafClusterTexture() };
+    const leafTex = leafUniform();
     const mat = makeVegMaterial(shared, this.fade, leafTex);
     this.group.add(this.near, this.far);
     // far crop rows: the crop clumps with their own fade band

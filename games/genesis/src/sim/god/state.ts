@@ -384,6 +384,8 @@ export interface RelState {
   moments?: MomentsState;
   /** stage 1 (mercy.ts): "<planet>:<settlement>" -> the act that lies over the town and how many it may still take */
   mercy?: Record<string, { act: string; n: number; may: number; dead: number; until: number; sick?: true }>;
+  /** stage 1 (consequences.ts): what the god's spells still do to the towns they touched */
+  uses?: { id: string; p: number; s: number; until: number; d?: number }[];
 }
 
 /** a choice put to the god (moments.ts): the kind (and its form), the town, who it is about, its own numbers and its words */

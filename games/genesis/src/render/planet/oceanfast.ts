@@ -53,7 +53,7 @@ const SEAMOLD = CUT.has('seamold');
 const FOAMOLD = CUT.has('foamold');
 /** (stage 1, item 6) whitecaps on the wave tops, in patches, in any wind (`?stormcaps=0` = a gale's sea white all over) */
 const STORMCAPS = SEA_PIX && perfSwitch('stormcaps');
-/** (stage 1, item 6) the water's edge eaten by noise as far as ~5 m of bank (`?shorebite=0` = ruler-straight where the cells are) */
+/** (stage 1, item 6) the water's edge eaten by noise as far as ~3 m of bank (`?shorebite=0` = ruler-straight where the cells are) */
 const SHOREBITE = perfSwitch('shorebite');
 /** (s25b) `wshade3=ssrold`: s25's SSR loop (texture() taps, hit handling inside the loop), for A/B */
 const SSROLD = CUT.has('ssrold');
@@ -761,11 +761,11 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   ${SHOREBITE ? `// (stage 1, item 6) NO RULER-STRAIGHT BANK. Where the ground beside the water is not above it (a pond's lip, a river's
   // flood bank) the sheet is tilted under the ground inside one cell, and its edge ran along the cells' triangles: hexagon
   // ponds, parallelogram lakes. The sheet's last few metres are eaten by the 16 / 8 / 4 m noise of the tap above, as far
-  // as the water's own slope says ~5 m of bank is: up to 5 m of wet ground shows where the knife cut was
+  // as the water's own slope says ~3 m of bank is (1 m on a river, which must not be pinched off): wet ground shows where the knife cut was
   float bite = 0.0;
   {
     vec3 gd = (cross(gF3Py, cg) * dFdx(vDepth) + cross(cg, gF3Px) * dFdy(vDepth)) / max(dot(cg, cg), 1e-20);
-    if (edgeOn) bite = min(min(length(gd), 0.4) * 5.0, 0.6) * clamp(0.5 + nE.x * 1.1 + nE.y * 0.7 + nE.z * 0.35, 0.0, 1.0);
+    if (edgeOn) bite = min(min(length(gd), 0.4) * 3.0, 0.25) * (1.0 - 0.6 * riverK) * clamp(0.5 + nE.x * 1.1 + nE.y * 0.7 + nE.z * 0.35, 0.0, 1.0);
   }` : 'const float bite = 0.0;'}
   float shore = 0.0;
   if (shoreOn) {

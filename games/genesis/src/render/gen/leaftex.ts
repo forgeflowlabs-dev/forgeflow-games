@@ -9,8 +9,9 @@
 // Tree meshes (render/gen/treegen.ts) map card corners into a tile with atlasUV(). The canvas is flipped on upload
 // (three's default), which atlasUV accounts for. The alpha-tested cards are sharpened in the vegetation shader.
 
-import { CanvasTexture, LinearMipmapLinearFilter, LinearFilter, SRGBColorSpace, type Texture } from 'three';
+import { CanvasTexture, LinearMipmapLinearFilter, LinearFilter, SRGBColorSpace, type IUniform, type Texture } from 'three';
 import { Rng } from '../../sim/core/rng.ts';
+import { SCAN_UNIFORMS } from './scans.ts';
 
 export const LEAF_TILE = { spray: 0, smallSpray: 1, needles: 2, frond: 3 } as const;
 const TILE = 256;
@@ -248,4 +249,14 @@ export function leafClusterTexture(): Texture | null {
   t.anisotropy = 4;
   cached = t;
   return t;
+}
+
+/**
+ * The atlas as the plant materials' one shared uniform: the painted one until the photographed one (scans.ts, pack
+ * 'leaves': the same tiles, feet and mean colours at 1024 px a tile) is on the graphics card.
+ */
+export function leafUniform(): IUniform<Texture | null> {
+  const u = SCAN_UNIFORMS.uScanLeaf as IUniform<Texture | null>;
+  u.value ??= leafClusterTexture();
+  return u;
 }

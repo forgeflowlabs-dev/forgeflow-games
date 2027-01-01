@@ -193,7 +193,7 @@ FFloor forestFloor(vec3 P, vec3 up, float fw, float cover, float shrub, float mo
   vec3 clusterC = mix(ff_leafCol(cid, autumn, winter), duff * (0.75 + 0.5 * cid), needle);
   clusterC = mix(clusterC, dryT * (0.8 + 0.4 * cid), tropic);
   // soft round mats around each cell's point (Voronoi polygons with hard borders read as a patchwork)
-  float aCl = ff_aa(fw, 0.35) * (1.0 - smoothstep(0.18, 0.47, cf1 + 0.08 * snoise(P * 6.0 + 1.7)));
+  float aCl = scG ? 0.0 : ff_aa(fw, 0.35) * (1.0 - smoothstep(0.18, 0.47, cf1 + 0.08 * snoise(P * 6.0 + 1.7)));
   col = mix(col, mix(col, clusterC, 0.6), aCl);
   col = mix(col, mix(litMean, ff_leafCol(0.1, autumn, winter), 0.5) * 1.15, drift * 0.45);
   col = mix(col, humus * 1.1, wetDark * 0.6);
@@ -209,7 +209,15 @@ FFloor forestFloor(vec3 P, vec3 up, float fw, float cover, float shrub, float mo
   float h = 0.0;
   float rough = 0.86;
   // ── leaves (four overlapping layers, ~8–12 cm) / needles ──
-  float aLeaf = ff_aa(fw, 0.1);
+#ifdef SCANS
+  // photographed litter: fallen leaves under broadleaves, a mat of needles under conifers, in the floor's own colours
+  if (scG) {
+    vec3 lp = scan2(SC_LEAVES, SC_NEEDLES, smoothstep(0.3, 0.7, needle));
+    col *= lp;
+    h += scRel(lp) * mix(0.007, 0.004, needle);
+  }
+#endif
+  float aLeaf = scG ? 0.0 : ff_aa(fw, 0.1);
   if (aLeaf > 0.0 && needle < 0.95) {
     float lsz = 1.0 + 0.15 * autumn;
     // bottom to top: each layer covers the ones below, which are ~10 % darker each (shade between leaves)
@@ -234,7 +242,7 @@ FFloor forestFloor(vec3 P, vec3 up, float fw, float cover, float shrub, float mo
     h += leafH * k;
   }
   float aNeedle = ff_aa(fw, 0.02);
-  if (needle > 0.05) {
+  if (needle > 0.05 && !scG) {
     // needle duff: mats of streaks with random orientation per ~25 cm mat
     vec3 fp; float f1, id;
     ff_cells(P * 4.0, fp, f1, id);
@@ -400,6 +408,7 @@ float ff_canopy(vec3 P, vec3 up, vec3 Nb, float muS) {
 vec3 soilDetail(vec3 P, float fw) {
   vec3 fp; float f1, id;
   float alb = 1.0, bump = 0.0;
+  if (scG) return vec3(1.0, 0.0, 0.0);
   // the cell lookups are domain-warped (a 0.5–2 m wander), so the clods lose the blotchy repeat of a cell grid; the
   // albedo swings stay small (±5 %, value only: at ±12–24 % with a flat per-cell shift the bare ground read as a desert
   // camouflage print of pale and dark blotches at 15 m) — the clods read by their shading (bump), not their paint
@@ -437,9 +446,9 @@ vec3 sandDetail(vec3 P, vec3 up, float fw) {
   float warp = snoise(P * 0.35) * 3.0;
   float ph1 = fract(dot(P, wind) / 0.6 + warp * 0.16);
   float r1 = (smoothstep(0.0, 0.8, ph1) - smoothstep(0.8, 1.0, ph1)) * 2.0 - 1.0;
-  r1 *= ff_aa(fw, 0.6);
-  float r2 = sin(dot(P, wind + side * 0.3) * 6.2831853 / 0.13 + warp * 2.0 + snoise(P * 2.1) * 2.0) * ff_aa(fw, 0.13);
-  float streak = snoise(vec3(dot(P, side) * 1.8, dot(P, wind) * 0.12, 3.7)) * ff_aa(fw, 0.5);
+  r1 *= scG ? 0.0 : ff_aa(fw, 0.6);
+  float r2 = scG ? 0.0 : sin(dot(P, wind + side * 0.3) * 6.2831853 / 0.13 + warp * 2.0 + snoise(P * 2.1) * 2.0) * ff_aa(fw, 0.13);
+  float streak = scG ? 0.0 : snoise(vec3(dot(P, side) * 1.8, dot(P, wind) * 0.12, 3.7)) * ff_aa(fw, 0.5);
   // megaripples (~2.5 m) and long wind streaks (~4 m wide, tens of metres long): what still reads from 30–150 m
   float ph3 = fract(dot(P, wind) / 2.5 + warp * 0.05 + snoise(P * 0.08) * 0.6);
   float r3 = ((smoothstep(0.0, 0.75, ph3) - smoothstep(0.75, 1.0, ph3)) * 2.0 - 1.0) * ff_aa(fw, 2.5);
@@ -504,7 +513,7 @@ vec4 swardDetail(vec3 P, float fw, float NdV) {
     // along their length — the fibrous grain of a sward at 2–6 pixels from a god's height
     // (they hand over to the tufts below as those resolve: drawn over resolved tufts at 8+ px, from 30 m on a 1280-wide
     // view, the ridged bundles curled into worm-like swirls — combed fur, not a sward)
-    float aC = sw_aa(fw, 0.28) * (1.0 - 0.8 * sw_aa(fw, 0.14));
+    float aC = scG ? 0.0 : sw_aa(fw, 0.28) * (1.0 - 0.8 * sw_aa(fw, 0.14));
     if (aC > 0.0) {
       float kA = 1.0 - abs(snoise(PA * vec3(3.6, 1.1, 3.6) + 71.0));
       float kB = 1.0 - abs(snoise(PB * vec3(3.6, 1.1, 3.6) + 83.0));
@@ -514,7 +523,7 @@ vec4 swardDetail(vec3 P, float fw, float NdV) {
       tip += max(clump, 0.0) * 0.5 * aC;
       gap += max(-clump, 0.0) * 0.55 * aC;
     }
-    float a3 = sw_aa(fw, 0.2);
+    float a3 = scG ? 0.0 : sw_aa(fw, 0.2);
     if (a3 > 0.0) {
       float fA = snoise(PA * vec3(7.0, 1.3, 7.0) + 13.0);
       float fB = snoise(PB * vec3(7.0, 1.3, 7.0) + 23.0);
@@ -524,7 +533,7 @@ vec4 swardDetail(vec3 P, float fw, float NdV) {
     }
     // blades (~1.5 cm x 20 cm, combed along the same lean): lit blades over darker ones beneath, and the soil showing
     // in small specks where the sward is thin — only near the eye (nearB), where the tuft cells were the cobbles
-    float nearB2 = sw_aa(fw, 0.03);
+    float nearB2 = scG ? 0.0 : sw_aa(fw, 0.03);
     if (nearB2 > 0.0) {
       float bA = snoise(PA * vec3(46.0, 4.5, 46.0) + 101.0);
       float bB = snoise(PB * vec3(46.0, 4.5, 46.0) + 113.0);
@@ -542,7 +551,7 @@ vec4 swardDetail(vec3 P, float fw, float NdV) {
   // cells, meadowTint) resolved there into a lattice of lit cobbles with dark rims — a teal cellular pavement round
   // every villager seen from the walk / photo eye. They hand over to combed blades and specks of soil between them
   float nearB = sw_aa(fw, 0.03);
-  float a1 = sw_aa(fw, 0.14) * (1.0 - 0.85 * nearB);
+  float a1 = scG ? 0.0 : sw_aa(fw, 0.14) * (1.0 - 0.85 * nearB);
   if (a1 > 0.0) {
     vec3 fp; float f1, id;
     ff_cells(P * 7.0 + vec3(snoise(P * 1.3 + 4.0), snoise(P * 1.3 + 8.0), snoise(P * 1.3 + 12.0)) * 0.45, fp, f1, id);
@@ -552,7 +561,7 @@ vec4 swardDetail(vec3 P, float fw, float NdV) {
     bump += (tuft - 0.4) * 0.03 * a1;
     gap = max(gap, (1.0 - tuft) * a1);
   }
-  float a0 = sw_aa(fw, 0.05);
+  float a0 = scG ? 0.0 : sw_aa(fw, 0.05);
   if (a0 > 0.0) val *= 1.0 + 0.16 * snoise(P * vec3(22.0, 9.0, 22.0)) * a0;
   float graze = 1.0 - clamp(NdV, 0.0, 1.0);
   graze *= graze;
@@ -591,7 +600,7 @@ vec3 meadowTint(vec3 g, vec3 P, float fw, float moist, float autumn, float winte
   // the sward's own grain: clumps (~0.35 m) and tussocks (~1.1 m), each a lit crown with a shaded gap round it —
   // rounded and anti-aliased by the footprint, mean-preserving. Soft noise alone left the turf out of focus at 10–80 m
   // next to crisp houses and trees (a smeared, low-resolution look)
-  if (fw < 0.5) {
+  if (fw < 0.5 && !scG) {
     vec3 fp; float f1, id;
     ff_cells(P * 2.8 + warpV * 0.3 + 5.0, fp, f1, id);
     float c1 = smoothstep(0.62, 0.18, f1) - 0.42;

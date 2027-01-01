@@ -21,6 +21,7 @@
     {"id": "refusal.conservative", "kind": "god", "weight": 1, "text": ["The elders of {settlement} said the old ways were enough, and refused {knowledge}."]},
     {"id": "refusal.grasp", "kind": "god", "weight": 1, "text": ["{settlement} heard of {knowledge} but could not grasp it: they lack what it rests on."]},
     {"id": "refusal.gift", "kind": "god", "weight": 1, "text": ["{settlement} would not touch the gift of {item}. They left it to rot.", "The {people} of {settlement} smashed the {item} the god sent them."]},
+    {"id": "use", "kind": "god", "weight": 1, "text": ["{text}"]},
     {"id": "gift.accepted", "kind": "god", "weight": 1, "text": ["{item} fell from the sky into {settlement}, and the {people} gave thanks.", "The god sent {item} to {settlement}."]},
     {"id": "loss", "kind": "loss", "weight": 3, "text": ["The secret of {knowledge} died with {agent} of {settlement}.", "When {agent} died, {settlement} forgot {knowledge}. Nobody had written it down."]},
     {"id": "loss.burned", "kind": "loss", "weight": 3, "text": ["The library of {settlement} burned, and the knowledge of {knowledge} with it.", "{knowledge} burned with the books of {settlement}."]},

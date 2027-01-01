@@ -240,9 +240,21 @@ function growBranching(rng: Rng, P: GrowParams): Skeleton {
 
 // ───────────────────────────── mesh parts ─────────────────────────────
 
+/**
+ * (lane surfaces) the bark picture of the kind being built (scans.ts, pack 'bark': 0 oak, 1 pine, 2 birch, 3 smooth), and
+ * the height (m) a unit tree usually stands at, which sets how often the picture goes round a stem. The layer rides in the
+ * otherwise unused aLeafUv of bark: u = 8 x layer + 1 + turns round the stem (whole at the seam), v along it, same scale.
+ */
+let barkLayer = 0;
+const BARK_OF: Partial<Record<TreeKind, number>> = { conifer: 1, birch: 2, tropical: 3, palm: 3, datepalm: 3, baobab: 3, fig: 3, cactus: 3, dead: 3, burnt: 1 };
+const BARK_H = 11;
+
 /** a tapered tube along a path, with a rotation-minimising frame (no twisting at bends) */
 function tube(m: MeshBuilder, pts: Vector3[], radii: number[], sides: number, bark: RGB, w0: number, w1: number, aoBase = 0.6, ringK?: number[]): void {
   const rings: number[][] = [];
+  const rm = Math.max(1e-3, radii.reduce((a, b) => a + b, 0) / radii.length);
+  const turns = Math.max(1, Math.min(4, Math.round(2 * Math.PI * rm * BARK_H)));
+  let along = pts[0].x * 7.3 + pts[0].z * 11.9; // (each limb starts elsewhere on the picture)
   let u = new Vector3();
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
@@ -254,19 +266,21 @@ function tube(m: MeshBuilder, pts: Vector3[], radii: number[], sides: number, ba
     // ambient occlusion: dark low on the trunk and where the limbs leave it
     const ao = Math.min(1, aoBase + 0.4 * Math.min(1, (p.y + 0.06) * 3));
     const ring: number[] = [];
-    for (let s = 0; s < sides; s++) {
+    if (i > 0) along += (p.distanceTo(pts[i - 1]) * turns) / (2 * Math.PI * rm);
+    // (the seam's vertex twice: the picture's turn ends there)
+    for (let s = 0; s <= sides; s++) {
       const a = (s / sides) * Math.PI * 2;
       const nx = u.x * Math.cos(a) + v.x * Math.sin(a), ny = u.y * Math.cos(a) + v.y * Math.sin(a), nz = u.z * Math.cos(a) + v.z * Math.sin(a);
       // bark streaks: a little per-side variation so trunks are not flat-coloured cylinders
-      const streak = (0.88 + 0.24 * (((s * 7 + i * 3) % 5) / 4)) * (ringK ? ringK[i] : 1);
+      const streak = (0.88 + 0.24 * ((((s % sides) * 7 + i * 3) % 5) / 4)) * (ringK ? ringK[i] : 1);
       const r = radii[i];
-      ring.push(m.vert(p.x + nx * r, p.y + ny * r, p.z + nz * r, nx, ny, nz, bark[0] * ao * streak, bark[1] * ao * streak, bark[2] * ao * streak, w0 + (w1 - w0) * t));
+      ring.push(m.vert(p.x + nx * r, p.y + ny * r, p.z + nz * r, nx, ny, nz, bark[0] * ao * streak, bark[1] * ao * streak, bark[2] * ao * streak, w0 + (w1 - w0) * t, 8 * barkLayer + 1 + turns * (s / sides), along));
     }
     rings.push(ring);
   }
   for (let i = 0; i < rings.length - 1; i++) {
     for (let s = 0; s < sides; s++) {
-      const a = rings[i][s], b = rings[i][(s + 1) % sides], c = rings[i + 1][s], d = rings[i + 1][(s + 1) % sides];
+      const a = rings[i][s], b = rings[i][s + 1], c = rings[i + 1][s], d = rings[i + 1][s + 1];
       m.tri(a, b, d); m.tri(a, d, c);
     }
   }
@@ -1105,6 +1119,7 @@ export function treeGeometry(kind: TreeKind, lod: number, variant = 0): BufferGe
   const key = `${kind}|${lod}|${variant}`;
   let g = cache.get(key);
   if (g) return g;
+  barkLayer = BARK_OF[kind] ?? 0;
   switch (kind) {
     case 'conifer': g = conifer(lod, variant); break;
     case 'palm': g = palm(lod, variant); break;

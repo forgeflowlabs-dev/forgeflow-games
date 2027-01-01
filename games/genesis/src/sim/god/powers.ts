@@ -15,6 +15,7 @@ import type { CommandRegistry, Args } from './commands.ts';
 import { witnessCounter } from '../people/culture.ts';
 import { godAct, restraintCheck } from './belief.ts';
 import { actor } from './util.ts';
+import { useAfter } from './consequences.ts';
 import { chargeCheck, chargeCommit, reachPowerView, type Charge } from './reach.ts';
 
 /** parameters every command understands without declaring them (places, the world, the actor) */
@@ -229,6 +230,8 @@ export function installPowerHooks(reg: CommandRegistry): void {
     if (!res.ok || PLUMBING.has(cmd.k)) return;
     try {
       u.god.stat('acts');
+      // what the act does to the people's lives (consequences.ts): the player's own acts, and no deed an answer sends of itself
+      if (actor(cmd) === 0 && !outer.includes(true)) useAfter(u, cmd, p, gatePower(u.content, cmd)?.id, a, res);
       // the handler let people see it already: nothing more to do
       if (witnessCounter.n !== mark) return;
       const pw = powerOf(u.content, cmd);

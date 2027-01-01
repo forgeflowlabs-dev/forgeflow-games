@@ -146,7 +146,7 @@ test('a frame every 1.7 seconds: the next bar is always written before the last 
   for (let k = 0; k < 70; k++) {
     const t = k * 1.7;
     ctx.currentTime = t;
-    for (const p of a.music.players as { nextBar: number }[]) if (t > 20) { seen++; if (p.nextBar < t) dry++; }
+    for (const p of a.music.players.values() as Iterable<{ nextBar: number }>) if (t > 20) { assert.ok(p.nextBar > 0, 'a bar is written'); seen++; if (p.nextBar < t) dry++; }
     a.setListener({ pos: [0, 0, R * 4], quat: [0, 0, 0, 1] }, 0, R * 3);
     a.update(v, 1.7);
   }

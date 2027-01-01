@@ -44,7 +44,9 @@ import { groundHeight } from '../../sim/grid/surface.ts';
 import { hash32, hashFloat } from '../../sim/core/rng.ts';
 import { SHRUB_KINDS, TREE_KINDS, treeGeometry, type TreeKind } from '../gen/treegen.ts';
 import { BASE_PACK } from '../../data/index.ts';
-import { leafClusterTexture } from '../gen/leaftex.ts';
+import { leafClusterTexture, leafUniform } from '../gen/leaftex.ts';
+import { SCAN_UNIFORMS } from '../gen/scans.ts';
+import { SCANS } from '../planet/scanground.ts';
 import { NOISE_GLSL } from '../shaders/noise.glsl.ts';
 import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
@@ -385,6 +387,7 @@ uniform vec2 uCloudShell;
 uniform float uCloudOn;
 uniform vec3 uNightAmbient;
 uniform sampler2D uLeafTex;
+${SCANS ? '#define SCANS\nuniform mediump sampler2DArray uScanBark;\nuniform float uScanBarkOn;' : ''}
 varying vec3 vBodyPos;
 varying float vLeaf;
 varying vec2 vLeafUv;
@@ -520,6 +523,7 @@ export function makeVegMaterial(shared: Record<string, IUniform>, fade: IUniform
     shader.uniforms.uFarBand = FAR_BAND;
     shader.uniforms.uPxPerRad = PX_PER_RAD;
     shader.uniforms.uLeafTex = leafTex;
+    if (SCANS) { shader.uniforms.uScanBark = SCAN_UNIFORMS.uScanBark; shader.uniforms.uScanBarkOn = SCAN_UNIFORMS.uScanBarkOn; }
     shader.uniforms.uWindK = WIND_K;
     shader.uniforms.uLodBand = LOD_BAND;
     shader.uniforms.uGodWind = GOD_WIND;
@@ -594,10 +598,26 @@ ${OCC_FADE ? `    nearK = max(nearK, smoothstep(0.1, 0.8, vOccK));
   float barkAA = 1.0 - smoothstep(0.02, 0.12, vegFw);
   // (deep fissures between raised plates, broken by a finer octave: the furrows at ±15 % read at 4 m as a smooth
   // grey cylinder beside the villager)
-  float barkH = abs(snoise(vec3(vLocalP.x * 55.0, vLocalP.y * 5.0, vLocalP.z * 55.0)));
+  float barkH = 0.5, barkTex = 0.92;
+  vec3 barkPic = vec3(1.0);
+#ifdef SCANS
+  // (lane surfaces) photographed bark of the tree's kind, one read in place of the two noises below
+  vec2 bDx = dFdx(vLeafUv), bDy = dFdy(vLeafUv);
+  if (uScanBarkOn > 0.5) {
+    if (barkAA > 0.001 && vLeaf < 0.5) {
+      float bl = floor(vLeafUv.x * 0.125);
+      barkPic = textureGrad(uScanBark, vec3(vLeafUv, clamp(bl, 0.0, 3.0)), bDx, bDy).rgb * 4.0;
+      barkH = clamp(dot(barkPic, vec3(0.25, 0.65, 0.1)) * 0.5, 0.0, 1.2);
+      barkPic = mix(vec3(1.0), barkPic, barkAA);
+    }
+  } else
+#endif
+  {
+  barkH = abs(snoise(vec3(vLocalP.x * 55.0, vLocalP.y * 5.0, vLocalP.z * 55.0)));
   float barkF = barkAA > 0.001 && vLeaf < 0.5 ? snoise(vec3(vLocalP.x * 160.0, vLocalP.y * 22.0, vLocalP.z * 160.0)) : 0.0;
   barkH = smoothstep(0.0, 0.5, barkH) * (0.8 + 0.2 * barkF);
-  float barkTex = mix(0.92, 0.5 + 0.68 * barkH, barkAA);
+  barkTex = mix(0.92, 0.5 + 0.68 * barkH, barkAA);
+  }
   // ground-cover stones (aCard 0.1) are not bark: no furrows, no bark clamp, no trunk-base soil
   bool isStone = vCard > 0.05 && vCard < 0.2;
   diffuseColor.rgb *= vCard > 0.5 || isStone ? 1.0 : mix(barkTex, leafTex, vLeaf);
@@ -608,7 +628,7 @@ ${OCC_FADE ? `    nearK = max(nearK, smoothstep(0.1, 0.8, vOccK));
     diffuseColor.rgb = max(vec3(0.0), vec3(barkL) + (diffuseColor.rgb - barkL) * 1.6);
   }
   // no bark is paler than weathered grey wood (bright trunks read as white posts in the sun)
-  if (vLeaf < 0.5 && !isStone) diffuseColor.rgb = min(diffuseColor.rgb, vec3(0.24, 0.22, 0.2));
+  if (vLeaf < 0.5 && !isStone) diffuseColor.rgb = min(diffuseColor.rgb, vec3(0.24, 0.22, 0.2)) * barkPic;
   // trunk bases sink into the ground: soil, moss and shade creep up the lowest metre instead of a clean cut
   if (vLeaf < 0.5 && !isStone) {
     float baseW = 1.0 - smoothstep(-0.01, 0.045, vLocalY);
@@ -980,7 +1000,7 @@ export class Vegetation {
     this.shared = shared;
     this.group.name = 'vegetation';
     this.group.matrixAutoUpdate = false;
-    const leafTex: IUniform = { value: leafClusterTexture() };
+    const leafTex = leafUniform();
     this.group.add(this.nearGroup, this.farGroup);
     this.nearGroup.matrixAutoUpdate = false; this.farGroup.matrixAutoUpdate = false;
     this.nearGroup.name = 'vegetation-near'; this.farGroup.name = 'vegetation-far';
@@ -990,7 +1010,7 @@ export class Vegetation {
     const depthUniforms = { uTime: shared.uTime, uWindDir: shared.uWindDir, uLeafTex: leafTex, uCamBody: shared.uCamBody, uBodyToView: shared.uBodyToView, uFade: this.fade, uWindK: WIND_K, uLodBand: LOD_BAND, uGodWind: GOD_WIND, uFarOn: this.farOn, uFarBand: FAR_BAND, uPxPerRad: PX_PER_RAD, uFarHulls: FAR_HULLS };
     this.farDepth = orthoDepth(new ShaderMaterial({ vertexShader: VEG_DEPTH_VERT, fragmentShader: VEG_DEPTH_FRAG, uniforms: depthUniforms, colorWrite: false, side: DoubleSide, defines: { VEG_FAR: '' } }));
     // the far hulls' table (once per page: the leaf atlas' tile colours are the same for every world)
-    farTable ??= farHullTable(KINDS, VARIANTS, (k) => SHRUB_KINDS.includes(k) || k === 'kelp', leafTex.value as Texture | null);
+    farTable ??= farHullTable(KINDS, VARIANTS, (k) => SHRUB_KINDS.includes(k) || k === 'kelp', leafClusterTexture());
     FAR_HULLS.value = farTable.tex;
     if (mode) this.cull = this.makeCull(depthUniforms);
     if (mode === 1) return;

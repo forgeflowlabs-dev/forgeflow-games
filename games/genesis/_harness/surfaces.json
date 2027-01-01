@@ -1,0 +1,975 @@
+{
+ "layers": [
+  {
+   "group": "ground",
+   "id": "turf",
+   "own": {
+    "store": "forgeflow-private-scans-10",
+    "dir": "surface/lawn_grass_sbykrmp0",
+    "tile": [
+     1.1,
+     1.1
+    ],
+    "files": {
+     "base": "dddf3681d93c45d3277b712e2471212380c489b045e7355a7ee1b45ea4c569ad",
+     "height": "3af9d9793e6ac34f19213240dd5e0ac201bd127c6be64ac29e7276e1f695024c"
+    },
+    "relief": 0.2,
+    "hp": 0.9,
+    "gain": 0.75
+   },
+   "open": {
+    "polyhaven": "leafy_grass",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_diff_2k.jpg",
+      "sha256": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_disp_2k.jpg",
+      "sha256": "de34be0f135a3c92fe6e55cca9501a4cc40e02e84de9cc4c7fefded1da5bd3f3"
+     }
+    },
+    "tile": [
+     1.6,
+     1.6
+    ],
+    "relief": 0.25,
+    "hp": 0.9
+   }
+  },
+  {
+   "group": "ground",
+   "id": "straw",
+   "own": {
+    "store": "forgeflow-private-scans-18",
+    "dir": "surface/grass_dried_olrhw0",
+    "tile": [
+     1.1,
+     1.1
+    ],
+    "files": {
+     "base": "fa56d855a727703287723767d884b61ec681069ed465320995da33650789b06d",
+     "height": "e7c27f6c25ed96885272002c103d06fa4732309b101801e0ccbc4c8af336efb7"
+    },
+    "relief": 0.12,
+    "hp": 0.9,
+    "gain": 0.75
+   },
+   "open": {
+    "polyhaven": "withered_grass",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/withered_grass/withered_grass_diff_2k.jpg",
+      "sha256": "0cf0fca68cbf4277199a2b9b7b3a8013357e4087247b1367f86d4a53b4fafa7e"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/withered_grass/withered_grass_disp_2k.jpg",
+      "sha256": "2e9ade0a66c6d6b9990ce19ead20b155e1aed7969e4e86f8210fc7595dd2983d"
+     }
+    },
+    "tile": [
+     1.6,
+     1.6
+    ],
+    "relief": 0.3,
+    "hp": 0.9
+   }
+  },
+  {
+   "group": "ground",
+   "id": "needles",
+   "own": {
+    "store": "forgeflow-private-scans-22",
+    "dir": "surface/pine_forest_floor_wjxsbax",
+    "tile": [
+     1.6,
+     1.6
+    ],
+    "files": {
+     "base": "7a508a4bb5fc05db52bf119a2e2d8ff05b80977daf6c1ecc102c5d285d736522",
+     "height": "dc88f0fa40943ec72cff18052ccbb4bb6e21b63fd08e01918d83770289226ca6"
+    },
+    "relief": 0.12,
+    "hp": 0.9,
+    "gain": 0.75
+   },
+   "open": {
+    "polyhaven": "forrest_ground_03",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_03/forrest_ground_03_diff_2k.jpg",
+      "sha256": "187a8e33773473939c0e85b5e10ae94eb9e8d91463ab8b74e122d833d2d84dc6"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_03/forrest_ground_03_disp_2k.jpg",
+      "sha256": "306710e18fb0bd35ef74ee5931d3781373ea5c870409b2084b5da0801cd23da5"
+     }
+    },
+    "tile": [
+     1.8,
+     1.8
+    ],
+    "relief": 0.25,
+    "hp": 0.9
+   }
+  },
+  {
+   "group": "ground",
+   "id": "leaves",
+   "own": {
+    "store": "forgeflow-private-scans-18",
+    "dir": "surface/moist_fallen_leaves_rmqlw0p0",
+    "tile": [
+     0.9,
+     0.9
+    ],
+    "files": {
+     "base": "cddc0bdb61c46a3c63d5c0c6de668e7f962b86256a8f635bab38a7e34753e8dc",
+     "height": "8e383c2ec1cdb2ee7902542ce9ad61268bd1daa57f73c7507a80af2e88f406e3"
+    },
+    "relief": 0.15,
+    "hp": 0.85,
+    "gain": 0.8
+   },
+   "open": {
+    "polyhaven": "dry_decay_leaves",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_decay_leaves/dry_decay_leaves_diff_2k.jpg",
+      "sha256": "4dc7dde86f3db0df3566ca0ae77390000e979db31fbdc861796d2e516e6ad04e"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_decay_leaves/dry_decay_leaves_disp_2k.jpg",
+      "sha256": "cd2461f31eeeb6b360bc9dcdcb745d56b3cb489992c344b7142ef9e672e8ecbb"
+     }
+    },
+    "tile": [
+     2.0,
+     2.0
+    ],
+    "relief": 0.2,
+    "hp": 0.85
+   }
+  },
+  {
+   "group": "ground",
+   "id": "soil",
+   "own": {
+    "store": "forgeflow-private-scans-7",
+    "dir": "surface/dark_soil_scmlbap0",
+    "tile": [
+     1.0,
+     1.0
+    ],
+    "files": {
+     "base": "f59f3acc40c6b795736aa0940f6c8d8cea0e87293230e887c85426ce4ea083e8",
+     "height": "8305d88c74e005de427acc53d061a36e20d80dbc04b78034e4e37a88deadcdb1"
+    },
+    "relief": 0.25,
+    "hsigma": 0.03,
+    "hp": 1,
+    "sigma": 0.06,
+    "sat": 0.6,
+    "gain": 0.55
+   },
+   "open": {
+    "polyhaven": "farm_soil",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/farm_soil/farm_soil_diff_2k.jpg",
+      "sha256": "c86b4e3e86218fb06efb69691a7fe25a61dab82fb0967542b33fbd5cacc5ddc0"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/farm_soil/farm_soil_disp_2k.jpg",
+      "sha256": "f277195afc454eeecdcd9da51486defdc7a6021828dee0a8ee430c456c1701b6"
+     }
+    },
+    "tile": [
+     2.0,
+     2.0
+    ],
+    "relief": 0.25,
+    "hp": 0.9
+   }
+  },
+  {
+   "group": "ground",
+   "id": "gravel",
+   "own": {
+    "store": "forgeflow-private-scans-7",
+    "dir": "surface/gravel_on_soil_okosdmp0",
+    "tile": [
+     1.5,
+     1.5
+    ],
+    "files": {
+     "base": "c7aeb59b8d8af6654b07922762329f4ad6ca6dd90b9ee13bc86859e017323e4c",
+     "height": "cf6e0aeebfdc605117c79c5b6b9515698fb95d9e8906d440d125da19f28043c1"
+    },
+    "relief": 0.25,
+    "hp": 0.9
+   },
+   "open": {
+    "polyhaven": "rocky_trail",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_diff_2k.jpg",
+      "sha256": "5434c6377a0b74be356c6f1f0a13842a38111a3dcec9934bf74f7c6f6396c54b"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_disp_2k.jpg",
+      "sha256": "965df3124aa534c25ea13d3e652e64c25897d13361e91914bddd845b0a768bcb"
+     }
+    },
+    "tile": [
+     2.0,
+     2.0
+    ],
+    "relief": 0.25,
+    "hp": 0.9
+   }
+  },
+  {
+   "group": "ground",
+   "id": "sand",
+   "own": {
+    "store": "forgeflow-private-scans-3",
+    "dir": "surface/rippled_sand_vd3lecfs",
+    "tile": [
+     2.6,
+     2.6
+    ],
+    "files": {
+     "base": "79d8625719402773f7713ba8671f75a21cffdcd79e8d448e177b22ffb0364c26",
+     "height": "34ccd418a98000be11074c64b3b1b7ae072cd87f7607f7c7cd7ca38c1ea5849b"
+    },
+    "relief": 0.16,
+    "hp": 0.9
+   },
+   "open": {
+    "polyhaven": "aerial_beach_01",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_diff_2k.jpg",
+      "sha256": "1803d7e2861b304bea6d2e124dcd4c657fcb93843b84c17bb2db98ce48a87e4e"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_disp_2k.jpg",
+      "sha256": "73c4795adc4232511b1810995eb6740295ff6d713df5b57573f9413565231f20"
+     }
+    },
+    "tile": [
+     4,
+     4
+    ],
+    "relief": 0.14,
+    "hp": 0.9
+   }
+  },
+  {
+   "group": "ground",
+   "id": "cliff",
+   "own": {
+    "store": "forgeflow-private-scans-24",
+    "dir": "surface/icelandic_cliff_tdwlcc1l",
+    "tile": [
+     11,
+     11
+    ],
+    "files": {
+     "base": "dd314a2bc2643e18fdb03ea23462c544e03f1cb7f97c578a02f904252439bbd9",
+     "height": "df94ce9c63ab63b24fa0027a87c42d83a336433b436bd80269440693df98f787"
+    },
+    "relief": 0.42,
+    "hp": 0.7,
+    "sigma": 0.2,
+    "sat": 0.8
+   },
+   "open": {
+    "polyhaven": "rock_face_03",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_03/rock_face_03_diff_2k.jpg",
+      "sha256": "644ee79df7ffbf5f6afc330b64dd3f33794bab8820915fe61ffe0c88ecfd7ece"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_03/rock_face_03_disp_2k.jpg",
+      "sha256": "5d24ec5a7f4f7333bcf9c158f63d0059d9a3ba234eeff7570a5f6cf2f4522cd5"
+     }
+    },
+    "tile": [
+     11,
+     11
+    ],
+    "relief": 0.2,
+    "hp": 0.7,
+    "sigma": 0.2,
+    "sat": 0.8
+   }
+  },
+  {
+   "group": "ground",
+   "id": "stone",
+   "own": {
+    "store": "forgeflow-private-scans-17",
+    "dir": "surface/raw_granite_rock_tk3kfb0ew",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "cf81a6e4da258756e9144667257acaae1ce2979907a724723bd4cf3707719d4d",
+     "height": "831e910a5b03efbc0fbb6b49085657569ab415f4b770cd99434e716495b039a6"
+    },
+    "relief": 0.2,
+    "hsigma": 0.04,
+    "hp": 1,
+    "sigma": 0.07,
+    "gain": 0.8
+   },
+   "open": {
+    "polyhaven": "worn_rock_natural_01",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_rock_natural_01/worn_rock_natural_01_diff_2k.jpg",
+      "sha256": "084e528a8b63684cf6cd9c9c1d44cef32a8f4c9e8404394a4a1a40c70cbf000d"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_rock_natural_01/worn_rock_natural_01_disp_2k.jpg",
+      "sha256": "39f2680f1c09926cd6350e4e3e39d6e203c2394708a97559c4ae6536dcbb10ea"
+     }
+    },
+    "tile": [
+     2.4,
+     2.4
+    ],
+    "relief": 0.3,
+    "hp": 0.9
+   }
+  },
+  {
+   "group": "ground",
+   "id": "snow",
+   "own": {
+    "store": "forgeflow-private-scans-12",
+    "dir": "surface/windswept_snow_uephfgudy",
+    "tile": [
+     4,
+     4
+    ],
+    "files": {
+     "base": "c895df93046297c8e91b3c6dd0fdee96e153651d42d472611c2eaf81b7a792bd",
+     "normal": "c931b8b1bd8e0089565042315dba6a5a234abe7155e85496cb4bf087099a7696"
+    },
+    "relief": 0.07,
+    "hp": 1,
+    "sat": 0.5
+   },
+   "open": {
+    "polyhaven": "snow_02",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_02/snow_02_diff_2k.jpg",
+      "sha256": "d185c2853c7e674161789db4eed1c5708d85e4f6e3dcb5698209568adf02aa98"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_02/snow_02_disp_2k.jpg",
+      "sha256": "c3fe9fe26907138e23e685c53c43152858f27042b802931e0f71bc0c62286fdd"
+     }
+    },
+    "tile": [
+     3,
+     3
+    ],
+    "relief": 0.06,
+    "hp": 1,
+    "sat": 0.5
+   }
+  },
+  {
+   "group": "bark",
+   "id": "oak",
+   "own": {
+    "store": "forgeflow-private-scans-22",
+    "dir": "surface/oak_bark_vmcjdbyfw",
+    "tile": [
+     1,
+     1
+    ],
+    "files": {
+     "base": "1fc27d6bc8871e577dabd8622baa1ca6151d34d5e867045830e92be8d560eb73",
+     "height": "c64c699b53f828d3abadb02815a74de69c0bd3fae81497b075df4887e41a320d"
+    },
+    "relief": 0.2,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "bark_brown_02",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_diff_2k.jpg",
+      "sha256": "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_disp_2k.jpg",
+      "sha256": "bbcbba94be86527048d658974e43046a53bf2ada01aa8dd991c85d5069b48b23"
+     }
+    },
+    "tile": [
+     1.0,
+     1.0
+    ],
+    "relief": 0.2,
+    "hp": 0.8,
+    "sat": 0.5
+   }
+  },
+  {
+   "group": "bark",
+   "id": "pine",
+   "own": {
+    "store": "forgeflow-private-scans-19",
+    "dir": "surface/pine_bark_sf4nfh0b",
+    "tile": [
+     1,
+     1
+    ],
+    "files": {
+     "base": "eab927a5a143d3b853e617282c875def3d1bd186665c28ef4724b5a626a47443",
+     "normal": "eda79286108964c716872291b848fb6c422169993e6dce42152c2ee6f0d7ce6a"
+    },
+    "relief": 0.15,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "pine_bark",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pine_bark/pine_bark_diff_2k.jpg",
+      "sha256": "741f333ab9f8a0996d8a53905b5ac792fab77d7ccb8cac5fbaed8c99b9f6abd5"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pine_bark/pine_bark_disp_2k.jpg",
+      "sha256": "066b021e6192eb49019bde474bf55323d7f0f13706f32c308d96ac1dbcba7c3c"
+     }
+    },
+    "tile": [
+     2.0,
+     2.0
+    ],
+    "relief": 0.2,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "bark",
+   "id": "birch",
+   "own": {
+    "store": "forgeflow-private-scans-19",
+    "dir": "surface/silver_birch_bark_ugblaadn",
+    "tile": [
+     1,
+     1
+    ],
+    "files": {
+     "base": "e2067b5b7ce55ce0cd1ca24cab4e2ff4b1e65240834481d594026ddfa617a9fc",
+     "height": "3e023ad7482ad7baf5034b39b5df5568cbc4867944139c6e107b36e8a8db6b09"
+    },
+    "relief": 0.1,
+    "hp": 0.7
+   },
+   "open": {
+    "polyhaven": "japanese_sycamore",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_sycamore/japanese_sycamore_diff_2k.jpg",
+      "sha256": "1ebefdc4d503a3637274dc469d74a6158889c560b16ec0829f385018237ef0d1"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_sycamore/japanese_sycamore_disp_2k.jpg",
+      "sha256": "98645b3f94311e69d5f8075515ee798c433568ddcd5300507590dda06c3ed9c6"
+     }
+    },
+    "tile": [
+     1.1,
+     2.2
+    ],
+    "relief": 0.1,
+    "hp": 0.7
+   }
+  },
+  {
+   "group": "bark",
+   "id": "smooth",
+   "own": {
+    "store": "forgeflow-private-scans-19",
+    "dir": "surface/hornbeam_bark_wf4ifbhn",
+    "tile": [
+     0.5,
+     1
+    ],
+    "files": {
+     "base": "b46b4bead29524ba130286c0ec134991440d1c452e1a36a160685610f8398eb0",
+     "normal": "a2e0195794da1f7434c462726c1954be05f9d2dc85f8be5ffbd6efed2f7be502"
+    },
+    "relief": 0.25,
+    "hp": 0.9,
+    "sat": 0.5
+   },
+   "open": {
+    "polyhaven": "palm_tree_bark",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_diff_2k.jpg",
+      "sha256": "808b70b2b1f94d292b689e71ca761b99e2c1593706883495c041b6bf36b6bab4"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_disp_2k.jpg",
+      "sha256": "fcd95b98832f50149d447589d1b6ce68a4235069546dce2142a2a890ea08619d"
+     }
+    },
+    "tile": [
+     1.3,
+     1.3
+    ],
+    "relief": 0.2,
+    "hp": 0.9
+   }
+  },
+  {
+   "group": "walls",
+   "id": "plaster",
+   "own": {
+    "store": "forgeflow-private-scans-3",
+    "dir": "surface/rough_wall_plaster_ubqnfetaw",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "002a8c796b5c13cc7eb79d2da8f9c73155ce5deb64fa3f5f1023673b16536516",
+     "height": "124fb5beada896edd4a0630f0f3178aa9cc250d74606d3a336640a5d83ca0bf1"
+    },
+    "relief": 0.08,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "clay_plaster",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_diff_2k.jpg",
+      "sha256": "e7ed1892b319d8a1ddb8b95242cc8b9d627bd2a558ec107da174a463f3dbc561"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_disp_2k.jpg",
+      "sha256": "42693aaca7f792bc897d3285f9f56b669777c559dcf5ab2b3d458ca4f37cdaa5"
+     }
+    },
+    "tile": [
+     2.0,
+     2.0
+    ],
+    "relief": 0.1,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "mud",
+   "own": {
+    "store": "forgeflow-private-scans-12",
+    "dir": "surface/mud_plastered_brick_wall_vcekefjlw",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "fc6ee758224ba39f155cc7610e88254c8d6934aad92941592792dc677bc208c6",
+     "height": "27b672f074a2cba81f257d569c3b3061ce2672e08758739f4b2911d5ffe2a36e"
+    },
+    "relief": 0.15,
+    "hp": 0.7
+   },
+   "open": {
+    "polyhaven": "medieval_wall_01",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_wall_01/medieval_wall_01_diff_2k.jpg",
+      "sha256": "e30ada0ac9d631178a5bd4350c2b7fe06bf78b25fb2e72fd99f507b8c8dbd9a6"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_wall_01/medieval_wall_01_disp_2k.jpg",
+      "sha256": "9aa43fbc02fcd8036d3f93a13b4fc7a8beeb282c3f160a2f3840d40c03928987"
+     }
+    },
+    "tile": [
+     2.0,
+     2.0
+    ],
+    "relief": 0.1,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "mudbrick",
+   "own": {
+    "store": "forgeflow-private-scans-12",
+    "dir": "surface/mud_wall_tkvjcaocw",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "5f92e1d30748ddae2938ca9933a7a7dffb2ab93d83d1fa1b1ce609967c7b0f1a",
+     "height": "b44b80e1121727ce03131f40765b79865f91d48c04184153a6fe92b9cb36599d"
+    },
+    "relief": 0.18,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "castle_brick_07",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_brick_07/castle_brick_07_diff_2k.jpg",
+      "sha256": "d478972c2f72fba4c22d687cc7007a26a99768bde4aaab2fa619d4b42adfc1c4"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_brick_07/castle_brick_07_disp_2k.jpg",
+      "sha256": "0525f97a782f3e8d80a76353c4811dd7dcb3c427f888dd07e8fe4cf31b29345f"
+     }
+    },
+    "tile": [
+     2.5,
+     2.5
+    ],
+    "relief": 0.15,
+    "hp": 0.8,
+    "sat": 0.5
+   }
+  },
+  {
+   "group": "walls",
+   "id": "fieldstone",
+   "own": {
+    "store": "forgeflow-private-scans-18",
+    "dir": "surface/roman_stone_wall_tf5kff3l",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "f1b9a6f0d1cd746e82bffcb3549eb847abbf14a917fff1af06b55a7fed052419",
+     "height": "1e5e997eb5fae762f4a1708ac44e074aad6d4136a46aeb9b6f315b2f2ef873f6"
+    },
+    "relief": 0.25,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "rock_wall_12",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_wall_12/rock_wall_12_diff_2k.jpg",
+      "sha256": "e8b7d0501d456041bf2b599a900114617c84444ee08279f655ddae693e65a0bd"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_wall_12/rock_wall_12_disp_2k.jpg",
+      "sha256": "5a4c5ca51377ae44add8c1120f2cbbf5c0812e18499b2e40a7e7114e761de4cb"
+     }
+    },
+    "tile": [
+     1.6,
+     1.6
+    ],
+    "relief": 0.15,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "ashlar",
+   "own": {
+    "store": "forgeflow-private-scans-10",
+    "dir": "surface/stone_wall_te4sfjrl",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "53b940ddc367d71fa28917c43db290a59ac5c4ade6e3294f6c1da21b907abea7",
+     "height": "a4e74c66f880852a22a87d95fbb5e04d40d42a986727306379aab3a2e7c60b17"
+    },
+    "relief": 0.2,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "rustic_stone_wall",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rustic_stone_wall/rustic_stone_wall_diff_2k.jpg",
+      "sha256": "7f562fdf6b685e15a736f18b34b8f435f04a1065d2734a85ea1b9d9847f860dc"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rustic_stone_wall/rustic_stone_wall_disp_2k.jpg",
+      "sha256": "c56ad3b423f849f776acf32620d8646fad4983a6fd3bc05e5ae76034b4c1314e"
+     }
+    },
+    "tile": [
+     1.52,
+     1.52
+    ],
+    "relief": 0.2,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "planks",
+   "own": {
+    "store": "forgeflow-private-scans-14",
+    "dir": "surface/worn_wooden_planks_tjtkfjkfw",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "e93c48b78d5d2bf92825b615fd7ca32e9c56caef88a1fe5b5572343d8ae68ccc",
+     "height": "1947e5973f3ab9c403d92d6a153118d26ab4719bb930f254b3ac0d7ff7d9ae6f"
+    },
+    "relief": 0.15,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "weathered_planks",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_planks/weathered_planks_diff_2k.jpg",
+      "sha256": "e763f1257acdfdbb31764c9ec9d480fd4efa5cc008f8b63d73a916d53d938942"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_planks/weathered_planks_disp_2k.jpg",
+      "sha256": "cab181de40a1d0c6ed1877bc068557e5eb671121f1ae2edbf5f18481f1652e3e"
+     }
+    },
+    "tile": [
+     2.0,
+     2.0
+    ],
+    "relief": 0.15,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "thatch",
+   "own": {
+    "store": "forgeflow-private-scans-26",
+    "dir": "surface/thatch_roof_tlogdeocw",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "85a1e99a37dff4cb114ec7727ddd6cb636485d49b616e29df9b8867672c64e77",
+     "height": "8bcc025bd24427596c12a4e596fbef7826e4df3ba9af4fa1fbc4925b2a5ee268"
+    },
+    "relief": 0.25,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "thatch_roof_angled",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/thatch_roof_angled/thatch_roof_angled_diff_2k.jpg",
+      "sha256": "dd544436986e9be6ae80996fbd132c67b38c81e8ed1b7c4384a961efe87460b7"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/thatch_roof_angled/thatch_roof_angled_disp_2k.jpg",
+      "sha256": "c1c3faa0c8d87c0aa88b96e223a12f17fe2e76eebcc9d2724aa17246d26b85f5"
+     }
+    },
+    "tile": [
+     0.54,
+     0.54
+    ],
+    "relief": 0.2,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "tiles",
+   "own": {
+    "store": "forgeflow-private-scans-9",
+    "dir": "surface/red_roof_tiles_tfrneges",
+    "tile": [
+     4,
+     2
+    ],
+    "files": {
+     "base": "3790335541feda98554783cb3edc973ef4f8d6ba0db22a9f803c3474eb1ca5a2",
+     "normal": "aa7d0c33d9cbaba0b30391ce165163307f94b5130da087da38d7b9d6d6d940a1"
+    },
+    "relief": 0.3,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "clay_roof_tiles_02",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_diff_2k.jpg",
+      "sha256": "570e1878985993bf81433d785b4fa2d4ab9f6d32447706193089b11ff0851731"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_disp_2k.jpg",
+      "sha256": "9e289eef96763ea7f7034cb3d1997adf7f84c692dd76edbaf9512aaf35fce3b0"
+     }
+    },
+    "tile": [
+     2.5,
+     2.5
+    ],
+    "relief": 0.25,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "shingles",
+   "own": {
+    "store": "forgeflow-private-scans-20",
+    "dir": "surface/wood_roof_shingles_tmllfixn",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "78f5b6ddb7a3b7bd971d8b6521f26bd79f80ac0bc5cb0e1ffea3eced0b80cc9f",
+     "height": "839dcb63be3293c0578c0543f5c5fd5945af279e70489c1cf38b6f3cd20ebabd"
+    },
+    "relief": 0.2,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "roof_slates_02",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_02/roof_slates_02_diff_2k.jpg",
+      "sha256": "5be7e739997e9f5560b07ee42f335d7ad70213359d48cbffc9c04ad129e9a2c4"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_02/roof_slates_02_disp_2k.jpg",
+      "sha256": "d52ed3632a3336fe18c6b55807bc7fbecb4472ff9afeff98f9f1a4a37eb5fe17"
+     }
+    },
+    "tile": [
+     3.0,
+     3.0
+    ],
+    "relief": 0.2,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "slate",
+   "own": {
+    "store": "forgeflow-private-scans-10",
+    "dir": "surface/slate_roof_tbjjcgor",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "5aef0bbf182c908b5c3cd93963c9164d478f97f881a01149356a62ce0a1ce101",
+     "height": "190429a181cb204260548281ef1ba8bd082e299fc5b8d25a4d3d022e97214625"
+    },
+    "relief": 0.35,
+    "hp": 0.8
+   },
+   "open": {
+    "polyhaven": "grey_roof_tiles_02",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles_02/grey_roof_tiles_02_diff_2k.jpg",
+      "sha256": "6a95a3d95a8d8b96f02caf9639f5ceaa814d0faae96f351d1e594b4d4feeb6d7"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles_02/grey_roof_tiles_02_disp_2k.jpg",
+      "sha256": "04d25367f9af5e0e5a86e8dd845533fc28b862dd2768d255408c421884d9f152"
+     }
+    },
+    "tile": [
+     1.5,
+     1.5
+    ],
+    "relief": 0.25,
+    "hp": 0.8
+   }
+  },
+  {
+   "group": "walls",
+   "id": "cobbles",
+   "own": {
+    "store": "forgeflow-private-scans-9",
+    "dir": "surface/river_cobblestone_tlimejvew",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "36b30422f0d7a5ebafb891f535e49433e042c0bd514e5aeb4e26fceeb879bdb6",
+     "height": "cfc5f851dc4b152dfb5d872ab5de5ad3b76ad538780199b555d2b4f5d8b59879"
+    },
+    "relief": 0.3,
+    "hp": 0.85
+   },
+   "open": {
+    "polyhaven": "cobblestone_floor_01",
+    "files": {
+     "base": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_01/cobblestone_floor_01_diff_2k.jpg",
+      "sha256": "c0e10581fa805b3fb316c26082e534e8aa6f8f5dd74c28a6b838659f37194d1a"
+     },
+     "height": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_01/cobblestone_floor_01_disp_2k.jpg",
+      "sha256": "843298cf1500e9360f6a8db45a4cc2b4a408a8d63ceffe5aa1fd44077f328797"
+     }
+    },
+    "tile": [
+     1.0,
+     1.0
+    ],
+    "relief": 0.25,
+    "hp": 0.85
+   }
+  }
+ ],
+ "leaves": {
+  "island_tree_01.leaves_diff.png": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_leaves_diff_2k.png",
+   "sha256": "fca98db31845a92e6374fccd032d40d6134e2c80fdca8038b063897c8e8f0035"
+  },
+  "island_tree_01.leaves_alpha.png": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_leaves_alpha_2k.png",
+   "sha256": "30c36ae0d9023400035f0af9d336ed5f73a84bf8a88c8e2bec8faa07d725992b"
+  },
+  "shrub_03.Diffuse.png": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_03/shrub_03_diff_2k.png",
+   "sha256": "f9ead49dbfb63b11fc9d5d7ae61bf1c177f303417902e534cddd07a14d82f06f"
+  },
+  "shrub_03.Alpha.png": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_03/shrub_03_alpha_2k.png",
+   "sha256": "250606877093a81e791cc52e434f271a843838e6bed460a1c88a1955f52af50c"
+  },
+  "fir_tree_01.twig_diff.png": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_twig_diff_2k.png",
+   "sha256": "b6d450d21b2ceddfcc78e2e2cc7c492f0a20df6d89c57281c6cd0ca525d01700"
+  },
+  "fir_tree_01.twig_alpha.png": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_twig_alpha_2k.png",
+   "sha256": "6eecd1cf1e059488be2a41d15bb3c8cb3d844765ed11be8087e6e02acd58b181"
+  }
+ }
+}

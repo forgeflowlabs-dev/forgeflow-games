@@ -28,6 +28,8 @@ import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
 import { SHADOW_GLSL } from '../planet/lights.ts';
 import { MOON_PARS, moonDirect } from '../shaders/moon.glsl.ts';
 import { orthoDepth } from '../shaders/zcons.ts';
+import { SCANS } from '../planet/scanground.ts';
+import { SCAN_WALL_GLSL, SCAN_WALL_UNIFORMS } from './scanwall.ts';
 
 /** instances per row of a batch's instance-data texture (render/life/bldbatch.ts): 3 texels each */
 export const BLD_INST_PER_ROW = 128;
@@ -222,11 +224,35 @@ float overlapAA(float fy, float w, float h, float fw) { return mix(1.0 - w * 0.5
 
 struct BSurf { vec3 col; float h; float rough; float metal; };
 
+${SCAN_WALL_GLSL}
 BSurf surfaceOf(int s, vec2 uv, vec3 base, float seed, float fw, float isRoof) {
   BSurf o;
   o.col = base; o.h = 0.0; o.rough = 0.85; o.metal = 0.0;
   float id; vec2 f;
   float n1 = snoise(vec3(uv * 0.9, seed * 13.0));
+#ifdef SCANS
+  // (lane surfaces, scanwall.ts) a photographed wall or roof where there is one, with the broad stains of the drawn one
+  {
+    vec2 sdx = dFdx(uv), sdy = dFdy(uv);
+    vec3 pic; float ph;
+    float coat = s == 4 ? smoothstep(0.08, 0.32, fbm3(vec3(uv * 0.6, seed * 5.0))) : 0.0;
+    if (scanWall(s, uv, sdx, sdy, seed, coat, pic, ph)) {
+      float st = fbm3(vec3(uv * 0.35, seed * 7.0));
+      o.col = base * pic * (0.92 + 0.12 * st + 0.04 * n1);
+      o.h = ph;
+      o.rough = s == 9 ? 0.65 : s == 10 ? 0.55 : s == 1 || s == 5 ? 0.8 : 0.92;
+      if (s == 8) {
+        // thatch: weathered silver-brown patches, golden mended ones, moss (as drawn below)
+        float aged = smoothstep(0.45, 0.8, fbm3(vec3(uv * 0.28, seed * 5.0))), mended = smoothstep(0.62, 0.85, fbm3(vec3(uv * 0.35 + 7.0, seed * 2.0)));
+        float moss = smoothstep(0.2, 0.6, fbm3(vec3(uv * 0.5, seed * 3.0))) * 0.5 * isRoof;
+        o.col = mix(o.col, vec3(dot(o.col, vec3(0.33))) * vec3(1.02, 0.95, 0.84), aged * 0.42);
+        o.col = mix(o.col, base * pic * vec3(1.3, 1.18, 0.85), mended * 0.45);
+        o.col = mix(o.col, vec3(0.07, 0.09, 0.035) * pic, moss * aaK(fw, 0.1));
+      }
+      return o;
+    }
+  }
+#endif
   if (s == 0) {
     // plaster: broad stains, a little trowel texture
     float st = fbm3(vec3(uv * 0.35, seed * 7.0));
@@ -716,6 +742,7 @@ export function makeBuildingMaterial(shared: Record<string, IUniform>, doubleSid
   mat.onBeforeCompile = (shader) => {
     for (const k of Object.keys(shared)) shader.uniforms[k] = shared[k];
     shader.uniforms.uBldDebug = debug;
+    Object.assign(shader.uniforms, SCAN_WALL_UNIFORMS);
     if (instData) shader.uniforms.uBldInst = instData;
     shader.vertexShader = shader.vertexShader
       .replace('#include <clipping_planes_pars_vertex>', `#include <clipping_planes_pars_vertex>\n${VERT_PARS}\n${CLOTH_GLSL}`)
@@ -754,7 +781,7 @@ export function makeBuildingMaterial(shared: Record<string, IUniform>, doubleSid
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${FRAG_LIGHT}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FRAG_AMBIENT}`);
   };
-  mat.customProgramCacheKey = () => 'genesis-building-v7' + BSHADE.key;
+  mat.customProgramCacheKey = () => 'genesis-building-v7' + BSHADE.key + (SCANS ? '-scan' : '');
   return mat;
 }
 
