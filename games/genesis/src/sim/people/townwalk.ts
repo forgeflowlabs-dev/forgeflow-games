@@ -18,6 +18,25 @@ function nearest(plan: TownPlan, px: number, py: number): On {
   return o;
 }
 
+/**
+ * The way a walker at (px, py) is on. Where two meet, the one further along the route counts (`rg`: the goal's way first,
+ * then those it leaves), off the route the one nearer the open place: so a corner once passed is never walked back to.
+ */
+function standsOn(plan: TownPlan, px: number, py: number, rg: number[]): On {
+  const near = nearest(plan, px, py);
+  if (near.d > ON) return near;
+  let best = near, rank = Infinity;
+  plan.ways.forEach((w, i) => {
+    wayDist(w, px, py, _t);
+    if (_t.d > ON) return;
+    const k = rg.indexOf(i), r = k >= 0 ? k : 10 + roots(plan, i).length;
+    if (r < rank || (r === rank && _t.d < best.d)) { rank = r; best = { way: i, d: _t.d, s: _t.s, x: _t.x, y: _t.y }; }
+  });
+  return best;
+}
+/** a walker this near a way's middle is on it (m) */
+const ON = 2.4;
+
 /** the longest a straight run is before the next corner (m) */
 const RUN = 45;
 const _p = { x: 0, y: 0, h: 0 };
@@ -51,6 +70,13 @@ function roots(plan: TownPlan, i: number): number[] {
 
 /** the next corner from (ax, ay) to (gx, gy) by the ways, or null: straight on */
 export function corner(plan: TownPlan, ax: number, ay: number, gx: number, gy: number, side: number): [number, number] | null {
+  const c = nextCorner(plan, ax, ay, gx, gy, side), line = plan.rings[plan.rings.length - 1]?.line;
+  // (between two places within the wall nobody goes out by one gate to come back by it, where the goal's way runs on outside)
+  if (c && line && outsideOf(line, c[0], c[1]) > -1 && outsideOf(line, ax, ay) < 0 && outsideOf(line, gx, gy) < 0) return [gx, gy];
+  return c;
+}
+
+function nextCorner(plan: TownPlan, ax: number, ay: number, gx: number, gy: number, side: number): [number, number] | null {
   const ring = plan.rings.length ? plan.rings[plan.rings.length - 1] : null;
   if (ring) {
     const ia = outsideOf(ring.line, ax, ay), ig = outsideOf(ring.line, gx, gy);
@@ -79,14 +105,15 @@ export function corner(plan: TownPlan, ax: number, ay: number, gx: number, gy: n
   }
   const D = Math.hypot(gx - ax, gy - ay);
   if (D < 10 || !plan.ways.length) return D > 2 ? [gx, gy] : null;
-  const A = nearest(plan, ax, ay), G = nearest(plan, gx, gy);
+  const G = nearest(plan, gx, gy);
   const inPlace = Math.hypot(ax, ay) < plan.open + 0.5, goalInPlace = Math.hypot(gx, gy) < plan.open + 1;
   if (inPlace && goalInPlace) return [gx, gy];
+  const rg = goalInPlace ? [] : roots(plan, G.way);
+  const A = standsOn(plan, ax, ay, rg);
   // far from every way: straight to it, or on
   if (!inPlace && A.d > 40) return [gx, gy];
-  const rg = goalInPlace ? [] : roots(plan, G.way);
   if (!inPlace) {
-    if (A.d > 2.4) {
+    if (A.d > ON) {
       // the step from the door to the way (not when the goal itself is nearer than the way)
       if (D < A.d + G.d) return [gx, gy];
       return [A.x, A.y];
@@ -112,6 +139,8 @@ export function corner(plan: TownPlan, ax: number, ay: number, gx: number, gy: n
   const m = plan.ways[rg[rg.length - 1]];
   if (Math.hypot(m.pts[0] - ax, m.pts[1] - ay) > 2.5) return [m.pts[0], m.pts[1]];
   const last = rg.length > 1 ? plan.ways[rg[rg.length - 2]].at : G.s;
+  // (a door by the way's very mouth)
+  if (rg.length === 1 && last < 5) return [gx, gy];
   return along(plan, rg[rg.length - 1], 0, Math.max(4, last), side);
 }
 

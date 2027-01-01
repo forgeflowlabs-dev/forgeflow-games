@@ -197,6 +197,8 @@ def finish(tile, mean):
         need = np.clip(1 - have, 0, 1) * (v > .002)
         fill += need * q / np.maximum(v, 1e-4); have += need
     c = np.where(have > .01, fill / np.maximum(have, .01), np.array(mean))
+    # at half its light: the gaps of a spray are shade, and the painted atlas' mips darken the same way
+    c = c * (.5 + .5 * np.clip(al[..., None] * 1.3, 0, 1))
     print('coverage', round(float((al > .45).mean()), 3))
     return np.concatenate([srgb(np.clip(c, 0, 1)), al[..., None]], -1)
 

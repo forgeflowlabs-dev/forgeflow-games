@@ -1259,7 +1259,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     sc *= mix(0.9, 1.04, smoothstep(-0.4, 0.5, m2));
     float snowRel = 0.0;
 #ifdef SCANS
-    if (scG) { vec3 wp = scan(SC_SNOW); sc *= wp; snowRel = scRel(wp) * 0.1; }
+    if (scG) { vec3 wp = mix(vec3(1.0), clamp(scan(SC_SNOW), 0.7, 1.3), 0.6); sc *= wp; /* (the scan's specks of ice and grit read as soot) */ snowRel = scRel(wp) * 0.1; }
 #endif
     // the snow's own relief: broad, gentle drifts (~6 and ~16 m) and, up close, sastrugi — low ridges drawn out across
     // the wind (two fixed body-frame directions stand in for it) — never an even field of dimples (at ±0.5 m on 6 m and

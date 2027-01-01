@@ -356,7 +356,7 @@ export class Buildings {
   private placeThings(r: Rec, era: number, pv: PlanetView): NonNullable<Rec['things']> {
     const out: NonNullable<Rec['things']> = [], m = r.m, R = pv.params.radius;
     const ext = r.variant.meshes[0]?.ext ?? [-r.w / 2, r.w / 2, -r.d / 2, r.d / 2];
-    const water = pv.layers.water, floor = Math.hypot(r.px, r.py, r.pz);
+    const water = pv.fields.get('water'), floor = Math.hypot(r.px, r.py, r.pz);
     for (const t of thingsOf(r.kind, r.id, era, ext as [number, number, number, number])) {
       const qx = r.ux + (m[0] * t.x + m[8] * t.z) / R, qy = r.uy + (m[1] * t.x + m[9] * t.z) / R, qz = r.uz + (m[2] * t.x + m[10] * t.z) / R;
       const l = Math.hypot(qx, qy, qz), ux = qx / l, uy = qy / l, uz = qz / l;
@@ -944,6 +944,11 @@ export class Buildings {
 
   /** a building's own (draped) geometry for LOD l, or its variant's shared mesh */
   private geoFor(r: Rec, l: number, lm: BuildingMesh, pv: PlanetView): BufferGeometry {
+    // (things.ts) a well from the bronze age on is the modelled one, where the things are there and nothing is cut open
+    if (r.kind === 'well' && r.state[0] >= 0.999 && r.state[1] <= 0.3 && !(r.state[2] & (BuildingFlag.ruined | BuildingFlag.burning)) && r.variant.spec.era >= 3) {
+      const w = things()?.get('well');
+      if (w) return l === 0 && Math.hypot(r.px - this.lastCam[0], r.py - this.lastCam[1], r.pz - this.lastCam[2]) < 45 ? w.near : w.far;
+    }
     if (r.kind !== 'market') return lm.geo;
     r.own ??= [null, null];
     r.ownSrc ??= [null, null];

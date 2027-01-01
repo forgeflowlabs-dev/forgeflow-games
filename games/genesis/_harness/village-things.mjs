@@ -20,10 +20,10 @@ mkdirSync(join(WORK, 'src'), { recursive: true });
 // id, store, path, size in metres: [axis, metres] of the finished thing, cell size on the sheet, [near, far] triangles, options
 // (up: 'z' stands a lying model up, sink: metres set into the ground, skip: names of parts left out, tint)
 const T = [
-  ['barrel', '-2', 'props/old-barrel-3a4355', ['y', 0.95], 512, [700, 250], {}],
+  ['barrel', '-2', 'props/old-barrel-3a4355', ['y', 0.95], 512, [700, 245], {}],
   ['rowboat', '-2', 'vehicles/rowboat-496e72', ['max', 4.2], 1024, [1400, 220], {}],
-  ['cart', '-3', 'buildings/medieval-wooden-cart-c4ee19', ['max', 3.4], 1024, [1500, 250], {}],
-  ['well', '-3', 'buildings/medieval-well-a418c9', ['y', 3.1], 512, [1500, 250], {}],
+  ['cart', '-3', 'buildings/medieval-wooden-cart-c4ee19', ['max', 3.4], 1024, [1500, 245], {}],
+  ['well', '-3', 'buildings/medieval-well-a418c9', ['y', 3.1], 512, [1500, 245], {}],
   ['campfire', '-4', 'props/campfire-1f6834', ['max', 1.7], 512, [1500, 220], {}],
   ['jar', '-2', 'props/ancient-clay-pot-d43e8a', ['y', 0.72], 512, [620, 110], {}],
   ['sack', '-2', 'props/sack-model-and-texture-6096e5', ['y', 0.72], 512, [620, 110], {}],
@@ -34,11 +34,11 @@ const T = [
   ['log', '-2', 'nature/log-001-lp-fc7c6c', ['max', 2.4], 512, [240, 90], { tint: [1, 0.9, 0.76] }],
   ['stump', '-6', 'nature/wooden-stump-photogrammetry-low-poly-ba9db5', ['y', 0.55], 512, [520, 110], { sink: 0.1 }],
   ['trough', '-3', 'props/wooden-trough-with-stone-stand-lowpoly-673baf', ['max', 1.9], 512, [560, 130], { tint: [0.86, 0.88, 0.92] }],
-  ['stall', '', 'props/medieval-stall-4a5a40', ['y', 2.5], 1024, [1500, 250], {}],
-  ['jetty', '', 'buildings/rustic-wooden-dock-a2d3be', ['max', 9], 1024, [1500, 250], { tint: [0.72, 0.68, 0.62] }],
+  ['stall', '', 'props/medieval-stall-4a5a40', ['y', 2.5], 1024, [1500, 245], {}],
+  ['jetty', '', 'buildings/rustic-wooden-dock-a2d3be', ['max', 9], 1024, [1500, 245], { tint: [0.72, 0.68, 0.62] }],
   ['plough', '-2', 'vehicles/medieval-plough-cd6921', ['max', 2.7], 512, [1400, 220], { tint: [0.84, 0.8, 0.76] }],
   ['anvil', '-3', 'props/anvil-acd8d4', ['max', 0.62], 512, [420, 90], {}],
-  ['bellows', '-3', 'props/bellows-3fa624', ['max', 1.1], 512, [700, 250], {}],
+  ['bellows', '-3', 'props/bellows-3fa624', ['max', 1.1], 512, [700, 245], {}],
   ['shield', '-6', 'props/nordic-shield-a9d087', ['max', 0.9], 512, [520, 80], {}],
   ['drum', '-3', 'props/tribal-drum-free-8d2f57', ['y', 0.8], 512, [600, 110], {}],
   ['spear', '-7', 'props/tribal-spear-game-ready-9fad84', ['max', 2.0], 512, [420, 60], {}],
@@ -130,6 +130,19 @@ for (const [id, store, path, size, cell, tris, opt] of T) {
   // fewer triangles: near and far
   const pos = new Float32Array(P), att = new Float32Array((P.length / 3) * 5), all = new Uint32Array(I);
   for (let v = 0; v < P.length / 3; v++) { att[v * 5] = NR[v * 3]; att[v * 5 + 1] = NR[v * 3 + 1]; att[v * 5 + 2] = NR[v * 3 + 2]; att[v * 5 + 3] = UV[v * 2]; att[v * 5 + 4] = UV[v * 2 + 1]; }
+  const points = (ix, n) => {
+    const cum = []; let sum = 0;
+    for (let t = 0; t < ix.length; t += 3) { const q = [0, 1, 2].map((k) => ix[t + k] * 3), u = [0, 1, 2].map((k) => P[q[1] + k] - P[q[0] + k]), w = [0, 1, 2].map((k) => P[q[2] + k] - P[q[0] + k]); sum += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]); cum.push(sum); }
+    // (six numbers a point: the place, where on its picture, and which picture)
+    const o = new Float32Array(n * 6), at = (v, k) => (k < 3 ? P[v * 3 + k] : k < 5 ? UV[v * 2 + k - 3] * size[1] * 0.6 : M[v] * size[1]); let t = 0;
+    for (let i = 0; i < n; i++) { const g = ((i + 0.5) / n) * sum; while (t < cum.length - 1 && cum[t] < g) t++; let a = (i * 0.754877) % 1, b = (i * 0.569840) % 1; if (a + b > 1) { a = 1 - a; b = 1 - b; } for (let k = 0; k < 6; k++) o[i * 6 + k] = at(ix[t * 3], k) * (1 - a - b) + at(ix[t * 3 + 1], k) * a + at(ix[t * 3 + 2], k) * b; }
+    return o;
+  };
+  // (corners at one place as one: the seams of the picture no longer hold the shape open)
+  const spot = new Map(), welded = all.map((v) => { const k = `${Math.round(P[v * 3] * 2000)},${Math.round(P[v * 3 + 1] * 2000)},${Math.round(P[v * 3 + 2] * 2000)}`; const q = spot.get(k); if (q !== undefined) return q; spot.set(k, v); return v; });
+  const whole = points(all, 1500);
+  const oneWay = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 6) { let m = 1e9; for (let j = 0; j < b.length; j += 6) { let d = 0; for (let k = 0; k < 6; k++) d += (a[i + k] - b[j + k]) ** 2; if (d < m) m = d; } s += Math.sqrt(m); } return s / (a.length / 6); };
+  const apart = (ix) => { const p = points(ix, 1500); return oneWay(whole, p) + oneWay(p, whole); };
   const cut = (want, err) => {
     if (all.length / 3 <= want) return all;
     // (the gentlest way that reaches the number, never nothing)
@@ -137,9 +150,19 @@ for (const [id, store, path, size, cell, tris, opt] of T) {
       () => MeshoptSimplifier.simplifyWithAttributes(all, pos, 3, att, 5, [0.1, 0.1, 0.1, 0.25, 0.25], null, want * 3, 1),
       () => MeshoptSimplifier.simplifyWithAttributes(all, pos, 3, att, 5, [0.1, 0.1, 0.1, 0.25, 0.25], null, want * 3, 0.3, ['Prune']),
       () => MeshoptSimplifier.simplifyWithAttributes(all, pos, 3, att, 5, [0.02, 0.02, 0.02, 0.02, 0.02], null, want * 3, 1, ['Permissive']),
-      ...[0.05, 0.1, 0.2, 0.4].map((e) => () => MeshoptSimplifier.simplifySloppy(all, pos, 3, null, want * 3, e))];
-    let ix = all;
-    for (const t of tries) { const [r] = t(); if (r.length / 3 >= want * 0.5 && r.length < ix.length) ix = r; if (ix.length / 3 <= want * 1.1) break; }
+      () => MeshoptSimplifier.simplifyWithAttributes(all, pos, 3, att, 5, [0.3, 0.3, 0.3, 0.1, 0.1], null, want * 3, 1, ['Permissive', 'Prune']),
+      () => MeshoptSimplifier.simplify(welded, pos, 3, want * 3, 1),
+      () => MeshoptSimplifier.simplify(welded, pos, 3, want * 3, 1, ['Prune']),
+      ...[0.02, 0.05, 0.1, 0.2, 0.4].map((e) => () => MeshoptSimplifier.simplifySloppy(all, pos, 3, null, want * 3, e))];
+    // the one nearest to the whole thing's shape (points over both surfaces, each to the nearest of the other)
+    let ix = null, best = 1e9;
+    for (const t of tries) {
+      const [r] = t(), n = r.length / 3;
+      if (n < want * 0.3 || n > want * 1.02) continue;
+      const e = apart(r);
+      if (e < best) { best = e; ix = r; }
+    }
+    if (!ix) throw new Error(`${id}: no mesh of ${want} triangles`);
     return ix;
   };
   const lods = [cut(tris[0], 0.06), cut(tris[1], 0.25)].map((ix) => {

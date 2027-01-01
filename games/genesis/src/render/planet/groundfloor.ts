@@ -193,7 +193,7 @@ FFloor forestFloor(vec3 P, vec3 up, float fw, float cover, float shrub, float mo
   vec3 clusterC = mix(ff_leafCol(cid, autumn, winter), duff * (0.75 + 0.5 * cid), needle);
   clusterC = mix(clusterC, dryT * (0.8 + 0.4 * cid), tropic);
   // soft round mats around each cell's point (Voronoi polygons with hard borders read as a patchwork)
-  float aCl = scG ? 0.0 : ff_aa(fw, 0.35) * (1.0 - smoothstep(0.18, 0.47, cf1 + 0.08 * snoise(P * 6.0 + 1.7)));
+  float aCl = ff_aa(fw, 0.35) * (1.0 - smoothstep(0.18, 0.47, cf1 + 0.08 * snoise(P * 6.0 + 1.7)));
   col = mix(col, mix(col, clusterC, 0.6), aCl);
   col = mix(col, mix(litMean, ff_leafCol(0.1, autumn, winter), 0.5) * 1.15, drift * 0.45);
   col = mix(col, humus * 1.1, wetDark * 0.6);

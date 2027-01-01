@@ -84,7 +84,7 @@ function workplace(kind: BuildingKind, era: number, r: number): ThingId[][] {
     case 'store-pit': return era <= 1 ? [['basket', 'basket']] : [['jar', 'jar', 'basket']];
     case 'barn': return late ? [['barrel', 'sack']] : era >= 3 ? [['plough'], ['sack', 'sack', 'bucket']] : [['basket', 'log']];
     case 'mill': return [['sack', 'sack', 'sack'], ['sack', 'bucket']];
-    case 'workshop': return era <= 2 ? [['stump', 'log', 'log'], ['boulder', 'basket']] : iron && !late && r < 0.4 ? [['anvil', 'bucket'], ['log', 'log']] : [['log', 'log', 'stump'], ['barrel', 'bucket']];
+    case 'workshop': return era <= 2 ? [['stump', 'log', 'log'], ['boulder', 'basket']] : iron && !late && r < 0.4 ? [['anvil', 'bucket'], ['log', 'log']] : [['log', 'log', 'stump'], iron ? ['barrel', 'bucket'] : ['jar', 'basket']];
     case 'forge': case 'furnace': return late ? [['barrel', 'bucket']] : iron ? [['bellows'], ['barrel', 'bucket']] : era >= 3 ? [['bellows'], ['jar', 'basket']] : [['jar', 'log']];
     case 'kiln': return era >= 2 ? [['jar', 'jar', 'jar'], ['log', 'log']] : [['log', 'log']];
     case 'oven': return era <= 3 ? [['jar', 'basket']] : [['sack', 'bucket']];

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { Sim } from '../src/sim/sim.ts';
 import type { Command } from '../src/sim/types.ts';
 import { AnimState } from '../src/sim/types.ts';
-import { TASK } from '../src/sim/people/defs.ts';
+import { DEATH, TASK } from '../src/sim/people/defs.ts';
 import { distM } from '../src/sim/people/world.ts';
 import { declareWar, resolveArrival } from '../src/sim/people/war.ts';
 import { LAND_REACH, newMission, volunteers } from '../src/sim/people/missions.ts';
@@ -76,7 +76,7 @@ test('a game saved in the middle of a battle goes on with the same battle', () =
 test('the dead lie where they fell, are carried to the town\'s ground and get a grave; old saves without them load', () => {
   const sim = pair(), x = ctx(sim), ps = x.ps, st = ps.settlements[0];
   const s = (ps.members.get(st.id) ?? []).find((q) => x.A.inside[q] < 0 && !x.A.flags[q])!, id = x.A.id[s];
-  assert.ok(die(x, s, 6));
+  assert.ok(die(x, s, DEATH.age));
   const b = ps.bodies?.find((q) => q.id === id);
   assert.ok(b, 'a body lies there');
   const snap = sim.snapshot({ full: true }).planets[0].agents!;
@@ -117,6 +117,7 @@ test('a half circle has room: forty seats, none nearer than 0.8 m', () => {
 
 test('food from the god is answered: most of those outside stop, in several ways', () => {
   const sim = pair(), p = sim.u.planets[0], A = p.people.agents, st = p.people.settlements[0];
+  p.people.worship[0] = 1000;
   must(sim, { k: 'miracle.food', pos: [...st.pos] } as unknown as Command);
   const ways = new Set<number>(), who = new Set<number>();
   const out = (p.people.members.get(st.id) ?? []).filter((s) => A.inside[s] < 0 && A.task[s] !== TASK.sleep).map((s) => A.id[s]);

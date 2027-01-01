@@ -20,7 +20,9 @@ test('two years of a stone-age village: stores follow its people, and nobody hea
     const stores = x.ps.of(st.id).filter((b) => x.c.buildings.list[b.type].function === 'store' && !(b.flags & 2)).length;
     assert.ok(stores <= 4 + pop * 0.45, `${st.name}: ${stores} stores for ${pop} people (it was about one a head by now)`);
     const wood = x.c.items.idx('wood');
-    assert.ok(st.store[wood] < keeps(x, wood, pop) * 1.6, `${st.name}: ${st.store[wood]} wood`);
+    // (when a house is begun many go for wood at once: what they still carry in, some 250, comes on top; without an end to
+    // it, each town had about 890 by now)
+    assert.ok(st.store[wood] < keeps(x, wood, pop) * 1.6 + 250, `${st.name}: ${st.store[wood]} wood`);
   }
 });
 

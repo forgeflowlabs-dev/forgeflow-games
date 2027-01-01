@@ -25,7 +25,7 @@ function throughWall(line: number[], slots: number[], a: number[], b: number[]):
 }
 
 test('from any door to any other, and out of the town: the route ends, keeps to the ways, and goes out by a gate', () => {
-  for (const seed of [307987276, 3]) {
+  for (const seed of [307987276, 3, 7]) {
     const sim = new Sim({ seed, scenario: 'babel' });
     const x = makeCtx(sim.u, sim.u.planets[0]);
     for (const st of x.ps.settlements) {
