@@ -123,3 +123,23 @@ test('the engine without a pack: every bed is the synthesized one; with one, the
   for (const k of ['surf', 'rain', 'river']) assert.ok(real[`${k}+`] > 0.3 && real[k] < 0.02, `${k}: recorded ${real[`${k}+`]}, synthesized ${real[k]}`);
   assert.ok(real.fire > 0.3, 'a layer without a recording keeps its own');
 });
+
+test('the packs are fetched once, and only when play has begun: not over the title, not in space', async () => {
+  const a: any = createAudio({ portal: false, unlockTarget: null, seed: 2 } as never);
+  await a.start();
+  const ctx = contexts[contexts.length - 1];
+  let asked = 0;
+  a.bank.field.load = async () => { asked++; };
+  const sc = new SceneProbe().probe({ planets: [] }, { pos: [0, 0, 0], quat: [0, 0, 0, 1], planet: -1, altitude: 1e9 });
+  a.probe.probe = () => sc;
+  let t = 0;
+  const run = (s: number): void => { for (let i = 0; i < s * 10; i++) { ctx.currentTime = t += 0.1; a.update({ planets: [], pendingEvents: [] }, 0.1); } };
+  run(30);
+  assert.equal(asked, 0, 'space');
+  sc.planet = 0; sc.inAir = 1;
+  run(2);
+  assert.equal(asked, 0, 'the first seconds belong to the game itself');
+  run(10);
+  assert.equal(asked, 1);
+  a.dispose();
+});

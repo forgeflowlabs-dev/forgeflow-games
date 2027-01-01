@@ -50,7 +50,7 @@ function rt(w: number, h: number, type: TextureDataType = HalfFloatType, format:
 
 const COPY_FRAG = /* glsl */ `
 // one NaN / Inf pixel (a degenerate normal on the horizon) must never bloom into a screen-wide glare: drop it
-vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : c; }
+vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : max(c, 0.0); }
 ${LOGDEPTH_DECODE}
 varying vec2 vUv;
 uniform sampler2D tColor;
@@ -66,7 +66,7 @@ void main() {
 
 const GOD_MASK_FRAG = /* glsl */ `
 // one NaN / Inf pixel (a degenerate normal on the horizon) must never bloom into a screen-wide glare: drop it
-vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : c; }
+vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : max(c, 0.0); }
 ${LOGDEPTH_DECODE}
 varying vec2 vUv;
 uniform sampler2D tColor;
@@ -114,26 +114,30 @@ void main() {
 
 const BLOOM_DOWN_FRAG = /* glsl */ `
 // one NaN / Inf pixel (a degenerate normal on the horizon) must never bloom into a screen-wide glare: drop it
-vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : c; }
+vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : max(c, 0.0); }
 varying vec2 vUv;
 uniform sampler2D tIn;
 uniform vec2 uTexel;
 uniform float uKaris;
+// (stage 1, lane fps-water) light is never negative: an edge sample of a small thing (a bird, a fly) whose varyings the
+// MSAA extrapolated below zero came through as a negative colour, and the average's 1 / (1 + luminance) blew it up: soft
+// black discs with a blue rim, 100 pixels wide, on Ultra
+vec3 lit(vec2 uv) { return max(texture(tIn, uv).rgb, 0.0); }
 void main() {
   vec2 t = uTexel;
-  vec3 a = texture(tIn, vUv + t * vec2(-2.0, 2.0)).rgb;
-  vec3 b = texture(tIn, vUv + t * vec2(0.0, 2.0)).rgb;
-  vec3 c = texture(tIn, vUv + t * vec2(2.0, 2.0)).rgb;
-  vec3 d = texture(tIn, vUv + t * vec2(-2.0, 0.0)).rgb;
-  vec3 e = texture(tIn, vUv).rgb;
-  vec3 f = texture(tIn, vUv + t * vec2(2.0, 0.0)).rgb;
-  vec3 g = texture(tIn, vUv + t * vec2(-2.0, -2.0)).rgb;
-  vec3 h = texture(tIn, vUv + t * vec2(0.0, -2.0)).rgb;
-  vec3 i = texture(tIn, vUv + t * vec2(2.0, -2.0)).rgb;
-  vec3 j = texture(tIn, vUv + t * vec2(-1.0, 1.0)).rgb;
-  vec3 kk = texture(tIn, vUv + t * vec2(1.0, 1.0)).rgb;
-  vec3 l = texture(tIn, vUv + t * vec2(-1.0, -1.0)).rgb;
-  vec3 m = texture(tIn, vUv + t * vec2(1.0, -1.0)).rgb;
+  vec3 a = lit(vUv + t * vec2(-2.0, 2.0));
+  vec3 b = lit(vUv + t * vec2(0.0, 2.0));
+  vec3 c = lit(vUv + t * vec2(2.0, 2.0));
+  vec3 d = lit(vUv + t * vec2(-2.0, 0.0));
+  vec3 e = lit(vUv);
+  vec3 f = lit(vUv + t * vec2(2.0, 0.0));
+  vec3 g = lit(vUv + t * vec2(-2.0, -2.0));
+  vec3 h = lit(vUv + t * vec2(0.0, -2.0));
+  vec3 i = lit(vUv + t * vec2(2.0, -2.0));
+  vec3 j = lit(vUv + t * vec2(-1.0, 1.0));
+  vec3 kk = lit(vUv + t * vec2(1.0, 1.0));
+  vec3 l = lit(vUv + t * vec2(-1.0, -1.0));
+  vec3 m = lit(vUv + t * vec2(1.0, -1.0));
   vec3 res;
   if (uKaris > 0.5) {
     // Karis average of the five 13-tap groups: fireflies (sun, glints) cannot dominate a whole bloom level
@@ -171,7 +175,7 @@ void main() {
 
 const LUM_FRAG = /* glsl */ `
 // one NaN / Inf pixel (a degenerate normal on the horizon) must never bloom into a screen-wide glare: drop it
-vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : c; }
+vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : max(c, 0.0); }
 varying vec2 vUv;
 uniform sampler2D tIn;
 uniform vec2 uSrcTexel;
@@ -245,7 +249,7 @@ void main() {
 
 const TONEMAP_FRAG = /* glsl */ `
 // one NaN / Inf pixel (a degenerate normal on the horizon) must never bloom into a screen-wide glare: drop it
-vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : c; }
+vec3 sane(vec3 c) { return (any(isnan(c)) || any(isinf(c)) || !(dot(c, c) < 1e18)) ? vec3(0.0) : max(c, 0.0); }
 ${NOISE_GLSL}
 varying vec2 vUv;
 uniform sampler2D tHDR;

@@ -83,6 +83,14 @@ export function actCost(g: ActGate | null | undefined): { text: string; no: bool
   return text ? { text, no: false } : null;
 }
 
+/** a refusal as the box shows it: what it says, without the phrasings it offers (they are chips), and how much was cut */
+export function refusalParts(msg: string): { lead: string; rest: number } {
+  const cut = msg.search(/\s*(Here is what I can do|What I can do:|I can:)/);
+  const lead = (cut > 0 ? msg.slice(0, cut) : msg.length > 140 && !/did you mean/i.test(msg) ? '' : msg)
+    .replace(/\s*—?\s*did you mean[^?]*\?/i, '.').replace(/([.?!])\.$/, '$1').trim();
+  return { lead, rest: cut > 0 ? msg.length - cut : 0 };
+}
+
 /** what a sentence of several acts costs in all (null: one act, or nothing to pay) */
 export function sentenceCost(gate: readonly (ActGate | null)[] | undefined): string | null {
   const pay = (gate ?? []).filter((g): g is ActGate => !!g && !g.locked && g.affordable && !g.cooldownText && g.priceNow > 0);
@@ -226,8 +234,7 @@ export class Freeform {
   /** nothing resolved: the nearest powers and laws as chips, the parser's long answer behind a toggle */
   private renderFallback(r: CommandResult, text: string): void {
     const msg = r.msg ?? '';
-    const cut = msg.search(/\s*(Here is what I can do|I can:)/);
-    const lead = (cut > 0 ? msg.slice(0, cut) : msg.length > 140 ? '' : msg).replace(/\s*—?\s*did you mean[^?]*\?/i, '.').replace(/\.\.$/, '.').trim();
+    const { lead, rest } = refusalParts(msg);
     this.preview.append(h('div', { class: 'gn-ff-msg gn-warn', text: lead || 'I am not sure what that asks for.' }));
     const sug = this.suggest(text, msg);
     if (sug.length) {
@@ -239,7 +246,8 @@ export class Freeform {
       }
       this.preview.append(wrap);
     }
-    if (msg.length > lead.length + 10) {
+    // (the phrasings it offers are the chips above; only a longer list is worth opening)
+    if (rest > 200) {
       const all = h('div', { class: 'gn-ff-all', text: msg });
       all.hidden = !this.showAll;
       const tg = h('button', { class: 'gn-btn gn-ff-toggle', text: this.showAll ? 'Hide what I can do' : 'What can I do?', aria: { expanded: String(this.showAll) } });

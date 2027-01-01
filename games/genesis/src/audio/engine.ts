@@ -165,7 +165,7 @@ const PROBE_EVERY = 0.15;
 const EARLY_HOLD = 0.4;
 /** the same direct (non-interface) cue twice within this (s) plays once */
 const DIRECT_GAP = 0.03;
-/** seconds of sound over a world before the recordings are fetched: the game itself loads first */
+/** seconds in a world's air before the recordings are fetched: the game itself loads first */
 const FIELD_AFTER = 4;
 
 const wallSeconds = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
@@ -299,7 +299,7 @@ class AudioEngine implements GenesisAudio {
   private hallFailed = false;
   private starName = '';
   private fieldAsked = false;
-  private fieldFrom = -1;
+  private fieldT = 0;
   private readonly uiMix = new UiCueMixer<CueOptions>();
   private uiStats = { played: 0, early: 0 };
   /** interface cues waiting for the context to open (the gesture that unlocks it) */
@@ -595,10 +595,11 @@ class AudioEngine implements GenesisAudio {
       try { this.scene = this.probe.probe(view, this.listener); } catch (err) { console.warn('[genesis audio] probe failed', err); }
     }
     const sc = this.scene;
-    // the recordings come once play has begun
-    if (!this.fieldAsked && sc && sc.planet >= 0) {
-      if (this.fieldFrom < 0) this.fieldFrom = now;
-      if (now - this.fieldFrom > FIELD_AFTER && this.ownsContext) { this.fieldAsked = true; void this.bank!.field?.load(); }
+    // the recordings come once play has begun: when the camera has been in a world's air for a few seconds (the title and
+    // the empty sky need none of them)
+    if (!this.fieldAsked && this.ownsContext && sc && sc.inAir > 0.03 && (this.fieldT += dt) > FIELD_AFTER) {
+      this.fieldAsked = true;
+      void this.bank!.field?.load();
     }
     // the shore, re-projected with this frame's camera
     let coast: [number, number, number] | null = null;

@@ -1,7 +1,7 @@
 // Stage 1, gate lane, item 2: the text box says what a sentence costs, or why not, before Enter, in the wheel's own words.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actCost, sentenceCost } from '../src/ui/freeform.ts';
+import { actCost, refusalParts, sentenceCost } from '../src/ui/freeform.ts';
 import { cardCostText } from '../src/ui/reach.ts';
 import { ctx, world } from './reach-helpers.ts';
 import { startStanding } from '../src/sim/god/reach.ts';
@@ -58,4 +58,15 @@ test('outside a belief-bound world nothing is priced', () => {
   const sim = world(false, 5) as Any;
   const r = sim.parse('send a meteor');
   assert.equal((r.gate ?? []).map(actCost).filter(Boolean).length, 0);
+});
+
+test('a question back is shown once, as it was asked; what it offers becomes buttons', () => {
+  const sim = world(true, 5) as Any;
+  sim.step(60);
+  assert.match(refusalParts(sim.parse('help them').msg).lead, /^Help .* how\?$/);
+  assert.deepEqual(refusalParts('Which town? Did you mean "make it rain on Aru" or "give Aru food"?'), { lead: 'Which town?', rest: 0 });
+  assert.equal(refusalParts('I don\'t know how to do that yet. Did you mean "crater"?').lead, 'I don\'t know how to do that yet.');
+  const none = refusalParts(sim.parse('xyzzy plugh').msg);
+  assert.equal(none.lead, 'I don\'t know how to do that yet.');
+  assert.ok(none.rest < 200);
 });

@@ -5,6 +5,7 @@
 // game (restraint mode, natural disasters, autosave). The tabs stay at the top while the page scrolls; every opening and
 // every tab starts at the top; the window keeps one height whichever tab is shown.
 
+import { GPU_PROBE } from '../render/quality.ts';
 import type { UiHost } from './host.ts';
 import type { Prefs } from './prefs.ts';
 import { ACTIONS, comboLabel, comboOf, splitCombo, type ActionDef } from './keybinds.ts';
@@ -76,7 +77,7 @@ export class Settings {
     switch (this.tab) {
       case 'graphics': {
         this.content.append(h('div', { class: 'gn-set-h', text: 'Quality' }),
-          segmented(['auto', 'low', 'medium', 'high', 'ultra', 'cinematic'].map((q) => ({ value: q, label: q === 'auto' ? 'Auto' : q.charAt(0).toUpperCase() + q.slice(1) })), v.quality, (q) => P.set('quality', q)),
+          segmented(['auto', 'low', 'medium', 'high', 'ultra', 'cinematic'].map((q) => ({ value: q, label: q === 'auto' ? (GPU_PROBE.pick ? `Auto: ${GPU_PROBE.pick.charAt(0).toUpperCase() + GPU_PROBE.pick.slice(1)}` : 'Auto') : q.charAt(0).toUpperCase() + q.slice(1) })), v.quality, (q) => P.set('quality', q)),
           h('div', { class: 'gn-set-note', text: 'Quality trades pixels, samples and ranges. It never changes the world or takes a power away.' }));
         const g = v.gfx;
         this.content.append(h('div', { class: 'gn-set-h', text: 'Fine-tune' }),

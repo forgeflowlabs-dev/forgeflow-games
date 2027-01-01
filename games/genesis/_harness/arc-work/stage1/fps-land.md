@@ -23,6 +23,11 @@ Landing view: shadow trees + far trees 10.26 -> 0.57 M, colour pass 2.61 -> 0.26
 Test: `tests/fps-land-treecull.test.ts` (stores hold exactly their trees through a flight; the view's list = every tree the shader would not collapse;
 79,000 light points: no caster missing, in or outside the view). The old buckets' tests now build `new Vegetation(SHARED, 0)`: same assertions.
 
+**Fault found by the picture proof (2027-01-01 21:02) and fixed:** with the lists on, every tree of the far island and behind the near wood was missing. When the trees'
+texture was outgrown, the larger one got only the newly added trees (three sends just the marked ranges, on a first upload too). It was live in the shared tree
+since the lists were switched on, until about 21:05. Now a new texture goes up whole (`PlantStore.fresh`); test 2 in `tests/fps-land-treecull.test.ts`. The counts above
+are CPU counts and did include those trees; they are measured again below.
+
 ## Found on the way: shadows crawled while the camera moved (`lights.ts`, `?shsnap=0` = before)
 The light's direction was taken from LAST frame's box (`lookAt` before the matrix was updated) and the texel snap worked in a space centred on the box
 itself, so it never snapped. The grid now hangs on the planet: shadow edges stand still while the view pans or turns. No cost.

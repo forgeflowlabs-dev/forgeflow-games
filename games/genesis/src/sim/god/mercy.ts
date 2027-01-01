@@ -7,7 +7,7 @@
 // Nature's disasters, full wrath and the world-enders hold nobody. A strike at one named person (agent.kill) never asks.
 // What people die of anyway — age, hunger, thirst, war, beasts, and sickness unless the act is one — is neither counted
 // nor stayed.
-// Kept in the save (god.rel.mercy, optional): one record a town, gone a day and a half after the act is over.
+// Kept in the save (god.rel.mercy, optional): one record a town, done with three days after the act is over.
 
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
@@ -24,7 +24,7 @@ const OF_THE_BLOW: ReadonlySet<number> = new Set([DEATH.disaster, DEATH.fire, DE
 
 /** how near a town must lie to an act to be under it (m beyond the act's own reach and the town's land) */
 const NEAR = 300;
-const AFTER_DAYS = 1.5;
+const AFTER_DAYS = 3;
 
 /**
  * An act of the god at wrath `w` lies over this place (centre and reach in m): the towns under it are held to its share,
@@ -42,7 +42,9 @@ export function holdTowns(u: Universe, p: Planet, pos: ArrayLike<number>, reach:
     const r = all[k];
     if (r && r.until > u.tick && r.act === key) { r.until = Math.max(r.until, until); continue; }
     const n = ps.members.get(st.id)?.length ?? 0;
-    const may = Math.max(1, Math.floor(n * deathShare(w)));
+    // (those who leave the burning town to found another have had their blow already: the same act takes no second share)
+    const from = st.parent >= 0 ? all[relKey(p.id, st.parent)] : undefined;
+    const may = from?.act === key ? 0 : Math.max(1, Math.floor(n * deathShare(w)));
     // (a second act while the first still burns: what the first had left to take is not taken as well)
     all[k] = { act: key, n, may, dead: 0, until, ...(sick ? { sick: true as const } : {}) };
   }

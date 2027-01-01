@@ -13,7 +13,7 @@ import { getGrid } from '../src/sim/grid/icogrid.ts';
 import { Noise3 } from '../src/sim/grid/noise.ts';
 import { GroundGradients } from '../src/client/groundgrad.ts';
 import { LOD_BAND, PX_PER_RAD, FAR_BAND, Vegetation } from '../src/render/life/vegetation.ts';
-import { TreeCull, VIEW_PASS, type CullCell } from '../src/render/life/treecull.ts';
+import { PlantStore, TreeCull, VIEW_PASS, type CullCell } from '../src/render/life/treecull.ts';
 import { CullPass, cascadePass, slabSlack } from '../src/render/planet/shadowcull.ts';
 import { SunShadows } from '../src/render/planet/lights.ts';
 import { SHRUB_KINDS, TREE_KINDS } from '../src/render/gen/treegen.ts';
@@ -185,4 +185,37 @@ test('the lists hold every tree a pass can show, once per LOD role, and few othe
   settle(v, pv, dir.clone().multiplyScalar(R + 90), frame);
   for (let i = 0; i < 300; i++) v.update(pv, dir.clone().multiplyScalar(R + 90), frame.n++);
   checkStore(v);
+});
+
+// Found by the picture proof of 2027-01-01: every tree of a far island was gone. The store had outgrown its texture, and of
+// the larger one only the newly added trees were marked for upload; three sends only the marked ranges, on a texture's
+// first upload too, so all older trees stayed zero on the graphics card.
+test('the graphics card holds every tree after the store has outgrown its texture', () => {
+  const store = new PlantStore(2, 'test'), W = 5 * 4;
+  type Tex = { image: { data: Float32Array }; updateRanges: { start: number; count: number }[]; clearUpdateRanges(): void; onUpdate: ((t: unknown) => void) | null; version: number };
+  const gpu = new Map<Tex, { data: Float32Array; version: number }>();
+  const draw = (): void => {
+    // (three r186 uploadTexture / updateTexture: new storage is zero; with ranges only they are sent, then they are cleared)
+    const t = store.uniform.value as unknown as Tex, src = t.image.data;
+    let g = gpu.get(t);
+    if (!g) gpu.set(t, g = { data: new Float32Array(src.length), version: 0 });
+    if (g.version === t.version) return;
+    if (!t.updateRanges.length) g.data.set(src);
+    for (const r of t.updateRanges) g.data.set(src.subarray(r.start, r.start + r.count), r.start);
+    t.clearUpdateRanges(); g.version = t.version; t.onUpdate?.(t);
+  };
+  const held: { at: number; n: number; v: number }[] = [];
+  let seed = 9;
+  const rnd = (): number => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+  for (let step = 1; step < 400; step++) {
+    const n = 1 + Math.floor(rnd() * 60);
+    if (held.length > 8 && rnd() < 0.3) { const [h] = held.splice(Math.floor(rnd() * held.length), 1); store.remove(h.at, h.n); }
+    held.push({ at: store.add(n, new Float32Array(n * 16).fill(step), new Float32Array(n * 3).fill(step), new Float32Array(n * 4).fill(step), () => step), n, v: step });
+    // (several cells may land between two frames)
+    if (rnd() < 0.4) continue;
+    draw();
+    const g = gpu.get(store.uniform.value as unknown as Tex)!;
+    for (const h of held) for (const i of [0, h.n - 1]) assert.equal(g.data[(h.at + i) * W], h.v, `step ${step}: a tree of cell ${h.v} is not on the card (the store grew ${store.grows} times)`);
+  }
+  assert.ok(store.grows >= 3, `grew ${store.grows} times`);
 });

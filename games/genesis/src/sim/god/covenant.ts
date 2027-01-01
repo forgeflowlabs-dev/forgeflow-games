@@ -133,7 +133,7 @@ function townsStruck(u: Universe, p: Planet, cov: Covenant, k: string, a: Record
 /** was this act already under way when the promise was given? (the blow that led to the promise cannot break it) */
 function beganBefore(u: Universe, key: string, tick: number): boolean {
   const d = /^d(\d+)$/.exec(key), c = /^c(\d+):/.exec(key);
-  if (d) { const q = u.god.disasters.find((x) => x.id === Number(d[1])); return !!q && u.tick - q.age <= tick; }
+  if (d) { const q = u.god.disasters.find((x) => x.id === Number(d[1])); return !!q && u.tick - q.age < tick; }
   return !!c && Number(c[1]) < tick;
 }
 

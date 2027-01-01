@@ -80,3 +80,12 @@ test('the upscaler is off unless the URL asks, and its jitter visits every full-
     }
   }
 });
+
+test('a negative colour (an MSAA edge sample extrapolated) cannot bloom into a black disc', () => {
+  const p = readFileSync(new URL('../src/render/post/pipeline.ts', import.meta.url), 'utf8');
+  const down = p.slice(p.indexOf('const BLOOM_DOWN_FRAG'), p.indexOf('const BLOOM_UP_FRAG'));
+  assert.match(down, /vec3 lit\(vec2 uv\) \{ return max\(texture\(tIn, uv\)\.rgb, 0\.0\); \}/);
+  assert.equal(down.match(/texture\(/g)!.length, 1, 'every read of the picture goes through it');
+  const sane = p.match(/vec3 sane\(vec3 c\) \{[^\n]*/g)!;
+  assert.ok(sane.length >= 4 && sane.every((l) => l.includes(': max(c, 0.0); }')));
+});

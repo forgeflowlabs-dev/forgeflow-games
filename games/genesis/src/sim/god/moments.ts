@@ -72,9 +72,9 @@ export const MOMENT_WORDS: Record<string, Words> = {
     title: '{who} asks what to say', pill: '{who} waits for a word', meta: '{town} · after {cause}',
     why: 'The town has come to {who} and asks what the god wants of it.',
     opts: [
-      { id: 'near', label: 'Say: I am near', says: 'they will trust you more.', line: 'In {town} they asked {who} what the god wanted. "I am near," {who} told them.' },
-      { id: 'mind', label: 'Say: do not forget me', says: 'they will fear to forget you.', line: 'In {town} they asked {who} what the god wanted. "Do not forget me," {who} told them.' },
-      { id: 'hands', label: 'Say: use your own hands', says: 'they will work harder, and need you less.', line: 'In {town} they asked {who} what the god wanted. "Use your own hands," {who} told them.' },
+      { id: 'near', label: '"I am near"', says: 'they will trust you more.', line: 'In {town} they asked {who} what the god wanted. "I am near," {who} told them.' },
+      { id: 'mind', label: '"Do not forget me"', says: 'they will fear to forget you.', line: 'In {town} they asked {who} what the god wanted. "Do not forget me," {who} told them.' },
+      { id: 'hands', label: '"Use your own hands"', says: 'they will work harder, and need you less.', line: 'In {town} they asked {who} what the god wanted. "Use your own hands," {who} told them.' },
       { id: 'silence', label: NO, says: '{who} must find the words alone.', line: 'In {town} they asked {who} what the god wanted, and {who} had no answer.' },
     ],
   },
@@ -82,14 +82,14 @@ export const MOMENT_WORDS: Record<string, Words> = {
     title: 'Two towns ask at once', pill: 'Two towns ask', meta: '{town} · {other}',
     why: '{town} prays for {a}. {other} prays for {b}.{undo}',
     opts: [
-      { id: 'first', label: 'Hear {town}', says: '{a} comes to them; {other} will remember it.', line: '{town} prayed for {a}, and {other} for {b}. The god heard {town}.' },
-      { id: 'second', label: 'Hear {other}', says: '{b} comes to them; {town} will remember it.', line: '{town} prayed for {a}, and {other} for {b}. The god heard {other}.' },
+      { id: 'first', label: 'Hear {town}', says: '{a} comes to them; the others will remember it.', line: '{town} prayed for {a}, and {other} for {b}. The god heard {town}.' },
+      { id: 'second', label: 'Hear {other}', says: '{b} comes to them; the others will remember it.', line: '{town} prayed for {a}, and {other} for {b}. The god heard {other}.' },
       { id: 'share', label: 'Bid them help each other', says: 'both must wait, and will think better of each other.', line: '{town} and {other} prayed on the same day. "Help each other," said the god.' },
       { id: 'silence', label: NO, says: 'both prayers go on.', line: '{town} and {other} prayed on the same day, and neither had an answer.' },
     ],
   },
   defiance: {
-    title: '{town} stands against you', pill: '{town} stands against you', meta: '{act}',
+    title: 'A town stands against you', pill: '{town} stands against you', meta: '{town} · {act}',
     why: 'They wait to see what you will do.',
     opts: [
       { id: 'strike', label: 'Strike beside them', says: 'lightning, close by; they will fear you.', line: '' },
@@ -99,8 +99,8 @@ export const MOMENT_WORDS: Record<string, Words> = {
     ],
   },
   sick: {
-    title: 'Sickness in one quarter of {town}', pill: 'Sickness in {town}', meta: '{n} lie ill · {disease}',
-    why: 'It is in a few houses so far. The town asks what to do.',
+    title: 'Sickness in a few houses', pill: 'Sickness in {town}', meta: '{town} · {n} lie ill · {disease}',
+    why: 'It has not gone further yet. The town asks what to do.',
     opts: [
       { id: 'apart', label: 'Shut those houses off', says: 'it stops there; the sick lie alone, and longer.', line: '{disease} lay on a few houses of {town}. "Shut them off," said the god, and nobody went in.' },
       { id: 'tend', label: 'Bid the well tend the sick', says: 'the sick mend sooner; some of the well may catch it.', line: '{disease} lay on a few houses of {town}. "Go in to them," said the god, and they went.' },
@@ -108,7 +108,7 @@ export const MOMENT_WORDS: Record<string, Words> = {
     ],
   },
   heir: {
-    title: 'Who leads {town} after {who}?', pill: 'Who comes after {who}?', meta: '{who}, {title} of {town} · {state}',
+    title: 'Who leads after {who}?', pill: 'Who comes after {who}?', meta: '{who}, {title} of {town} · {state}',
     why: '{who} has no grown child to follow, and asks the god for a name.',
     opts: [
       { id: 'bold', label: 'Name {a}', says: 'bold, and quick to act.', line: '{who} of {town} was {state}, with no grown child to follow. The god named {a}.' },
@@ -118,27 +118,27 @@ export const MOMENT_WORDS: Record<string, Words> = {
     ],
   },
   contact: {
-    title: '{town} has met {other}', pill: '{town} meets {other}', meta: 'two peoples, for the first time',
+    title: 'Two peoples meet', pill: '{town} meets {other}', meta: '{town} · {other} · for the first time',
     why: 'They stand a stone\'s throw apart, and each waits for the other to move.',
     opts: [
       { id: 'fire', label: 'Bid them share a fire', says: 'they may become friends, and trade.', line: '{town} and {other} stood face to face for the first time. "Share a fire," said the god, and they did.' },
       { id: 'apart', label: 'Bid them keep their distance', says: 'no friendship, and no quarrel.', line: '{town} and {other} stood face to face for the first time. "Keep your distance," said the god.' },
-      { id: 'ours', label: 'Say: this land is yours', says: '{town} will stand tall; {other} will not forget it.', line: '{town} and {other} stood face to face for the first time. "This land is yours," said the god to {town}.' },
+      { id: 'ours', label: '"This land is yours"', says: '{town} will stand tall; {other} will not forget it.', line: '{town} and {other} stood face to face for the first time. "This land is yours," said the god to {town}.' },
       { id: 'silence', label: NO, says: 'they will settle it as they are.', line: '{town} and {other} stood face to face for the first time, and the god said nothing.' },
     ],
   },
   store: {
-    title: '{town} hungers, {other} has plenty', pill: '{town} hungers', meta: 'food for {n} in {town} · for {m} in {other}',
+    title: 'One hungers, one has plenty', pill: '{town} hungers', meta: 'food for {n} in {town} · for {m} in {other}',
     why: '{town} asks whether the god sees it.',
     opts: [
-      { id: 'open', label: 'Bid {other} open its store', says: '{town} eats; {other} gives up a part of what it has.', line: '{town} hungered while the store of {other} was full. "Open it," said the god.' },
+      { id: 'open', label: 'Bid them open their store', says: '{town} eats; {other} gives up a part of what it has.', line: '{town} hungered while the store of {other} was full. "Open it," said the god.' },
       { id: 'bread', label: 'Send bread yourself', says: '{town} eats, and looks to you for the next meal.', line: '{town} hungered while the store of {other} was full. The god sent bread, and asked nothing of {other}.' },
-      { id: 'keep', label: 'Say: each keeps its own', says: '{other} will hold to you; {town} will fear you.', line: '{town} hungered while the store of {other} was full. "Each keeps its own," said the god.' },
+      { id: 'keep', label: '"Each keeps its own"', says: '{other} will hold to you; {town} will fear you.', line: '{town} hungered while the store of {other} was full. "Each keeps its own," said the god.' },
       { id: 'silence', label: NO, says: 'the store stays shut.', line: '{town} hungered while the store of {other} was full. They asked the god, and heard nothing.' },
     ],
   },
   'store.lean': {
-    title: 'The store of {town} runs low', pill: 'The store runs low', meta: 'food for {n}',
+    title: 'The store runs low', pill: 'The store runs low', meta: '{town} · food for {n}',
     why: 'There is not enough for all of them, and they ask who eats first.',
     opts: [
       { id: 'even', label: 'Share it evenly', says: 'all go a little hungry together.', line: 'The store of {town} ran low. "Share it evenly," said the god, and nobody ate first.' },
@@ -147,7 +147,7 @@ export const MOMENT_WORDS: Record<string, Words> = {
     ],
   },
   wrong: {
-    title: '{who} is brought before you', pill: '{who} waits', meta: '{town} · struck {whom} in a quarrel',
+    title: '{who} is brought to you', pill: '{who} waits', meta: '{town} · struck {whom} in a quarrel',
     why: '{whom} is hurt, and the town asks what is to be done with {who}.',
     opts: [
       { id: 'pardon', label: 'Let {pron} go', says: '{who} will not forget it. {whom} will not either.', line: '{who} struck {whom} in {town}, and they asked the god what to do. "Let {pron} go," said the god.' },
@@ -157,7 +157,7 @@ export const MOMENT_WORDS: Record<string, Words> = {
     ],
   },
   'wrong.out': {
-    title: '{who} is brought before you', pill: '{who} waits', meta: '{town} · {deed}',
+    title: '{who} is brought to you', pill: '{who} waits', meta: '{town} · {deed}',
     why: 'The town asks what is to be done with {who}.',
     opts: [
       { id: 'pardon', label: 'Let {pron} go', says: '{who} will not forget it. Others will not either.', line: '{who} of {town} {did}, and they asked the god what to do. "Let {pron} go," said the god.' },
@@ -177,7 +177,7 @@ export const MOMENT_WORDS: Record<string, Words> = {
     ],
   },
   feast: {
-    title: '{town} keeps a feast', pill: 'The feast of {town}', meta: '{feast}',
+    title: 'They keep a feast', pill: 'The feast of {town}', meta: '{town} · {feast}',
     why: 'They have set out the first cup, and wait for a word.',
     opts: [
       { id: 'glad', label: 'Bid them be glad', says: 'a long night, and less in the store.', line: '{town} kept {feast}. "Be glad," said the god, and they danced until the fire was low.' },
@@ -187,22 +187,22 @@ export const MOMENT_WORDS: Record<string, Words> = {
     ],
   },
   grave: {
-    title: '{town} buries one of its own', pill: 'A burial in {town}', meta: 'this evening, by the fire',
+    title: 'They bury one of their own', pill: 'A burial in {town}', meta: '{town} · this evening, by the fire',
     why: 'They ask the god where the dead go.',
     opts: [
-      { id: 'with', label: 'Say: they are with me', says: 'it will comfort them.', line: 'At a graveside in {town} they asked where the dead go. "They are with me," said the god.' },
-      { id: 'earth', label: 'Say: they are in this ground', says: 'they will hold to the place, and to each other.', line: 'At a graveside in {town} they asked where the dead go. "They are in this ground," said the god, "and you stand on it."' },
-      { id: 'live', label: 'Say: live so you need not ask', says: 'they will watch their steps.', line: 'At a graveside in {town} they asked where the dead go. "Live so that you need not ask," said the god.' },
+      { id: 'with', label: '"They are with me"', says: 'it will comfort them.', line: 'At a graveside in {town} they asked where the dead go. "They are with me," said the god.' },
+      { id: 'earth', label: '"They are in this ground"', says: 'they will hold to the place, and to each other.', line: 'At a graveside in {town} they asked where the dead go. "They are in this ground," said the god, "and you stand on it."' },
+      { id: 'live', label: '"Live so you need not ask"', says: 'they will watch their steps.', line: 'At a graveside in {town} they asked where the dead go. "Live so that you need not ask," said the god.' },
       { id: 'silence', label: NO, says: 'the question stays open.', line: 'At a graveside in {town} they asked where the dead go, and the god did not say.' },
     ],
   },
   craft: {
-    title: '{town} has learned something new', pill: 'Something new in {town}', meta: '{knowledge}',
+    title: 'They have learned something', pill: 'Something new in {town}', meta: '{town} · {knowledge}',
     why: '{who} worked it out, and they ask whose gift it was.',
     opts: [
-      { id: 'mine', label: 'Say: it was my gift', says: 'they will thank you, and look to you for the next.', line: '{town} learned {knowledge}, and asked whose gift it was. "Mine," said the god.' },
-      { id: 'yours', label: 'Say: it was your own', says: 'they will stand taller, and try more.', line: '{town} learned {knowledge}, and asked whose gift it was. "Your own," said the god.' },
-      { id: 'teach', label: 'Say: teach it to the others', says: 'more of them will know it.', line: '{town} learned {knowledge}, and asked whose gift it was. "Teach it to the others," said the god.' },
+      { id: 'mine', label: '"It was my gift"', says: 'they will thank you, and look to you for the next.', line: '{town} learned {knowledge}, and asked whose gift it was. "Mine," said the god.' },
+      { id: 'yours', label: '"It was your own"', says: 'they will stand taller, and try more.', line: '{town} learned {knowledge}, and asked whose gift it was. "Your own," said the god.' },
+      { id: 'teach', label: '"Teach it to the others"', says: 'more of them will know it.', line: '{town} learned {knowledge}, and asked whose gift it was. "Teach it to the others," said the god.' },
       { id: 'silence', label: NO, says: 'they will argue about it.', line: '{town} learned {knowledge}. They asked whose gift it was, and argued about it for days.' },
     ],
   },

@@ -24,7 +24,7 @@ import { DataTexture, DynamicDrawUsage, FloatType, InstancedBufferGeometry, Inst
 import type { BufferAttribute, BufferGeometry, Group, IUniform, Material, Texture } from 'three';
 import type { CullPass } from '../planet/shadowcull.ts';
 import { perfNumEff } from '../perfswitch.ts';
-import { earlyAttr, texUpload } from '../uploadsched.ts';
+import { earlyAttr, texForget, texUpload } from '../uploadsched.ts';
 
 /** 1 (default) the lists; 0 the old buckets; 2 both are kept, `Vegetation.cullOn` picks (the pixel proof, in one page) */
 export const TREECULL = perfNumEff('treecull', 1);
@@ -73,6 +73,11 @@ export class PlantStore {
   live = 0;
   grows = 0;
   private tex: DataTexture;
+  /**
+   * the texture is new: nothing of it is on the graphics card yet, so its first upload must be the whole of it. (three
+   * sends only the marked ranges, on a first upload too: after the store outgrew its texture every older tree was gone)
+   */
+  private fresh = true;
   /** free ranges [start, n, ...] sorted by start */
   private free: number[] = [];
   private readonly name: string;
@@ -87,6 +92,8 @@ export class PlantStore {
     const t = new DataTexture(this.data, COLS * TEXELS, this.rows, RGBAFormat, FloatType);
     t.minFilter = NearestFilter; t.magFilter = NearestFilter; t.generateMipmaps = false;
     t.name = this.name;
+    this.fresh = true;
+    t.onUpdate = () => { if (t === this.tex) this.fresh = false; };
     t.needsUpdate = true;
     this.uniform.value = t;
     return t;
@@ -105,6 +112,7 @@ export class PlantStore {
       while (this.hi + n > r * COLS) r *= 2;
       const d = new Float32Array(r * COLS * TEXELS * 4);
       d.set(this.data);
+      texForget(this.tex);
       this.tex.dispose();
       this.data = d; this.rows = r; this.grows++;
       this.tex = this.make();
@@ -126,7 +134,7 @@ export class PlantStore {
       d[o + 16] = e[i * 4]; d[o + 17] = e[i * 4 + 1]; d[o + 18] = e[i * 4 + 2]; d[o + 19] = e[i * 4 + 3];
     }
     // (three sends each range as one row's rectangle: a range never crosses a row)
-    for (let s = at; s < at + n;) { const end = Math.min(at + n, (Math.floor(s / COLS) + 1) * COLS); this.tex.addUpdateRange(s * W, (end - s) * W); s = end; }
+    if (!this.fresh) for (let s = at; s < at + n;) { const end = Math.min(at + n, (Math.floor(s / COLS) + 1) * COLS); this.tex.addUpdateRange(s * W, (end - s) * W); s = end; }
     texUpload(this.tex);
     this.live += n;
     return at;
@@ -146,7 +154,7 @@ export class PlantStore {
     if (L && F[L - 2] + F[L - 1] === this.hi) { this.hi = F[L - 2]; F.length = L - 2; }
   }
 
-  dispose(): void { this.tex.dispose(); }
+  dispose(): void { texForget(this.tex); this.tex.dispose(); }
 }
 
 /** a cell's trees as the culling sees them */

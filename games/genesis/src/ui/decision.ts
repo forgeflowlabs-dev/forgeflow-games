@@ -484,18 +484,24 @@ export class DecisionCard {
     // it fits there (below the worship panel); where it cannot (the inspector holds the right), the news column yields
     // its top to the card (the newest news stays, at the bottom)
     const tr = vis('.gn-toasts');
-    let shift: number | null = null, yieldTo: number | null = null;
+    let shift: number | null = null, yieldTo: number | null = null, aside = false;
+    // on a small screen the centred card would cover the worship panel's edge: it stands beside it
+    const fp = left ? null : vis('.gn-faith');
+    if (fp && W / 2 + w / 2 > fp.left - 8) {
+      const x = Math.floor(fp.left - 8 - w), top = cr.height ? cr.top : 0;
+      if (x >= 12 && top < fp.bottom && top + ch > fp.top && fp.left > W / 2) { shift = x; aside = true; }
+    }
     if (tr) {
       const top = cr.height ? cr.top : 0, bottom = top + ch;
-      const cl = left ? cr.left : W / 2 - w / 2;
+      const cl = left ? cr.left : shift ?? W / 2 - w / 2;
       if (tr.right > cl - 4 && tr.top < bottom + 6) {
         const x = Math.ceil(tr.right + 10);
-        if (!left && x + w <= W - 12) shift = x;
+        if (!left && x + w <= W - 12) { shift = x; aside = false; }
         else yieldTo = Math.max(0, Math.floor(tr.bottom - bottom - 8));
       }
     }
     if (shift != null) {
-      const fr = vis('.gn-faith');
+      const fr = aside ? null : vis('.gn-faith');
       if (!this.root.style.top) this.baseTop = cr.top;
       const top = fr && fr.left < shift + w ? Math.max(this.baseTop, fr.bottom + 8) : null;
       this.root.style.left = `${shift}px`;

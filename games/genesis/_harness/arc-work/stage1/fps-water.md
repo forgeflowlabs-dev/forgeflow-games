@@ -27,6 +27,9 @@ half-written sea-horizon class had to be finished.
 - `resizer.ts` + 4 lines in `app.ts`: CSS stretch at once, re-made 150 ms after the last event (`?resizegate=0`).
 - `post/upscale.ts`, `pipeline.ts` (output size apart from scene size), `renderer.ts`: the upscaler, OFF by default:
   `?upscale=1`, size `?upscalek=0.67`, sharpening `?upscalesharp=0.5`, MSAA under it `?upscalemsaa=0`.
+- `post/pipeline.ts` bloom: a negative colour (MSAA edge sample of a small thing) made black discs with a blue rim ~100 px
+  wide on Ultra (seen in the old build, near birds and under trees); light is now never negative.
+- `oceanfast.ts` `STORMCAPS`: a gale's sea was one white sheet; whitecaps are now patches on the wave tops (`?stormcaps=0`).
 - `oceanfast.ts` `SHOREBITE`: the water's edge is eaten by noise over ~5 m of bank (`?shorebite=0`).
 
 ## Proof
@@ -39,7 +42,11 @@ Water shader runs per pixel of sea, covered (with helper pixels), 1686x963, befo
 | gale, 20 m | 1.92 -> 1.66 (4.14 -> 2.90) | |
 | gale, 60 m | 2.26 -> 1.42 (5.49 -> 2.25) | |
 | coast world, 300 m | 2.27 -> 1.50 (5.53 -> 2.58) | |
-Field textures at 20x speed: a third of the bytes. Tests: `tests/fps-water-{seasheet,hidden,resize,uploads}.test.ts`.
+Looked at side by side (High 960x540, clock held, old = `seapix=0&seahorizon=0`): sea60, sea300, coast, storm20, lake,
+river, orbit: same colours, reflections, shores and horizon; the new one keeps the wave lines further out.
+Uploads, scripted zoom from orbit to the ground (60 frames, Ultra): vertex bytes sent 311 MB -> about 162 MB: the 628
+whole ground pages sent twice are gone (0 left), the empty part of each new page is no longer sent. Field textures at 20x
+speed: a third of the bytes; at 1x they were never the cost. Tests: `tests/fps-water-{seasheet,hidden,resize,uploads}.test.ts`.
 `tests/render-pagenormal.test.ts` changed: the water sheet now has its own shared index, so the test checks that every
 vertex buffer is still the page's own (was: the same geometry object).
 

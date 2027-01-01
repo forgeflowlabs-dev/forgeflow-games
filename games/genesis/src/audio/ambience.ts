@@ -90,12 +90,12 @@ class Bed {
    * a recorded loop (field.ts) → (filters) → gain → `dest`; false while it is being decoded. `heads` plays the same mono
    * loop from several points at once, spread left to right: a wide sound for the memory of a narrow one.
    */
-  clip(id: string, gain: number, o: { rate?: number; filters?: [BiquadFilterType, number, number?][]; heads?: number; dest?: AudioNode; now: number }): { g: GainNode; f: BiquadFilterNode[] } | null {
+  clip(id: string, gain: number, o: { rate?: number; filters?: [BiquadFilterType, number, number?, number?][]; heads?: number; dest?: AudioNode; now: number }): { g: GainNode; f: BiquadFilterNode[] } | null {
     const bank = this.bank.field, buf = bank?.get(id), info = bank?.info(id);
     if (!bank || !buf || !info) return null;
     const g = this.ctx.createGain();
     g.gain.value = gain;
-    const f: BiquadFilterNode[] = (o.filters ?? []).map((x) => bq(this.ctx, x[0], x[1], x[2] ?? 0.707));
+    const f: BiquadFilterNode[] = (o.filters ?? []).map((x) => bq(this.ctx, x[0], x[1], x[2] ?? 0.707, x[3] ?? 0));
     let head: AudioNode = g;
     for (let i = f.length - 1; i >= 0; i--) { f[i].connect(head); head = f[i]; }
     const [a, b] = info.loop ?? [0, buf.duration];
@@ -299,8 +299,8 @@ export class Ambience {
         return true;
       }, (b, _l, now, dt) => { const g = this.gust(b, 'L', now, dt); b.knobs.g?.set(0.12 + 1.1 * g * g, now, 0.4); b.knobs.f?.set(lp * (0.45 + 0.55 * g), now, 0.5); });
     };
-    rustle('leaves', 'wind.leaves', 0.42, 7000, ['bandpass', 1900, 0.7]);
-    rustle('crops', 'wind.crops', 0.3, 8000, ['bandpass', 3600, 0.8]);
+    rustle('leaves', 'wind.leaves', 0.46, 7000, ['bandpass', 1900, 0.7]);
+    rustle('crops', 'wind.crops', 0.45, 8000, ['bandpass', 3600, 0.8]);
     // ── surf: waves rising, breaking and hissing back, from the direction of the shore ──
     this.bed('surf', 0.6, 1.5, (b, now) => {
       if (!this.bank.get('pink') || !this.bank.get('white')) return false;
@@ -335,10 +335,10 @@ export class Ambience {
     });
     // the real one: a rocky shore, as loud and as bright as its waves are high; in a storm a second set of waves runs
     // between the first
-    this.realBed('surf', 'sea.surf', 0.95, 1.8, (b, now) => {
+    this.realBed('surf', 'sea.surf', 0.42, 1.8, (b, now) => {
       const so = this.placed(b);
-      const a = b.clip('sea.surf', 1, { filters: [['lowpass', 2500]], dest: so.input, now });
-      const c = b.clip('sea.surf', 0, { rate: 1.07, heads: 2, filters: [['lowpass', 5000], ['highpass', 200]], now });
+      const a = b.clip('sea.surf', 1, { filters: [['lowpass', 2500], ['highpass', 150], ['highshelf', 1400, 0.7, 8]], dest: so.input, now });
+      const c = b.clip('sea.surf', 0, { rate: 1.07, heads: 2, filters: [['lowpass', 6000], ['highpass', 200], ['highshelf', 1400, 0.7, 6]], now });
       if (!a || !c) return false;
       b.knobs.f = new Knob(a.f[0].frequency); b.knobs.more = new Knob(c.g.gain);
       b.place = (t) => this.toShore(so, t);
@@ -357,7 +357,7 @@ export class Ambience {
       b.place = (t) => this.toShore(so, t);
       return true;
     }, (b, _l, now, dt) => { b.place?.(now); const g = this.gust(b, 'L', now, dt); b.knobs.g?.set(0.1 + 0.9 * g * g, now, 0.4); });
-    this.realBed('lap', 'sea.lap', 0.5, 1.8, (b, now) => {
+    this.realBed('lap', 'sea.lap', 0.3, 1.8, (b, now) => {
       const so = this.placed(b);
       if (!b.clip('sea.lap', 1, { filters: [['highpass', 200]], dest: so.input, now })) return false;
       b.place = (t) => this.toShore(so, t);
@@ -373,7 +373,7 @@ export class Ambience {
       b.knobs.g = new Knob(g.g.gain); b.knobs.h = new Knob(h.g.gain);
       return true;
     }, (b, _l, now, dt) => { const g = this.gust(b, 'L', now, dt); b.knobs.g?.set(0.12 + 0.6 * g * g, now, 0.6); b.knobs.h?.set(0.01 + 0.1 * Math.pow(g, 3), now, 0.5); });
-    this.realBed('sea', 'sea.surf', 0.7, 2.5, (b, now) => {
+    this.realBed('sea', 'sea.surf', 0.45, 2.5, (b, now) => {
       const a = b.clip('sea.surf', 1, { rate: 0.9, heads: 2, filters: [['lowpass', 1500], ['highpass', 140]], now });
       if (!a) return false;
       b.knobs.f = new Knob(a.f[0].frequency);
@@ -394,8 +394,8 @@ export class Ambience {
         return true;
       }, (b, _l, now) => b.place?.(now));
     };
-    running('stream', 'water.stream', 0.62, [['babble', 0.9, 1, ['highpass', 300, 0.7]]]);
-    running('river', 'water.river', 0.75, [['babble', 0.6, 0.7, ['highpass', 200, 0.7]], ['pink', 0.35, 1, ['bandpass', 900, 0.6]]]);
+    running('stream', 'water.stream', 0.25, [['babble', 0.9, 1, ['highpass', 300, 0.7]]]);
+    running('river', 'water.river', 0.28, [['babble', 0.6, 0.7, ['highpass', 200, 0.7]], ['pink', 0.35, 1, ['bandpass', 900, 0.6]]]);
     // ── birds: calls scheduled by the biome palette (the bed itself is silent; calls play through the budget) ──
     this.bed('birds', 1, 2.2, () => true, (b, level, now, dt) => {
       const pal = this.birds;
@@ -408,7 +408,7 @@ export class Ambience {
       if (host.rand() > rate * dt) return;
       let x = host.rand(), call: keyof BirdPalette = 'song';
       for (const k of BIRD_CALLS) { x -= pal[k]; if (x <= 0) { call = k; break; } }
-      this.call(`bird.${call}`, Math.sqrt(level) * (0.35 + 0.5 * host.rand()), now, 0.85, b.out);
+      this.call(`bird.${call}`, Math.sqrt(level) * (0.16 + 0.26 * host.rand()), now, 0.85, b.out);
     });
     // a wood in spring, and the sparser, higher voices of the cold forests: recorded choruses under the single callers
     const chorus = (layer: string, clip: string, gain: number): void => this.realBed(layer, clip, gain, 3, (b, now) => {
@@ -417,8 +417,8 @@ export class Ambience {
       b.knobs.g = new Knob(c.g.gain);
       return true;
     }, (b, _l, now, dt) => b.knobs.g?.set(b.breath(now, dt, 50, 16, 0.12), now, 0.5));
-    chorus('chorus', 'birds.forest', 0.62);
-    chorus('taiga', 'birds.taiga', 0.5);
+    chorus('chorus', 'birds.forest', 0.22);
+    chorus('taiga', 'birds.taiga', 0.2);
     // owls by night, where there are trees
     this.bed('owls', 1, 3, () => true, (_b, level, now, dt) => {
       if (level < 0.02 || host.rand() > level * 0.12 * dt) return;
@@ -442,8 +442,8 @@ export class Ambience {
       b.knobs.g = new Knob(c.g.gain);
       return true;
     }, (b, _l, now, dt) => b.knobs.g?.set(b.breath(now, dt, on, off, 0.2), now, 0.5));
-    insects('insects', 'insects.night', 0.3, 45, 15);
-    insects('cicadas', 'insects.day', 0.2, 30, 20);
+    insects('insects', 'insects.night', 0.22, 45, 15);
+    insects('cicadas', 'insects.day', 0.16, 30, 20);
     this.bed('frogs', 0.3, 2.5, (b, now) => !!b.loop('frogs', 0.9, 1, undefined, now));
     // ── precipitation ──
     this.bed('rain', 0.6, 0.8, (b, now) => {
@@ -459,7 +459,7 @@ export class Ambience {
       b.knobs.roar?.set(0.22 * Math.pow(level, 2.2), now, 0.3);
     });
     // the real one: rain on hard and soft ground, brighter as it comes down harder
-    this.realBed('rain', 'rain', 0.95, 0.9, (b, now) => {
+    this.realBed('rain', 'rain', 0.45, 0.9, (b, now) => {
       const c = b.clip('rain', 1, { heads: 2, filters: [['lowpass', 6000]], now });
       if (!c) return false;
       b.knobs.f = new Knob(c.f[0].frequency); b.knobs.g = new Knob(c.g.gain);
@@ -468,10 +468,15 @@ export class Ambience {
     this.bed('hail', 0.55, 0.6, (b, now) => !!b.loop('hail', 0.9, 1, ['highpass', 250], now));
     this.bed('snow', 0.16, 2, (b, now) => !!b.loop('pink', 0.8, 0.8, ['lowpass', 1300, 0.6], now));
     this.bed('sand', 0.4, 1, (b, now) => {
-      const g = b.loop('white', 0.6, 1, ['bandpass', 2800, 0.8], now);
-      if (!g) return false;
+      const g = b.loop('white', 0.6, 1, ['bandpass', 2800, 0.8], now), low = b.loop('brown', 0, 1, ['lowpass', 250], now);
+      if (!g || !low) return false;
       b.lfo(g.g.gain, 0.4, 0.3, now);
-      return !!b.loop('brown', 0.4, 1, ['lowpass', 250], now);
+      b.knobs.f = new Knob(g.f!.frequency); b.knobs.low = new Knob(low.g.gain);
+      return true;
+    }, (b, level, now) => {
+      // a few grains on a breeze are all hiss; the storm has the weight of the air behind it
+      b.knobs.f?.set(4600 - 1800 * Math.min(1, level * 2), now, 1);
+      b.knobs.low?.set(0.45 * level * level, now, 1);
     });
     this.bed('ash', 0.25, 1.5, (b, now) => !!b.loop('pink', 0.6, 0.85, ['lowpass', 1500], now) && !!b.loop('patter', 0.2, 0.5, ['lowpass', 1800], now));
     this.bed('acid', 0.3, 1, (b, now) => !!b.loop('white', 0.35, 1, ['highpass', 5200], now) && !!b.loop('crackle', 0.25, 1.4, ['highpass', 3500], now));
@@ -493,7 +498,7 @@ export class Ambience {
     });
     this.bed('crowd', 0.2, 2, (b, now) => !!b.loop('murmur', 0.8, 0.97, ['lowpass', 2400, 0.6], now));
     this.bed('underwater', 0.45, 0.4, (b, now) => !!b.loop('brown', 0.8, 0.8, ['lowpass', 320, 0.8], now) && !!b.loop('babble', 0.35, 0.45, ['lowpass', 900], now));
-    this.realBed('underwater', 'sea.under', 0.5, 0.5, (b, now) => !!b.clip('sea.under', 1, { heads: 2, now }) && !!b.loop('babble', 0.2, 0.4, ['lowpass', 700], now));
+    this.realBed('underwater', 'sea.under', 0.25, 0.5, (b, now) => !!b.clip('sea.under', 1, { heads: 2, now }) && !!b.loop('babble', 0.2, 0.4, ['lowpass', 700], now));
     this.bed('quake', 0.65, 0.5, (b, now) => {
       const g = b.loop('brown', 0.9, 0.7, ['lowpass', 70, 1], now);
       const r = b.loop('crackle', 0.25, 0.7, ['lowpass', 700], now);
@@ -613,13 +618,18 @@ export class Ambience {
       crowd: z('crowd'), stream: z('stream'), underwater: z('underwater'), quake: z('quake'), space: z('space'),
       heartbeat: z('heartbeat'),
     };
+    // in a town the sea, the wood and the field stand behind its walls and its people
+    const built = scene?.town ?? 0;
+    for (const k of ['surf', 'lap', 'sea', 'leaves', 'crops']) want[k] *= 1 - 0.65 * built;
+    want.birds *= 1 - 0.45 * built;
+    want.cicadas *= 1 - 0.4 * built;
     // where a recording has been decoded it takes its layer over from the synthesized bed
     const field = this.bank.field;
     if (field?.loaded) {
       const pal = this.birds, cold = pal ? Math.min(1, pal.taiga + pal.raptor * 0.5) : 0, wood = pal ? Math.min(1, pal.song + pal.jungle * 0.6 + pal.water * 0.5) : 0;
       // (a chorus wants trees: over grass the single larks and buntings sing alone)
-      want.chorus = z('birds') * wood * (scene?.trees ?? 0);
-      want.taiga = z('birds') * cold * (scene?.trees ?? 0);
+      want.chorus = want.birds * wood * (scene?.trees ?? 0);
+      want.taiga = want.birds * cold * (scene?.trees ?? 0);
       for (const [layer, clip] of this.real) {
         const w = want[layer] ?? 0;
         if (w > 0.003 && field.has(clip) && field.get(clip)) { want[`${layer}+`] = w; want[layer] = 0; }

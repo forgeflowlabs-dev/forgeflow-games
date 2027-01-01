@@ -74,7 +74,7 @@ for (const vow of VOWS) test(`${vow}: ten harmful acts on the promised town`, ()
       const k = sim.applyNow({ ...act(pos, sid, sim), covenant: 'break' });
       assert.ok(k.ok, `${name}: ${k.msg}`);
       assert.equal(cov(sim).status, 'broken', `${vow} × ${name}: sent knowing, and still called kept`);
-      assert.ok(sim.u.chronicle.some((c: Any) => c.kind.startsWith('covenant.broken')), name);
+      assert.ok(sim.u.chronicle.some((c: Any) => /broke its promise|did not keep it/.test(c.text)), name);
       continue;
     }
     assert.ok(r.ok, `${vow} × ${name}: ${r.msg}`);
@@ -122,6 +122,7 @@ test('the same acts where no promised town stands break nothing: a crater in emp
     const { sim, pos } = promised(vow);
     const far = [-pos[0], -pos[1], -pos[2]];
     for (const c of [{ k: 'terrain.crater', pos: far, radius: 250 }, { k: 'life.kill', pos: far, radius: 200 }, { k: 'water.add', pos: far, radius: 200, depth: 3 }, { k: 'terrain.paint-material', pos, radius: 60, material: 'soil', depth: 0.3 }, { k: 'life.kill', pos, radius: 60, what: 'animals' }, { k: 'water.sea-level', delta: -5 }]) {
+      sim.u.god.cooldowns = {}; // (one power after another: not a test of the time between casts)
       const r = sim.applyNow(c);
       assert.ok(r.ok, `${vow}: ${JSON.stringify(c)} ${r.msg}`);
     }

@@ -43,6 +43,8 @@ import { Overlays } from './overlays.ts';
 import { Chronicle } from './chronicle.ts';
 import { Settings } from './settings.ts';
 import { Saves } from './saves.ts';
+import { SlowCard } from './slowcard.ts';
+import { GPU_PROBE, isQualityName } from '../render/quality.ts';
 import { Help } from './help.ts';
 import { Menu } from './menu.ts';
 import { Gamepad } from './gamepad.ts';
@@ -162,6 +164,7 @@ export class Shell {
   readonly pad: Gamepad;
   readonly catalog: Catalog;
   readonly opening: Opening;
+  private slow!: SlowCard;
   readonly newWorld: NewWorld;
   readonly mods: Mods;
   readonly photo: Photo;
@@ -342,6 +345,14 @@ export class Shell {
       here: () => { const g = host.focusGround(); return g ? { planet: g.planet, dir: [g.dir[0], g.dir[1], g.dir[2]] } : null; },
       town: () => this.townMeant(),
       plants: () => host.powers.enumOf('content.plant', 'like') ?? [],
+    });
+    // the one offer of a lighter setting, when play really runs slowly (slowcard.ts)
+    this.slow = new SlowCard(root, {
+      preset: () => {
+        const q = host.prefs.value.quality, now = q === 'auto' ? GPU_PROBE.pick : q;
+        return !/[?&]quality=/.test(location.search) && isQualityName(now) ? now : '';
+      },
+      choose: (q) => host.prefs.set('quality', q),
     });
     this.title = new Title(root, {
       host,
@@ -1219,6 +1230,9 @@ export class Shell {
     this.freeform.frame();
     this.palette.frame();
     this.saves.frame();
+    // (never by itself in an automated browser, nor beside the other graphics notice; ?slowcard=1 forces it)
+    this.slow.frame(performance.now(), typeof document !== 'undefined' && !document.hidden && !this.modal() && !this.title.isOpen && !this.opening.isActive
+      && (!navigator.webdriver || /[?&]slowcard=1/.test(location.search)) && !document.getElementById('gn-gpunote'));
     this.inspector.tick(performance.now());
     // the people and their god: the wrath a harmful cast falls with, the god's window, the rivals' names now and then
     host.powers.wrathLaw = host.view.wrath ?? host.powers.wrathLaw;

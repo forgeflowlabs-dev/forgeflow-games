@@ -254,7 +254,7 @@ test('moments: two towns: prayers at once, hunger beside plenty, a first meeting
     if (!a.contacts.includes(b.id)) a.contacts.push(b.id);
     const r = s.raise('store', a.id);
     assert.ok(r.ok, r.msg);
-    assert.match(s.open()!.title, /has plenty/);
+    assert.match(s.open()!.title, /one has plenty/);
     const full = foodDays(x, b), lean = foodDays(x, a);
     assert.ok(s.say(ans).ok);
     return { gave: full - foodDays(s.x(), b), got: foodDays(s.x(), a) - lean, out: s.ps.missions.filter((m) => m.kind === 'gift' && m.to === a.id).length };

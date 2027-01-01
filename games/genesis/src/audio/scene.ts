@@ -157,6 +157,8 @@ export interface AudioScene {
   windSpeed: number;
   /** 0..1 how wooded it is under the camera */
   trees: number;
+  /** 0..1 how much a town is all round the camera (asleep or awake): its walls keep the sea and the wood at a distance */
+  town: number;
   /** 0..1 how high the waves run (the wind over the water): 0 a mirror, 1 a storm sea */
   waves: number;
   layers: SceneLayers;
@@ -357,7 +359,7 @@ export class SceneProbe {
   probe(w: SceneWorld, L: ListenerState): AudioScene {
     const sc: AudioScene = {
       planet: -1, alt: Math.max(0, L.altitude), radius: 0, inAir: 0, space: 1, airless: true, day: 0, dusk: 0, temp: 0,
-      windSpeed: 0, trees: 0, waves: 0, layers: emptyLayers(), birds: emptyBirds(), coast: null, emitters: [], music: [], orbital: 1, hand: null,
+      windSpeed: 0, trees: 0, town: 0, waves: 0, layers: emptyLayers(), birds: emptyBirds(), coast: null, emitters: [], music: [], orbital: 1, hand: null,
       coastBody: null, riverBody: null,
     };
     const pv = this.pickPlanet(w, L);
@@ -603,7 +605,9 @@ export class SceneProbe {
     lay.ash = pr(4);
     lay.acid = pr(5);
     lay.blood = pr(6);
-    lay.sand = clamp01(pr(7) + inAir * sandStorm * nearS * 1.2);
+    // over bare dry ground a breeze is no more than grains on the move
+    const bare = (1 - clamp01(veg * 3)) * (1 - clamp01(wf * 2)) * smoothstep(-4, 8, temp) * (1 - clamp01(precip));
+    lay.sand = clamp01(pr(7) + inAir * sandStorm * nearS * 1.2 + inAir * nearS * bare * breeze * 0.12);
     const wet = clamp01(lay.rain * 1.2 + lay.hail);
     const dayChorus = clamp01(sc.day + sc.dusk * 0.6);
     const life = Math.sqrt(veg);
@@ -620,7 +624,7 @@ export class SceneProbe {
     lay.lava = clamp01(lava * 1.6) * midS;
     lay.thunderRate = inAir * Math.min(8, thunder) * farS;
     // the world heard from high up has lost its edges (the air takes the high notes first)
-    const far = inAir * 0.6 * smoothstep(60, 900, alt);
+    const far = inAir * 0.85 * smoothstep(60, 900, alt);
     lay.hush = clamp01(Math.max(lay.snow * 0.7 + fog * 0.5, far) + lay.underwater);
     // an airless world: no wind, no birds, no rain — only what the body hears of itself
     lay.heartbeat = sc.airless ? (1 - space) * (1 - lay.underwater) : 0;
@@ -644,6 +648,7 @@ export class SceneProbe {
       const inside = 1 - smoothstep(size * 0.5, size * 1.4, gd);
       const town = lvl > 0.01 ? this.townSound(pv, st, sinE) : undefined;
       // a town is as loud as its people are awake: a murmur by day, next to nothing at midnight
+      sc.town = Math.max(sc.town, inside * intrinsic * midS * inAir);
       crowdAmb = Math.max(crowdAmb, inside * intrinsic * midS * inAir * (town ? 0.04 + 0.96 * town.awake : 0));
       if (lvl > 0.01) emit.push({ key: `st:${st.id}`, kind: 'crowd', sub: ERA_WORK[st.era] ?? 'stone', local: [loc[0], loc[1], loc[2]], body: this.lastBody, dist: d, level: clamp01(lvl), size: pop, param: st.flags, spread: inside * 0.6, town });
       const mw = musicNear * attenuate(d, size * 1.6 + 0.6 * alt) * (sc.airless ? 0.6 : 1);

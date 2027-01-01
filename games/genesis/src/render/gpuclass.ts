@@ -13,6 +13,8 @@ export function classifyGpu(renderer: string): GpuClass {
   const s = renderer.toLowerCase();
   if (!s.trim() || s === '?') return 'unknown';
   if (/swiftshader|llvmpipe|softpipe|software|basic render|\bwarp\b/.test(s)) return 'software';
+  // (audit B11: graphics built into the processor that the patterns below would pass by, or take for a card)
+  if (/adreno|radeon(\(tm\))? \d{3}m\b|arc(\(tm\))? (1[34]0[tv]\b|graphics)/.test(s)) return 'integrated';
   if (/apple|nvidia|geforce|quadro|\brtx\b|\bgtx\b|\barc\b|radeon (rx|pro|hd [5-9]\d{3}|r[579])|firepro/.test(s)) return 'ok';
   if (/intel|\biris\b|uhd graphics|hd graphics/.test(s)) return 'integrated';
   if (/radeon\(tm\) graphics|radeon graphics|\bvega\b|radeon\(tm\) \d{3}m/.test(s)) return 'integrated';
