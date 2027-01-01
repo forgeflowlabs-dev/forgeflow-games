@@ -822,7 +822,7 @@
     "preserve",
     "sanctuary"
    ],
-   "desc": "Keep the land as it is: people know where to find what it gives.",
+   "desc": "Keep the land as it is: people know what it will give them.",
    "cost": 3,
    "tier": 0,
    "price": 2
@@ -1353,7 +1353,7 @@
     "sigil of rain",
     "rain sigil"
    ],
-   "desc": "Rain for the thirsty: full jars, a pool, fields that swell, fires put out.",
+   "desc": "Rain for the thirsty: full jars, a pool, greener fields.",
    "cost": 10,
    "cooldown": 60,
    "sigil": "drop",
@@ -2429,7 +2429,7 @@
     "sigil of storm",
     "storm sigil"
    ],
-   "desc": "Call your own storm down: wells fill, roofs leak, and nobody goes out.",
+   "desc": "Call a storm: wells fill, roofs leak, nobody goes out.",
    "cost": 15,
    "cooldown": 90,
    "sigil": "anvil",
@@ -4112,7 +4112,7 @@
     "sigil of mending",
     "heal miracle"
    ],
-   "desc": "Mend the sick and hurt, and leave the herbs that did it; it can start medicine.",
+   "desc": "Mend the sick and hurt, and leave the herbs that did it.",
    "cost": 20,
    "cooldown": 120,
    "sigil": "knot",
@@ -4162,7 +4162,7 @@
     "sigil of plenty",
     "food miracle"
    ],
-   "desc": "Food falls into the store: bread for the days after (they may refuse it).",
+   "desc": "Bread for days falls into the store. They may refuse it.",
    "cost": 15,
    "cooldown": 90,
    "sigil": "basket",
@@ -4611,7 +4611,7 @@
     "heal her",
     "make whole"
    ],
-   "desc": "Heal a person: they are whole again, and those around them take heart.",
+   "desc": "Heal one person: whole again, and those near take heart.",
    "cost": 3,
    "tier": 0,
    "price": 0,
@@ -4925,7 +4925,7 @@
     "donate",
     "send them"
    ],
-   "desc": "Give a settlement things: a fuller store and some goodwill (they may refuse).",
+   "desc": "Things for a town: a fuller store, goodwill, or a refusal.",
    "cost": 5,
    "tier": 0,
    "price": 0,
@@ -9856,7 +9856,7 @@
     "end the sickness",
     "cure them"
    ],
-   "desc": "Cure a sickness in a place or a settlement: the sick get up, and the others sleep easier.",
+   "desc": "Cure a sickness: the sick get up, the others rest easier.",
    "cost": 8,
    "witness": {
     "help": 0.6,

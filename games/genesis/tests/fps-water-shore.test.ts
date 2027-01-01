@@ -1,5 +1,5 @@
 // Stage 1, lane fps-water, item 6, on the shader the game draws: a gale's sea keeps its whitecaps in patches (it was one
-// white sheet), a breeze's is as it was; the water's edge wanders by metres where the cells would cut it straight.
+// white sheet), a breeze's is as it was.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector4, type IUniform, type ShaderMaterial } from 'three';
@@ -33,16 +33,4 @@ test('whitecaps: patches on the wave tops in a gale, unchanged in a breeze', () 
   // a breeze (cover 0.05): the ramp is the old one
   assert.ok(Math.abs(glsl(lo, { cover: 0.05 }) - 0.8) < 1e-9 && Math.abs(glsl(hi, { cover: 0.05 }) - 0.92) < 1e-9);
   assert.match(frag, /float crest = smoothstep\(0\.75, 1\.15, crestP\)/, 'the crest foam follows the pixel, not the coarse sheet');
-});
-
-test('the edge of the water is eaten by noise as far as 3 m of bank, never more than 0.25 m deep, less on a river', () => {
-  const bite = grab(/if \(edgeOn\) bite = (.+?);/).replace('length(gd)', 'slope').replace(/nE\.(\w)/g, '$1');
-  const at = (slope: number, n: number, riverK = 0): number => glsl(bite, { slope, riverK, x: n, y: n, z: n });
-  // a pond lip where the sheet dives 1 m in 25: between 0 and 3 m of bank
-  assert.equal(at(0.04, -1), 0);
-  assert.ok(Math.abs(at(0.04, 1) / 0.04 - 3) < 1e-9);
-  assert.ok(Math.abs(at(0.04, 0) / 0.04 - 1.5) < 1e-9);
-  assert.ok(at(3, 1) <= 0.25);
-  assert.ok(at(0.04, 1, 1) / 0.04 < 1.3, 'a river is not pinched off');
-  assert.match(frag, /smoothstep\(0\.012, 0\.18, thickE - bite/);
 });

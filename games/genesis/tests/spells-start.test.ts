@@ -21,6 +21,7 @@ const rows = (sim: Sim) => sim.query('powers') as Row[];
 const casts = (at: number[]): Record<string, Record<string, unknown>> => ({
   spring: { k: 'water.spring', pos: at }, forest: { k: 'life.forest', pos: at }, animals: { k: 'life.spawn-animal', species: 'deer', pos: at },
   cure: { k: 'life.cure', pos: at }, 'clear-skies': { k: 'weather.clear', pos: at }, 'weather-thunderstorm': { k: 'weather.paint', kind: 'thunderstorm', pos: at },
+  lightning: { k: 'miracle.lightning', pos: at },
   'weather-hail': { k: 'weather.paint', kind: 'hail', pos: at }, 'weather-cold-snap': { k: 'weather.paint', kind: 'cold-snap', pos: at },
 });
 

@@ -80,7 +80,7 @@ export class Whispers {
     let saved: { seen?: string[]; off?: boolean } = {};
     try { saved = JSON.parse(localStorage.getItem(WHISPER_KEY) ?? '{}') ?? {}; } catch { /* a blocked store: they are said again next visit */ }
     this.state = new WhisperState(saved);
-    this.root = h('div', { class: 'gn-whisper', role: 'note' });
+    this.root = h('div', { class: 'gn-quiet', role: 'note' });
     this.root.hidden = true;
     parent.append(this.root);
   }
@@ -100,8 +100,8 @@ export class Whispers {
     this.root.hidden = !id;
     if (!id) return;
     this.root.dataset.whisper = id;
-    const off = h('button', { class: 'gn-whisper-off', text: 'No more hints', title: 'Hush every hint' });
-    const shut = h('button', { class: 'gn-whisper-x', text: '×', title: 'Hush this hint', aria: { label: 'Hush this hint' } });
+    const off = h('button', { class: 'gn-quiet-off', text: 'No more hints', title: 'Hush every hint' });
+    const shut = h('button', { class: 'gn-quiet-x', text: '×', title: 'Hush this hint', aria: { label: 'Hush this hint' } });
     off.addEventListener('click', (ev) => { ev.stopPropagation(); this.state.hushAll(); this.store(); });
     shut.addEventListener('click', (ev) => { ev.stopPropagation(); this.state.hush(performance.now() / 1000); });
     this.root.append(h('span', { text: WHISPERS[id] }), off, shut);

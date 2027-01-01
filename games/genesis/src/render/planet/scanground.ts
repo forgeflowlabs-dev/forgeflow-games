@@ -16,7 +16,7 @@ import { type IUniform } from 'three';
 import { perfSwitch } from '../perfswitch.ts';
 import { SCAN_UNIFORMS } from '../gen/scans.ts';
 
-export const SCANS = perfSwitch('scans', false); // (being built: off until proven)
+export const SCANS = perfSwitch('scans'); // (on; `?scans=0`: everything drawn by noise, as before)
 export const SCAN_GROUND_UNIFORMS: Record<string, IUniform> = SCANS
   ? { uScan: SCAN_UNIFORMS.uScan, uScanOn: SCAN_UNIFORMS.uScanOn, uScanK: SCAN_UNIFORMS.uScanK } : {};
 

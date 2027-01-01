@@ -53,8 +53,6 @@ const SEAMOLD = CUT.has('seamold');
 const FOAMOLD = CUT.has('foamold');
 /** (stage 1, item 6) whitecaps on the wave tops, in patches, in any wind (`?stormcaps=0` = a gale's sea white all over) */
 const STORMCAPS = SEA_PIX && perfSwitch('stormcaps');
-/** (stage 1, item 6) the water's edge eaten by noise as far as ~3 m of bank (`?shorebite=0` = ruler-straight where the cells are) */
-const SHOREBITE = perfSwitch('shorebite');
 /** (s25b) `wshade3=ssrold`: s25's SSR loop (texture() taps, hit handling inside the loop), for A/B */
 const SSROLD = CUT.has('ssrold');
 /**
@@ -754,19 +752,10 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   float windSpd = length(vWind);
   // the static coarse noise (tile 64 m: lattice 16 / 8 / 4 / 2 m): the shore's pulse and bite, the surge's margin
   vec4 nE = vec4(0.0);
-  bool edgeOn = vertThick < 1.6${SHOREBITE ? '' : ' && vSimD < 0.25'};
+  bool edgeOn = vertThick < 1.6 && vSimD < 0.25;
   bool shoreOn = ${f.foam ? 'true' : 'false'} && waveE > 0.0 && level > 0.0 && fw < 2.0 && vertThick < 1.4;
   bool surgeOn = ${f.foam ? 'true' : 'false'} && vSurge.x > 0.0;
   if (edgeOn || shoreOn || surgeOn) nE = f3N(P, 64.0, vec2(0.0));
-  ${SHOREBITE ? `// (stage 1, item 6) NO RULER-STRAIGHT BANK. Where the ground beside the water is not above it (a pond's lip, a river's
-  // flood bank) the sheet is tilted under the ground inside one cell, and its edge ran along the cells' triangles: hexagon
-  // ponds, parallelogram lakes. The sheet's last few metres are eaten by the 16 / 8 / 4 m noise of the tap above, as far
-  // as the water's own slope says ~3 m of bank is (1 m on a river, which must not be pinched off): wet ground shows where the knife cut was
-  float bite = 0.0;
-  {
-    vec3 gd = (cross(gF3Py, cg) * dFdx(vDepth) + cross(cg, gF3Px) * dFdy(vDepth)) / max(dot(cg, cg), 1e-20);
-    if (edgeOn) bite = min(min(length(gd), 0.4) * 3.0, 0.25) * (1.0 - 0.6 * riverK) * clamp(0.5 + nE.x * 1.1 + nE.y * 0.7 + nE.z * 0.35, 0.0, 1.0);
-  }` : 'const float bite = 0.0;'}
   float shore = 0.0;
   if (shoreOn) {
     // the surf's streaks run up and down the beach (tile 32 m: 8 / 4 / 2 / 1 m), the band's edge drifts slowly
@@ -774,7 +763,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     // lattice, and the s25 line ran long and even where the original breaks into short bright dashes; 'wshade3=foamold')
     vec4 nS = f3N(P, 32.0, vec2(0.0, -uTime * 0.25 / 32.0 * 0.6));
     float pulse = 0.5 + 0.5 * sin(uTime * 0.9 - vertThick * 2.4 + nE.x * 3.0);
-    float tN = vertThick - bite + nS.${FOAMOLD ? 'z' : 'w'} * 0.25;
+    float tN = vertThick + nS.${FOAMOLD ? 'z' : 'w'} * 0.25;
     float band = mix(0.35, 1.1, pulse);
     shore = smoothstep(0.02, 0.15, tN) * (1.0 - smoothstep(band * 0.5, band, tN)) * level * waveE;
     shore *= 1.0 - smoothstep(0.35, 2.0, fw);
@@ -883,7 +872,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   {
     float edgeN = edgeOn ? nE.x * 0.3 + nE.w * 0.08 : 0.0;
     float thickE = mix(vertThick, max(vertThick, vDepth), smoothstep(0.25, 1.5, fw));
-    float edge = smoothstep(0.012, 0.18, thickE - bite + min(edgeN, 0.12) * smoothstep(1.6, 0.2, thickE) * (1.0 - smoothstep(0.1, 0.25, vSimD)));
+    float edge = smoothstep(0.012, 0.18, thickE + min(edgeN, 0.12) * smoothstep(1.6, 0.2, thickE) * (1.0 - smoothstep(0.1, 0.25, vSimD)));
     float film = smoothstep(0.03, 0.3, thickE);
     vec3 wetGround = mix(refr, refr * 0.8 + skyR * F * 0.3, film);
     ${f.landCut ? 'edge *= smoothstep(landCut, min(landCut + 0.06, 0.0), vDepth);' : ''}

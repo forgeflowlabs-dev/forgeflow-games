@@ -1,5 +1,6 @@
 // Stage 1, lane play (G9): the card of a choice, the quiet hints, and time that eases by itself for a great moment.
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { DecisionState, EASE, GreatEase, momentChoice, openMomentOf } from '../src/ui/decision.ts';
 import { WHISPER, WHISPERS, WhisperState, whisperOf } from '../src/ui/whispers.ts';
@@ -112,4 +113,12 @@ test('a prayer whose window ran out while its news still stood can be answered b
   lapsed(902);
   sim.step(LATE_DAYS * 1440 + 60);
   assert.ok(!sim.applyNow({ k: 'prayer.answer', settlement: st.id, prayer: 902 } as never).ok, 'not after six days');
+});
+
+test('the hints have a style of their own: the opening\'s whispers keep theirs (one shared class hid the hint and moved the opening)', () => {
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const hint = readFileSync(new URL('../src/ui/whispers.ts', import.meta.url), 'utf8');
+  assert.ok(!/gn-whisper/.test(hint));
+  assert.ok(/\.gn-quiet \{/.test(css));
+  assert.equal((css.match(/^\.gn-whisper \{/gm) ?? []).length, 1);
 });

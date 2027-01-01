@@ -11,7 +11,7 @@ import type { PCtx } from './ctx.ts';
 import type { Settlement } from './state.ts';
 import { AgentFlag, AnimState } from '../types.ts';
 import { flowPath, findPath } from '../grid/pathfind.ts';
-import { PATH_MAX, PHASE, TASK, NEED, NEED_N, NS, SKILL } from './defs.ts';
+import { PATH_MAX, PHASE, TASK, NEED, NN, NS, SKILL } from './defs.ts';
 import { cellPos, distM, spotInCell, stepFactor, walkSpeed } from './world.ts';
 import { STORM_BREAK, stormSeverity } from './shelter.ts';
 import { itemIdx, pathOptsFor } from './resources.ts';
@@ -186,7 +186,7 @@ function townLeg(x: PCtx, s: number, goal: number[]): number {
   const A = x.A, p = x.p;
   if (A.boat[s] >= 0 || HURRY.has(A.task[s]) || x.info[A.species[s]].def.fly || legOf(x, MAX_LEG, A.task[s]) !== MAX_LEG) return -1;
   // (a parched or starving body takes the shortest way there is)
-  if (A.needs[s * NEED_N + NEED.water] < 0.3 || A.needs[s * NEED_N + NEED.food] < 0.12) return -1;
+  if (A.needs[s * NN + NEED.water] < 0.3 || A.needs[s * NN + NEED.food] < 0.12) return -1;
   const st = x.ps.settlement(A.settlement[s]);
   if (!st || !inTown(x, st, _a)) return -1;
   const base = s * PATH_MAX;
