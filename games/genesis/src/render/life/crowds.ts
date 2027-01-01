@@ -25,7 +25,9 @@ import { BIPED_RIG, HEX_RIG, JELLY_RIG, PLAN, STYLE, bipedMesh, hexMesh, jellyMe
 import { BodyBuckets, bodyMatrix, unpackLinear } from './bodies.ts';
 import type { Buildings } from './buildings.ts';
 import { Boats, vesselOf } from './boats.ts';
+import { moveWay } from './bodymat.ts';
 import { CAMP_CELL_M, Camps } from './camps.ts';
+import { Graves } from './graves.ts';
 import { AVATAR_STATE } from '../camera/avatar.ts';
 
 // (the far LOD from 60 m, ~22 px tall at 720 p: the mid LOD to 115 m was most of a city view's crowd triangles)
@@ -73,6 +75,8 @@ interface Track {
   sx: number; sy: number; sz: number; ox: number; oy: number; oz: number;
   /** drawn heading (eases toward the snapshot's: a path that turns does not flip the body in one frame) */
   hd: number;
+  /** the legs: ground covered over the stride (cycles), the speed they go at (m per real second), running now */
+  gait: number; v: number; run: boolean;
 }
 
 /** an ambient cohort member (static spot or a short beat in front of a building) */
@@ -87,6 +91,8 @@ const _a = new Float32Array(3), _b = new Float32Array(3), _c = new Float32Array(
  * hurrying to shelter runs with their arms over their head while those already there huddle.
  */
 const RANIM = { evacuate: 31, herdStill: 32, huntStill: 33, gameStill: 34, playStill: 35, ringDance: 36 } as const;
+/** render-only clips (gen/moves.ts): a spear's thrust, a prayer with joined hands */
+const SPEAR_FIGHT = 55, HANDS_TOGETHER = 56;
 /** metres per tick under which a person counts as standing */
 const STILL_M = 0.15;
 /** of the dancers at a festival or wedding (AgentFlag2.festive), the share in the ring dance (the rest dance freely) */
@@ -110,6 +116,8 @@ function livingAnim(anim: number, moving: boolean, flags2: number, id: number): 
     case AnimState.hunt: return moving ? anim : RANIM.huntStill;
     case AnimState.carryGame: return moving ? anim : RANIM.gameStill;
     case AnimState.play: return moving ? anim : RANIM.playStill;
+    // (two ways of praying: the arms lifted to the sky, or the hands together)
+    case AnimState.pray: return hashFloat(id, 97) < 0.4 ? HANDS_TOGETHER : anim;
   }
   return anim;
 }
@@ -145,6 +153,27 @@ export function heartAnim(anim: number, moving: boolean, sign: number, id: numbe
   return anim;
 }
 
+/** metres of ground a pair of steps covers in each gait (the leg's swing in bodymat.ts, twice; 99: not a gait) */
+function strideOf(anim: number): number {
+  switch (anim) {
+    case AnimState.walk: return moveWay(anim) || 1.52;
+    case AnimState.carry: case HEART_WALK.lookUp: case HEART_WALK.fist: return 1.52;
+    case AnimState.run: case AnimState.flee: return moveWay(anim) || 3.1;
+    case RANIM.evacuate: return 2.6;
+    case AnimState.play: return 2.9;
+    case AnimState.hunt: return 1.03;
+    case AnimState.herd: case AnimState.carryGame: return 1.31;
+    case AnimState.bear: return 1.1;
+  }
+  return 99;
+}
+
+/** the jobs' poses are a person's; other bodies keep their own work, digging and lying ones */
+const PLAIN: Record<number, number> = {
+  [AnimState.bear]: AnimState.carry, [AnimState.forage]: AnimState.dig, [AnimState.farm]: AnimState.dig, [AnimState.mine]: AnimState.dig, [AnimState.cook]: AnimState.work,
+  [AnimState.heal]: AnimState.work, [AnimState.trade]: AnimState.work, [AnimState.tend]: AnimState.work, [AnimState.laid]: AnimState.dead,
+};
+
 const CLOTH_FALLBACK = [0x8a6a4a, 0xa0784e, 0x6e5236, 0xb8a888, 0x7a2a22, 0x2a4a6a];
 
 export class Crowds {
@@ -157,6 +186,7 @@ export class Crowds {
   readonly pinned = new Map<number, { x: number; y: number; z: number; tumble: number; anim: number }>();
   private tracks = new Map<number, Track>();
   private lastAgents: MoverBlock | null = null;
+  private frameN = 0;
   private ambient: Ambient[] = [];
   private ambientStamp = '';
   enabled = true;
@@ -173,6 +203,8 @@ export class Crowds {
 
   /** the camps out at work sites and on trips (AgentFlag2.camp): bedrolls under the sleepers, a fire per cluster */
   readonly camps: Camps;
+  /** the burying grounds (graves.ts) */
+  readonly graves: Graves;
   /** this frame's camp clusters: grid cell key → sleepers' summed unit vectors, count, first sleeper's matrix side */
   private campCells = new Map<string, { x: number; y: number; z: number; n: number; fx: number; fy: number; fz: number; seed: number }>();
   /** the boats people ride (AgentFlag.boat) */
@@ -198,6 +230,8 @@ export class Crowds {
     this.bodies.group.add(this.boats.group);
     this.camps = new Camps(shared);
     this.bodies.group.add(this.camps.group);
+    this.graves = new Graves(shared);
+    this.bodies.group.add(this.graves.group);
   }
 
   get group() { return this.bodies.group; }
@@ -238,11 +272,19 @@ export class Crowds {
       if (held === HELD.spear || held === HELD.sword || held === HELD.axe || held === HELD.rifle || (held === HELD.bow && anim !== AnimState.fight)) return held;
       return era >= 8 ? HELD.rifle : era >= 4 ? HELD.sword : hashFloat(id, 0x3a1) < 0.25 ? HELD.axe : HELD.spear;
     }
-    if (held !== HELD.none) return held;
+    // what the work needs is in the hands, whatever else they own (a basket was held out before a man with a hoe to use)
     switch (anim) {
+      case AnimState.bear: case AnimState.heal: case AnimState.laid: case AnimState.dead: case AnimState.pray: case HANDS_TOGETHER: case AnimState.mourn: case AnimState.sleep: return HELD.none;
       case AnimState.chop: return HELD.axe;
       case AnimState.dig: return era >= 4 && hashFloat(id, 3) < 0.4 ? HELD.pick : HELD.hoe;
+      case AnimState.farm: return HELD.hoe;
+      case AnimState.mine: return era >= 2 ? HELD.pick : HELD.hammer;
       case AnimState.build: return HELD.hammer;
+      case AnimState.forage: case AnimState.trade: return held === HELD.none ? HELD.basket : held;
+      case AnimState.cook: case AnimState.tend: return HELD.none;
+    }
+    if (held !== HELD.none) return held;
+    switch (anim) {
       case AnimState.work: return hashFloat(id, 5) < 0.6 ? HELD.hammer : HELD.none;
       case AnimState.fish: return HELD.rod;
       case AnimState.fight: return era >= 8 ? HELD.rifle : era >= 4 ? HELD.sword : HELD.spear;
@@ -347,11 +389,13 @@ export class Crowds {
     this.boats.begin();
     this.camps.begin();
     this.campCells.clear();
+    this.graves.update(pv, camBody, realTime);
     const water = pv.fields.get('water');
     const surfaceF = pv.fields.get('surface');
     const cx = camBody.x, cy = camBody.y, cz = camBody.z;
     const fresh = A !== this.lastAgents;
     this.lastAgents = A ?? null;
+    this.frameN++;
     const dtR = this.lastReal < 0 ? 0 : Math.max(0, Math.min(0.25, realTime - this.lastReal));
     this.lastReal = realTime;
     const decay = Math.exp(-dtR / SMOOTH_S);
@@ -378,8 +422,11 @@ export class Crowds {
         const f2 = (A.flags2 ? A.flags2[i] : 0) | (this.probeFlags2.size ? this.probeFlags2.get(id) ?? 0 : 0);
         const moving = Math.hypot(A.vel[i3], A.vel[i3 + 1], A.vel[i3 + 2]) * R > STILL_M;
         const heartB = A.heart;
-        const simAnim = heartAnim(livingAnim(this.probeAnim.size ? this.probeAnim.get(id) ?? A.anim[i] : A.anim[i], moving, f2, id), moving, heartB ? heartB[i] : 0, id);
-        if (!tr) { tr = { id, anim: simAnim, prev: simAnim, at: -1e9, gx: 0, gy: 0, gz: 0, ground: 0, sx: -2, sy: 0, sz: 0, ox: 0, oy: 0, oz: 0, hd: A.heading[i] }; this.tracks.set(id, tr); }
+        let simAnim = heartAnim(livingAnim(this.probeAnim.size ? this.probeAnim.get(id) ?? A.anim[i] : A.anim[i], moving, f2, id), moving, heartB ? heartB[i] : 0, id);
+        // (beyond a brisk walk they run: the picture's speed, so a game at 2x-10x shows people hurrying, not gliding)
+        if (simAnim >= AnimState.bear && speciesAt(A.species[i]).plan !== 'biped') simAnim = PLAIN[simAnim] ?? simAnim;
+        if (simAnim === AnimState.walk && tr?.run) simAnim = AnimState.run;
+        if (!tr) { tr = { id, anim: simAnim, prev: simAnim, at: -1e9, gx: 0, gy: 0, gz: 0, ground: 0, sx: -2, sy: 0, sz: 0, ox: 0, oy: 0, oz: 0, hd: A.heading[i], gait: hashFloat(id, 43), v: 0, run: false }; this.tracks.set(id, tr); }
         if (fresh && simAnim !== tr.anim) { tr.prev = tr.anim; tr.anim = simAnim; tr.at = realTime; }
         // motion smoothing: a new snapshot's disagreement with what was drawn becomes a decaying offset
         if (fresh && tr.sx > -1.5) {
@@ -393,9 +440,20 @@ export class Crowds {
           const sl = Math.hypot(ux, uy, uz) || 1;
           ux /= sl; uy /= sl; uz /= sl;
         }
+        // the legs go by the ground covered: no foot slides, at any speed of the game, and in a pause none moves
+        if (tr.sx > -1.5 && dtR > 0) {
+          const m = Math.hypot(ux - tr.sx, uy - tr.sy, uz - tr.sz) * R;
+          if (m < SNAP_M) {
+            tr.v += (m / dtR - tr.v) * Math.min(1, dtR * 6);
+            tr.run = tr.v > (tr.run ? 2.9 : 3.5);
+            tr.gait += m / (strideOf(tr.anim) * (A.scale[i] || 1));
+            if (tr.gait > 64) tr.gait -= 64;
+          }
+        }
         tr.sx = ux; tr.sy = uy; tr.sz = uz;
-        // ground, re-sampled only when the person has moved ~0.25 m
-        if (Math.abs(ux - tr.gx) + Math.abs(uy - tr.gy) + Math.abs(uz - tr.gz) > 0.25 / R || tr.ground === 0) {
+        // ground, re-sampled when the person has moved ~0.25 m, and about once a second for everyone (the ground under
+        // someone who stands still is refined or reshaped too: they stood in it to the chest)
+        if (Math.abs(ux - tr.gx) + Math.abs(uy - tr.gy) + Math.abs(uz - tr.gz) > 0.25 / R || tr.ground === 0 || ((this.frameN + id) & 31) === 0) {
           tr.ground = groundHeight(pv.ground, ux, uy, uz); tr.gx = ux; tr.gy = uy; tr.gz = uz;
           // (on a market square: its paving, raised over the ground's dimples)
           tr.ground += buildings.surfaceLift(ux, uy, uz, tr.ground);
@@ -403,6 +461,12 @@ export class Crowds {
         const flags = A.flags[i];
         const afloat = (flags & AgentFlag.boat) !== 0;
         let r = tr.ground + A.alt[i];
+        if (A.alt[i] < 0 && water && surfaceF) {
+          // in water by the sim's cell: as deep as the water is where they stand — afloat in the deep, wading in the
+          // shallows, on the ground at the bank (the cell's depth alone sank people into dry ground)
+          const dep = Math.max(0, pv.grid.sample(water, ux, uy, uz));
+          r = Math.max(tr.ground, tr.ground + dep - (tr.anim === AnimState.swim ? 0.25 : 1.15 * (A.scale[i] || 1)));
+        }
         const pin = this.pinned.size ? this.pinned.get(id) : undefined;
         if (pin) {
           // held or flying: the top of the body at the pinned point (the body hangs below it)
@@ -444,6 +508,9 @@ export class Crowds {
         dh -= Math.round(dh / (Math.PI * 2)) * Math.PI * 2;
         tr.hd += dh * Math.min(1, dtR * 9);
         let anim = tr.anim, prevAnim = tr.prev;
+        const tool = this.toolFor(anim, A.carry[i], era, flags, id);
+        // (a spear is thrust, a blade swung)
+        if (tool === HELD.spear) { if (anim === AnimState.fight) anim = SPEAR_FIGHT; if (prevAnim === AnimState.fight) prevAnim = SPEAR_FIGHT; }
         if (afloat) {
           // the boat under them, bow ahead, pitching gently on the swell; they sit in it (stand at a sail boat's helm)
           const kind = vesselOf(A.carry[i]);
@@ -465,15 +532,15 @@ export class Crowds {
         }
         const blend = Math.min(1, (realTime - tr.at) / BLEND_S);
         this.colours(id, sp, A.tint[i], flags, era, A.species[i], farP);
-        const tool = this.toolFor(tr.anim, A.carry[i], era, flags, id);
-        const cadence = 0.9 + 0.2 * hashFloat(id, 41);
+        const walks = !pin && !afloat && sp.plan === 'biped' && strideOf(anim) < 9;
+        const cadence = walks ? -1 : 0.9 + 0.2 * hashFloat(id, 41);
         const style = this.styleFor(id, flags, era, cultOf.get(A.group[i]) ?? cultureOf(A.group[i]));
         for (let q = 0; q < nl; q++) {
           const b = this.bucketFor(A.species[i], _lf[q][0], era);
           const k = this.bodies.push(b);
-          this.bodies.set(b, k, _mat, [anim, prevAnim, blend, A.phase[i] + hashFloat(id, 43)], _a, _b, _c, [style, afloat ? HELD.none : tool, cadence, flags], _lf[q][1]);
+          this.bodies.set(b, k, _mat, [anim, prevAnim, blend, walks ? tr.gait : A.phase[i] + hashFloat(id, 43)], _a, _b, _c, [style, afloat ? HELD.none : tool, cadence, flags], _lf[q][1]);
         }
-        this.addPick(id, ux * r, uy * r, uz * r, scale * (sp.plan === 'hexapod' ? 1.3 : 1.72));
+        if (tr.anim !== AnimState.dead && tr.anim !== AnimState.laid) this.addPick(id, ux * r, uy * r, uz * r, scale * (sp.plan === 'hexapod' ? 1.3 : 1.72));
         if (tr.anim === HEART_ANIM.hurl) this.hurlers.push(id, ux * r, uy * r, uz * r, scale * 1.72);
         agents++;
       }
@@ -596,10 +663,10 @@ export class Crowds {
     void species;
   }
 
-  setShadowCasting(on: boolean): void { this.bodies.setShadowCasting(on); this.boats.setShadowCasting(on); this.camps.setShadowCasting(on); }
-  swapDepth(depth: boolean): void { this.bodies.swapDepth(depth); this.boats.swapDepth(depth); this.camps.swapDepth(depth); }
+  setShadowCasting(on: boolean): void { this.bodies.setShadowCasting(on); this.boats.setShadowCasting(on); this.camps.setShadowCasting(on); this.graves.setShadowCasting(on); }
+  swapDepth(depth: boolean): void { this.bodies.swapDepth(depth); this.boats.swapDepth(depth); this.camps.swapDepth(depth); this.graves.swapDepth(depth); }
   dispose(): void {
-    this.bodies.dispose(); this.boats.dispose(); this.camps.dispose();
+    this.bodies.dispose(); this.boats.dispose(); this.camps.dispose(); this.graves.dispose();
     const all = typeof window !== 'undefined' ? (window as unknown as { __GENESIS_LIFE__?: { all: Crowds[] } }).__GENESIS_LIFE__?.all : undefined;
     if (all && all.includes(this)) all.splice(all.indexOf(this), 1);
   }

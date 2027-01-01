@@ -36,6 +36,8 @@ import { accident } from './knowledge.ts';
 import { distM } from './world.ts';
 import { missionStep } from './missions.ts';
 import { fightsStep } from './battle.ts';
+import { burialStep } from './burial.ts';
+import { answerMarvels } from './kindness.ts';
 import { politicsDaily } from './war.ts';
 import { contactsDaily, flushReadings } from './culture.ts';
 import { finishTask } from './work.ts';
@@ -93,6 +95,10 @@ export function peopleStep(u: Universe, p: Planet, t: number): void {
   } else w.now = t + 1;
   // battles under way (people/battle.ts)
   if (ps.missions.length) fightsStep(x);
+  // a kindness or a sign seen since the last tick (people/kindness.ts)
+  if (ps.marvels) answerMarvels(x);
+  // the dead and their graves (people/burial.ts)
+  if (ps.bodies || ps.graves) burialStep(x);
   // 2. fire among people and buildings
   if (t % FIRE_CHECK === 1) fireCheck(x);
   // 3. settlements, staggered over the hour

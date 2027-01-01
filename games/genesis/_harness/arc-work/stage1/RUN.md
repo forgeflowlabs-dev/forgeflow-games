@@ -18,3 +18,6 @@
 - spells resumed.
 - sound DONE (sound.md). Before every release build: run `_harness/fetch-private.mjs` (and the surfaces one), then check that private/sound.pack is in dist, else the build silently ships the public pack only. Open: real page on a Mac and in Safari; aim of 10 dB between places missed (closest field/forest 4.8 dB); loud coast storm -14.4 LUFS; credits page says "No art or music by others is used": must change with surfaces / town models; sounds for the small spells. Owner listens to samples.
 - life resumed.
+- shell DONE (shell.md). Open: (a) owner's ruling "my Mac stays on Ultra": holds by name in Chrome; in Safari the name is hidden and the probe with ESTIMATED limits decides: lead fixes before release; (b) a worker call over 120 s counts as a dead simulation: check long jumps (century, step) on a slow machine; (c) CI not run on GitHub; (d) new sentences for approval in shell.md.
+- town resumed.
+- Lead: Safari ('Apple GPU') is no longer weighed by the window's size in autoPick (quality.ts + test). Still open: the probe's reading on a real M5 in Safari is unknown; ask in the next Mac round which preset Auto picks there.

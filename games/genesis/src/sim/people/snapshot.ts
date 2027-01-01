@@ -19,6 +19,7 @@ import { musicOf, styleVariant } from './culture.ts';
 import { atWar, enemiesOf, polityName } from './war.ts';
 import { hasMarket } from './economy.ts';
 import { TASK } from './defs.ts';
+import { SINK_YEARS } from './burial.ts';
 import { landFlags2 } from './land.ts';
 import { livelihoodOf } from './ledger.ts';
 import { historyView } from './eras.ts';
@@ -36,12 +37,13 @@ const _p = [0, 0, 0];
 export function agentBlock(u: Universe, p: Planet): MoverBlock {
   const ps = p.people;
   const A = ps.agents;
-  const out = emptyMovers(A.count);
-  if (!A.count) return out;
+  const dead = ps.bodies ?? [];
+  const out = emptyMovers(A.count + dead.length);
+  if (!out.count) return out;
   const x = makeCtx(u, p);
   const t = u.tick;
   // (LIVING.md §6.5: more agent flags — AgentFlag2; LAND sets festive, camp, hunter, herder: people/land.ts)
-  const flags2 = (out.flags2 = new Uint8Array(A.count));
+  const flags2 = (out.flags2 = new Uint8Array(out.count));
   let i = 0;
   for (let s = 0; s < A.hi && i < A.count; s++) {
     if (!A.alive[s]) continue;
@@ -85,6 +87,23 @@ export function agentBlock(u: Universe, p: Planet): MoverBlock {
     out.scale[i] = scale * (0.94 + 0.12 * hashFloat(A.id[s], 0x5ca1e));
     i++;
   }
+  // the dead not yet buried lie where they fell, in their bearer's arms, or beside the open grave (people/burial.ts)
+  for (const b of dead) {
+    if (i >= out.count) break;
+    out.id[i] = b.id; out.species[i] = b.species; out.group[i] = b.group; out.flags[i] = b.flags; out.scale[i] = b.scale; out.tint[i] = b.tint;
+    out.carry[i] = -1; out.heading[i] = b.heading; out.anim[i] = b.stage ? AnimState.laid : AnimState.dead;
+    const c = b.stage === 1 ? A.slotOf(b.by) : -1;
+    if (c >= 0) {
+      A.posAt(c, t, _p);
+      offsetPoint(_p, 0.42, Math.PI / 2 - A.heading[c], p.st.radius, _p);
+      const dt = A.t1[c] - A.t0[c];
+      if (dt > 0 && t < A.t1[c]) { out.vel[i * 3] = (A.tx[c] - A.fx[c]) / dt; out.vel[i * 3 + 1] = (A.ty[c] - A.fy[c]) / dt; out.vel[i * 3 + 2] = (A.tz[c] - A.fz[c]) / dt; }
+      out.alt[i] = 0.95;
+      out.heading[i] = A.heading[c] + Math.PI / 2;
+    } else { _p[0] = b.pos[0]; _p[1] = b.pos[1]; _p[2] = b.pos[2]; }
+    out.pos[i * 3] = _p[0]; out.pos[i * 3 + 1] = _p[1]; out.pos[i * 3 + 2] = _p[2];
+    i++;
+  }
   if (i < out.count) {
     // defensive: a store whose count disagrees with its slots (should not happen) yields a short block
     const r = emptyMovers(i);
@@ -97,6 +116,16 @@ export function agentBlock(u: Universe, p: Planet): MoverBlock {
     r.flags2 = flags2.slice(0, i);
     return r;
   }
+  return out;
+}
+
+/** the graves for the renderer (people/burial.ts): x y z, heading, kind, how far sunk, seed — seven numbers each */
+export function graveBlock(u: Universe, p: Planet): Float32Array | undefined {
+  const gs = p.people?.graves;
+  if (!gs?.length) return undefined;
+  const out = new Float32Array(gs.length * 7);
+  const year = makeCtx(u, p).year;
+  gs.forEach((g, i) => { out.set([g.pos[0], g.pos[1], g.pos[2], g.dir, g.kind, Math.min(1, (u.tick - g.t) / (SINK_YEARS * year)), hashFloat(g.id, 0x6a7e)], i * 7); });
   return out;
 }
 

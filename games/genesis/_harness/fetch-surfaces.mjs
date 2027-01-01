@@ -35,8 +35,11 @@ const OWN = SET === 'private';
 const STORES = resolve(arg('stores', join(ROOT, '../../..')));
 const OUT = OWN ? join(ROOT, 'private') : join(ROOT, 'src/render/gen/scans');
 const SIZE = [2048, 2048];
-/** ETC1S quality: 128 is where a 2048 picture of gravel or bark stops changing to the eye (0.5-0.8 MB a layer) */
-const Q = arg('q', '140');
+/** ETC1S quality: over 130 a 2048 picture of gravel or bark no longer changes to the eye (0.6-0.8 MB a layer); walls and
+ *  bark are seen smaller than the ground at the viewer's feet */
+const Q = { ground: 130, leaves: 160, bark: 90, walls: 90 };
+/** the CC0 set lies in the repository: at most 15 MB */
+const OPEN_Q = 0.72;
 const BU = { url: 'https://codeload.github.com/BinomialLLC/basis_universal/tar.gz/refs/tags/1.16.4', sha: 'e5740fd623a2f8472c9700b9447a8725a6f27d65b0b47c3e3926a60db41b8a64' };
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -79,7 +82,7 @@ function write(group, size, layers, out) {
   const parts = []; let at = 0;
   const index = layers.map((j) => {
     const k = j.out.replace(/png$/, 'ktx2');
-    execFileSync(basisu, ['-ktx2', '-mipmap', '-q', Q, '-comp_level', '2', j.out, '-output_file', k], { stdio: 'ignore' });
+    execFileSync(basisu, ['-ktx2', '-mipmap', '-q', String(Math.round(Q[group] * (SET === 'open' && group !== 'leaves' ? OPEN_Q : 1))), '-comp_level', '2', j.out, '-output_file', k], { stdio: 'ignore' });
     const b = readFileSync(k); parts.push(b); at += b.length;
     return { id: j.id, tile: j.tile, at: at - b.length, len: b.length };
   });

@@ -96,6 +96,12 @@ function routeKey(a: number, b: number): string {
   return a < b ? `${a}:${b}` : `${b}:${a}`;
 }
 
+/**
+ * (stage 1) how far people go on foot to another people, along the way (m): about three days' walk. It was 3200 m while
+ * the nearest neighbours of every measured world live 2.5–7.5 km apart, so nobody ever met.
+ */
+export const LAND_REACH = 9000;
+
 /** how settlements a and b reach each other (cached for ten days; saved) */
 export function routeBetween(x: PCtx, a: Settlement, b: Settlement): Route {
   const key = routeKey(a.id, b.id);
@@ -104,7 +110,7 @@ export function routeBetween(x: PCtx, a: Settlement, b: Settlement): Route {
   // on foot: wading, but no swimming with the goods (amphibious peoples swim)
   const opts = pathOptsFor(x, a.species);
   if (opts.swim < 1) opts.swim = 0;
-  opts.maxExpand = 9000;
+  opts.maxExpand = 16000;
   let land = findPath(x.p, a.cell, b.cell, opts, _path);
   let dist = land ? _path.length * x.p.edgeM : 0;
   let sea = false;
@@ -116,7 +122,7 @@ export function routeBetween(x: PCtx, a: Settlement, b: Settlement): Route {
     sea = findPath(x.p, a.cell, b.cell, bo, _path);
     if (sea) dist = _path.length * x.p.edgeM;
   }
-  if (land && dist > 3200) land = false;
+  if (land && dist > LAND_REACH) land = false;
   const out: Route = { land, sea, dist: Math.round(dist), tick: x.tick };
   x.ps.routes[key] = out;
   return out;
@@ -127,7 +133,7 @@ function pathOf(x: PCtx, from: Settlement, to: Settlement, swim: number): number
   const opts = pathOptsFor(x, from.species);
   if (swim > 0) opts.swim = Math.max(opts.swim, swim);
   else if (opts.swim < 1) opts.swim = 0;
-  opts.maxExpand = 12000;
+  opts.maxExpand = 18000;
   if (!findPath(x.p, from.cell, to.cell, opts, _path)) return null;
   return [from.cell, ..._path];
 }
@@ -405,7 +411,7 @@ function depart(x: PCtx, m: Mission, from: Settlement): void {
     for (const s of slots) { const left = A.give(s, it, each); if (left > 0) storeAdd(x, from, it, left); }
   }
   // food for the road: a day and a half each, plus the journey
-  const days = Math.min(4, 1.5 + ((m.path?.length ?? 0) * x.p.edgeM) / (BASE_WALK * x.day) * 2);
+  const days = Math.min(7, 1.5 + ((m.path?.length ?? 0) * x.p.edgeM) / (BASE_WALK * x.day) * 2);
   const sp = x.info[from.species];
   for (const s of slots) {
     const food = bestFood(x, from);

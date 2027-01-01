@@ -9,6 +9,8 @@
 //   * Transient indices (wheel, buckets, id maps) are rebuilt from saved state and queried in canonical (id) order.
 
 import type { Fight } from './battle.ts';
+import type { Marvel } from './kindness.ts';
+import type { Body, Grave, Ground } from './burial.ts';
 import type { Content } from '../content.ts';
 import { AgentStore, type AgentStoreJson } from './agents.ts';
 import { TimeWheel } from '../core/timewheel.ts';
@@ -274,6 +276,8 @@ export interface Settlement {
   lastFamine: number;
   /** recent trigger events at this settlement: trigger -> tick */
   recent: Record<string, number>;
+  /** the burying ground (people/burial.ts; absent: nobody buried yet) */
+  ground?: Ground;
   /** items introduced by the god (refusal memory) */
   gifts: number;
   /** contexts explorers have seen beyond the territory (feeds experiments) */
@@ -446,6 +450,10 @@ export interface PeopleJson {
   pending?: { sid: number; kind: string; mag: number; god: number }[];
   /** LIVING LAND: the world's fish stocks in its rivers, lakes and seas (people/ledger.ts LandWorld; absent until fished) */
   land?: import('./ledger.ts').LandWorld;
+  /** the unburied dead and the graves (people/burial.ts; absent: none) */
+  bodies?: Body[];
+  graves?: Grave[];
+  marvels?: Marvel[];
 }
 
 const NO_BUILDINGS: readonly Building[] = Object.freeze([]) as readonly Building[];
@@ -512,6 +520,11 @@ export class PeopleState {
   /** queued chronicle-level notices raised during the tick (flushed by people.ts) */
   dirty = true;
   /** diagnostics (transient, never saved or hashed): agent turns run, by task kind finished */
+  /** the dead not yet buried, and the graves (people/burial.ts; optional in a save) */
+  bodies?: Body[];
+  graves?: Grave[];
+  /** acts of the god seen this tick, answered the next (people/kindness.ts) */
+  marvels?: Marvel[];
   counters = { turns: 0, byTask: new Float64Array(64) };
   /** traffic changed the road field since it was last published (transient) */
   roadDirty = false;
@@ -544,6 +557,9 @@ export class PeopleState {
       worship: this.worship.slice(),
       firsts: { ...this.firsts },
       pending: this.pending.map((r) => ({ ...r })),
+      ...(this.marvels?.length ? { marvels: JSON.parse(JSON.stringify(this.marvels)) as Marvel[] } : {}),
+      ...(this.bodies?.length ? { bodies: JSON.parse(JSON.stringify(this.bodies)) as Body[] } : {}),
+      ...(this.graves?.length ? { graves: JSON.parse(JSON.stringify(this.graves)) as Grave[] } : {}),
       ...(this.land ? { land: JSON.parse(JSON.stringify(this.land)) as import('./ledger.ts').LandWorld } : {}),
     };
   }
@@ -569,6 +585,9 @@ export class PeopleState {
     ps.worship = (j.worship ?? [0, 0, 0, 0]).slice();
     ps.firsts = { ...(j.firsts ?? {}) };
     ps.pending = (j.pending ?? []).map((r) => ({ ...r }));
+    if (j.marvels?.length) ps.marvels = JSON.parse(JSON.stringify(j.marvels)) as Marvel[];
+    if (j.bodies?.length) ps.bodies = JSON.parse(JSON.stringify(j.bodies)) as Body[];
+    if (j.graves?.length) ps.graves = JSON.parse(JSON.stringify(j.graves)) as Grave[];
     ps.land = j.land ? (JSON.parse(JSON.stringify(j.land)) as import('./ledger.ts').LandWorld) : null;
     for (const st of ps.settlements) normaliseSettlement(st);
     return ps;

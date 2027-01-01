@@ -247,9 +247,9 @@ function establish(x: PCtx, st: Settlement, cell: number, era: number, size: str
     const n = id === 'granary' || id === 'workshop' ? 1 + big : 1;
     for (let i = 0; i < n; i++) planBuilding(x, st, t, true);
   }
-  // (stage 1 TOWN) the wall last, one closed ring round what stands; and the ways worn by the years they have lived here
+  // (stage 1 TOWN) a town's wall last (a village has none, as before), one closed ring round what stands; and the ways worn by the years they have lived here
   const wall = x.c.buildings.idx('wall');
-  if (wall >= 0 && canBuild(x, st, wall)) for (let i = 0; i < 200; i++) if (!planBuilding(x, st, wall, true)) break;
+  if (big > 0 && wall >= 0 && canBuild(x, st, wall)) for (let i = 0; i < 200; i++) if (!planBuilding(x, st, wall, true)) break;
   wearWays(x, st, planOf(x, st), true);
   // fields of the domestic crop
   const ag = x.rt.byId.get('agriculture');

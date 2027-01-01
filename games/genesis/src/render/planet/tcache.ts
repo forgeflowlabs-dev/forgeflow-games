@@ -191,6 +191,7 @@ export const TC_FRAG_FETCH = /* glsl */ `
 // the full shader's footprint length(fwidth(P)) at this point, seen from the bake camera: the screen-space derivatives
 // of a point on the surface plane, d/dx = (depth / f) (R - p (n.R) / (n.p)) in view space (p = the point, R / U the
 // screen axes), taken back to the body frame (fwidth is per body component)
+// (the two derivatives go to the photographed ground, scanground.ts: it filters along the pixel's own long axis)
 float tcFwLive(vec3 P) {
   vec3 pv = uBodyToView * (P - uTcBakeF.xyz);
   vec3 nb = cross(dFdx(P), dFdy(P));
@@ -202,7 +203,9 @@ float tcFwLive(vec3 P) {
   mat3 vb = transpose(uBodyToView);
   vec3 ex = vb * (vec3(1.0, 0.0, 0.0) - pv * (nv.x / np));
   vec3 ey = vb * (vec3(0.0, 1.0, 0.0) - pv * (nv.y / np));
-  return max(-pv.z, 1e-3 * lp) / uTcBakeF.w * length(abs(ex) + abs(ey));
+  float tcS = max(-pv.z, 1e-3 * lp) / uTcBakeF.w;
+  tcLx = ex * tcS; tcLy = ey * tcS;
+  return tcS * length(abs(ex) + abs(ey));
 }
 #else
 TSurf tcFetch(vec2 dx, vec2 dy, float graze, out vec3 D) {

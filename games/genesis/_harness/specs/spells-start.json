@@ -1,0 +1,95 @@
+{
+ "$comment": "stage 1, lane spells: the starting spells on the wheel and in the palette",
+ "shots": [
+  {
+   "name": "spells-wheel-888",
+   "params": "scenario=shore&seed=1",
+   "size": [
+    888,
+    500
+   ],
+   "quality": "low",
+   "ui": true,
+   "frames": 3,
+   "camera": {
+    "mode": "orbit",
+    "poi": "settlement:1",
+    "dist": 160,
+    "tilt": 55
+   },
+   "script": "for(let i=0;i<60;i++){const r=await G.query(\"reach\",{}); if(r&&r.bound) break; await new Promise(r=>setTimeout(r,200));} await new Promise(r=>setTimeout(r,6000));await G.ui_.open(\"radial\",\"Starting spells\"); return G.ui_.state?.().radial;"
+  },
+  {
+   "name": "spells-palette-888",
+   "params": "scenario=shore&seed=1",
+   "size": [
+    888,
+    500
+   ],
+   "quality": "low",
+   "ui": true,
+   "frames": 3,
+   "camera": {
+    "mode": "orbit",
+    "poi": "settlement:1",
+    "dist": 160,
+    "tilt": 55
+   },
+   "script": "for(let i=0;i<60;i++){const r=await G.query(\"reach\",{}); if(r&&r.bound) break; await new Promise(r=>setTimeout(r,200));} await new Promise(r=>setTimeout(r,6000));await G.ui_.open(\"palette\"); await new Promise(r=>setTimeout(r,500)); return G.ui_.palette?.().slice(0,24);"
+  },
+  {
+   "name": "spells-wheel-1280",
+   "params": "scenario=shore&seed=1",
+   "size": [
+    1280,
+    720
+   ],
+   "quality": "low",
+   "ui": true,
+   "frames": 3,
+   "camera": {
+    "mode": "orbit",
+    "poi": "settlement:1",
+    "dist": 160,
+    "tilt": 55
+   },
+   "script": "for(let i=0;i<60;i++){const r=await G.query(\"reach\",{}); if(r&&r.bound) break; await new Promise(r=>setTimeout(r,200));} await new Promise(r=>setTimeout(r,6000));await G.ui_.open(\"radial\",\"Starting spells\"); return G.ui_.state?.().radial;"
+  },
+  {
+   "name": "spells-palette-1280",
+   "params": "scenario=shore&seed=1",
+   "size": [
+    1280,
+    720
+   ],
+   "quality": "low",
+   "ui": true,
+   "frames": 3,
+   "camera": {
+    "mode": "orbit",
+    "poi": "settlement:1",
+    "dist": 160,
+    "tilt": 55
+   },
+   "script": "for(let i=0;i<60;i++){const r=await G.query(\"reach\",{}); if(r&&r.bound) break; await new Promise(r=>setTimeout(r,200));} await new Promise(r=>setTimeout(r,6000));await G.ui_.open(\"palette\"); await new Promise(r=>setTimeout(r,500)); return G.ui_.palette?.().slice(0,24);"
+  },
+  {
+   "name": "spells-life-1280",
+   "params": "scenario=shore&seed=1",
+   "size": [
+    1280,
+    720
+   ],
+   "quality": "low",
+   "ui": true,
+   "frames": 3,
+   "camera": {
+    "mode": "orbit",
+    "poi": "settlement:1",
+    "dist": 160,
+    "tilt": 55
+   },
+   "script": "for(let i=0;i<60;i++){const r=await G.query(\"reach\",{}); if(r&&r.bound) break; await new Promise(r=>setTimeout(r,200));} await new Promise(r=>setTimeout(r,6000));await G.ui_.open(\"radial\",\"Life\"); return G.ui_.state?.().radial;"
+  }
+ ]
+}

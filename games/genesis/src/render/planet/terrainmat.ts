@@ -469,13 +469,13 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     // (a photographed cliff at ~11 m, its ledges and fissures, and the stone's own grain under ~0.3 m a pixel, in place
     // of the 5 m and 1.3 m blocks)
     if (scR && rockLikely > 0.01) {
-      vec3 rp = scanAt(SC_CLIFF, scRv, scRx, scRy, m1 * 2.5);
+      vec3 rp = scanRock(SC_CLIFF, m1 * 2.5);
       rock *= rp;
       float rl = scRel(rp);
       rockBump += rl * 0.14;
       rockJoint = max(rockJoint, smoothstep(-0.4, -0.75, rl) * 0.8);
       if (fw < 0.35) {
-        vec3 rg = scanAt(SC_STONE, scRv, scRx, scRy, m2 * 3.0);
+        vec3 rg = scanRock(SC_STONE, m2 * 3.0);
         rock *= mix(vec3(1.0), rg, 0.8);
         rockBump += scRel(rg) * 0.008;
       }

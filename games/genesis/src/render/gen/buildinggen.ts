@@ -414,7 +414,7 @@ function stoneRing(k: KitBuilder, r: number, n: number, size: number, col: RGB, 
 }
 
 /** a rough boulder (low-poly lathe with jitter folded into a squashed octagon) centred at 0, resting on y = 0 */
-function rock(k: KitBuilder, sx: number, sy: number, sz: number, col: RGB, seed: number, lod: number): void {
+export function rock(k: KitBuilder, sx: number, sy: number, sz: number, col: RGB, seed: number, lod: number): void {
   const n = lod === 0 ? 7 : 5;
   const prof: [number, number][] = [[0.75, -0.15], [1, 0.25], [0.88, 0.62], [0.45, 0.92], [0.02, 1]];
   const r = new Rng(Math.floor(seed * 1e6) + 7);

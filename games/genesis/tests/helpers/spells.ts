@@ -4,6 +4,7 @@
 import { twoTowns } from './god.ts';
 import { Sim } from '../../src/sim/sim.ts';
 import { NEEDS, type PowerDef } from '../../src/sim/content.ts';
+import { BuildingFlag } from '../../src/sim/types.ts';
 import { foodDays } from '../../src/sim/people/store.ts';
 import { makeCtx } from '../../src/sim/people/ctx.ts';
 import { interrupt } from '../../src/sim/people/people.ts';
@@ -86,7 +87,7 @@ export const preKey = (id: string): string => JSON.stringify(PRE[id] ?? []);
 
 /** how the people are: means over everyone alive; the stores for each head; the fields and the ground at the towns */
 export function people(s: Sim): Record<string, number> {
-  const p = P(s), ps = p.people, A = ps.agents, x = makeCtx(s.u, p), o: Record<string, number> = { pop: A.count, ruined: ps.buildings.filter((q) => q.flags & 1).length };
+  const p = P(s), ps = p.people, A = ps.agents, x = makeCtx(s.u, p), o: Record<string, number> = { pop: A.count, ruined: ps.buildings.filter((q) => q.flags & BuildingFlag.ruined).length };
   let n = 0, sick = 0; const acc: Record<string, number> = { health: 0, faith: 0, trust: 0, fear: 0 };
   for (const k of NEEDS) acc[k] = 0;
   for (let i = 0; i < A.hi; i++) if (A.alive[i]) {
@@ -94,7 +95,7 @@ export function people(s: Sim): Record<string, number> {
     acc.health += Math.min(1, A.health[i]); acc.faith += A.faith[i * 4]; acc.trust += A.love[i * 4]; acc.fear += A.fear[i * 4];
     NEEDS.forEach((k, j) => { acc[k] += A.needs[i * NEEDS.length + j]; });
   }
-  for (const k of Object.keys(acc)) o[k === 'faith' ? (o.faith === undefined ? 'faith' : 'faith') : k] = acc[k] / Math.max(1, n);
+  for (const k of Object.keys(acc)) o[k] = acc[k] / Math.max(1, n);
   o.sick = sick;
   let food = 0, wood = 0, other = 0, crop = 0, wet = 0, w = 0;
   const wi = s.u.content.items.idx('wood');
@@ -130,3 +131,5 @@ export function noiseOf(ctl: Record<string, number>, nulls: Record<string, numbe
 export function felt(ctl: Record<string, number>, got: Record<string, number>, noise: Record<string, number>): { k: string; d: number; n: number }[] {
   return Object.keys(ctl).map((k) => ({ k, d: got[k] - ctl[k], n: Math.abs(got[k] - ctl[k]) / noise[k] })).filter((q) => q.n > 1).sort((a, b) => b.n - a.n);
 }
+/** the few left without a measured consequence, each with its reason */
+export const QUIET: Record<string, string> = {};

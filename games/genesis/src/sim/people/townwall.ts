@@ -171,10 +171,35 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
     const d = wayDist(w, _l[0], _l[1]);
     return d.d < 14 && d.s > along + 4;
   });
+  // (no way is led through a house)
+  const solid: number[] = [];
+  for (const b of x.ps.of(st.id)) {
+    if (b.flags & BuildingFlag.ruined || isWall(x, b)) continue;
+    toLocal(f, b.pos, _l);
+    solid.push(_l[0], _l[1], x.c.buildings.list[b.type].footprint * 0.85 + 1.9);
+  }
+  const clearOf = (pts: number[]): boolean => {
+    const t: TownWay = { pts, from: -1, at: 0, to: 0, use: 0, reach: 0 };
+    for (let i = 0; i < solid.length; i += 3) if (wayDist(t, solid[i], solid[i + 1]).d < solid[i + 2]) return false;
+    return true;
+  };
   for (const w of plan.ways) {
     const c = crossing(w);
     if (!c) continue;
-    if (w.from < 0 ? far(c.s) : far(c.s) && doorsOut(w, c.along)) { gates.push(c.s); continue; }
+    if (far(c.s) && (w.from < 0 || doorsOut(w, c.along))) {
+      gates.push(c.s);
+      for (const k of [1, 0.6, 0.35]) if (square(w, c.along, at(c.s), at(c.s + 1), k, clearOf)) break;
+      continue;
+    }
+    // (a second way beside a gate goes out by that gate)
+    if (w.from < 0) {
+      const g = gates.slice().sort((a, b) => Math.abs(a - c.s) - Math.abs(b - c.s))[0];
+      cutWay(w, Math.max(6, c.along - 12));
+      const q = at(g), n1 = at(g + 1), dx = n1[0] - q[0], dy = n1[1] - q[1];
+      const more = [r1(q[0] - dy * 6), r1(q[1] + dx * 6), r1(q[0] + dy * 6), r1(q[1] - dx * 6)];
+      if (clearOf([...w.pts.slice(-2), ...more])) w.pts.push(...more);
+      continue;
+    }
     // a lane no one lives on beyond the wall ends short of it
     if (w.from >= 0) cutWay(w, Math.max(6, c.along - 4));
   }
@@ -217,6 +242,25 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
   }
   plan.rev++;
   return { line, slots };
+}
+
+const r1 = (v: number): number => Math.round(v * 10) / 10;
+
+/** lead a way squarely through the ring at q (the ring runs on toward q1, counter-clockwise: out is to its right), `s`
+ * metres along the way: it does not graze the wall beside its gate */
+function square(w: TownWay, s: number, q: [number, number], q1: [number, number], k: number, clear: (pts: number[]) => boolean): boolean {
+  const dx = q1[0] - q[0], dy = q1[1] - q[1], l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
+  const a: number[] = [], b: number[] = [];
+  let L = 0;
+  for (let i = 0; i < w.pts.length; i += 2) {
+    if (i) L += Math.hypot(w.pts[i] - w.pts[i - 2], w.pts[i + 1] - w.pts[i - 1]);
+    if (L < s - 13 * k || i === 0) a.push(w.pts[i], w.pts[i + 1]);
+    else if (L > s + 15 * k) b.push(w.pts[i], w.pts[i + 1]);
+  }
+  const mid = [r1(q[0] - nx * 7 * k), r1(q[1] - ny * 7 * k), r1(q[0] + nx * 8 * k), r1(q[1] + ny * 8 * k)];
+  if (!clear([...a.slice(-2), ...mid, ...b.slice(0, 2)])) return false;
+  w.pts = [...a, ...mid, ...b];
+  return true;
 }
 
 /** shorten a way to `s` metres */

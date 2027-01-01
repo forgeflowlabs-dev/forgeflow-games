@@ -15,14 +15,51 @@
 // Fragment: per-part albedo (skin / cloth / dyed trim / hair / leather / fur / carapace / coats / bellies / horn /
 // wood / metal / loads), woven or hide texture up close, skin wrap-lighting, the planet's sun, shadows and sky.
 
-import { DoubleSide, FrontSide, MeshStandardMaterial, ShaderMaterial, Vector3, type IUniform } from 'three';
+import { DataTexture, DoubleSide, FloatType, FrontSide, MeshStandardMaterial, NearestFilter, RGBAFormat, ShaderMaterial, Vector3, type IUniform } from 'three';
 import { NOISE_GLSL } from '../shaders/noise.glsl.ts';
 import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
 import { SHADOW_GLSL } from '../planet/lights.ts';
 import { MOON_PARS, moonDirect } from '../shaders/moon.glsl.ts';
 import type { Rig } from '../gen/bodygen.ts';
+import { MOVES, MOVE_DATA, MOVE_FRAMES } from '../gen/moves.ts';
 import { orthoDepth } from '../shaders/zcons.ts';
+
+/**
+ * The baked movements (gen/moves.ts, CC0 clips carried over by _harness/bake-moves.mjs): one row of 12 texels per pose
+ * (joints 1-10, the root's turn and offset), MOVE_FRAMES + 1 rows per clip. A pose that has a clip is two texel reads a
+ * joint in place of the hand-made formulas' long chain of tests, so a person costs no more than before.
+ */
+let moveTex: DataTexture | null = null;
+function moveSheet(): DataTexture {
+  if (moveTex) return moveTex;
+  const raw = atob(MOVE_DATA), n = raw.length / 2, rows = n / 36;
+  const px = new Float32Array(12 * rows * 4);
+  for (let i = 0; i < n; i++) {
+    const v = ((raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8)) << 16) >> 16;
+    px[Math.floor(i / 3) * 4 + (i % 3)] = v / 4000;
+  }
+  moveTex = new DataTexture(px, 12, rows, RGBAFormat, FloatType);
+  moveTex.magFilter = moveTex.minFilter = NearestFilter;
+  moveTex.needsUpdate = true;
+  return moveTex;
+}
+/** the ground a pair of steps covers in a pose's own clip (crowds.ts strideOf); 0: no such clip */
+export function moveWay(a: number): number { return MOVES.find((m) => m.a === a)?.way ?? 0; }
+const MOVE_ROW = Array.from({ length: 64 }, (_, a) => { const i = MOVES.findIndex((m) => m.a === a); return i < 0 ? -1 : i * (MOVE_FRAMES + 1); });
+const MOVE_HZ = Array.from({ length: 64 }, (_, a) => (MOVES.find((m) => m.a === a)?.hz ?? 0).toFixed(3));
+const MOVE_GLSL = /* glsl */ `
+#if PLAN == 0
+uniform highp sampler2D uMoves;
+const int MOVE_ROW[64] = int[64](${MOVE_ROW.join(', ')});
+const float MOVE_HZ[64] = float[64](${MOVE_HZ.join(', ')});
+vec3 moveAt(int row, float t, int col) {
+  float f = fract(t / 6.2831853) * ${MOVE_FRAMES.toFixed(1)};
+  int i = int(f);
+  return mix(texelFetch(uMoves, ivec2(col, row + i), 0).xyz, texelFetch(uMoves, ivec2(col, row + i + 1), 0).xyz, f - float(i));
+}
+#endif
+`;
 
 /** the skinning + pose GLSL shared by the colour and depth materials (PLAN is a define) */
 export const BODY_ANIM_GLSL = /* glsl */ `
@@ -36,8 +73,11 @@ attribute vec4 aSel;
 attribute vec4 iAnim;
 attribute vec4 iStyle;
 #define BPI 3.14159265
-
+${MOVE_GLSL}
 float animFreq(int a) {
+#if PLAN == 0
+  if (MOVE_ROW[a] >= 0) return MOVE_HZ[a];
+#endif
   if (a == 1) return 0.95; if (a == 2) return 1.45; if (a == 3) return 0.9; if (a == 4) return 0.85; if (a == 5) return 0.12;
   if (a == 6) return 0.07; if (a == 7) return 1.6; if (a == 8) return 1.1; if (a == 9) return 0.75; if (a == 10) return 0.55;
   if (a == 11) return 0.0; if (a == 12) return 0.6; if (a == 13) return 1.4; if (a == 14) return 0.45; if (a == 15) return 1.3;
@@ -52,6 +92,9 @@ float animFreq(int a) {
   if (a == 40) return 0.3; if (a == 41) return 1.7; if (a == 42) return 0.45; if (a == 43) return 0.95;
   // walking with the sign (crowds.ts HEART_WALK): the walk's cadence
   if (a == 44) return 0.95; if (a == 45) return 0.95;
+  // the dead carried, and the common jobs (AnimState 46-54; the sim's people/tasks.ts workAnim)
+  if (a == 46) return 0.7; if (a == 47) return 0.3; if (a == 48) return 0.5; if (a == 49) return 0.42; if (a == 50) return 0.45;
+  if (a == 51) return 0.22; if (a == 52) return 0.3; if (a == 53) return 0.25; if (a == 54) return 0.0;
   return 0.25;
 }
 
@@ -254,6 +297,93 @@ vec3 livingRot(int a, float t, int b, float tool) {
     }
     return r;
   }
+  if (a == 46) {
+    // carrying the dead: both forearms level before the body, the back held against the weight, a slow short step
+    r = gaitLegs(b, t, 0.3, 0.5, 0.05);
+    if (b == 3) r = vec3(-0.5, 0.0, 0.12); if (b == 5) r = vec3(-0.5, 0.0, -0.12);
+    if (b == 4 || b == 6) r = vec3(-1.05, 0.0, 0.0);
+    if (b == 1) r = vec3(-0.07, 0.03 * s, 0.0);
+    if (b == 2) r = vec3(0.34, 0.0, 0.0);
+    return r;
+  }
+  if (a == 47) {
+    // foraging: squatting, one hand after the other down to the plant and back to the basket at the side
+    float u = sin(t), dn = smoothstep(-0.2, 0.7, u), dn2 = smoothstep(-0.2, 0.7, -u);
+    r = gaitLegs(b, 0.0, 0.0, 0.0, 0.95);
+    if (b == 7) r.z = 0.2; if (b == 9) r.z = -0.2;
+    if (b == 1) r = vec3(0.5 + 0.1 * dn, 0.22 * u, 0.0);
+    if (b == 2) r = vec3(0.2, 0.25 * u, 0.0);
+    if (b == 5) r = vec3(-0.85 - 0.55 * dn, 0.0, -0.1); if (b == 6) r = vec3(-0.9 + 0.65 * dn, 0.0, 0.0);
+    if (b == 3) r = vec3(-0.85 - 0.5 * dn2, 0.0, 0.12); if (b == 4) r = vec3(-0.9 + 0.6 * dn2, 0.0, 0.0);
+    return r;
+  }
+  if (a == 48) {
+    // field work: the hoe drawn through the soil toward the feet, low and steady, a step now and then
+    float pull = 0.5 + 0.5 * s, lift = pow(max(0.0, c), 2.0);
+    if (b == 1) r = vec3(0.62 - 0.14 * pull, 0.1, 0.0);
+    if (b == 2) r = vec3(0.05, 0.0, 0.0);
+    if (b == 5) r = vec3(-1.35 + 0.6 * pull - 0.25 * lift, 0.0, 0.18); if (b == 6) r = vec3(-0.3 - 0.55 * pull, 0.0, 0.0);
+    if (b == 3) r = vec3(-1.15 + 0.5 * pull - 0.25 * lift, 0.0, -0.3); if (b == 4) r = vec3(-0.5 - 0.5 * pull, 0.0, 0.0);
+    if (b == 7) r.x = -0.42; if (b == 8) r.x = 0.34; if (b == 9) r.x = 0.24; if (b == 10) r.x = 0.14;
+    return r;
+  }
+  if (a == 49) {
+    // mining: a wide stance, the pick swung up over the shoulder with a twist and driven into the rock before them
+    float k = strike(t);
+    if (b == 1) r = vec3(mix(0.42, -0.14, k), mix(0.12, -0.5, k), 0.0);
+    if (b == 2) r = vec3(mix(0.05, 0.1, k), mix(-0.1, 0.4, k), 0.0);
+    if (b == 5) r = vec3(mix(-0.95, -2.5, k), 0.0, mix(0.2, -0.3, k)); if (b == 6) r = vec3(mix(-0.35, -1.1, k), 0.0, 0.0);
+    if (b == 3) r = vec3(mix(-1.05, -2.1, k), 0.0, mix(-0.35, -0.75, k)); if (b == 4) r = vec3(mix(-0.35, -0.9, k), 0.0, 0.0);
+    if (b == 7) r = vec3(-0.5, 0.0, 0.18); if (b == 8) r.x = 0.55; if (b == 9) r = vec3(0.3, 0.0, -0.18); if (b == 10) r.x = 0.2;
+    return r;
+  }
+  if (a == 50) {
+    // cooking: bent over the pot, one hand stirring round and round, the other on the knee; now and then a taste
+    float taste = smoothstep(0.9, 0.99, sin(t * 0.17));
+    if (b == 1) r = vec3(0.55 - 0.35 * taste, 0.06 * s, 0.0);
+    if (b == 2) r = vec3(0.3 - 0.2 * taste, 0.0, 0.0);
+    if (b == 5) r = vec3(-1.15 + 0.14 * s, 0.0, 0.02 + 0.16 * c); if (b == 6) r = vec3(-0.55 - 0.18 * s - 1.45 * taste, 0.0, 0.0);
+    if (b == 3) r = vec3(-0.5, 0.0, 0.16); if (b == 4) r = vec3(-0.35, 0.0, 0.0);
+    if (b == 7 || b == 9) r.x = -0.34; if (b == 8 || b == 10) r.x = 0.5;
+    return r;
+  }
+  if (a == 51) {
+    // healing: on the knees beside the sick, both hands on them, leaning in and listening
+    float in_ = 0.5 + 0.5 * s;
+    if (b == 7 || b == 9) r.x = -0.25; if (b == 8 || b == 10) r.x = 1.72;
+    if (b == 1) r = vec3(0.5 + 0.16 * in_, 0.0, 0.05 * sin(t * 0.5));
+    if (b == 2) r = vec3(0.25, 0.3 * smoothstep(0.3, 0.9, sin(t * 0.37)), 0.0);
+    if (b == 3) r = vec3(-1.05, 0.0, -0.1); if (b == 5) r = vec3(-1.05 + 0.18 * sin(t * 2.0), 0.0, 0.1);
+    if (b == 4) r = vec3(-0.35, 0.0, 0.0); if (b == 6) r = vec3(-0.45 - 0.2 * sin(t * 2.0), 0.0, 0.0);
+    return r;
+  }
+  if (a == 52) {
+    // trading: a load shown on one arm, the open hand weighing the price, a nod, a shake of the head
+    float say = sin(t * 1.3);
+    if (b == 1) r = vec3(0.07, 0.12 * sin(t * 0.5), 0.0);
+    if (b == 2) r = vec3(0.1 + 0.12 * sin(t * 2.0) * step(0.0, sin(t * 0.4)), 0.22 * sin(t * 2.6) * step(0.0, -sin(t * 0.4)), 0.0);
+    if (b == 3) r = vec3(-0.55, 0.0, -0.1); if (b == 4) r = vec3(-1.15, 0.0, 0.0);
+    if (b == 5) r = vec3(-0.75 - 0.25 * say, 0.0, -0.22); if (b == 6) r = vec3(-0.95 + 0.25 * say, 0.0, 0.0);
+    if (b == 7) r = vec3(0.02, 0.0, 0.07); if (b == 9) r = vec3(-0.06, 0.0, -0.07); if (b == 8 || b == 10) r.x = 0.05;
+    return r;
+  }
+  if (a == 53) {
+    // tending the fire: squatting before it, feeding a stick in, then warming the hands
+    float feed = smoothstep(0.1, 0.8, s);
+    r = gaitLegs(b, 0.0, 0.0, 0.0, 1.0);
+    if (b == 7) r.z = 0.24; if (b == 9) r.z = -0.24;
+    if (b == 1) r = vec3(0.34 + 0.12 * feed, 0.0, 0.0);
+    if (b == 2) r = vec3(0.08, 0.0, 0.0);
+    if (b == 5) r = vec3(-0.9 - 0.25 * feed, 0.0, 0.0); if (b == 6) r = vec3(-0.75 + 0.5 * feed, 0.0, 0.0);
+    if (b == 3) r = vec3(-1.0, 0.0, -0.06); if (b == 4) r = vec3(-0.6, 0.0, 0.0);
+    return r;
+  }
+  if (a == 54) {
+    // laid out: on the back, the legs together, the hands joined over the breast
+    if (b == 3) r = vec3(-0.35, 0.0, 0.05); if (b == 5) r = vec3(-0.35, 0.0, -0.05);
+    if (b == 4) r = vec3(-1.75, -0.7, 0.0); if (b == 6) r = vec3(-1.75, 0.7, 0.0);
+    return r;
+  }
   if (a == 36) {
     // a festival's ring dance: arms held out low to the sides (hands joined with the neighbours'), knees lifted and
     // stamped down in turn, the shoulders bouncing on the beat, the head turned along the ring
@@ -272,6 +402,8 @@ vec3 livingRot(int a, float t, int b, float tool) {
 vec3 jointRot(int a, float t, int b, float tool) {
   float s = sin(t), c = cos(t);
   vec3 r = vec3(0.0);
+  int mv = MOVE_ROW[a];
+  if (mv >= 0) return b == 0 ? vec3(0.0) : moveAt(mv, t, b - 1);
   if (a >= 26) return livingRot(a, t, b, tool);
   if (a == 1 || a == 2 || a == 4 || a == 7 || a == 25) {
     bool fast = a == 2 || a == 7;
@@ -476,6 +608,8 @@ vec3 jointRot(int a, float t, int b, float tool) {
 }
 void rootPose(int a, float t, out vec3 off, out vec3 rot) {
   off = vec3(0.0); rot = vec3(0.0);
+  int mv = MOVE_ROW[a];
+  if (mv >= 0) { rot = moveAt(mv, t, 10); off = moveAt(mv, t, 11); return; }
   float s = sin(t), c = cos(t);
   if (a == 1 || a == 4 || a == 25) { off.y = 0.022 * cos(2.0 * t) - 0.012; off.x = 0.012 * s; }
   else if (a == 2 || a == 7) { off.y = 0.05 * abs(s) - 0.035; }
@@ -500,6 +634,14 @@ void rootPose(int a, float t, out vec3 off, out vec3 rot) {
   else if (a == 40) { off.y = -crouchDrop(0.75); off.z = -0.05; off.x = 0.01 * sin(t * 0.37); }
   else if (a == 42) { off.z = 0.06 * pow(max(0.0, s), 8.0) - 0.03; }
   else if (a == 43) off.y = 0.035 * pow(max(0.0, s), 2.0);
+  else if (a == 46) { off.y = 0.014 * cos(2.0 * t) - 0.02; off.x = 0.016 * s; }
+  else if (a == 47) off.y = -crouchDrop(0.95);
+  else if (a == 48) off.y = -0.05 - 0.02 * s;
+  else if (a == 49) off.y = -0.1;
+  else if (a == 50) off.y = -0.05;
+  else if (a == 51) { off.y = -0.47; off.z = -0.06; }
+  else if (a == 53) off.y = -crouchDrop(1.0);
+  else if (a == 54) { rot.x = -1.57; off = vec3(0.0, -0.82, 0.0); }
   else off.x = 0.01 * sin(t * 0.37);
 }
 #endif
@@ -712,6 +854,8 @@ vec3 posed(int b, vec3 p, inout vec3 n) {
   float speed = max(iStyle.z, 0.05) * uFreqK;
   float tA = uAnimTime * animFreq(aA) * speed * 6.2831853 + iAnim.w * 6.2831853;
   float tB = uAnimTime * animFreq(aB) * speed * 6.2831853 + iAnim.w * 6.2831853;
+  // (a walker: the phase is the ground covered over the stride, crowds.ts, so the feet hold where they are set down)
+  if (iStyle.z < 0.0) tA = iAnim.w * 6.2831853;
   float child = mod(floor(iStyle.x / 512.0), 2.0);
   vec3 q = poseChain(b, p, n, aA, tA, aB, tB, iAnim.z, iStyle.y, child);
   n = normalize(n);
@@ -1063,7 +1207,7 @@ function rigUniforms(rig: Rig, opts: BodyMaterialOpts): Record<string, IUniform>
     piv.push(new Vector3(p[0], p[1], p[2]));
     par.push(i < rig.parents.length ? rig.parents[i] : -1);
   }
-  return { uPivot: { value: piv }, uParent: { value: par }, uFreqK: { value: opts.freqK ?? 1 }, uPitchSwim: { value: opts.pitchSwim ? 1 : 0 } };
+  return { uPivot: { value: piv }, uParent: { value: par }, uFreqK: { value: opts.freqK ?? 1 }, uPitchSwim: { value: opts.pitchSwim ? 1 : 0 }, ...(opts.plan === 0 ? { uMoves: { value: moveSheet() } } : {}) };
 }
 
 /** the body material for one mesh (rig uniforms are per mesh; programs are shared per plan) */

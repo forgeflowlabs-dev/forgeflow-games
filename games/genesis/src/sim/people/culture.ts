@@ -33,14 +33,15 @@ import { keepName, settlementRef, vars } from './util.ts';
 import { distM } from './world.ts';
 import { accident } from './knowledge.ts';
 import { ensureRelation, polityName, polityOf } from './war.ts';
-import { foodDays, storeTake } from './store.ts';
+import { bestFood, foodDays, storeTake } from './store.ts';
 import { cohortTotal } from './cohorts.ts';
 import { peopleLeft } from '../chronicle.ts';
 import { interrupt } from './people.ts';
 import { insertSorted } from './lifecycle.ts';
-import { bestBoat, routeBetween } from './missions.ts';
+import { LAND_REACH, bestBoat, newMission, routeBetween, volunteers } from './missions.ts';
 import { animalDef } from '../life/herds.ts';
-import { witnessAct, relDaily, effectiveKind, meansNow } from '../god/regard.ts';
+import { witnessAct, relDaily, effectiveKind, meansNow, currentAct } from '../god/regard.ts';
+import { noteMarvel } from './kindness.ts';
 
 // ───────────────────────────── tongues ─────────────────────────────
 
@@ -105,6 +106,7 @@ export function contactsDaily(x: PCtx): void {
   for (let i = 0; i < sts.length; i++) {
     const a = sts[i];
     if (a.fallen >= 0 || a.band) continue;
+    seekNeighbours(x, a);
     for (let j = i + 1; j < sts.length; j++) {
       const b = sts[j];
       if (b.fallen >= 0 || b.band || a.contacts.includes(b.id)) continue;
@@ -122,6 +124,28 @@ export function contactsDaily(x: PCtx): void {
       if (r.sea || r.land) { sailor.boatUse = (sailor.boatUse ?? 0) + 1; meet(x, sailor, shore, true); }
     }
   }
+}
+
+/** a people too far off to have met: how long until two of a town set out to find out who makes that smoke (days, mean) */
+const SEEK_DAYS = 14;
+/**
+ * (stage 1) Neighbours beyond a day's walk meet on foot: now and then two people of a settled town set out with a gift
+ * toward the nearest town they do not know, and the two peoples know each other when they arrive (missions.ts) — days
+ * later, and only if there is a way.
+ */
+function seekNeighbours(x: PCtx, a: Settlement): void {
+  if ((x.ps.members.get(a.id)?.length ?? 0) < 16 || hashFloat(a.id, x.tick, 0x5ee4) > 1 / SEEK_DAYS) return;
+  if (foodDays(x, a) < 20 || x.ps.missions.some((m) => m.from === a.id)) return;
+  let to: Settlement | null = null, bd = LAND_REACH;
+  for (const b of x.ps.settlements) {
+    if (b.id === a.id || b.fallen >= 0 || b.band || a.contacts.includes(b.id)) continue;
+    const d = distM(x.p, a.pos, b.pos);
+    if (d < bd) { bd = d; to = b; }
+  }
+  if (!to || !routeBetween(x, a, to).land) return;
+  const food = bestFood(x, a);
+  const m = newMission(x, 'gift', a, to, volunteers(x, a, 2, false), food >= 0 ? [[food, 4]] : []);
+  if (m) tell(x.u, x.p, 'seek', vars(x, a, x.A.slotOf(m.members[0])), a, [settlementRef(x, a)], 1);
 }
 
 /** a settlement that goes to sea: boats in its store or a standing dock */
@@ -214,6 +238,7 @@ export function witness(p: Planet, pos: ArrayLike<number>, radius: number, kind:
   // (god/regard.ts); an act that killed someone is read as harm
   const n = witnessAct(p, pos, radius, kind, mag, g);
   const read = effectiveKind(kind);
+  if (n > 0 && !currentAct()?.natural) noteMarvel(ps, pos, radius, read, mag, currentAct()?.what === 'miracle.food', g); // (they answer it: kindness.ts)
   // the settlements that saw it remember, and will tell what they made of it
   for (const st of ps.settlements) {
     if (st.fallen >= 0) continue;

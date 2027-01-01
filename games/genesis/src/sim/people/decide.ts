@@ -24,6 +24,8 @@ import { eat, finishTask } from './work.ts';
 import { fireSourceNear, meltsSnowAgent } from './fire.ts';
 import { boatSwim, missionOf, planMission } from './missions.ts';
 import { fightTask } from './battle.ts';
+import { buryTask, buryUtility, mournSpot } from './burial.ts';
+import { circleSpot, doorSpot, seatAt } from './places.ts';
 import { sacredAnimal } from './culture.ts';
 import { offsetPoint } from './world.ts';
 import { godHooks } from './hooks.ts';
@@ -310,7 +312,7 @@ export function decide(x: PCtx, s: number): void {
     const grown = (x.tick - A.birth[s]) / x.year - sp.def.maturity - 1;
     if (!child && !elder && !A.partner[s] && !sp.def.hive && grown > 0) U[C.court] = (0.32 + 0.45 * Math.min(1, grown / 3)) * day * (0.4 + A.traits[s * NT + TRAIT.sociability]);
     if (recentKinDeath(x, s)) U[C.mourn] = 0.9;
-    if (st.recent.death !== undefined && x.tick - st.recent.death < x.day / 2 && (st.recent.buried ?? -1) < st.recent.death && !child) U[C.bury] = 0.6;
+    if (x.ps.bodies?.length && !night) U[C.bury] = buryUtility(x, s, st);
   }
   if (mission && home) {
     // the errand comes first while it lasts (by day; the road waits for the night)
@@ -1240,8 +1242,9 @@ function planSocial(x: PCtx, s: number, st: Settlement): TaskSpec | null {
 function planPray(x: PCtx, s: number, st: Settlement): TaskSpec | null {
   const t = templeOf(x, st);
   const kind = t ? TASK.worship : TASK.pray;
-  if (t) return { kind, goal: spotNear(x, s, t.pos, x.c.buildings.list[t.type].footprint + 1.5), goalCell: t.cell, work: 60, target: t.id };
-  return { kind, goal: null, goalCell: x.A.cell[s], work: 40 };
+  // (a place of their own in the half circle before it, or before their own door: places.ts)
+  const goal = t ? circleSpot(x, st, t.pos, x.c.buildings.list[t.type].footprint, t.rot, seatAt(x, st, kind, t.id, s), x.A.id[s]) : doorSpot(x, s, st, 1);
+  return t ? { kind, goal, goalCell: x.p.cellAt(goal), work: 60, target: t.id } : { kind, goal, goalCell: x.p.cellAt(goal), work: 40 };
 }
 
 const _ctxSet = new Set<string>();
@@ -1345,16 +1348,16 @@ function recentKinDeath(x: PCtx, s: number): boolean {
 }
 
 function planMourn(x: PCtx, s: number, st: Settlement): TaskSpec | null {
+  // by the dead, or at their grave; else before their door
+  const at = mournSpot(x, s);
+  if (at) return { kind: TASK.mourn, goal: at.goal, goalCell: x.p.cellAt(at.goal), work: 60 };
   const home = x.ps.building(x.A.home[s]);
   if (home) return { kind: TASK.mourn, goal: spotNear(x, s, home.pos, x.c.buildings.list[home.type].footprint + 1), goalCell: home.cell, work: 80 };
   return { kind: TASK.mourn, goal: spot(x, s, st.cell, 71), goalCell: st.cell, work: 80 };
 }
 
 function planBury(x: PCtx, s: number, st: Settlement): TaskSpec | null {
-  st.recent.buried = x.tick;
-  const a = hashFloat(st.id, 0xb0b) * Math.PI * 2;
-  const out = spotNear(x, s, st.pos, 22 + 6 * Math.sin(a));
-  return { kind: TASK.bury, goal: out, goalCell: x.p.cellAt(out), work: 60 };
+  return buryTask(x, s, st);
 }
 
 function planFollow(x: PCtx, s: number, st: Settlement): TaskSpec | null {

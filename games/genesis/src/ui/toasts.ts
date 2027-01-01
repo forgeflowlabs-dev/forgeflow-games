@@ -488,6 +488,12 @@ export class Toasts {
         this.show({ kind: 'god', title: t.title, text: t.text, date, planet });
         return;
       }
+      // a choice answered: the command's own reply on the screen is the Chronicle's line, told once; silence by delay has
+      // no reply, and its line comes as the Chronicle's news
+      case 'moment.answered': {
+        if (!Number(data.late) && e.text) this.claim(e.tick, (q) => q.text === e.text);
+        return;
+      }
       case 'prayer.lapsed': {
         const c = this.claim(e.tick, (q) => mentions(q.text, where));
         // ("they say the god is deaf": three lapses in a row is the chronicle's own heavier line, shown with it)

@@ -537,11 +537,14 @@ export function secede(x: PCtx, st: Settlement, from: Polity, cause: string): vo
 
 // ───────────────────────────── campaigns ─────────────────────────────
 
+/** (stage 1) metres a war band and a raiding party go (were 2400 and 1500: no two peoples lived so near) */
+export const WAR_REACH = 8000, RAID_REACH = 5000;
+
 /** a warring settlement sends a war band against the nearest enemy town it can reach */
 function campaign(x: PCtx, st: Settlement): void {
   for (const m of x.ps.missions) if (m.from === st.id && (m.kind === 'war' || m.kind === 'raid') && m.phase < 3) return;
   const foes = enemiesOf(x, st.polity);
-  let target: Settlement | null = null, bd = 2400;
+  let target: Settlement | null = null, bd = WAR_REACH;
   for (const o of x.ps.settlements) {
     if (o.fallen >= 0 || o.band || !foes.includes(o.polity)) continue;
     const d = distM(x.p, st.pos, o.pos);
@@ -585,7 +588,7 @@ function raidIfDesperate(x: PCtx, st: Settlement): void {
     if (!o || o.fallen >= 0 || o.band || o.polity === st.polity) continue;
     const r = relationOf(x, st.polity, o.polity);
     if (r && (r.truce > x.tick || r.op[side(r, st.polity)] > 0.25 || r.treaties.includes('alliance'))) continue;
-    if (distM(x.p, st.pos, o.pos) > 1500) continue;
+    if (distM(x.p, st.pos, o.pos) > RAID_REACH) continue;
     const per = foodDays(x, o) / Math.max(1, popOf(x, o));
     if (per > best) { best = per; target = o; }
   }

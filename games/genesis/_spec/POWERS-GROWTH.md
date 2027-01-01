@@ -149,6 +149,12 @@ All four are applied at the moment worship is credited (§7.3), not after the fa
 - `minWrath` 0.85 on the largest disasters still applies on top, unchanged.
 - The arithmetic of the pace is in §5; the measured times are in §8.
 
+> **Dated note, 2027-01-01 (stage 1, lane spells; owner 2026-12-22: "change some of our spells on the wheel to be included in starting spells").** This note rules over the tables below.
+> - **Counts are 116 / 10 / 36 / 45 / 22** (229 powers), 57 free. Moved to band 0 at the price they had: `water-miracle` 10, `fire-miracle` 8, `wood-miracle` 8, `food-miracle` 15, `heal-miracle` 20, `storm-miracle` 15.
+> - **Free, next to the seven basics, each at its own small size** (cooldown in minutes): `spring` 120, `forest` 120, `animals` 120, `cure` 60, `clear-skies` 30 (600 m), `weather-thunderstorm`, `weather-hail`, `weather-cold-snap` 120 each (500 m). Wider, longer, heavier, held in place, more head or more water costs, in proportion (`sizeK`). The god keeps at most 12 springs running; the same storm called again over one place renews it.
+> - The 21 carry `start: true` and stand first on the wheel and in the palette as "Starting spells". `omen-rainbow` stays priced (5).
+> - Every spell has a consequence for people (`src/sim/god/consequences.ts`, `tests/spells-use.test.ts`).
+
 ### 3.2 Bands (v2) (new `tier` field on all 229 entries of `src/data/powers.json`; counts 110 + 13 + 39 + 45 + 22)
 
 **Tier 0, the maker's hands (110, never locked)**

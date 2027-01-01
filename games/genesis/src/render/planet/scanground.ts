@@ -10,7 +10,7 @@
 // only in the narrow zone between two patches is the layer read twice.
 // MAP: flat ground takes its coordinates from the cube face its point lies on (metres along the sphere, no stretch beyond
 // 1.3 at the corners); rock takes the body plane its own normal faces, so cliffs do not smear.
-// FOOTPRINT: explicit gradients: the pixel's own for the full shader, the live footprint `fw` for the bake (tcache.ts).
+// FOOTPRINT: explicit gradients: the pixel's own, in a tile's bake those of the pixel it is baked for (tcache.ts tcFwLive).
 
 import { type IUniform } from 'three';
 import { perfSwitch } from '../perfswitch.ts';
@@ -24,6 +24,7 @@ export const SCAN_GROUND_UNIFORMS: Record<string, IUniform> = SCANS
 export const SCAN_GLSL = /* glsl */ `
 bool scG = false;   // this fragment takes its fine ground detail from the pictures
 bool scR = false;   // and its rock
+vec3 tcLx, tcLy;           // a tile's bake: the live pixel's two axes (tcache.ts tcFwLive)
 #define SC_TURF 0
 #define SC_STRAW 1
 #define SC_NEEDLES 2
@@ -41,15 +42,19 @@ uniform vec4 uScanK[10];   // 1 / tile (m) in u and v
 vec2 scUv, scDx, scDy;     // flat ground: metres on the cube face, and their change over a pixel
 vec2 scRv, scRx, scRy;     // rock: metres on the body plane its normal faces
 float scBand;              // the slow noise whose bands shift the tile
+float scFg, scFr;          // the pictures' strength: they ease out before the footprint at which they stop
 
 void scanInit(vec3 P, vec3 Nb, vec3 up, float fw, float m2) {
 #ifdef TC_BAKE
-  vec3 a1 = normalize(cross(up, abs(up.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-  vec3 dx = a1 * (fw * 0.6), dy = cross(up, a1) * (fw * 0.6);
+  // (the live pixel's two axes, neither shorter than the tile's texel)
+  float tx = length(fwidth(P)) * 0.6;
+  vec3 dx = tcLx * max(1.0, tx / max(length(tcLx), 1e-6)), dy = tcLy * max(1.0, tx / max(length(tcLy), 1e-6));
 #else
   vec3 dx = dFdx(P), dy = dFdy(P);
 #endif
   scBand = m2;
+  scFg = 1.0 - smoothstep(0.25, 0.44, fw);
+  scFr = 1.0 - smoothstep(2.5, 4.9, fw);
   // (the face's border wanders by a few metres, so it never rules a line)
   vec3 a = abs(up) + vec3(0.0, 0.0013, -0.0009) * m2;
   vec3 q, qx, qy;
@@ -76,7 +81,8 @@ vec3 scanAt(int layer, vec2 uv, vec2 dx, vec2 dy, float band) {
   if (w > 0.0) c += textureGrad(uScan, vec3(fract(uv) + fract((i + 1.0) * vec2(0.75488, 0.56984)), l), dx, dy).rgb * w;
   return c * 4.0;
 }
-vec3 scan(int layer) { return scanAt(layer, scUv, scDx, scDy, scBand * 5.0); }
+vec3 scan(int layer) { return mix(vec3(1.0), scanAt(layer, scUv, scDx, scDy, scBand * 5.0), scFg); }
+vec3 scanRock(int layer, float band) { return mix(vec3(1.0), scanAt(layer, scRv, scRx, scRy, band), layer == SC_CLIFF ? scFr : scFg); }
 vec3 scan2(int la, int lb, float w) {
   if (w <= 0.02) return scan(la);
   if (w >= 0.98) return scan(lb);

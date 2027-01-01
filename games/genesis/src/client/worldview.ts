@@ -49,6 +49,8 @@ export interface PlanetView {
   animals?: MoverBlock;
   buildings?: BuildingBlock;
   settlements: SettlementView[];
+  /** the graves (PlanetSnap.graves; undefined: none) */
+  graves?: Float32Array;
   weather: WeatherView[];
   disasters: DisasterView[];
   /** ARC §6.2 (additive; absent until the sim or the §6.7 stub sends them) */
@@ -288,6 +290,7 @@ export class WorldView {
     if (ps.animals) pv.animals = ps.animals;
     if (ps.buildings) pv.buildings = ps.buildings;
     if (ps.settlements) pv.settlements = ps.settlements;
+    pv.graves = ps.graves;
     if (ps.weather) pv.weather = ps.weather;
     if (ps.disasters) pv.disasters = ps.disasters;
     // things in flight are sent only while something flies: absent means none

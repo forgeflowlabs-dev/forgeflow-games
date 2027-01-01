@@ -27,6 +27,9 @@ import { vars, settlementRef } from './util.ts';
 import { batch, batchHops, ctxOf, goalCellOf, legOf, mergeArrival, storeIn, stretchFor, wearOf, workTicks } from '../perf/plapse.ts';
 import { FIRE_BURN, FIRE_HERE, FLEE_SPRINT, heat } from './danger.ts';
 import { fightAnim, fightFace, fightPace } from './battle.ts';
+import { BURY } from './burial.ts';
+import { THANK, thankAnim } from './kindness.ts';
+import { faceOf } from './places.ts';
 
 const _path: number[] = [];
 /** the longest a walker goes without waking (ticks): longer legs are walked in parts */
@@ -39,12 +42,16 @@ export function workAnim(kind: number): number {
   switch (kind) {
     case TASK.sleep: case TASK.camp: return AnimState.sleep;
     case TASK.eat: case TASK.drink: return AnimState.eat;
-    case TASK.forage: case TASK.dig: case TASK.cutIce: case TASK.collectAir: case TASK.farm: return AnimState.dig;
+    case TASK.forage: return AnimState.forage;
+    case TASK.farm: return AnimState.farm;
+    case TASK.dig: case TASK.cutIce: case TASK.collectAir: return AnimState.dig;
     case TASK.chop: return AnimState.chop;
-    case TASK.quarry: case TASK.mine: return AnimState.dig;
+    case TASK.quarry: case TASK.mine: return AnimState.mine;
     case TASK.fish: return AnimState.fish;
     case TASK.hunt: return AnimState.hunt; // (LIVING LAND: stalking, closing on the game)
-    case TASK.craft: case TASK.cook: case TASK.experiment: case TASK.reverse: case TASK.tendFire: case TASK.secrete: case TASK.repair: return AnimState.work;
+    case TASK.cook: return AnimState.cook;
+    case TASK.tendFire: return AnimState.tend;
+    case TASK.craft: case TASK.experiment: case TASK.reverse: case TASK.secrete: case TASK.repair: return AnimState.work;
     case TASK.build: return AnimState.build;
     case TASK.teach: case TASK.preach: return AnimState.teach;
     case TASK.learn: return AnimState.sit;
@@ -62,8 +69,8 @@ export function workAnim(kind: number): number {
     case TASK.chore: return AnimState.work;
     case TASK.gather: return AnimState.dance;
     case TASK.guard: return AnimState.idle;
-    case TASK.heal: return AnimState.work;
-    case TASK.trade: return AnimState.work;
+    case TASK.heal: return AnimState.heal;
+    case TASK.trade: return AnimState.trade;
     case TASK.raid: case TASK.fight: return AnimState.fight;
     case TASK.sail: return AnimState.sail;
     // a ship's ground crew at work on the pad; its crew waiting to board (space/ships.ts)
@@ -222,7 +229,7 @@ export function nextSegment(x: PCtx, s: number): void {
   const age = A.flags[s] & AgentFlag.child ? 0.75 : A.flags[s] & AgentFlag.elder ? 0.7 : 1;
   // running for their lives: a flight from fire is a sprint (people/danger.ts FLEE_SPRINT; a fire front outruns a walk)
   // (LIVING RELATIONSHIP: out of a disaster's reach and in out of a storm, people hurry — people/shelter.ts)
-  const sprint = A.task[s] === TASK.flee ? FLEE_SPRINT : A.task[s] === TASK.evacuate || A.task[s] === TASK.shelter ? 2 : A.task[s] === TASK.fight ? fightPace(A.tData[s]) : 1;
+  const sprint = A.task[s] === TASK.flee ? FLEE_SPRINT : A.task[s] === TASK.evacuate || A.task[s] === TASK.shelter ? 2 : A.task[s] === TASK.fight ? fightPace(A.tData[s]) : A.task[s] === TASK.bury && A.tData[s] === BURY.carry ? 0.7 : 1;
   const speed = sp.speed * speedEffect(x, A.settlement[s]) * sprint, ageF = age * (0.45 + 0.55 * A.health[s]);
   const v = walkSpeed(p, to, speed, ageF) / k;
   let dur = Math.max(1, Math.round(d / Math.max(0.01, v)));
@@ -263,7 +270,7 @@ export function nextSegment(x: PCtx, s: number): void {
     // (PUNCH P22) a fisher of a town back on land leaves the boat at the shore (fishing.ts fishTask: only a fishing
     // trip puts a settled person in a boat; a mission's crew and a band keep theirs)
     if (afloat && !onWater && A.task[s] !== TASK.fish && !A.mission[s] && !x.ps.settlement(A.settlement[s])?.band) A.boat[s] = -1;
-    A.anim[s] = A.task[s] === TASK.flee ? AnimState.flee : A.task[s] === TASK.evacuate || A.task[s] === TASK.shelter || (sprint >= 2 && A.task[s] === TASK.fight) ? AnimState.run : onWater ? AnimState.swim : sp.fly ? AnimState.fly : A.carryItem(s) >= 0 ? AnimState.carry : AnimState.walk;
+    A.anim[s] = A.task[s] === TASK.flee ? AnimState.flee : A.task[s] === TASK.evacuate || A.task[s] === TASK.shelter || (sprint >= 2 && A.task[s] === TASK.fight) ? AnimState.run : A.task[s] === TASK.bury && A.tData[s] === BURY.carry ? AnimState.bear : A.task[s] === TASK.thank && A.tData[s] === THANK.carry ? AnimState.carry : onWater ? AnimState.swim : sp.fly ? AnimState.fly : A.carryItem(s) >= 0 ? AnimState.carry : AnimState.walk;
     // (LIVING LAND: a hunter home with the kill shoulders the game)
     if (A.anim[s] === AnimState.carry && A.carryItem(s) === itemIdx(x, 'meat')) A.anim[s] = AnimState.carryGame;
   }
@@ -375,6 +382,10 @@ function beginWork(x: PCtx, s: number, at = x.tick): void {
   if (A.task[s] === TASK.gather && A.tData[s] === 4) A.anim[s] = A.id[s] & 1 ? AnimState.pray : AnimState.lookUp;
   // (ARC §3.2: throwing at the storm, else fists and curses by turns)
   if (A.task[s] === TASK.defy) A.anim[s] = A.tData[s] === 2 ? AnimState.hurl : A.id[s] & 1 ? AnimState.curse : AnimState.fist;
+  if (A.task[s] === TASK.bury && A.tData[s] === BURY.dig) A.anim[s] = AnimState.dig;
+  if (A.task[s] === TASK.thank) A.anim[s] = thankAnim(A.tData[s]);
+  // (turned to what they came for: the shrine, the grave — people/places.ts)
+  { const h = faceOf(x, s); if (h !== null) A.heading[s] = h; }
   // (a battle: each at their part in it, turned to the enemy — people/battle.ts)
   if (A.task[s] === TASK.fight) { A.anim[s] = fightAnim(A.tData[s], A.id[s]); const h = fightFace(x, s); if (h !== null) A.heading[s] = h; }
   if (at === x.tick) syncCell(x, s);

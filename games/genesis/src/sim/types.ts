@@ -273,6 +273,10 @@ export const AnimState = {
   shelter: 30,
   // additive (ARC §6.2): the people's signs toward the sky (31-36 are RANIM, render/life/crowds.ts)
   lookUp: 40, fist: 41, hurl: 42, curse: 43,
+  // additive (stage 1, lane life; 44 and 45 are render-only): carrying the dead in the arms, and the common jobs told apart
+  bear: 46, forage: 47, farm: 48, mine: 49, cook: 50, heal: 51, trade: 52, tend: 53,
+  // the dead in the bearer's arms or beside the grave: on the back, the hands together
+  laid: 54,
 } as const;
 
 /** ARC §1.3: the per-agent sign (MoverBlock.heart) */
@@ -559,6 +563,8 @@ export interface PlanetSnap {
   projectiles?: ProjectileView[];
   /** population totals by species index */
   population?: number[];
+  /** additive (stage 1, people/snapshot.ts graveBlock): the graves, 7 numbers each; absent: none */
+  graves?: Float32Array;
   /**
    * additive (SIM perf pass): the ground's per-cell curvature data (src/sim/grid/surface.ts surfaceGradients: 4 floats
    * per cell, gx gy gz gw), sent alongside `fields.surface` when the client asked for it (worker init option

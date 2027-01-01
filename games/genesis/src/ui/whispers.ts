@@ -11,7 +11,7 @@ import { h, clear } from './dom.ts';
 
 export type WhisperId = 'prayer' | 'heart' | 'choice' | 'age' | 'pool' | 'standing';
 export const WHISPERS: Record<WhisperId, string> = {
-  prayer: 'They are praying. Answer on the card, or send what they ask for yourself: they will speak of it for days.',
+  prayer: 'They are praying. Press Answer, or send what they ask for yourself. They will speak of it for days.',
   heart: 'The sign beside a town\'s name is its heart. Click the name to read what they make of you.',
   choice: 'The people have put something to you. Every answer is free, and silence is an answer too.',
   age: 'An age has begun. The Book of Ages keeps it, and what you did in it.',

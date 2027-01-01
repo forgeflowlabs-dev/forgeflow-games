@@ -35,7 +35,9 @@
      1.6
     ],
     "relief": 0.25,
-    "hp": 0.9
+    "hp": 0.9,
+    "gain": 0.9,
+    "sat": 0.7
    }
   },
   {
@@ -263,8 +265,10 @@
      4,
      4
     ],
-    "relief": 0.14,
-    "hp": 0.9
+    "relief": 0.16,
+    "hp": 1,
+    "sigma": 0.05,
+    "hsigma": 0.04
    }
   },
   {
@@ -344,8 +348,10 @@
      2.4,
      2.4
     ],
-    "relief": 0.3,
-    "hp": 0.9
+    "relief": 0.25,
+    "hp": 1,
+    "sigma": 0.07,
+    "hsigma": 0.05
    }
   },
   {
@@ -382,9 +388,10 @@
      3,
      3
     ],
-    "relief": 0.06,
+    "relief": 0.05,
     "hp": 1,
-    "sat": 0.5
+    "sat": 0,
+    "gain": 0.15
    }
   },
   {
@@ -402,7 +409,9 @@
      "height": "c64c699b53f828d3abadb02815a74de69c0bd3fae81497b075df4887e41a320d"
     },
     "relief": 0.2,
-    "hp": 0.8
+    "hp": 0.8,
+    "sat": 0.6,
+    "gain": 0.85
    },
    "open": {
     "polyhaven": "bark_brown_02",
@@ -440,7 +449,9 @@
      "normal": "eda79286108964c716872291b848fb6c422169993e6dce42152c2ee6f0d7ce6a"
     },
     "relief": 0.15,
-    "hp": 0.8
+    "hp": 0.8,
+    "sat": 0.45,
+    "gain": 0.85
    },
    "open": {
     "polyhaven": "pine_bark",
@@ -459,7 +470,8 @@
      2.0
     ],
     "relief": 0.2,
-    "hp": 0.8
+    "hp": 0.8,
+    "sat": 0.6
    }
   },
   {
@@ -477,7 +489,8 @@
      "height": "3e023ad7482ad7baf5034b39b5df5568cbc4867944139c6e107b36e8a8db6b09"
     },
     "relief": 0.1,
-    "hp": 0.7
+    "hp": 0.7,
+    "sat": 0.5
    },
    "open": {
     "polyhaven": "japanese_sycamore",
@@ -518,23 +531,24 @@
     "sat": 0.5
    },
    "open": {
-    "polyhaven": "palm_tree_bark",
+    "polyhaven": "fever_tree_bark",
     "files": {
      "base": {
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_diff_2k.jpg",
-      "sha256": "808b70b2b1f94d292b689e71ca761b99e2c1593706883495c041b6bf36b6bab4"
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/fever_tree_bark/fever_tree_bark_diff_2k.jpg",
+      "sha256": "c16f97e697fcd3e0a7dee8d05583aa7d9cbfef6db056497f659e497382be47ef"
      },
      "height": {
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_disp_2k.jpg",
-      "sha256": "fcd95b98832f50149d447589d1b6ce68a4235069546dce2142a2a890ea08619d"
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/fever_tree_bark/fever_tree_bark_disp_2k.jpg",
+      "sha256": "9deaddf4015b75e47fdd30af35ef506cb1ab0796f60db02d8cca8a0878edaa67"
      }
     },
     "tile": [
-     1.3,
-     1.3
+     1.36,
+     1.36
     ],
     "relief": 0.2,
-    "hp": 0.9
+    "hp": 0.9,
+    "sat": 0.4
    }
   },
   {
@@ -667,23 +681,24 @@
     "hp": 0.8
    },
    "open": {
-    "polyhaven": "rock_wall_12",
+    "polyhaven": "stacked_stone_wall",
     "files": {
      "base": {
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_wall_12/rock_wall_12_diff_2k.jpg",
-      "sha256": "e8b7d0501d456041bf2b599a900114617c84444ee08279f655ddae693e65a0bd"
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stacked_stone_wall/stacked_stone_wall_diff_2k.jpg",
+      "sha256": "90735b540339cbc273807755e6b2359fd0328fcd84fe96c50e9ce02ffe921b00"
      },
      "height": {
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_wall_12/rock_wall_12_disp_2k.jpg",
-      "sha256": "5a4c5ca51377ae44add8c1120f2cbbf5c0812e18499b2e40a7e7114e761de4cb"
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stacked_stone_wall/stacked_stone_wall_disp_2k.jpg",
+      "sha256": "d24e7de603d740051233a7fb9f09b080500933b7ff2ed93520585bb3b27c9f4c"
      }
     },
     "tile": [
-     1.6,
-     1.6
+     2.0,
+     2.0
     ],
-    "relief": 0.15,
-    "hp": 0.8
+    "relief": 0.2,
+    "hp": 0.8,
+    "sat": 0.7
    }
   },
   {
@@ -812,7 +827,8 @@
      "normal": "aa7d0c33d9cbaba0b30391ce165163307f94b5130da087da38d7b9d6d6d940a1"
     },
     "relief": 0.3,
-    "hp": 0.8
+    "hp": 0.8,
+    "sat": 0.3
    },
    "open": {
     "polyhaven": "clay_roof_tiles_02",
@@ -831,7 +847,8 @@
      2.5
     ],
     "relief": 0.25,
-    "hp": 0.8
+    "hp": 0.8,
+    "sat": 0.4
    }
   },
   {

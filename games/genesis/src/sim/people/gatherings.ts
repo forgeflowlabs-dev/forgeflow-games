@@ -15,6 +15,8 @@
 // At most one gathering line a settlement-year goes to the chronicle. The books count festivals and how many came,
 // weddings held for the couples formed, and funerals held for the deaths at home.
 
+import { graveside } from './burial.ts';
+import { circleSpot, seatAt } from './places.ts';
 import type { PCtx } from './ctx.ts';
 import type { Settlement, Building } from './state.ts';
 import type { TaskSpec } from './tasks.ts';
@@ -223,7 +225,10 @@ function invited(x: PCtx, s: number, st: Settlement, g: Gathering): boolean {
 export function gatherTask(x: PCtx, s: number, st: Settlement, g: Gathering): TaskSpec {
   const A = x.A;
   const r = g.kind === 'funeral' ? 4 + 8 * hashFloat(A.id[s], g.from, 0x9a8) : 3 + 10 * hashFloat(A.id[s], g.from, 0x9a8);
-  const goal = offsetPoint(g.pos, r, hashFloat(A.id[s], g.from, 0x9a9) * Math.PI * 2, x.p.st.radius, [0, 0, 0]);
+  // (a funeral is held at the grave: people/burial.ts; one who died far away is mourned at the temple or the hearth)
+  const grave = g.kind === 'funeral' ? graveside(x, st) : null;
+  const goal = grave ? circleSpot(x, st, grave.pos, 0.6, grave.dir + Math.PI, seatAt(x, st, TASK.gather, g.from, s), A.id[s])
+    : offsetPoint(g.pos, r, hashFloat(A.id[s], g.from, 0x9a9) * Math.PI * 2, x.p.st.radius, [0, 0, 0]);
   const start = Math.max(x.tick, g.from);
   const kind = g.kind === 'wedding' ? GATHER_KIND.wedding : g.kind === 'funeral' ? GATHER_KIND.funeral : GATHER_KIND.festival;
   return { kind: TASK.gather, goal, goalCell: x.p.cellAt(goal), work: Math.max(30, g.until - start), data: kind, target: g.from };

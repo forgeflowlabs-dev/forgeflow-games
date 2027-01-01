@@ -44,7 +44,7 @@
     "raise the land",
     "hill"
    ],
-   "desc": "Lift the ground under the brush.",
+   "desc": "Lift the ground: loose stone to gather, steeper paths, fields disturbed.",
    "cost": 4,
    "witness": {
     "wonder": 0.25,
@@ -95,7 +95,7 @@
     "lower the land",
     "hollow"
    ],
-   "desc": "Press the ground down.",
+   "desc": "Press the ground down: water gathers and there is clay, but it feels unsafe.",
    "cost": 4,
    "witness": {
     "wonder": 0.25,
@@ -151,7 +151,7 @@
     "plane",
     "even out"
    ],
-   "desc": "Level the land to one height.",
+   "desc": "Level the land: people tire less on the way to work.",
    "cost": 3,
    "witness": {
     "wonder": 0.15,
@@ -200,7 +200,7 @@
     "erode",
     "round off"
    ],
-   "desc": "Wear the land smooth.",
+   "desc": "Wear the land smooth: loads are lighter to carry.",
    "cost": 3,
    "witness": {
     "wonder": 0.1,
@@ -256,7 +256,7 @@
     "rugged",
     "bumpy"
    ],
-   "desc": "Break the land into crags and knolls.",
+   "desc": "Break the land into crags: good flint and cover, hard walking.",
    "cost": 4,
    "witness": {
     "wonder": 0.2,
@@ -362,7 +362,7 @@
     "sierra",
     "cordillera"
    ],
-   "desc": "Raise a range of mountains along a line.",
+   "desc": "Raise a range of mountains along a line: stone and shelter from strangers, and longer ways.",
    "cost": 20,
    "witness": {
     "wonder": 0.6,
@@ -412,7 +412,7 @@
     "bay",
     "gulf"
    ],
-   "desc": "Dig a basin for a sea.",
+   "desc": "Dig a basin for a sea: fish and salt for those beside it, and less land.",
    "cost": 20,
    "witness": {
     "wonder": 0.5,
@@ -463,7 +463,7 @@
     "desert sand",
     "beach"
    ],
-   "desc": "Lay a layer of sand over the land.",
+   "desc": "Lay sand over the land: it buries crops and holds no water.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -517,7 +517,7 @@
     "powder",
     "cover in snow"
    ],
-   "desc": "Lay a layer of snow over the land.",
+   "desc": "Lay snow over the land: crops freeze, wood burns faster, springs fill when it melts.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -570,7 +570,7 @@
     "loam",
     "topsoil"
    ],
-   "desc": "Lay a layer of soil over the land.",
+   "desc": "Lay good soil over the land: what stands in the fields grows faster.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -621,7 +621,7 @@
     "cinders",
     "soot"
    ],
-   "desc": "Lay a layer of ash over the land.",
+   "desc": "Lay ash over the land: it chokes the crops and stings the throat.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -673,7 +673,7 @@
     "ice sheet",
     "frost"
    ],
-   "desc": "Lay a layer of ice over the land.",
+   "desc": "Lay ice over the land: blocks of water to cut, and a cold that eats firewood.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -724,7 +724,7 @@
     "stone",
     "bedrock"
    ],
-   "desc": "Lay a layer of rock over the land.",
+   "desc": "Lay bare rock over the land: stone to build with, and fields buried under it.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -775,7 +775,7 @@
     "magma",
     "molten rock"
    ],
-   "desc": "Lay a layer of lava over the land.",
+   "desc": "Lay lava over the land: it burns whatever it touches, and cools to stone.",
    "cost": 15,
    "witness": {
     "wonder": 0.2,
@@ -822,7 +822,7 @@
     "preserve",
     "sanctuary"
    ],
-   "desc": "Pin a region's biome so it never drifts back.",
+   "desc": "Keep the land as it is: people know where to find what it gives.",
    "cost": 3,
    "tier": 0,
    "price": 2
@@ -869,7 +869,7 @@
     "pond",
     "fill"
    ],
-   "desc": "Pour water onto the land.",
+   "desc": "Pour water onto the land: nobody walks far to drink, and some of the store gets damp.",
    "cost": 5,
    "witness": {
     "help": 0.2,
@@ -917,7 +917,7 @@
     "dry",
     "empty"
    ],
-   "desc": "Take water away.",
+   "desc": "Take water away: stranded fish to eat, then a long walk to drink.",
    "cost": 5,
    "witness": {
     "harm": 0.1,
@@ -959,7 +959,7 @@
     "sink the water",
     "empty the lake"
    ],
-   "desc": "Drain every drop in a region.",
+   "desc": "Drain every drop in a region: fish in the mud, dry fields, then thirst.",
    "cost": 8,
    "witness": {
     "wonder": 0.3,
@@ -1016,7 +1016,7 @@
     "make it rain",
     "precipitation"
    ],
-   "desc": "Make it rain.",
+   "desc": "Make it rain: full jars, damp fields, fires put out.",
    "cost": 6,
    "witness": {
     "help": 0.25,
@@ -1067,7 +1067,7 @@
     "inundate",
     "overflow"
    ],
-   "desc": "Burst water out over a region.",
+   "desc": "Burst water out over a region: it drowns, and it spoils stores and fields.",
    "cost": 30,
    "cooldown": 240,
    "witness": {
@@ -1120,7 +1120,7 @@
     "wall of water",
     "surge"
    ],
-   "desc": "Raise a wall of water and send it at the shore.",
+   "desc": "Send a wall of water at the shore: it spoils stores and wells and breaks what stands low.",
    "cost": 40,
    "cooldown": 480,
    "witness": {
@@ -1162,7 +1162,7 @@
     "sea rise",
     "higher seas"
    ],
-   "desc": "Raise the sea level.",
+   "desc": "Raise the sea: more fish close by, and shore people who fear the tide.",
    "cost": 40,
    "witness": {
     "wonder": 0.4
@@ -1202,7 +1202,7 @@
     "sea fall",
     "lower seas"
    ],
-   "desc": "Lower the sea level.",
+   "desc": "Lower the sea: shellfish and salt to gather, boats left dry.",
    "cost": 40,
    "witness": {
     "wonder": 0.4
@@ -1248,7 +1248,7 @@
     "well up",
     "source"
    ],
-   "desc": "Open a spring.",
+   "desc": "Open a spring: water close by, and a short walk for it.",
    "cost": 6,
    "witness": {
     "help": 0.3,
@@ -1304,7 +1304,7 @@
     "brook",
     "channel"
    ],
-   "desc": "Carve a river bed from here, downhill.",
+   "desc": "Carve a river from here, downhill: water, fish and damp fields, and a path cut in two.",
    "cost": 15,
    "witness": {
     "help": 0.2,
@@ -1353,7 +1353,7 @@
     "sigil of rain",
     "rain sigil"
    ],
-   "desc": "Rain for the thirsty: rain, a pool, damp fields, fires put out.",
+   "desc": "Rain for the thirsty: full jars, a pool, fields that swell, fires put out.",
    "cost": 10,
    "cooldown": 60,
    "sigil": "drop",
@@ -1412,7 +1412,7 @@
     "thunder",
     "storm clouds"
    ],
-   "desc": "Thunderstorm over a region.",
+   "desc": "A thunderstorm over one place: water for the ground, fear, and bolts that can burn.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1477,7 +1477,7 @@
     "snowy",
     "make it snow"
    ],
-   "desc": "Snowfall over a region.",
+   "desc": "Snow over a region: slow paths and lost late crops, then full springs.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1537,7 +1537,7 @@
     "whiteout",
     "snowstorm"
    ],
-   "desc": "Blizzard over a region.",
+   "desc": "A blizzard over a region: nobody goes out, and the firewood runs down.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1596,7 +1596,7 @@
     "hail",
     "hailstorm"
    ],
-   "desc": "Hail over a region.",
+   "desc": "Hail over one place: it breaks crops and berry bushes.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1658,7 +1658,7 @@
     "mist",
     "haze"
    ],
-   "desc": "Fog over a region.",
+   "desc": "Fog over a region: boats and hunters stay home, and strangers cannot find the way in.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1718,7 +1718,7 @@
     "dust storm",
     "haboob"
    ],
-   "desc": "Sandstorm over a region.",
+   "desc": "A sandstorm over a region: sand in the water, the bread and the fields.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1778,7 +1778,7 @@
     "ash rain",
     "falling ash"
    ],
-   "desc": "Ashfall over a region.",
+   "desc": "Ash falls over a region: crops choke and people cough.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1837,7 +1837,7 @@
     "acid rain",
     "acid"
    ],
-   "desc": "Acid rain over a region.",
+   "desc": "Bitter rain over a region: it burns leaves and spoils the wells.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1898,7 +1898,7 @@
     "raining blood",
     "blood"
    ],
-   "desc": "Blood rain over a region.",
+   "desc": "Red rain over a region: it frightens people off their own water.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -1958,7 +1958,7 @@
     "scorching",
     "hot weather"
    ],
-   "desc": "Heat over a region.",
+   "desc": "Heat over a region: wells sink, fields dry, food spoils.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -2019,7 +2019,7 @@
     "freeze",
     "cold"
    ],
-   "desc": "Cold snap over a region.",
+   "desc": "A hard frost over one place: coughs, and firewood burned fast.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -2081,7 +2081,7 @@
     "northern lights",
     "lights in the sky"
    ],
-   "desc": "Aurora over a region.",
+   "desc": "Lights in the sky over a region: wonder, and little sleep.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -2141,7 +2141,7 @@
     "wet season",
     "torrential rain"
    ],
-   "desc": "Monsoon over a region.",
+   "desc": "Great rains over a region: fields drink deep, stores begin to rot.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -2202,7 +2202,7 @@
     "grey sky",
     "cloudy"
    ],
-   "desc": "Overcast over a region.",
+   "desc": "A grey sky over a region: the ground keeps its water, the days are dull.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -2262,7 +2262,7 @@
     "sunshine",
     "clear weather"
    ],
-   "desc": "Fair weather over a region.",
+   "desc": "Fair weather over a region: meat dries, work goes well.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -2309,7 +2309,7 @@
     "end the storm",
     "sunny"
    ],
-   "desc": "Clear the weather away.",
+   "desc": "Clear the weather from one place: what storm, snow or heat did to the people there ends.",
    "cost": 5,
    "witness": {
     "help": 0.1,
@@ -2343,7 +2343,7 @@
     "whole world weather",
     "global weather"
    ],
-   "desc": "One weather over the whole world.",
+   "desc": "One weather over the whole world, until you lift it.",
    "cost": 60,
    "witness": {
     "wonder": 0.5
@@ -2381,7 +2381,7 @@
     "forever winter",
     "eternal winter"
    ],
-   "desc": "Hold the world in one season.",
+   "desc": "Hold the world in one season: nobody knows when to sow.",
    "cost": 60,
    "witness": {
     "wonder": 0.5
@@ -2429,7 +2429,7 @@
     "sigil of storm",
     "storm sigil"
    ],
-   "desc": "Call a thunderstorm down.",
+   "desc": "Call your own storm down: wells fill, roofs leak, and nobody goes out.",
    "cost": 15,
    "cooldown": 90,
    "sigil": "anvil",
@@ -2604,7 +2604,7 @@
     "new weather",
     "weird rain"
    ],
-   "desc": "A weather the world never had: it can rain anything.",
+   "desc": "A weather the world never had: it can rain anything, and people run in or run out.",
    "cost": 25,
    "witness": {
     "wonder": 0.7,
@@ -2641,7 +2641,7 @@
     "sunset",
     "time of day"
    ],
-   "desc": "Move the sun to an hour.",
+   "desc": "Move the sun to an hour: nobody sleeps right that day.",
    "cost": 10,
    "witness": {
     "wonder": 0.5
@@ -2673,7 +2673,7 @@
     "shorter days",
     "days last"
    ],
-   "desc": "Change the length of the day.",
+   "desc": "Change the length of the day: people tire at the wrong hours.",
    "cost": 40,
    "witness": {
     "wonder": 0.4
@@ -2735,7 +2735,7 @@
     "longer years",
     "shorter years"
    ],
-   "desc": "Change the length of the year.",
+   "desc": "Change the length of the year: seed goes into the ground at the wrong time.",
    "cost": 40,
    "witness": {
     "wonder": 0.3
@@ -3601,7 +3601,7 @@
     "grass",
     "flowers"
    ],
-   "desc": "Plant a species.",
+   "desc": "Plant a species: berries and herbs for those who live near.",
    "cost": 4,
    "witness": {
     "help": 0.1,
@@ -3657,7 +3657,7 @@
     "grove",
     "jungle"
    ],
-   "desc": "Grow a forest.",
+   "desc": "Grow a forest: firewood and nuts close by, and shade on the fields.",
    "cost": 8,
    "witness": {
     "wonder": 0.3,
@@ -3707,7 +3707,7 @@
     "grove",
     "sigil of the grove"
    ],
-   "desc": "A grove springs up; those who see it may learn forestry.",
+   "desc": "A grove springs up clear of the fields: wood, nuts and mushrooms, and some learn forestry.",
    "cost": 15,
    "cooldown": 90,
    "sigil": "sprout",
@@ -3755,7 +3755,7 @@
     "turn to grassland",
     "rainforest"
    ],
-   "desc": "Paint a biome (plants and soil follow).",
+   "desc": "Turn the land to another kind: what people gathered there is gone, something new grows.",
    "cost": 8,
    "witness": {
     "wonder": 0.3,
@@ -3798,7 +3798,7 @@
     "send",
     "release"
    ],
-   "desc": "Make a herd of any animal.",
+   "desc": "Make a herd: meat for the hunters, hoof marks in the fields. Hunting beasts keep people indoors.",
    "cost": 6,
    "witness": {
     "wonder": 0.25,
@@ -3845,7 +3845,7 @@
     "new species",
     "an animal this world lacks"
    ],
-   "desc": "A real animal this world lacks: zebras, otters, elephants.",
+   "desc": "A real animal this world lacks: meat, hide, and something to marvel at.",
    "cost": 30,
    "witness": {
     "wonder": 0.7,
@@ -3895,7 +3895,7 @@
     "thin the herds",
     "kill the animals"
    ],
-   "desc": "Strike animals down.",
+   "desc": "Strike animals down: meat and hides now, a longer hunt later.",
    "cost": 8,
    "witness": {
     "harm": 0.2,
@@ -3946,7 +3946,7 @@
     "more animals",
     "fertile herds"
    ],
-   "desc": "Make animals multiply.",
+   "desc": "Make animals multiply: milk and meat, and more mouths in the fields.",
    "cost": 8,
    "witness": {
     "help": 0.1,
@@ -3977,7 +3977,7 @@
     "extinction",
     "eradicate"
    ],
-   "desc": "Wipe a species from the world.",
+   "desc": "Wipe a species from the world: it is never hunted again.",
    "cost": 60,
    "witness": {
     "harm": 0.3
@@ -4065,7 +4065,7 @@
     "cure",
     "mend"
    ],
-   "desc": "Heal everyone and everything in an area.",
+   "desc": "Heal everyone in an area, and leave them fed, watered and rested.",
    "cost": 20,
    "tier": 2,
    "price": 20
@@ -4112,7 +4112,7 @@
     "sigil of mending",
     "heal miracle"
    ],
-   "desc": "Mend the sick and hurt; it can start medicine.",
+   "desc": "Mend the sick and hurt, and leave the herbs that did it; it can start medicine.",
    "cost": 20,
    "cooldown": 120,
    "sigil": "knot",
@@ -4162,7 +4162,7 @@
     "sigil of plenty",
     "food miracle"
    ],
-   "desc": "Food falls into the store (they may refuse it).",
+   "desc": "Food falls into the store: bread for the days after (they may refuse it).",
    "cost": 15,
    "cooldown": 90,
    "sigil": "basket",
@@ -4255,7 +4255,7 @@
     "luck",
     "favour"
    ],
-   "desc": "Health, harvests and joy.",
+   "desc": "Fuller fields, bread, sound bodies and a town that holds together.",
    "cost": 20,
    "tier": 2,
    "price": 20
@@ -4365,7 +4365,7 @@
     "villagers",
     "band"
    ],
-   "desc": "Set a people down on the world.",
+   "desc": "Set a people down on the world: more hands, more mouths.",
    "cost": 50,
    "witness": {
     "wonder": 0.4,
@@ -4405,7 +4405,7 @@
     "carry",
     "set down elsewhere"
    ],
-   "desc": "Set a person down elsewhere.",
+   "desc": "Set a person down elsewhere: those they left search and grieve.",
    "cost": 2,
    "tier": 0,
    "price": 1
@@ -4611,7 +4611,7 @@
     "heal her",
     "make whole"
    ],
-   "desc": "Heal a person.",
+   "desc": "Heal a person: they are whole again, and those around them take heart.",
    "cost": 3,
    "tier": 0,
    "price": 0,
@@ -4786,7 +4786,7 @@
     "younger",
     "rejuvenate"
    ],
-   "desc": "Age (or rejuvenate) a person.",
+   "desc": "Age (or make young) a person: it frightens the others.",
    "cost": 5,
    "tier": 0,
    "price": 3
@@ -4925,7 +4925,7 @@
     "donate",
     "send them"
    ],
-   "desc": "Give a settlement things (they may refuse).",
+   "desc": "Give a settlement things: a fuller store and some goodwill (they may refuse).",
    "cost": 5,
    "tier": 0,
    "price": 0,
@@ -4972,7 +4972,7 @@
     "sigil of timber",
     "wood miracle"
    ],
-   "desc": "Timber piles up in the store.",
+   "desc": "Timber piles up in the store: fires that burn all night.",
    "cost": 8,
    "cooldown": 48,
    "sigil": "log",
@@ -5009,7 +5009,7 @@
     "schism",
     "exodus"
    ],
-   "desc": "Split a settlement in two.",
+   "desc": "Split a settlement in two: half the people leave with a share of the store.",
    "cost": 30,
    "tier": 2,
    "price": 30
@@ -5043,7 +5043,7 @@
     "unite",
     "join together"
    ],
-   "desc": "Merge one settlement into another.",
+   "desc": "Merge one settlement into another: one store, full houses.",
    "cost": 30,
    "tier": 2,
    "price": 30
@@ -5079,7 +5079,7 @@
     "end the war",
     "reconcile"
    ],
-   "desc": "Make two warring peoples lay down their arms.",
+   "desc": "Make two warring peoples lay down their arms: people sleep again.",
    "cost": 30,
    "tier": 2,
    "price": 30
@@ -5115,7 +5115,7 @@
     "declare war",
     "fight"
    ],
-   "desc": "Set two peoples at war.",
+   "desc": "Set two peoples at war: raids, guards at night, a shrinking store.",
    "cost": 30,
    "tier": 2,
    "price": 30
@@ -5295,7 +5295,7 @@
     "unlearn",
     "mute"
    ],
-   "desc": "Make a person forget (or fall silent).",
+   "desc": "Make a person forget (or fall silent): what only they knew is lost to the town.",
    "cost": 10,
    "tier": 2,
    "price": 10
@@ -5339,7 +5339,7 @@
     "give them something",
     "drop something on them"
    ],
-   "desc": "Introduce an item to a people: they notice, try it, adopt it, or refuse it.",
+   "desc": "Leave a thing for a people to find: they try it, and some learn to make it.",
    "cost": 15,
    "witness": {
     "wonder": 0.3,
@@ -5379,7 +5379,7 @@
     "introduce the idea",
     "the idea of"
    ],
-   "desc": "Introduce an idea to a people: they notice, try it, adopt it, or refuse it.",
+   "desc": "Put an idea into a few minds: they argue about it, take it up or turn it away.",
    "cost": 15,
    "witness": {
     "wonder": 0.3,
@@ -5427,7 +5427,7 @@
     "strange object",
     "mystery"
    ],
-   "desc": "Introduce an artifact to a people: they notice, try it, adopt it, or refuse it.",
+   "desc": "Leave something beyond them: it is studied, and it is feared.",
    "cost": 15,
    "witness": {
     "wonder": 0.3,
@@ -5473,7 +5473,7 @@
     "introduce animals",
     "bring animals"
    ],
-   "desc": "Introduce an animal to a people: they notice, try it, adopt it, or refuse it.",
+   "desc": "Bring a new animal to a people: milk and meat, and grazing in the fields.",
    "cost": 15,
    "witness": {
     "wonder": 0.3,
@@ -5515,7 +5515,7 @@
     "seed corn",
     "grain"
    ],
-   "desc": "Introduce a crop to a people: they notice, try it, adopt it, or refuse it.",
+   "desc": "Bring a new crop to a people: it is sown, tasted and kept for seed.",
    "cost": 15,
    "witness": {
     "wonder": 0.3,
@@ -5564,7 +5564,7 @@
     "plague them",
     "pox"
    ],
-   "desc": "Introduce a disease to a people: they notice, try it, adopt it, or refuse it.",
+   "desc": "Bring a sickness to a people: it passes from one to the next.",
    "cost": 15,
    "witness": {
     "wonder": 0.3,
@@ -5612,7 +5612,7 @@
     "newcomers",
     "visitors"
    ],
-   "desc": "Introduce a people to a people: they notice, try it, adopt it, or refuse it.",
+   "desc": "Bring newcomers to a people: more hands, and more to feed.",
    "cost": 15,
    "witness": {
     "wonder": 0.3,
@@ -5653,7 +5653,7 @@
     "material",
     "introduce something new"
    ],
-   "desc": "Introduce a substance to a people: they notice, try it, adopt it, or refuse it.",
+   "desc": "Bring a new substance to a people: they try what it is good for.",
    "cost": 15,
    "witness": {
     "wonder": 0.3,
@@ -5699,7 +5699,7 @@
     "take away",
     "remove"
    ],
-   "desc": "Take back a thing or an idea.",
+   "desc": "Take back a thing or an idea: they lose the use of it, and trust each other less.",
    "cost": 10,
    "tier": 2,
    "price": 10
@@ -5729,7 +5729,7 @@
     "make up",
     "new thing"
    ],
-   "desc": "A thing the world never had (and the craft to make it).",
+   "desc": "A thing the world never had: the nearest people work out how to make it.",
    "cost": 20,
    "tier": 2,
    "price": 20
@@ -5785,7 +5785,7 @@
     "new idea",
     "discover"
    ],
-   "desc": "An idea the world never had, with an effect.",
+   "desc": "An idea the world never had: it goes from fire to fire and draws people together.",
    "cost": 30,
    "tier": 2,
    "price": 30
@@ -5831,7 +5831,7 @@
     "set alight",
     "torch"
    ],
-   "desc": "Set fire to whatever will burn.",
+   "desc": "Set fire to whatever will burn: wood, crops, a roof.",
    "cost": 6,
    "witness": {
     "harm": 0.5,
@@ -5875,7 +5875,7 @@
     "douse",
     "quench the fire"
    ],
-   "desc": "Put the fires out.",
+   "desc": "Put the fires out: what still stands is saved.",
    "cost": 4,
    "witness": {
     "help": 0.3,
@@ -5926,7 +5926,7 @@
     "kindling",
     "sigil of kindling"
    ],
-   "desc": "Kindling: light their hearths; they may learn to keep fire.",
+   "desc": "Kindling: every hearth burns, and they may learn to keep fire.",
    "cost": 8,
    "cooldown": 48,
    "sigil": "flame",
@@ -6259,7 +6259,7 @@
     "plague of locusts",
     "insects"
    ],
-   "desc": "A locust cloud darkens the sky and strips every field it crosses.",
+   "desc": "A locust cloud strips every field it crosses, and then the store.",
    "cost": 80,
    "cooldown": 120,
    "tier": 3,
@@ -6470,7 +6470,7 @@
     "shaking",
     "seism"
    ],
-   "desc": "The ground shakes: weak walls fall first, slopes slide, the coast may send back a wave.",
+   "desc": "The ground shakes: weak walls fall, jars break, and people sleep outside for days.",
    "cost": 80,
    "cooldown": 120,
    "tier": 3,
@@ -6539,7 +6539,7 @@
     "the ground opens",
     "pit"
    ],
-   "desc": "The ground opens and swallows what stood on it.",
+   "desc": "The ground opens and takes part of a store and the well with it.",
    "cost": 80,
    "cooldown": 120,
    "tier": 3,
@@ -7875,7 +7875,7 @@
     "burning rain",
     "poison rain"
    ],
-   "desc": "Rain that burns leaves, pocks stone and stings the skin.",
+   "desc": "Days of rain that burns leaves, pocks stone, stings the skin and spoils the wells.",
    "cost": 80,
    "cooldown": 120,
    "tier": 3,
@@ -8477,7 +8477,7 @@
     "enough",
     "halt"
    ],
-   "desc": "Stop a live disaster.",
+   "desc": "Stop a live disaster: people come out again.",
    "tier": 0,
    "price": 0,
    "free": true
@@ -8525,7 +8525,7 @@
     "worse",
     "weaker"
    ],
-   "desc": "Make a live disaster bigger or smaller.",
+   "desc": "Make a live disaster bigger or smaller, before the eyes of those near it.",
    "cost": 20,
    "tier": 3,
    "price": 25
@@ -8619,7 +8619,7 @@
     "stop in the air",
     "suspend"
    ],
-   "desc": "Freeze a live disaster mid-flight.",
+   "desc": "Freeze a live disaster mid-flight: it harms nobody, and people leave their work to look.",
    "cost": 20,
    "tier": 3,
    "price": 25
@@ -9451,7 +9451,7 @@
     "highway",
     "causeway"
    ],
-   "desc": "Pave the ground of a region, or lay a road along the easiest way between two places (the god's roads never fade).",
+   "desc": "Pave the ground or lay a road between two places: people tire less and bring home more.",
    "cost": 6,
    "witness": {
     "wonder": 0.2,
@@ -9624,7 +9624,7 @@
     "make healer",
     "anoint a leader"
    ],
-   "desc": "Make a person the leader of their town, a priest, a healer, a smith — the role holds.",
+   "desc": "Make a person the leader of their town, a priest, a healer, a smith: the work is better shared.",
    "cost": 6,
    "witness": {
     "wonder": 0.3,
@@ -9678,7 +9678,7 @@
     "make an alliance",
     "sign a treaty"
    ],
-   "desc": "Bind two peoples by an alliance or a trade pact (a war between them ends).",
+   "desc": "Bind two peoples by an alliance or a trade pact: goods come in, and they feel safer.",
    "cost": 10,
    "witness": {
     "wonder": 0.3,
@@ -9856,7 +9856,7 @@
     "end the sickness",
     "cure them"
    ],
-   "desc": "Cure a sickness — one disease, or every one — in a place, a settlement, or the whole world.",
+   "desc": "Cure a sickness in a place or a settlement: the sick get up, and the others sleep easier.",
    "cost": 8,
    "witness": {
     "help": 0.6,
@@ -9914,7 +9914,7 @@
     "domesticate",
     "befriend the beasts"
    ],
-   "desc": "Wild herds grow gentle and come to the nearest people (wolves become their dogs).",
+   "desc": "Wild herds grow gentle and come to the nearest people: milk, wool and company.",
    "cost": 6,
    "witness": {
     "wonder": 0.3,
@@ -9981,7 +9981,7 @@
     "still the wind",
     "change the wind"
    ],
-   "desc": "Set the wind blowing from a quarter, over a region or the whole world: storms, clouds, sand and fire go with it.",
+   "desc": "Set the wind blowing: fallen branches to gather, cold, dry ground. Storms and fire go with it.",
    "cost": 6,
    "witness": {
     "wonder": 0.15,
@@ -10274,7 +10274,7 @@
     "add a villager",
     "add a person"
    ],
-   "desc": "People born into (or set down in) a settlement: they become its own.",
+   "desc": "People born into a settlement: joy, and more to feed.",
    "cost": 4,
    "witness": {
     "wonder": 0.3,
@@ -10719,7 +10719,7 @@
     "a sacred grove",
     "holy mountain"
    ],
-   "desc": "Make a spring, a grove, a peak or a site sacred: shrines rise there, pilgrims come.",
+   "desc": "Make a spring, a grove, a peak or a site sacred: shrines rise, pilgrims come and leave food.",
    "cost": 10,
    "tier": 1,
    "price": 10
@@ -10753,7 +10753,7 @@
     "sacred beast",
     "totem"
    ],
-   "desc": "A real animal a town reveres: hunting it is taboo there.",
+   "desc": "A real animal a town reveres: nobody there hunts it, so there is less meat and more worship.",
    "cost": 5,
    "tier": 1,
    "price": 5

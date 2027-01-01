@@ -68,7 +68,7 @@ import { biomeStep, BIOME_CADENCE } from './fields/biomes.ts';
 import { chronicleCheck, CHRONICLE_CADENCE, CHRONICLE_OFFSET } from './chronicle.ts';
 import { meanAnomaly } from './world/orbits.ts';
 import { peopleStep } from './people/people.ts';
-import { agentBlock, animalBlock, buildingBlock, populationBySpecies, settlementViews } from './people/snapshot.ts';
+import { agentBlock, graveBlock, animalBlock, buildingBlock, populationBySpecies, settlementViews } from './people/snapshot.ts';
 import { peopleQuery, PEOPLE_QUERIES } from './people/query.ts';
 import { KEYFRAME_MULT, LAPSE_BIOME, LAPSE_CLIMATE, LAPSE_HYDRO, LAPSE_TERRAIN, LAPSE_VEG, LAPSE_WEATHER, lapseDue, lapseLevel, registerTimeScale } from './perf/lapse.ts';
 import { paceQuery } from './perf/pace.ts'; // LIVING PACE: what a speed preset means in real time
@@ -326,6 +326,8 @@ export class Sim {
         settlements: settlementViews(u, p), population: populationBySpecies(u, p),
         agents: agentBlock(u, p), animals: animalBlock(u, p), buildings: buildingBlock(u, p),
       };
+      const graves = graveBlock(u, p);
+      if (graves) snap.graves = graves;
       const fields: Partial<Record<FieldName, Float32Array>> = {};
       let any = false;
       for (const name of PUBLISHED_FIELDS) {

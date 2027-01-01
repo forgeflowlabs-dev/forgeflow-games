@@ -61,6 +61,19 @@ const WORKS: Work[] = [
     notice: 'Copyright (C) 2011 Ashima Arts (simplex noise), Copyright (C) 2011–2016 Stefan Gustavson; author Ian McEwan', url: 'https://github.com/stegu/webgl-noise',
     text: () => Promise.resolve(WEBGL_NOISE_LICENSE),
   },
+  {
+    name: 'Universal Animation Library and Mesh2Motion', what: 'how the people move (carried over to the game’s own figures)', licence: 'CC0 1.0 (public domain)',
+    notice: 'Quaternius, quaternius.com; the Mesh2Motion authors, mesh2motion.org', url: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    text: () => Promise.resolve('Movement clips dedicated to the public domain under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/'),
+  },
+  {
+    name: 'Basis Universal', what: 'unpacks the photographed surfaces for the graphics card', licence: 'Apache License 2.0', notice: 'Copyright Binomial LLC; the transcoder as shipped with three.js, unchanged',
+    url: 'https://github.com/BinomialLLC/basis_universal', text: () => raw(import('../../node_modules/typescript/LICENSE?raw')),
+  },
+  {
+    name: 'Poly Haven', what: 'photographs of leaves, and of ground, bark, walls and roofs', licence: 'CC0 1.0 (public domain)', notice: 'polyhaven.com; levelled and packed for GENESIS',
+    url: 'https://polyhaven.com', text: () => Promise.resolve('Photographed surfaces by the artists of Poly Haven (polyhaven.com), dedicated to the public domain under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/'),
+  },
 ];
 
 const CC0 = 'CC0 1.0 (public domain)';

@@ -348,7 +348,7 @@ function consequences(u: Universe, p: Planet, d: DisasterState, def: DisasterDef
     const st = nearestSettlement(p, d.pos, effR(d) * 3 + 800);
     const toll = [d.dead ? `${d.dead} dead` : '', d.ruined ? `${d.ruined} building${d.ruined === 1 ? '' : 's'} in ruins` : ''].filter((s) => s).join(', ');
     const text = `${def.name} ${st ? `struck ${st.name}` : placeName(p, d.pos)}: ${toll}.`;
-    if (st) tell(u, p, 'disaster.toll', { text, settlement: st.name, disaster: def.name.toLowerCase(), count: d.dead, building: d.ruined }, st, [settlementRef(makeCtx(u, p), st)], d.dead >= 10 || d.ruined >= 5 ? 3 : 2);
+    if (st) tell(u, p, d.dead > 0 ? 'disaster.toll.dead' : 'disaster.toll', { text, settlement: st.name, disaster: def.name.toLowerCase(), count: d.dead, building: d.ruined }, st, [settlementRef(makeCtx(u, p), st)], d.dead >= 10 || d.ruined >= 5 ? 3 : 2);
     else u.chronicleAdd(p, 'disaster', text, d.dead >= 10 ? 3 : 2);
   }
   // the ruined send their homeless away; those who stay rebuild (the settlement's own builders do it)
@@ -483,7 +483,13 @@ export const AIRBURST_W = 0.5;
  * after it (shock) still throws down the weak and the near ones. Measured on the biggest town of the 8 round-4 year-50
  * worlds (_harness/scratch/punch/p15probe.ts, standing 3 h after / day 10, killed): 1 -> 0.43 / 0.51; 0.6 -> 0.57 / 0.60;
  * 0.3 -> 0.71 / 0.68; 0 -> 0.80 / 0.72; killed 0.19 at every value (the blast's harm to people is the shock's) */
-export const AIRBURST_HARM = { wreck: 0.3 };
+export const AIRBURST_HARM = {
+  wreck: 0.3,
+  /** (stage 1 TOWN) the roofs right under the burst fall: within `core` of the stone's radius every building takes `coreWreck`
+   * besides. A town has an open place at its heart now and its nearest houses stand 16-28 m from it; the blast alone left
+   * them at 0.6-0.7 damage (and in the old towns too: one granary at exactly 1.00 was all that fell). */
+  core: 0.45, coreWreck: 0.7,
+};
 /** the stones from the sky that may burst in the air (a moon does not; a supervolcano's caldera is no stone) */
 const AIRBURSTS = new Set(['meteor', 'comet']);
 /**
@@ -532,6 +538,7 @@ function impact(u: Universe, p: Planet, d: DisasterState, def: DisasterDef, e: E
     // a warned town that had not got clear of it, instead of nobody; LIVING §3.9 second pass)
     hurtPeople(u, p, pos, shockR, num(e, 'shock') * I * 0.75, DEATH.disaster, { fear: 0.4, salt: d.seed, mortal: { k0: BLAST_MORTAL.k0, gain: BLAST_MORTAL.gain, cap: BLAST_MORTAL.cap * Math.min(4, (ws.L / lethality(WRATH_DEFAULT)) ** 2), road } });
     wreckBuildings(u, p, pos, shockR, num(e, 'shock') * I * 0.9, d.kind);
+    if (airburst) wreckBuildings(u, p, pos, R * AIRBURST_HARM.core, AIRBURST_HARM.coreWreck, d.kind, { flat: true });
   }
   if (num(e, 'kill') > 0) hurtHerds(u, p, pos, shockR, num(e, 'kill') * Math.min(1, I));
   stripPlants(p, pos, shockR * 0.8, { tree: 0.6 * Math.min(1, I), shrub: 0.7, grass: 0.5, crop: 0.8 }, 0.8);

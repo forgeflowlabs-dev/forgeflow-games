@@ -3,6 +3,8 @@
 // runs recipes; teaching, study, experiment, accidents of the day and artifacts move knowledge; prayer, company and
 // courtship feed the inner needs and make households. A few tasks chain straight into the next one (haul -> build).
 
+import { buryDone } from './burial.ts';
+import { thankDone } from './kindness.ts';
 import type { PCtx } from './ctx.ts';
 import type { Settlement } from './state.ts';
 import { AgentFlag, BuildingFlag } from '../types.ts';
@@ -203,7 +205,10 @@ export function finishTask(x: PCtx, s: number): boolean {
       A.needs[nb + BELONG] = Math.min(1, A.needs[nb + BELONG] + 0.1);
       return false;
     }
+    case TASK.thank: return thankDone(x, s);
     case TASK.bury: {
+      // (lifted, carried, laid in the earth: people/burial.ts; the next part follows at once)
+      if (buryDone(x, s, st)) return true;
       A.needs[nb + FAITH] = Math.min(1, A.needs[nb + FAITH] + 0.2);
       if (st) accident(x, st, 'death', A.cell[s]);
       return false;

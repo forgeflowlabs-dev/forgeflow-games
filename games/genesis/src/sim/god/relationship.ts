@@ -15,6 +15,7 @@
 //   views        SettlementView.regard / prayers / prophet / sacred, MoverBlock.flags2 (prophet, sheltering, pilgrim,
 //                called), Snapshot.regard / wrath; queries regard, prayers, prophets, sacred, omens, sigils
 
+import { circleSpot, doorSpot, seatAt } from '../people/places.ts';
 import { credit, fearTown, offersToday, reachPrice, reachView, townReach } from './reach.ts';
 import type { CommandRegistry, Args, ParamSchema } from './commands.ts';
 import type { Universe } from '../world/universe.ts';
@@ -406,7 +407,8 @@ function relDecide(x: PCtx, s: number, st: Settlement, U: Float64Array, C: Reado
     const el = sunElevation(u, x.p, x.tick, st.pos);
     if (el >= VESPERS_HIGH && el < OFFER_HIGH && sunElevation(u, x.p, x.tick - 20, st.pos) > el && offersToday(u, x.p, st.id, s)) {
       const place = worshipPlace(x, st);
-      return { kind: TASK.offer, goal: spotInCell(x.p, place.cell, A.id[s], 0x0ffe, [0, 0, 0]), goalCell: place.cell, work: 8 + Math.round(8 * hashFloat(A.id[s], x.tick, 0x0fff)), target: place.id };
+      const at = worshipSpot(x, s, st, place, seatAt(x, st, TASK.offer, place.id, s));
+      return { kind: TASK.offer, goal: at, goalCell: x.p.cellAt(at), work: 8 + Math.round(8 * hashFloat(A.id[s], x.tick, 0x0fff)), target: place.id };
     }
   }
   // evening worship at dusk: attendance ≈ 0.5 faith + 0.3 loyalty — once an evening each, at their first decision from
@@ -427,7 +429,8 @@ function relDecide(x: PCtx, s: number, st: Settlement, U: Float64Array, C: Reado
         } else {
         ev.went.push(A.id[s]);
         const place = worshipPlace(x, st);
-        return { kind: TASK.worship, goal: spotInCell(x.p, place.cell, A.id[s], 0xe7e6, [0, 0, 0]), goalCell: place.cell, work: 30 + Math.round(30 * hashFloat(A.id[s], ev.t, 0xe7e7)), target: place.id };
+        const at = worshipSpot(x, s, st, place, ev.went.length - 1);
+        return { kind: TASK.worship, goal: at, goalCell: x.p.cellAt(at), work: 30 + Math.round(30 * hashFloat(A.id[s], ev.t, 0xe7e7)), target: place.id };
         }
       }
     }
@@ -449,7 +452,8 @@ function relDecide(x: PCtx, s: number, st: Settlement, U: Float64Array, C: Reado
         for (const a of r.acts) if (a.kind === 'harm' && x.tick - a.tick <= 3 * x.day) hard = Math.max(hard, 0.6);
         if (hashFloat(A.id[s], ev.t, 0x3a71) < Math.min(1, MATINS_BASE + MATINS_PIETY * piety + 0.2 * faith + 0.25 * hard)) {
           const len = MATINS_WORK * (1 + 0.8 * hashFloat(A.id[s], ev.t, 0x3a72)) * (1 + hard);
-          return { kind: TASK.pray, goal: null, goalCell: A.cell[s], work: Math.round(len) };
+          const door = doorSpot(x, s, st, 2); // (out before the door, each on their own spot: people/places.ts)
+          return { kind: TASK.pray, goal: door, goalCell: x.p.cellAt(door), work: Math.round(len) };
         }
       }
     }
@@ -512,6 +516,12 @@ function worshipPlace(x: PCtx, st: Settlement): { id: number; cell: number } {
     if (v > bv) { bv = v; best = b.id; cell = b.cell; }
   }
   return { id: best, cell };
+}
+
+/** the next place in the loose half circle before it (people/places.ts) */
+function worshipSpot(x: PCtx, s: number, st: Settlement, place: { id: number; cell: number }, n: number): number[] {
+  const b = place.id >= 0 ? x.ps.building(place.id) : undefined;
+  return b ? circleSpot(x, st, b.pos, x.c.buildings.list[b.type].footprint, b.rot, n, x.A.id[s]) : circleSpot(x, st, st.pos, 2, 0, n, x.A.id[s]);
 }
 
 /** the place's weight for belief income: hearth 0.5, shrine 1, temple 2, the open ground 0.3 */

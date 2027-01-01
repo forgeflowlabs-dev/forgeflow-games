@@ -23,6 +23,7 @@ import { leaveShelter } from './tasks.ts';
 import { noteBirth, noteDeath } from './ledger.ts';
 import { godHooks } from './hooks.ts';
 import { funeralFor } from './gatherings.ts';
+import { bodyOf } from './burial.ts';
 
 const _pt = [0, 0, 0];
 
@@ -247,6 +248,8 @@ export function die(x: PCtx, s: number, cause: number): boolean {
       && !(st.recent.godSeen !== undefined && x.tick - st.recent.godSeen < 3 * x.day)) st.recent.ownFireDead = (st.recent.ownFireDead ?? 0) + 1;
     if (keep) funeralFor(x, st, id, [...kin].sort((a, b) => a - b));
   }
+  // their body lies here until they are buried (people/burial.ts)
+  bodyOf(x, s, cause, pos);
   // leave the world (and the shelter they lay in: its count leaked and kept an empty hut 'full' for years)
   if (A.inside[s] >= 0) leaveShelter(x, s);
   x.ps.buckets.move(s, -1);

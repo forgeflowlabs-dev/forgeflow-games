@@ -256,7 +256,9 @@ export function autoPick(a: AutoInput): QualityName {
   if (cap === 'ultra' && /apple m/.test(s)) return 'ultra';
   let measured: QualityName;
   if (a.msPerMP != null && Number.isFinite(a.msPerMP)) {
-    const ms = a.msPerMP * Math.max(1, a.pixels / PROBE_PIXELS);
+    // Safari hides which Apple chip it is ('Apple GPU'): the chip's own speed decides and a large Retina window is not held
+    // against it, or a new MacBook would start below Ultra in Safari and on Ultra in Chrome (owner: the Mac stays on Ultra)
+    const ms = a.msPerMP * (/apple gpu/.test(s) ? 1 : Math.max(1, a.pixels / PROBE_PIXELS));
     measured = ms > 22 ? 'low' : ms > 5 ? 'medium' : ms > 1.2 || (a.maxTex ?? 16384) < 16384 ? 'high' : 'ultra';
   } else if (/intel|apple gpu|iris/.test(s)) measured = 'medium';
   else measured = (a.maxTex ?? 16384) < 8192 ? 'medium' : 'high';

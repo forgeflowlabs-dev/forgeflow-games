@@ -31,6 +31,9 @@ test('Auto: the audit\'s list of cards', () => {
     [angle('Qualcomm(R) Adreno(TM) X1-85 GPU'), 0.8, HD, 'medium'],
     [angle('Intel(R) UHD Graphics 620'), 30, HD, 'low'],
     ['ANGLE (Google, Vulkan (SwiftShader Device), SwiftShader driver)', 0.1, HD, 'low'],
+    // Safari hides the chip: its speed alone decides, the size of the Retina window does not count against it
+    ['Apple GPU', 0.9, 5.94e6, 'ultra'],
+    ['Apple GPU', 3, 5.94e6, 'high'],
     // a name nobody knows: the probe and the pixels decide
     [angle('Some New Card'), 0.9, HD, 'ultra'],
     [angle('Some New Card'), 0.9, UHD4K, 'high'],

@@ -51,6 +51,8 @@ export const TASK = {
   defy: 59,
   // POWERS-GROWTH §3.6 (god/reach.ts, bound worlds only): a portion left at the door of the worship place before dusk
   offer: 60,
+  // stage 1 (people/kindness.ts): answering a kindness or a sign of the god; tData = THANK
+  thank: 61,
 } as const;
 export type TaskKind = (typeof TASK)[keyof typeof TASK];
 export const TASK_NAMES: string[] = [];
@@ -72,7 +74,7 @@ export const TASK_VERBS: Record<number, string> = {
   [TASK.bathe]: 'swimming', [TASK.possessed]: 'moved by the god', [TASK.reverse]: 'studying a strange object',
   [TASK.camp]: 'sleeping at a camp',
   [TASK.play]: 'playing', [TASK.chore]: 'doing chores', [TASK.gather]: 'at a gathering',
-  [TASK.offer]: 'leaving an offering at the door',
+  [TASK.offer]: 'leaving an offering at the door', [TASK.thank]: 'giving thanks',
   [TASK.shelter]: 'sheltering from the storm', [TASK.pilgrimage]: 'on pilgrimage', [TASK.evacuate]: 'fleeing the danger', [TASK.defy]: 'shouting at the sky',
 };
 

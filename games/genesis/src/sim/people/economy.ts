@@ -283,8 +283,7 @@ export function planTrade(x: PCtx, st: Settlement): Mission | null {
   const route = routeBetween(x, st, best);
   if (!route.land && !route.sea) return null;
   if (!route.land && bestBoat(x, st) < 0) { st.recent.wantBoat = x.tick; return null; }
-  // on foot no further than ~1.8 km; boats go further (they sail at two to three times a walk)
-  if (route.land && route.dist > 1800) return null;
+  // on foot as far as people go at all (stage 1: was 1.8 km, nearer than any neighbour lives); by boat 4.5 km
   if (!route.land && route.dist > 4500) return null;
   const who = volunteers(x, st, traders, false);
   if (!who.length) return null;
