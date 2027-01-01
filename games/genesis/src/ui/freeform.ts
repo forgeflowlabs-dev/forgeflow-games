@@ -7,7 +7,7 @@
 // resolve to nothing, the preview offers the nearest powers and laws as chips (one click arms the power or opens the
 // law) and "Do it" waits; the parser's full list of what it can do is one toggle away.
 
-import type { Command, CommandResult } from '../sim/types.ts';
+import type { ActGate, Command, CommandResult } from '../sim/types.ts';
 import type { GroundHit, UiHost } from './host.ts';
 import type { Power } from './powers.ts';
 import type { Catalog, LawRow } from './catalog.ts';
@@ -17,6 +17,7 @@ import { icon } from './icons.ts';
 import { placeWords, fmtDuration } from './words.ts';
 import { fuzzy } from './fuzzy.ts';
 import { openBookIntent } from './book.ts';
+import { cardCostText, money, readyLine, type SimPrice } from './reach.ts';
 
 const HISTORY_KEY = 'genesis.freeform.history';
 
@@ -70,6 +71,23 @@ const THESAURUS: Record<string, string[]> = {
   grow: ['grow', 'forest', 'fertility'], trees: ['forest'], green: ['plant', 'forest'], fire: ['fire', 'ignite'], burn: ['fire', 'ignite'],
   bigger: ['scale', 'grow'], smaller: ['scale', 'shrink'], faster: ['speed'], slower: ['speed'], storm: ['storm', 'thunderstorm'],
 };
+
+/** what one act of a sentence costs, or why it is out of reach, in the words of the palette's card (null: not a power, or
+ *  a world where powers have no price) */
+export function actCost(g: ActGate | null | undefined): { text: string; no: boolean } | null {
+  if (!g) return null;
+  const wait = readyLine(g as unknown as Power, g as SimPrice);
+  if (g.locked || !g.affordable) return { text: g.reason ?? 'Beyond your reach.', no: true };
+  if (wait) return { text: wait, no: true };
+  const text = cardCostText(g as unknown as Power, g as SimPrice);
+  return text ? { text, no: false } : null;
+}
+
+/** what a sentence of several acts costs in all (null: one act, or nothing to pay) */
+export function sentenceCost(gate: readonly (ActGate | null)[] | undefined): string | null {
+  const pay = (gate ?? []).filter((g): g is ActGate => !!g && !g.locked && g.affordable && !g.cooldownText && g.priceNow > 0);
+  return pay.length > 1 ? `In all ${money(pay.reduce((a, g) => a + g.priceNow, 0))} worship.` : null;
+}
 
 interface Suggestion { label: string; sub: string; icon: string; run(): void }
 
@@ -184,7 +202,17 @@ export class Freeform {
   private renderPreview(r: CommandResult, text: string): void {
     clear(this.preview);
     const resolved = r.resolved ?? [];
-    for (const c of resolved) this.preview.append(this.line(c));
+    // in a world bound to belief every act says what it costs, or why it is out of reach, before it is done
+    const no = new Set<string>();
+    resolved.forEach((c, i) => {
+      const cost = actCost(r.gate?.[i]);
+      const line = this.line(c);
+      if (cost && !cost.no) line.append(h('span', { class: 'gn-ff-cost', text: cost.text }));
+      this.preview.append(line);
+      if (cost?.no && !no.has(cost.text)) { no.add(cost.text); this.preview.append(h('div', { class: 'gn-ff-why gn-warn', text: cost.text })); }
+    });
+    const all = sentenceCost(r.gate);
+    if (all) this.preview.append(h('div', { class: 'gn-ff-why gn-ff-all-cost', text: all }));
     this.unresolved = !resolved.length && !r.ok;
     this.go.disabled = this.unresolved;
     if (this.unresolved) { this.renderFallback(r, text); return; }
@@ -440,7 +468,9 @@ export class Freeform {
         if (made) this.host.select({ ...made, planet: made.planet ?? this.host.primary() });
         this.close();
       } else {
-        this.status.textContent = r.msg ?? 'That could not be done.';
+        // (a refusal the preview already gives is not said twice)
+        const said = Array.from(this.preview.querySelectorAll('.gn-warn')).some((e) => e.textContent === r.msg);
+        this.status.textContent = said ? '' : r.msg ?? 'That could not be done.';
         this.status.classList.add('gn-warn');
       }
       return r;

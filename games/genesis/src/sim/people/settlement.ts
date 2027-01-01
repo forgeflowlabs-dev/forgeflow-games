@@ -14,7 +14,8 @@ import { ERAS } from '../content.ts';
 import { DEATH, INV, NS, NT, PHASE, ROLE, SKILL, TASK, TRAIT } from './defs.ts';
 import { birth, die, ageHazard, spawnAgent, insertSorted, worldSalt } from './lifecycle.ts';
 import { accident, computeEra, hiveShare, learn, libHas, refreshLibrary } from './knowledge.ts';
-import { planBuilding, canBuild, decayBuildings, floodSweep, hearthAccidents, reviseSite, ruin, styleOf } from './buildings.ts';
+import { planBuilding, canBuild, decayBuildings, floodSweep, hearthAccidents, raiseWall, reviseSite, ruin, styleOf } from './buildings.ts';
+import { planOf, wearWays } from './townplan.ts';
 import { updateFlow, updateResources, availability, itemIdx, gatherable, territoryRings } from './resources.ts';
 import { capacity, foodDays, spoil, storeAdd, storeHas, storeAny } from './store.ts';
 import { cellPos, distM, drinkable, dryCell, freshWater, hollowDepth, isLand, offsetPoint, snowWater, sunAt, wellFlows, DROWNED_DEPTH, FLOODED_DEPTH, FLOOD_RUIN_DEPTH, SITE_WET_MAX } from './world.ts';
@@ -1069,12 +1070,11 @@ export function planConstruction(x: PCtx, st: Settlement): void {
   }
   // walls: predators about, raiders, war, or a fearful culture that walls itself in
   const threatened = (st.res && st.res.danger >= 0) || atWar(x, st) || st.culture.alignment < -0.3 || (st.recent.raided !== undefined && x.tick - st.recent.raided < 4 * x.day);
-  if (threatened) {
-    const walls = mine.filter((b) => { const f = x.c.buildings.list[b.type].function; return f === 'wall'; }).length;
-    const want = st.culture.alignment < -0.3 || atWar(x, st) ? 10 : 6;
-    if (walls < want) { if (ok('wall') && plan('wall')) return; if (ok('palisade')) { plan('palisade'); return; } }
-    if (atWar(x, st) && ok('tower') && mine.filter((b) => x.c.buildings.list[b.type].id === 'tower').length < 2) plan('tower');
-  }
+  // (a town at war sets its watch towers once the wall has a front)
+  if (atWar(x, st) && ok('tower') && mine.filter((b) => x.c.buildings.list[b.type].id === 'tower').length < 2
+    && mine.filter((b) => x.c.buildings.list[b.type].function === 'wall').length >= 6 && plan('tower')) return;
+  // (stage 1 TOWN: one closed ring with gates, piece by piece; one that is begun is finished — buildings.ts raiseWall)
+  raiseWall(x, st, !!threatened);
 }
 
 /**
@@ -1299,6 +1299,10 @@ function daily(x: PCtx, st: Settlement): void {
   st.fields = st.fields.filter((c) => x.p.f.cropSpecies[c] === st.crop || x.p.f.crop[c] > 0.02 || !!st.land?.fields.some((fs) => fs.c === c));
   updateTerritory(x, st);
   st.era = computeEra(x, st);
+  // (stage 1 TOWN: the town's plan, drawn now for a town of an older save round what stands — its ways worn already —
+  // and the ways trodden by those who live on them: people/townplan.ts)
+  const drawn = !!st.plan;
+  if (wearWays(x, st, planOf(x, st), !drawn && x.tick - st.founded > 20 * x.day)) x.ps.version++;
   agesDaily(x, st);
 }
 

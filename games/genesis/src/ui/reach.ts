@@ -23,8 +23,28 @@ export function nextLine(r: ReachView): string {
   if (r.falling > 0) return `Fewer speak your name. ${NUM[r.falling] ?? r.falling} day${r.falling === 1 ? '' : 's'}.`;
   const n = r.next;
   if (!n) return '';
-  if (n.held > 0 && n.hold > 0) return `${n.standing} when they have followed a season: ${n.held} of ${n.hold} days.`;
+  if (n.held > 0 && n.hold > 0) return `${n.standing} after ${n.hold} days of talk of you: ${Math.min(n.hold, Math.floor(n.held))} so far.`;
   return `${n.standing} when ${n.f} follow (${r.following} now).`;
+}
+
+/**
+ * How long the people still have something to say of the god ('' when it changes nothing: no next standing, too few
+ * follow, a fall that is counting). A day counts toward the next standing only while they do.
+ */
+export function talkLine(r: ReachView): string {
+  const n = r.next, t = r.talk;
+  if (!n || !t || r.falling > 0) return '';
+  // (the days count only once the next line is met; before that the count of followers is the thing to say)
+  if (!(n.held > 0) && !(r.following >= n.f)) return '';
+  if (t.days <= 0) return 'They have said all they had to say of you. The days wait for your next act.';
+  if (t.days === 1) return 'They will talk of you for one more day.';
+  return `They will talk of you for ${t.days} more days.`;
+}
+
+/** the tooltip of the two lines: what the days are, and what makes them count */
+export function talkTitle(r: ReachView): string {
+  if (!r.next || !r.talk) return '';
+  return `A day counts when they have a fresh reason to speak of you: something they saw you do, a prayer answered, a word kept, a choice answered. Many followers can make a day count for up to two. What you do gives them at most ${r.talk.max} days to talk about.`;
 }
 
 /** the gauge's tooltip */
@@ -44,10 +64,10 @@ export function barTitle(r: ReachView, road: 'trust' | 'fear'): string {
 export function pct(v: number): number { return Math.round(Math.max(0, Math.min(1, v)) * 100); }
 
 /** the god's-card pieces as plain data (the HUD draws them; a test reads them) */
-export function reachCard(r: ReachView): { stand: string; next: string; gauge: number; gaugeTitle: string; trust: number; fear: number; trustTitle: string; fearTitle: string; pool: number; cap: number } | null {
+export function reachCard(r: ReachView): { stand: string; next: string; talk: string; talkOut: boolean; talkTitle: string; gauge: number; gaugeTitle: string; trust: number; fear: number; trustTitle: string; fearTitle: string; pool: number; cap: number } | null {
   if (!r.bound) return null;
   return {
-    stand: standingLine(r), next: nextLine(r), gauge: r.cap > 0 ? pct(r.pool / r.cap) : 0, gaugeTitle: gaugeTitle(r),
+    stand: standingLine(r), next: nextLine(r), talk: talkLine(r), talkOut: (r.talk?.days ?? 1) <= 1, talkTitle: talkTitle(r), gauge: r.cap > 0 ? pct(r.pool / r.cap) : 0, gaugeTitle: gaugeTitle(r),
     trust: pct(r.trustShare), fear: pct(r.fearShare), trustTitle: barTitle(r, 'trust'), fearTitle: barTitle(r, 'fear'), pool: r0(r.pool), cap: r0(r.cap),
   };
 }
@@ -141,7 +161,7 @@ export function costNumeral(p: Power): string {
 
 // ── the town ──
 
-export interface TownReach { pop?: number; believers?: number; trust?: number; fear?: number; gave?: number; spent?: boolean; trade?: boolean; unseen?: boolean; defiant?: boolean; proud?: boolean; broken?: boolean; freeDeed?: boolean }
+export interface TownReach { talk?: number; pop?: number; believers?: number; trust?: number; fear?: number; gave?: number; spent?: boolean; trade?: boolean; unseen?: boolean; defiant?: boolean; proud?: boolean; broken?: boolean; freeDeed?: boolean }
 
 /** trust and fear in words, never numbers */
 function roadWords(trust: number, fear: number): string {
@@ -157,6 +177,7 @@ export function townReachLines(t: TownReach): string[] {
   if (t.spent) out.push('They have given all they will today.');
   if (t.trade) out.push('Trade and pilgrims carry your name here.');
   if (t.unseen) out.push('You have not been seen here; they give less.');
+  if (t.talk !== undefined && !t.defiant && (t.believers ?? 0) > 0) out.push(t.talk > 0 ? `They have reason to speak of you for ${t.talk === 1 ? 'one more day' : `${t.talk} more days`}.` : 'They have nothing new to say of you.');
   if (t.proud) out.push('They are proud of what they have made; each counts for one.');
   if (t.defiant) out.push('They count for nothing while they defy you.');
   if (t.broken) out.push('Your word to them was broken; only those on the road count, and they give half.');
@@ -170,7 +191,7 @@ export function townLines(t: SimTown | null | undefined, pop: number): string[] 
   return townReachLines({
     pop: Math.max(pop, t.believers), believers: t.believers, trust: t.trust, fear: t.fear, gave: t.gaveYesterday?.total,
     spent: t.measure > 0 && t.left <= 0.05, trade: (t.linkParts?.trade ?? 0) > 0 || (t.linkParts?.pilgrims ?? 0) > 0,
-    unseen: t.unseen, proud: t.proud && !t.defiant, defiant: t.defiant, broken: t.brokenCovenant, freeDeed: t.freeDeed,
+    unseen: t.unseen, proud: t.proud && !t.defiant, defiant: t.defiant, broken: t.brokenCovenant, freeDeed: t.freeDeed, talk: t.talk,
   });
 }
 export type SimTown = TownReach_;

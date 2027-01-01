@@ -35,6 +35,7 @@ import { die } from './lifecycle.ts';
 import { accident } from './knowledge.ts';
 import { distM } from './world.ts';
 import { missionStep } from './missions.ts';
+import { fightsStep } from './battle.ts';
 import { politicsDaily } from './war.ts';
 import { contactsDaily, flushReadings } from './culture.ts';
 import { finishTask } from './work.ts';
@@ -90,6 +91,8 @@ export function peopleStep(u: Universe, p: Planet, t: number): void {
       }
     }
   } else w.now = t + 1;
+  // battles under way (people/battle.ts)
+  if (ps.missions.length) fightsStep(x);
   // 2. fire among people and buildings
   if (t % FIRE_CHECK === 1) fireCheck(x);
   // 3. settlements, staggered over the hour

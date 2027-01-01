@@ -17,7 +17,7 @@ import type { EntityRef } from '../sim/types.ts';
 import type { GroundHit, UiHost } from './host.ts';
 import type { Catalog, LawRow } from './catalog.ts';
 import type { Power } from './powers.ts';
-import { toolMode, missingRequired, categoryLabel, wrathNeedWords, wrathWord } from './powers.ts';
+import { toolMode, missingRequired, categoryLabel, wrathNeedWords, wrathWord, STARTING } from './powers.ts';
 import { ACTIONS } from './keybinds.ts';
 import { fuzzyAny, highlight } from './fuzzy.ts';
 import { h, clear, fmtNum } from './dom.ts';
@@ -54,6 +54,8 @@ interface Row {
   state?: 'poor' | 'locked';
   tip?: string;
   hint?: string;
+  /** the heading this row stands under (the starting spells, the locked powers); none: its kind's own */
+  group?: string;
   /** what Shift+Enter would do, in words ("⇧↵ at Aru") */
   shiftHint?: string;
   score: number;
@@ -186,7 +188,8 @@ export class Palette {
     if (scope === 'all' || scope === 'thing') this.thingRows(q, rows, scope === 'thing');
     if (scope === 'all' || scope === 'action') this.actionRows(q, rows, scope === 'action');
     rows.sort((a, b) => b.score - a.score);
-    const out = rows.slice(0, q ? 40 : 60);
+    // (every power, listed with nothing typed after the '!': none is cut off — the locked ones stand last)
+    const out = rows.slice(0, q ? 40 : scope === 'power' ? 400 : 60);
     // the row the keyboard chose stays chosen when rows arrive late (the laws, the people) and re-rank the list
     const was = this.rows[this.sel];
     const keep = was && raw === this.lastQuery ? out.findIndex((r) => r.kind === was.kind && r.title === was.title && r.sub === was.sub) : -1;
@@ -223,8 +226,12 @@ export class Palette {
 
   private powerRows(q: string, rows: Row[], only: boolean): void {
     const restraint = this.host.view.restraint;
+    // (stage 1) a bound world: the starting spells stand first, together, the free ones marked; the locked ones last
+    const starting = this.host.powers.starting(), isBound = this.host.powers.reach.bound;
+    const onlyStart = only && starting.length > 0 && q.toLowerCase() === STARTING.toLowerCase();
+    if (onlyStart) q = '';
     for (const p of this.host.powers.list) {
-      let score = 0, titleHtml: string | undefined, via: string | null = null;
+      let score = 0, titleHtml: string | undefined, via: string | null = null, group: string | undefined;
       if (q) {
         const m = fuzzyAny(q, p.name, [...p.synonyms, `${categoryLabel(p.category)} ${p.name}`, p.desc], 0.78);
         if (!m) continue;
@@ -232,9 +239,14 @@ export class Palette {
         via = m.via;
         if (!m.via) titleHtml = highlight(p.name, m.at);
       } else {
-        const ri = this.recent.indexOf(`power:${p.id}`);
-        if (ri < 0 && !only) continue;
-        score = ri >= 0 ? 1000 - ri : -p.ring;
+        const ri = this.recent.indexOf(`power:${p.id}`), si = starting.indexOf(p);
+        if (onlyStart && si < 0) continue;
+        if (ri < 0 && si < 0 && !only) continue;
+        if (si >= 0 && (only || ri < 0)) { score = 800 - si; group = STARTING; }
+        else if (ri >= 0) score = only ? 700 - ri : 1000 - ri;
+        else score = -p.ring - (p.locked === true ? 100 : 0);
+        if (only && isBound && si < 0) group = p.locked === true ? 'Beyond your reach' : 'Open to you';
+        if (only && p.locked === true && score > 0) score = -90;
       }
       const mode = toolMode(p);
       const bound = costLine(p);
@@ -248,7 +260,7 @@ export class Palette {
       const need = short !== null ? ` · ${wrathNeedWords(short)}` : '';
       rows.push({
         kind: 'power', title: p.name, titleHtml, sub: `${subVia}${p.desc || categoryLabel(p.category)}${cost}${need}`, iconHtml: icon(p.icon, p.category),
-        badge: short !== null ? `Needs ${wrathWord(short)} wrath` : categoryLabel(p.category), badgeWarn: short !== null,
+        badge: short !== null ? `Needs ${wrathWord(short)} wrath` : p.start && p.free && isBound ? 'Free' : categoryLabel(p.category), badgeWarn: short !== null, group,
         hint: mode === 'instant' ? 'cast' : 'arm',
         shiftHint: placed ? (this.hereText ? `⇧↵ ${this.hereText}` : '⇧↵ no place') : mode === 'world' ? `⇧↵ on ${world}` : '',
         score, state: pst === 'open' ? undefined : pst, tip: stateTitle(p, this.host.powers.reach.view) ?? undefined,
@@ -360,9 +372,10 @@ export class Palette {
     }
     let lastKind = '';
     this.rows.forEach((r, i) => {
-      if (!this.input.value.trim() && r.kind !== lastKind) {
-        this.list.append(h('div', { class: 'gn-pal-group', text: r.kind === 'power' ? 'Recent powers' : r.kind === 'action' ? 'Recent actions' : r.kind === 'cat' ? 'Browse' : r.kind }));
-        lastKind = r.kind;
+      const head = r.group ?? r.kind;
+      if ((!this.input.value.trim() || r.group) && head !== lastKind) {
+        this.list.append(h('div', { class: 'gn-pal-group', text: r.group ?? (r.kind === 'power' ? 'Recent powers' : r.kind === 'action' ? 'Recent actions' : r.kind === 'cat' ? 'Browse' : r.kind) }));
+        lastKind = head;
       }
       const row = h('div', { class: `gn-pal-row gn-pal-${r.kind}${r.state ? ` gn-pal-${r.state}` : ''}${i === this.sel ? ' gn-pal-on' : ''}`, title: r.tip ?? '', role: 'option', aria: { selected: String(i === this.sel) }, data: { i: String(i) } },
         h('span', { class: 'gn-pal-ico', html: r.iconHtml }),

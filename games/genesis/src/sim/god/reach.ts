@@ -49,7 +49,8 @@ export const REACH = {
    *  small: a free act; basic: one of the old free basics; band: a paid power, by its band (0 .. 4) */
   talkMax: 12,
   talk: { small: 1, basic: 2, band: [3, 4, 5, 6, 6], prayer: 3, kept: 4, failed: 2, choice: 6 },
-  talkBasics: ['rain', 'heal-person', 'plant', 'gift', 'extinguish', 'lightning', 'ignite'] as readonly string[],
+  talkBasics: ['rain', 'heal-person', 'plant', 'gift', 'extinguish', 'lightning', 'ignite',
+    'spring', 'forest', 'animals', 'cure', 'clear-skies', 'weather-thunderstorm', 'weather-hail', 'weather-cold-snap'] as readonly string[],
   fallAt: 0.7,
   grace: 12,
   capBase: [40, 80, 260, 640, 2600],
@@ -76,12 +77,18 @@ export const REACH = {
   /** §3.6: the first deed in answer to an open question is free up to this band */
   deedTier: 2,
   /** the very basic spells that are always free (owner 2026-11-16, third ruling) */
-  freeBasics: ['rain', 'heal-person', 'plant', 'gift', 'extinguish', 'lightning', 'ignite'],
-  freeCooldown: { rain: 60, lightning: 60, 'heal-person': 30, gift: 120, ignite: 60, extinguish: 30, plant: 60, throw: 30 } as Record<string, number>,
+  freeBasics: ['rain', 'heal-person', 'plant', 'gift', 'extinguish', 'lightning', 'ignite',
+    // (stage 1, 2026-12-22, lane spells: eight wheel spells join them, each at its own small size over one place)
+    'spring', 'forest', 'animals', 'cure', 'clear-skies', 'weather-thunderstorm', 'weather-hail', 'weather-cold-snap'],
+  freeCooldown: { rain: 60, lightning: 60, 'heal-person': 30, gift: 120, ignite: 60, extinguish: 30, plant: 60, throw: 30,
+    spring: 120, forest: 120, animals: 120, cure: 60, 'clear-skies': 30, 'weather-thunderstorm': 120, 'weather-hail': 120, 'weather-cold-snap': 120 } as Record<string, number>,
   /** review 3: the sizes a price also follows. Heads set down (per command, the default count), the units a free gift
    *  carries, the rain's default length, the wrath a free stroke of lightning is cast at */
   heads: { 'life.spawn-people': 20, 'settlement.found': 12, 'settlement.introduce': 8 } as Record<string, number>,
   giftFree: 20, rainTicks: 720, wrathFree: 0.3,
+  /** (stage 1, lane spells) a weather held in place or without end costs as this many of its own length; the animals a
+   *  herd is made of, and what a spring gives, by the power's own default */
+  heldK: 12,
 } as const;
 
 export function isBound(u: Universe): boolean {
@@ -624,6 +631,16 @@ function sizeK(pw: PowerDef, c: Record<string, unknown> | undefined, wrath: numb
     if (i !== undefined) k *= Math.max(1, i);
   }
   if (pw.command === 'miracle.lightning') k *= Math.max(1, (num(c.wrath) ?? wrath) / REACH.wrathFree);
+  // (stage 1, lane spells: the second row of free spells is free at its own size only — a weather held, longer or heavier,
+  // a herd of more head, a spring of more water)
+  if (pw.command === 'weather.paint') {
+    const d = num(c.duration), i = num(c.intensity), own = sdef('duration') ?? REACH.rainTicks;
+    if (c.pinned === true || (d !== undefined && d <= 0)) k *= REACH.heldK;
+    else if (d !== undefined) k *= Math.max(1, d / own);
+    if (i !== undefined) k *= Math.max(1, i / (sdef('intensity') ?? 1));
+  }
+  if (pw.command === 'life.spawn-animal') { const n = num(c.count), own = sdef('count') ?? 8; if (n !== undefined) k *= Math.max(1, n / own); }
+  if (pw.command === 'water.spring') { const q = num(c.rate), own = sdef('rate') ?? 40; if (q !== undefined) k *= Math.max(1, q / own); }
   return k;
 }
 
@@ -841,7 +858,7 @@ export function reachPowerView(u: Universe, pw: PowerDef, args: Record<string, u
   const tier = pw.tier ?? 0;
   const p = typeof args.planet === 'number' ? u.planets.find((q) => q.id === args.planet) : undefined;
   const cmd: Record<string, unknown> = { ...(pw.params ?? {}) };
-  for (const k of ['radius', 'power', 'scale', 'pos', 'settlement', 'count', 'qty', 'people', 'items', 'duration', 'intensity', 'wrath', 'everywhere']) if (args[k] !== undefined) cmd[k] = args[k];
+  for (const k of ['radius', 'power', 'scale', 'pos', 'settlement', 'count', 'qty', 'people', 'items', 'duration', 'intensity', 'wrath', 'everywhere', 'pinned', 'rate']) if (args[k] !== undefined) cmd[k] = args[k];
   const size = sizeOf(pw, cmd, wrathLaw(u));
   const ready = u.god.cooldowns[`0:${pw.id}`] ?? -1;
   const freeCd = pw.free ? REACH.freeCooldown[pw.id] ?? 0 : 0;

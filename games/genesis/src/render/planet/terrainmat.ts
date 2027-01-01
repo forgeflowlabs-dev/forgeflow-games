@@ -45,7 +45,7 @@ import { perfNumEff, perfSwitch, perfSwitchNote } from '../perfswitch.ts';
  */
 // (`?deepbed=2` debug: the skipped fragments painted magenta, also with `?water=0`, to count them)
 const DEEPBED_N = perfNumEff('deepbed', 1);
-const DEEPBED = DEEPBED_N === 2 || (DEEPBED_N === 1 && perfSwitch('water'));
+export const DEEPBED = DEEPBED_N === 2 || (DEEPBED_N === 1 && perfSwitch('water'));
 // (the header prints what runs: without the water pass nothing hides the bed, so the skip is off)
 if (DEEPBED_N === 1 && !DEEPBED) perfSwitchNote('deepbed', '0(water=0)');
 const DEEPBED_GLSL = /* glsl */ `

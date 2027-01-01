@@ -233,6 +233,11 @@ export class Crowds {
     if ((anim === AnimState.herd || anim === RANIM.herdStill) && (held === HELD.none || held === HELD.basket)) return HELD.crook;
     // (ARC §3.2) throwing at the sky: a stone, or a spear for some
     if (anim === HEART_ANIM.hurl) return hashFloat(id, 0x4e42) < 0.3 ? HELD.spear : HELD.stone;
+    // a fighter has a weapon in hand, whatever else they carry (at the line, running, after the fight)
+    if (anim === AnimState.fight || (flags & AgentFlag.armed && (anim === AnimState.idle || anim === AnimState.run || anim === AnimState.walk || anim === AnimState.cheer || anim === HEART_ANIM.fist))) {
+      if (held === HELD.spear || held === HELD.sword || held === HELD.axe || held === HELD.rifle || (held === HELD.bow && anim !== AnimState.fight)) return held;
+      return era >= 8 ? HELD.rifle : era >= 4 ? HELD.sword : hashFloat(id, 0x3a1) < 0.25 ? HELD.axe : HELD.spear;
+    }
     if (held !== HELD.none) return held;
     switch (anim) {
       case AnimState.chop: return HELD.axe;

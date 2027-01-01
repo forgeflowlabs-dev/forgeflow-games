@@ -201,7 +201,9 @@ test('reach arc: the powers query says free clay, the cooldown in words and the 
   const x = faithful(sim);
   x.day();
   const v = reach(sim);
-  assert.deepEqual(v.freeBasics, ['rain', 'heal-person', 'plant', 'gift', 'extinguish', 'lightning', 'ignite']);
+  assert.deepEqual(v.freeBasics, ['rain', 'heal-person', 'plant', 'gift', 'extinguish', 'lightning', 'ignite',
+    // (stage 1, 2026-12-22: eight wheel spells joined them, tests/spells-start.test.ts)
+    'spring', 'forest', 'animals', 'cure', 'clear-skies', 'weather-thunderstorm', 'weather-hail', 'weather-cold-snap']);
   assert.ok(v.worlds!.some((w) => w.planet === x.p.id && !w.clay));
   assert.equal(v.clayAll, false);
   assert.ok(v.strict === false && v.legacy === false);

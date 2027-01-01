@@ -89,6 +89,8 @@ const IGNITE_CRACK = 2.5;
 const FALL_AT = 5.2;
 const FALL_SECONDS = 6.4;
 const IDLE_LATER = 20000;
+/** the farewell's two choices stay this long; a choice made ends it after CHOSEN_MS */
+const REST_MS = 45000, CHOSEN_MS = 3000;
 /** after fire was given, the days of their own world before the whisper adds another way to bring fire */
 const KINDLE_DAYS = 3;
 /** the opening's storm ("let it rain") passes after this many days of the world if no sea has gathered by then */
@@ -417,7 +419,7 @@ export class Opening {
         this.card.classList.toggle('gn-away', this.armedPeople || this.deps.menuOpen() || document.querySelector('.gn-pal:not([hidden]), .gn-rad:not([hidden]), .gn-win:not([hidden]), .gn-cam-menu:not([hidden]), .gn-stepmenu:not([hidden])') !== null);
         this.placeRing();
         // the last words, then the end (the farewell is only ever said once they have fire)
-        if (this.cur?.beat === 'rest' && now - this.curAt > 16000) this.end();
+        if (this.cur?.beat === 'rest' && now - this.curAt > REST_MS) this.end();
         return;
       }
     }
@@ -554,6 +556,9 @@ export class Opening {
     this.host.sound('whisper');
     this.render();
   }
+
+  /** the farewell's choice is made: its words go after a moment */
+  private chosen(): void { this.curAt = this.now() - (REST_MS - CHOSEN_MS); }
 
   /** fire given, and still no hearth after a few of their days: the whisper offers another way */
   private kindleLate(pv: PlanetView): boolean {
@@ -755,11 +760,11 @@ export class Opening {
       case 'rest': return {
         beat, line: 'They have fire. Stay with them, or leave and come back in a hundred years.',
         // (playing is the first choice: the speed they can be watched at, the player's own from here — end() keeps it)
-        act: { label: 'stay with them', run: () => { this.ownSpeed = 0; this.host.setSpeed(WATCH_SPEED); } },
+        act: { label: 'stay with them', run: () => { this.ownSpeed = 0; this.host.setSpeed(WATCH_SPEED); this.chosen(); } },
         // (CENTURY_SPEED, 1000×: the time-lapse, a year in ~17 s and a century in ~half an hour — the old 100× it was
         // written for; presets are ticks a second since the living-world pace, LIVING §1.1, and 100× now takes a century
         // 4.8 hours)
-        alt: { label: 'let a century run', run: () => this.setSpeed(CENTURY_SPEED) },
+        alt: { label: 'let a century run', run: () => { this.setSpeed(CENTURY_SPEED); this.chosen(); } },
       };
     }
   }

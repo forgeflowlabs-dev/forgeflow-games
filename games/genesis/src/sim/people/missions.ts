@@ -28,6 +28,7 @@ import { schedule } from './sched.ts';
 import { contact } from '../life/disease.ts';
 import { tradeExchange, tradeDone } from './economy.ts';
 import { resolveArrival, warDone } from './war.ts';
+import { bandSpot, holdsBack } from './battle.ts';
 import { missionArrived } from './politics.ts';
 import { meet } from './culture.ts';
 
@@ -220,11 +221,11 @@ function taskKind(m: Mission): number {
   return m.kind === 'raid' || m.kind === 'war' ? TASK.raid : TASK.trade;
 }
 
-/** a point near a settlement where a party stands (its store for traders; outside the houses for a war band) */
+/** a point near a settlement where a party stands (its store for traders; before the houses, on the side they came from, for a war band) */
 function targetSpot(x: PCtx, s: number, m: Mission, to: Settlement): number[] {
   if (m.kind === 'raid' || m.kind === 'war') {
-    const a = hashFloat(x.A.id[s], m.id, 0x7a6) * Math.PI * 2;
-    return offsetPoint(to.pos, Math.max(25, Math.min(80, to.territory * 0.5)) + 6 * hashFloat(x.A.id[s], 0x7a7), a, x.p.st.radius, [0, 0, 0]);
+    const from = x.ps.settlement(m.from);
+    if (from) return bandSpot(x, s, m, from, to);
   }
   storePoint(x, to, _q);
   return offsetPoint(_q, 2 + 5 * hashFloat(x.A.id[s], m.id, 0x7a8), hashFloat(x.A.id[s], 0x7a9) * 6.283, x.p.st.radius, [0, 0, 0]);
@@ -355,6 +356,8 @@ export function missionStep(x: PCtx): void {
         if (distM(x.p, _p, to.pos) < Math.max(90, to.territory)) there++;
       }
       if (there >= Math.max(1, m.members.length * 0.6) || (there > 0 && x.tick - m.tPhase > travel * 2.5)) {
+        // (a war band waits for the light, and for a fight already under way there: battle.ts)
+        if ((m.kind === 'raid' || m.kind === 'war') && holdsBack(x, m, to)) continue;
         m.phase = 2;
         m.tPhase = x.tick;
         if (m.kind === 'raid' || m.kind === 'war') resolveArrival(x, m, from, to);

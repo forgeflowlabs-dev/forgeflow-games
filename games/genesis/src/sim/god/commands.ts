@@ -35,6 +35,7 @@ import { registerGodCommands } from './index.ts';
 import { spawnDisaster, CAST_FLOOD_AFTER } from './disasters.ts';
 import { warningTicks } from './precursors.ts';
 import { currentWarning, currentWrath, wrathLaw } from './wrath.ts';
+import { gatePower } from './powers.ts';
 import { actor, norm } from './util.ts';
 import { distM } from '../people/world.ts';
 
@@ -256,6 +257,21 @@ function fail(msg: string): CommandResult {
   return { ok: false, msg };
 }
 
+/**
+ * (stage 1, lane spells) the reach of a cast that names none: in a world whose god is bound by belief, the size the power
+ * itself has (powers.json: what the free ones are free at); anywhere else, and for nature and rivals, the command's own.
+ */
+function ownRadius(u: Universe, cmd: Command, a: Args): number {
+  if (cmd.radius === undefined && u.god.bound && actor(cmd) === 0) {
+    const d = gatePower(u.content, cmd)?.schema?.radius?.default;
+    if (typeof d === 'number') return d;
+  }
+  return a.radius as number;
+}
+
+/** the most springs the god's hand keeps running on one world: past it, the oldest of them sinks away again */
+const GOD_SPRINGS = 12;
+
 function where(p: Planet, pos: UnitVec | null | undefined): string {
   if (!pos) return `on ${p.name}`;
   const lat = (Math.asin(Math.max(-1, Math.min(1, pos[1]))) * 180) / Math.PI;
@@ -397,19 +413,22 @@ export function buildRegistry(): CommandRegistry {
     if (p.st.seaLevel === before) return ok(`The sea stays at ${fmt(before)} m.`);
     return ok(`The seas ${up ? 'rise' : 'fall'} toward ${fmt(p.st.seaLevel)} m.`);
   }, { desc: 'Set the sea level', category: 'Water', anyOf: ['value', 'delta'], params: { value: { type: 'number', min: -5000, max: 5000 }, delta: { type: 'number', min: -5000, max: 5000 } } });
-  r.register('water.spring', ({ u, p }, a) => {
+  r.register('water.spring', ({ u, p, cmd }, a) => {
     const c = p.cellAt(a.pos!);
     const id = u.ids.alloc('spring');
     const rate = (a.rate as number) * 2; // m³ per tick -> per hydrology step
-    p.springs.push({ id, cell: c, rate, life: (a.duration as number) > 0 ? Math.round(a.duration as number) : -1 });
+    p.springs.push({ id, cell: c, rate, life: (a.duration as number) > 0 ? Math.round(a.duration as number) : -1, ...(actor(cmd) === 0 && u.god.bound ? { god: true } : {}) });
+    // (stage 1: the spring is a free spell now; the god's own springs are kept to a dozen, the oldest sinks away first)
+    const mine = p.springs.filter((s) => s.god);
+    if (mine.length > GOD_SPRINGS) { const old = mine[0]; p.springs = p.springs.filter((s) => s !== old); }
     return ok(`A spring wells up ${where(p, a.pos)}.`);
   }, { desc: 'Open a spring', category: 'Water', params: { pos: pos(), rate: { type: 'number', min: 0.1, max: 1e6, default: 40, desc: 'm³ per tick' }, duration: { type: 'number', min: -1, max: 1e9, default: -1 } } });
 
   // weather
   const kinds = (u: Universe) => u.content.weather.ids();
-  r.register('weather.paint', ({ u, p }, a) => {
+  r.register('weather.paint', ({ u, p, cmd }, a) => {
     if (!p.airy && a.kind !== 'no-atmosphere') return fail(`${p.name} has no air: weather needs an atmosphere.`);
-    const w = paintWeather(u, p, a.kind as string, a.pos!, a.radius as number, a.duration as number, a.intensity as number, a.pinned as boolean);
+    const w = paintWeather(u, p, a.kind as string, a.pos!, ownRadius(u, cmd, a), a.duration as number, a.intensity as number, a.pinned as boolean);
     if (!w) return fail(`Unknown weather '${a.kind}'.`);
     return ok(`${u.content.weather.get(a.kind as string).name} ${where(p, a.pos)}${a.pinned ? ', held there' : ''}.`, [{ kind: 'weather', id: w.id, planet: p.id }]);
   }, {
@@ -427,11 +446,12 @@ export function buildRegistry(): CommandRegistry {
     setGlobalWeather(u, p, kind);
     return ok(kind ? `${u.content.weather.get(kind).name} over all of ${p.name}.` : `${p.name}'s weather is its own again.`);
   }, { desc: 'One weather over the whole world', category: 'Sky', params: { kind: { type: 'enum', values: (u) => ['none', ...kinds(u)], default: null } } });
-  r.register('weather.clear', ({ u, p }, a) => {
+  r.register('weather.clear', ({ u, p, cmd }, a) => {
     // `pos` falls back to the camera focus like every place, so "everywhere" must be asked for explicitly (or no place
     // can be resolved at all, e.g. from a script with no focus)
     const all = a.everywhere === true || !a.pos;
-    const n = clearWeather(u, p, all ? null : a.pos!, a.radius as number);
+    const R = ownRadius(u, cmd, a);
+    const n = clearWeather(u, p, all ? null : a.pos!, R);
     const sys = `${n} weather system${n === 1 ? '' : 's'} dispersed`;
     if (all) {
       const g = p.st.globalWeather;
@@ -440,13 +460,17 @@ export function buildRegistry(): CommandRegistry {
       if (!n && !gName) return ok(`The skies over ${p.name} are already clear.`);
       return ok(`The skies clear over all of ${p.name}${gName ? `: the planet-wide ${gName} lifts` : ''}${n ? `${gName ? ' and' : ':'} ${sys}` : ''}.`);
     }
+    if (!n && p.st.globalWeather && u.god.bound && actor(cmd) === 0) {
+      // (stage 1: the free clearing acts on one place; a weather that lies over the whole world is lifted everywhere or not at all)
+      return fail(`One weather lies over all of ${p.name}. Clear it everywhere to lift it.`);
+    }
     if (!n && p.st.globalWeather) {
       // the sky here IS the planet-wide weather: clearing it here lifts it
       const g = p.st.globalWeather;
       setGlobalWeather(u, p, null);
       return ok(`The planet-wide ${u.content.weather.find(g)?.name.toLowerCase() ?? g} lifts: the skies clear ${where(p, a.pos)} and all over ${p.name}.`);
     }
-    return ok(n ? `The skies clear ${where(p, a.pos)} (${sys}).` : `The skies ${where(p, a.pos)} are already clear (no weather system within ${fmt(a.radius as number)} m).`);
+    return ok(n ? `The skies clear ${where(p, a.pos)} (${sys}).` : `The skies ${where(p, a.pos)} are already clear (no weather system within ${fmt(R)} m).`);
   }, {
     desc: 'Clear the weather', category: 'Sky',
     params: { pos: pos(false), radius: radius(1500), everywhere: { type: 'boolean', default: false, desc: 'clear every system and the planet-wide weather' } },

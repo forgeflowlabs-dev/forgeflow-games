@@ -7,6 +7,7 @@ import { twoTowns } from './helpers/god.ts';
 import { Sim } from '../src/sim/sim.ts';
 import { startStanding } from '../src/sim/god/reach.ts';
 import { gatePower } from '../src/sim/god/powers.ts';
+import type { CommandRegistry } from '../src/sim/god/commands.ts';
 import type { ActGate, Command, CommandResult } from '../src/sim/types.ts';
 
 /** power id | the words | the power it is priced as when that is not its own (two names for one act) */
@@ -284,13 +285,13 @@ test('laws of the world are powers, settings and names are not', () => {
 test('a deed an answer sends of itself is part of the answer: not refused, not charged twice', () => {
   const sim = bound(0, 40);
   const seen: string[] = [];
-  const reg = sim.registry;
+  const reg = (sim as unknown as { registry: CommandRegistry }).registry;
   // an answer that heals and sends a sign (what prayer.answer and defiance.answer do): only the outer act passes the gate
-  reg.add('test.answer', () => {
+  reg.register('test.answer', () => {
     const at = sim.u.planets[0].people.settlement(1)!.pos;
     for (const c of [{ k: 'miracle.heal', pos: [...at] }, { k: 'miracle.shield', pos: [...at] }] as Command[]) seen.push(`${c.k} ${reg.dispatch(sim.u, c).ok}`);
     return { ok: true };
-  });
+  }, { params: {}, desc: 'a test answer', category: 'test' } as never);
   assert.ok(sim.applyNow({ k: 'test.answer' } as Command).ok);
   assert.deepEqual(seen, ['miracle.heal true', 'miracle.shield true']);
   assert.equal(pool(sim), 40);

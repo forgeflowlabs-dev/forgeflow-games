@@ -20,10 +20,10 @@ import type { PCtx } from './ctx.ts';
 import type { Mission, Polity, Relation, Settlement } from './state.ts';
 import { AgentFlag, BuildingFlag } from '../types.ts';
 import { hash32, hashFloat } from '../core/rng.ts';
-import { DEATH, INV, MEMK, NS, NT, SKILL, TRAIT } from './defs.ts';
+import { INV, MEMK, NS, NT, SKILL, TRAIT } from './defs.ts';
 import { foodDays, storeAdd, storeHas, storeTake } from './store.ts';
 import { cohortTotal } from './cohorts.ts';
-import { die, worldSalt } from './lifecycle.ts';
+import { worldSalt } from './lifecycle.ts';
 import { accident, libraryEffect } from './knowledge.ts';
 import { tell, remember } from './story.ts';
 import { agentName, agentRef, settlementRef, vars } from './util.ts';
@@ -35,7 +35,8 @@ import { langDistance, refugees } from './culture.ts';
 import { factionShare } from './social.ts';
 import { ERAS } from '../content.ts';
 import { NEED_N } from './needs.ts';
-import { historyDaily, kinRaided } from './politics.ts';
+import { historyDaily } from './politics.ts';
+import { startFight } from './battle.ts';
 import { animalDef, spawnHerd } from '../life/herds.ts';
 
 // ───────────────────────────── polities ─────────────────────────────
@@ -96,7 +97,7 @@ export function ensureRelation(x: PCtx, a: number, b: number): Relation | undefi
 }
 
 /** side index of polity p in relation r (0 = a, 1 = b) */
-function side(r: Relation, p: number): 0 | 1 {
+export function side(r: Relation, p: number): 0 | 1 {
   return r.a === p ? 0 : 1;
 }
 
@@ -172,7 +173,7 @@ export function wallFactor(x: PCtx, st: Settlement): number {
 }
 
 /** attack strength of a war band (its members' slots) */
-function bandStrength(x: PCtx, from: Settlement, slots: number[]): number {
+export function bandStrength(x: PCtx, from: Settlement, slots: number[]): number {
   const q = weaponTech(x, from);
   let s = 0;
   for (const m of slots) s += power(x, m, q);
@@ -182,7 +183,7 @@ function bandStrength(x: PCtx, from: Settlement, slots: number[]): number {
 const _dp = [0, 0, 0];
 
 /** the defenders at home: adults within the settlement's land right now (the cohort's able-bodied count apart) */
-function defenders(x: PCtx, st: Settlement): number[] {
+export function defenders(x: PCtx, st: Settlement): number[] {
   const A = x.A;
   const out: number[] = [];
   const reach = Math.max(80, st.territory);
@@ -195,7 +196,7 @@ function defenders(x: PCtx, st: Settlement): number[] {
   return out;
 }
 
-function defenceStrength(x: PCtx, st: Settlement, slots: number[], walls: boolean): number {
+export function defenceStrength(x: PCtx, st: Settlement, slots: number[], walls: boolean): number {
   const q = weaponTech(x, st);
   let s = 0;
   for (const m of slots) s += power(x, m, q);
@@ -617,90 +618,13 @@ export function resolveArrival(x: PCtx, m: Mission, from: Settlement, to: Settle
     accident(x, to, 'siege', to.cell);
     return;
   }
-  battle(x, m, from, to, walls > 1.25 && att >= def ? walls : 1);
+  startFight(x, m, from, to, walls > 1.25 && att >= def ? walls : 1);
 }
 
-function slotsOf(x: PCtx, m: Mission): number[] {
+export function slotsOf(x: PCtx, m: Mission): number[] {
   const out: number[] = [];
   for (const id of m.members) { const s = x.A.slotOf(id); if (s >= 0) out.push(s); }
   return out;
-}
-
-/** a battle: strength × fortune; the loser loses many, the winner some; raiders who win carry off the stores */
-function battle(x: PCtx, m: Mission, from: Settlement, to: Settlement, walls: number): void {
-  const A = x.A;
-  const att = slotsOf(x, m);
-  const defs = defenders(x, to);
-  const sa = bandStrength(x, from, att) * (0.8 + 0.45 * hashFloat(m.id, x.tick, 0xba1));
-  const sd = defenceStrength(x, to, defs, false) * walls * (0.8 + 0.45 * hashFloat(m.id, x.tick, 0xba2));
-  const won = sa > sd;
-  const r = ensureRelation(x, from.polity, to.polity);
-  // the loser's share of the strength on the field (0 a rout .. 0.5 an even fight)
-  const ratio = Math.min(sa, sd) / Math.max(1e-6, sa + sd);
-  const loserShare = 0.12 + 0.26 * (1 - ratio);
-  const winnerShare = 0.04 + 0.16 * ratio;
-  const deadA = casualties(x, att, won ? winnerShare : loserShare, m.id, 0xca1);
-  const deadD = casualties(x, defs, won ? loserShare : winnerShare, m.id, 0xca2);
-  // the cohort's fighters bleed too
-  const coLoss = (won ? loserShare : winnerShare) * 0.5;
-  const coDead = Math.round(to.cohort.n[1] * coLoss * 100) / 100;
-  to.cohort.n[1] = Math.max(0, to.cohort.n[1] - coDead);
-  const total = deadA + deadD + Math.round(coDead);
-  if (r) {
-    const ka = side(r, from.polity), kd = side(r, to.polity);
-    r.casualties[ka] += deadA;
-    r.casualties[kd] += deadD + Math.round(coDead);
-    r.score += (won ? 1 : -1) * (ka === 0 ? 1 : -1);
-    r.last = x.tick;
-    r.grievance[kd] = Math.min(3, r.grievance[kd] + 0.3 + deadD * 0.02);
-    r.grievance[ka] = Math.min(3, r.grievance[ka] + deadA * 0.02);
-  }
-  for (const s of slotsOf(x, m)) { A.remember(s, MEMK.fought, x.tick, to.id); A.skills[s * NS + SKILL.fight] = Math.min(1, A.skills[s * NS + SKILL.fight] + 0.04); }
-  accident(x, from, 'battle', from.cell);
-  accident(x, to, 'battle', to.cell);
-  const lead = slotsOf(x, m)[0];
-  const v = vars(x, from, lead ?? -1, { other: to.name, count: total, dead: deadA, theirs: deadD + Math.round(coDead) });
-  let note = '';
-  if (won) {
-    if (m.kind === 'raid') note = plunder(x, m, from, to);
-    else {
-      // a beaten town with no one left to fight is taken
-      const left = defenceStrength(x, to, defenders(x, to), false);
-      if (left < sa * 0.25 || defenders(x, to).length < 3) { conquer(x, from, to, m); note = 'conquest'; }
-      else { note = plunder(x, m, from, to); if (hashFloat(m.id, 0xf13) < 0.4) burnSomething(x, to); }
-    }
-    tell(x.u, x.p, m.kind === 'raid' ? 'raid.won' : 'battle.won', v, from, [settlementRef(x, from), settlementRef(x, to)], m.kind === 'raid' ? 1 : 2);
-  } else {
-    tell(x.u, x.p, m.kind === 'raid' ? 'raid.lost' : 'battle.lost', v, to, [settlementRef(x, from), settlementRef(x, to)], m.kind === 'raid' ? 1 : 2);
-  }
-  if (m.kind === 'raid') {
-    grieve(x, to.polity, from.polity, 0.35);
-    // (LIVING HISTORY: a raid among kin, inside one polity — politics.ts)
-    if (from.polity === to.polity) kinRaided(x, from, to);
-    // a raid is remembered (watch kept, walls raised) and is a lesson in itself: the 'raid' trigger of recipes
-    to.recent.raided = x.tick;
-    accident(x, to, 'raid', to.cell);
-    accident(x, from, 'raid', from.cell);
-  }
-  x.u.emit({ t: 'battle', planet: x.p.id, pos: [to.pos[0], to.pos[1], to.pos[2]], a: total, ref: settlementRef(x, to), data: { attacker: from.id, defender: to.id, won, dead: total, kind: m.kind } });
-  m.note = note || (won ? 'victory' : 'defeat');
-  if (to.besieged === m.id) to.besieged = -1;
-  homeward(x, m, m.note);
-}
-
-/** a share of the fighters fall (the weakest first, ties by id) */
-function casualties(x: PCtx, slots: number[], share: number, salt: number, salt2: number): number {
-  const A = x.A;
-  const live = slots.filter((s) => A.alive[s]).sort((a, b) => A.health[a] - A.health[b] || A.id[a] - A.id[b]);
-  const n = Math.min(live.length, Math.round(live.length * share + hashFloat(salt, x.tick, salt2) * 0.99 - 0.25));
-  let dead = 0;
-  for (let i = 0; i < live.length; i++) {
-    const s = live[i];
-    if (i < n) { die(x, s, DEATH.war); dead++; continue; }
-    // the rest are bruised
-    if (hashFloat(A.id[s], x.tick, salt2) < share) { A.health[s] = Math.max(0.15, A.health[s] - 0.25); A.remember(s, MEMK.wounded, x.tick, 0); }
-  }
-  return dead;
 }
 
 /** raiders take what they can carry: food first, then metal and finery */
@@ -740,7 +664,7 @@ export function plunder(x: PCtx, m: Mission, from: Settlement, to: Settlement): 
   return took.length ? `carried off ${took.slice(0, 3).join(', ')}` : 'found the stores empty';
 }
 
-function burnSomething(x: PCtx, st: Settlement): void {
+export function burnSomething(x: PCtx, st: Settlement): void {
   const bs = x.ps.of(st.id).filter((b) => b.progress >= 1 && !(b.flags & BuildingFlag.ruined) && (x.c.materials.list[b.material]?.flammability ?? 0) > 0.3);
   if (!bs.length) return;
   const b = bs[hash32(st.id, x.tick, 0xf14) % bs.length];
@@ -753,7 +677,7 @@ function burnSomething(x: PCtx, st: Settlement): void {
  * a breach, or goes home after a week. Returns true when the band should go home.
  */
 export function warDone(x: PCtx, m: Mission, from: Settlement, to: Settlement): boolean {
-  if (m.phase !== 2) return false;
+  if (m.phase !== 2 || m.fight) return false;
   if (m.note && m.note !== 'siege') return true;
   if (to.besieged !== m.id) return true;
   // (fix r2 #5: the town besieged is now of the besiegers' own polity — the siege is over)
@@ -785,11 +709,11 @@ export function warDone(x: PCtx, m: Mission, from: Settlement, to: Settlement): 
     // a breach: storm it
     to.besieged = -1;
     m.note = '';
-    battle(x, m, from, to, 1);
-    return true;
+    startFight(x, m, from, to, 1);
+    return false; // (people/battle.ts sends them home when it is over)
   }
   // the defenders sally out when they are clearly the stronger
-  if (def > att * 1.6) { to.besieged = -1; m.note = ''; battle(x, m, from, to, 1); return true; }
+  if (def > att * 1.6) { to.besieged = -1; m.note = ''; startFight(x, m, from, to, 1); return false; }
   if (m.siege >= 7 || slotsOf(x, m).every((s) => x.A.needs[s * NEED_N] < 0.15)) {
     to.besieged = -1;
     tell(x.u, x.p, 'siege.held', vars(x, to, -1, { other: from.name, days: m.siege }), to, [settlementRef(x, to), settlementRef(x, from)], 2);

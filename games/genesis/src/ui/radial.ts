@@ -16,7 +16,7 @@
 import { powerState, stateTitle, costNumeral, lockMark } from './reach.ts';
 import type { UiHost } from './host.ts';
 import type { Power } from './powers.ts';
-import { categoryLabel, wrathNeedWords } from './powers.ts';
+import { categoryLabel, wrathNeedWords, STARTING } from './powers.ts';
 import { BASE_PACK } from '../data/index.ts';
 import { h, clear } from './dom.ts';
 import { icon, categoryIcon } from './icons.ts';
@@ -165,7 +165,8 @@ export class Radial {
     this.center.style.top = `${this.cy}px`;
     this.ringCircle(R_CAT, 'gn-rad-ring');
     this.ringCircle(CENTER, 'gn-rad-ring gn-rad-inner');
-    const cats = this.host.powers.categories();
+    // (stage 1) in a bound world the starting spells come first, at the top of the ring: what a new god can already do
+    const cats = [...(this.host.powers.starting().length ? [STARTING] : []), ...this.host.powers.categories()];
     cats.forEach((c, i) => {
       const a = -Math.PI / 2 + (i / cats.length) * Math.PI * 2;
       const x = this.cx + Math.cos(a) * R_CAT, y = this.cy + Math.sin(a) * R_CAT;
@@ -186,7 +187,7 @@ export class Radial {
 
   /** the groups of a big category, in a fixed order (null: small enough to show whole) */
   private groupsOf(cat: string): Map<string, Power[]> | null {
-    const list = this.host.powers.byCategory.get(cat) ?? [];
+    const list = this.host.powers.ordered(cat);
     if (list.length <= GROUP_AT) return null;
     const m = new Map<string, Power[]>();
     for (const p of list) { const g = groupOf(p); const l = m.get(g) ?? []; l.push(p); m.set(g, l); }
@@ -227,7 +228,7 @@ export class Radial {
       });
       return;
     }
-    this.layPowers(this.host.powers.byCategory.get(cat) ?? [], base, R_POW, cat);
+    this.layPowers(this.host.powers.ordered(cat), base, R_POW, cat);
   }
 
   private showGroup(slot: Slot): void {
@@ -261,8 +262,8 @@ export class Radial {
         const st = more ? 'open' : powerState(it);
         const stTitle = more ? null : stateTitle(it, this.host.powers.reach.view);
         const fresh = !more && st === 'open' && this.host.powers.reach.takeFresh(it.id);
-        const el = h('button', { class: `gn-rad-pow${more ? ' gn-rad-more' : ''}${short !== null ? ' gn-rad-need' : ''}${st === 'poor' ? ' gn-rad-poor' : st === 'locked' ? ' gn-rad-locked' : ''}${fresh ? ' gn-rad-new' : ''}`, title: more ? `Every ${categoryLabel(cat).toLowerCase()} power, in the palette` : stTitle ?? (short !== null ? `${it.name} — ${wrathNeedWords(short)}` : it.name), aria: { label: stTitle ? `${name}. ${stTitle}` : name }, html: more ? icon('search') : icon(it.icon, it.category) });
-        if (!more && st !== 'locked') { const n = costNumeral(it); if (n) el.append(h('span', { class: 'gn-rad-cost', text: n })); }
+        const el = h('button', { class: `gn-rad-pow${more ? ' gn-rad-more' : ''}${short !== null ? ' gn-rad-need' : ''}${st === 'poor' ? ' gn-rad-poor' : st === 'locked' ? ' gn-rad-locked' : ''}${fresh ? ' gn-rad-new' : ''}`, title: more ? (cat === STARTING ? 'The starting spells, in the palette' : `Every ${categoryLabel(cat).toLowerCase()} power, in the palette`) : stTitle ?? (short !== null ? `${it.name} — ${wrathNeedWords(short)}` : it.name), aria: { label: stTitle ? `${name}. ${stTitle}` : name }, html: more ? icon('search') : icon(it.icon, it.category) });
+        if (!more && st !== 'locked') { const n = costNumeral(it) || (it.start && it.free && this.host.powers.reach.bound ? 'free' : ''); if (n) el.append(h('span', { class: `gn-rad-cost${n === 'free' ? ' gn-rad-free' : ''}`, text: n })); }
         if (!more && st === 'locked') { const mk = lockMark(it); if (mk) el.append(h('span', { class: 'gn-rad-mark', text: mk })); }
         el.style.left = `${x}px`; el.style.top = `${y}px`;
         el.style.animationDelay = `${Math.min(k, 14) * 12}ms`;
@@ -323,7 +324,7 @@ export class Radial {
     if (s?.power || s?.more) {
       const name = s.power ? s.power.name : 'More…';
       this.cName.textContent = name;
-      this.cSub.textContent = s.power ? categoryLabel(s.power.category) : `every ${categoryLabel(s.more!).toLowerCase()} power`;
+      this.cSub.textContent = s.power ? categoryLabel(s.power.category) : s.more === STARTING ? 'in the palette' : `every ${categoryLabel(s.more!).toLowerCase()} power`;
       // what it does, beside the slot (outward), never cut off
       const desc = s.power ? `${s.power.desc}${s.power.sigil ? ` · sigil: ${s.power.sigil}` : ''}` : 'Open the palette on this category: search, arm, cast.';
       clear(this.tip);
@@ -338,7 +339,8 @@ export class Radial {
       this.cSub.textContent = `${this.groupsOf(s.cat!)?.get(s.group)?.length ?? 0} ${categoryLabel(s.cat!).toLowerCase()}`;
     } else if (s?.cat) {
       this.cName.textContent = categoryLabel(s.cat);
-      this.cSub.textContent = `${this.host.powers.byCategory.get(s.cat)?.length ?? 0} powers`;
+      const own = this.host.powers.ordered(s.cat), n = own.length;
+      this.cSub.textContent = s.cat === STARTING ? `${n} spells, ${own.filter((p) => p.free).length} of them free` : `${n} powers`;
     } else if (this.active) {
       this.cName.textContent = this.activeGroup ?? categoryLabel(this.active);
       this.cSub.textContent = this.groups.length && !this.activeGroup ? 'point at a group' : 'point at a power';

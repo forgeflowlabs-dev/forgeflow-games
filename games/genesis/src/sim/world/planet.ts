@@ -126,6 +126,8 @@ export interface Spring {
   rate: number;
   /** ticks left (-1 = permanent) */
   life: number;
+  /** (stage 1) opened by the god's hand in a bound world: kept to a dozen (god/commands.ts water.spring) */
+  god?: boolean;
 }
 
 export interface Vent {

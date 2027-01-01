@@ -495,6 +495,8 @@ export interface PowerDef {
   tier?: number;
   price?: number;
   free?: boolean;
+  /** (stage 1) one of the starting spells: the wheel and the palette show them first, as 'Starting spells' */
+  start?: boolean;
   synonyms: string[];
   desc: string;
   /** worship cost and cooldown (ticks) in restraint mode; never charged by default (CONTRACT §1 pillar 1) */

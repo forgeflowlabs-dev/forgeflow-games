@@ -23,6 +23,7 @@ import { animalDef, herdPos } from '../life/herds.ts';
 import { eat, finishTask } from './work.ts';
 import { fireSourceNear, meltsSnowAgent } from './fire.ts';
 import { boatSwim, missionOf, planMission } from './missions.ts';
+import { fightTask } from './battle.ts';
 import { sacredAnimal } from './culture.ts';
 import { offsetPoint } from './world.ts';
 import { godHooks } from './hooks.ts';
@@ -251,6 +252,11 @@ export function decide(x: PCtx, s: number): void {
     // nowhere better within reach: the least-burning neighbour is no better either — stand, and decide again at once
     idle(x, s, 2);
     return;
+  }
+  // a battle at the town: its lines, and everyone else out of the way (people/battle.ts)
+  if (x.ps.missions.length) {
+    const t = fightTask(x, s);
+    if (t) { startTask(x, s, t); return; }
   }
   if (danger > 0) U[C.flee] = 8 + danger * 2;
   if (sp.needW[WATER] > 0) {

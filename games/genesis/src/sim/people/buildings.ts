@@ -19,6 +19,8 @@ import { checkLoss, recomputeWritten } from './knowledge.ts';
 import { tell } from './story.ts';
 import { lightNewHearth } from './fire.ts';
 import { emitSt, settlementRef, vars } from './util.ts';
+import { frameAt, groundAt, growPlan, planOf, plotClass, plots, standingOf, toWorld } from './townplan.ts';
+import { drawRing, ringOutgrown, ringTest, slotSite, wallPieces, wallState } from './townwall.ts';
 
 /** is building type `t` buildable by settlement st (knowledge + species) */
 export function canBuild(x: PCtx, st: Settlement, t: number): boolean {
@@ -251,17 +253,89 @@ export function waterside(def: { function: string; provides: string[] }): boolea
   return def.function === 'dock' || def.function === 'shipyard' || def.provides.includes('dock');
 }
 
+export interface Site { pos: [number, number, number]; cell: number; rot: number; scale?: number; gate?: boolean }
+
+/** the ground at a spot will bear building type t: dry under its whole footprint, no lava or fire, off the fields, not
+ * a steep */
+function groundFit(x: PCtx, st: Settlement, out: number[], cell: number, footprint: number): boolean {
+  const p = x.p, g = p.grid;
+  if (p.f.lava[cell] > 0 || p.f.fire[cell] > 0.1) return false;
+  if (p.f.crop[cell] > 0.05 || st.fields.includes(cell)) return false;
+  let steep = 0;
+  for (let e = g.nbrStart[cell]; e < g.nbrStart[cell + 1]; e++) steep = Math.max(steep, Math.abs(p.f.surface[g.nbr[e]] - p.f.surface[cell]));
+  if (steep / p.edgeM > SITE_STEEP_MAX) return false;
+  return dryAt(p, out, footprint, cell);
+}
+
+/** how much steeper than this the ground under a footprint may run before a level plot further on is preferred */
+const LEVEL_FREE = 0.06;
+
 /**
- * A site for a building of type t near the settlement centre: a spiral of candidate spots, the first on dry, gentle
- * land, off the fields, clear of other buildings. Docks look along the shore; mines on the ore; walls ring the village.
+ * (stage 1 TOWN) A plot on the town's plan (townplan.ts): along its ways with the door to the way, houses in clusters,
+ * the works together, the shrine and the temple round the open place. The first plot, best first, whose ground is fit
+ * and free (a ruin of its own is cleared for it: planBuilding); of the few next best the most level. When the plan is
+ * full it is drawn larger. Null: no room on the plan.
  */
-export function findSite(x: PCtx, st: Settlement, t: number): { pos: [number, number, number]; cell: number; rot: number } | null {
+function planSite(x: PCtx, st: Settlement, t: number): Site | null {
+  const p = x.p;
+  const def = x.c.buildings.list[t];
+  const cls = plotClass(def.function);
+  const plan = planOf(x, st);
+  const f = frameAt(p, plan.at);
+  // (what stands within reach of the plan, once: the clearance test below runs over it)
+  const near = x.ps.buildings.filter((b) => Math.abs(b.pos[0] - st.pos[0]) + Math.abs(b.pos[1] - st.pos[1]) + Math.abs(b.pos[2] - st.pos[2]) < 1100 / f.R);
+  const out: number[] = [0, 0, 0];
+  for (let round = 0; round < 3; round++) {
+    let best: Site | null = null, bv = Infinity, first = -1, tried = 0;
+    for (const c of plots(x, st, plan, cls, def.footprint, standingOf(x, st, plan), ringTest(plan))) {
+      if (first >= 0 && (c.score > first + 14 || tried >= 6)) break;
+      toWorld(f, c.x, c.y, out);
+      let clear = true;
+      for (const b of near) {
+        const d = distM(p, b.pos, out);
+        const o = x.c.buildings.list[b.type];
+        const need = o.footprint + def.footprint + BUILD_GAP;
+        if (d >= need) continue;
+        // (a ruin of the town's own, struck towers apart, gives way to a new house)
+        if ((b.flags & BuildingFlag.ruined) && b.settlement === st.id && o.function !== 'wonder') continue;
+        clear = false;
+        break;
+      }
+      if (!clear) continue;
+      const cell = p.cellAt(out);
+      if (!groundFit(x, st, out, cell, def.footprint)) continue;
+      const h = def.footprint * 0.8, z = [groundAt(p, f, c.x - h, c.y), groundAt(p, f, c.x + h, c.y), groundAt(p, f, c.x, c.y - h), groundAt(p, f, c.x, c.y + h)];
+      const tilt = Math.max(Math.abs(z[1] - z[0]), Math.abs(z[3] - z[2])) / (2 * h);
+      const v = c.score + 110 * Math.max(0, tilt - LEVEL_FREE);
+      if (first < 0) first = c.score;
+      tried++;
+      if (v < bv) { bv = v; best = { pos: [out[0], out[1], out[2]], cell, rot: c.rot }; }
+    }
+    if (best) return best;
+    if (!growPlan(x, st, plan)) return null;
+  }
+  return null;
+}
+
+/**
+ * A site for a building of type t of settlement st. Most stand on the town's plan (planSite); a wall piece on the next
+ * free place of the town's ring (townwall.ts; null when there is no ring or it is whole). Docks look along the shore,
+ * mines on the ore, a launchpad out past the houses: those by a spiral of candidate spots about their own centre, the
+ * first on dry, gentle land, off the fields, clear of other buildings.
+ */
+export function findSite(x: PCtx, st: Settlement, t: number): Site | null {
   const p = x.p;
   const def = x.c.buildings.list[t];
   const R = p.st.radius;
   const mine = x.ps.of(st.id).filter((b) => !(b.flags & BuildingFlag.ruined));
   let centre: number[] = st.pos;
   const fn = def.function;
+  if (fn === 'wall') {
+    const plan = planOf(x, st);
+    if (!plan.rings.length) plan.rings.push(drawRing(x, st, plan));
+    const next = wallState(x, st, plan).free[0];
+    return next ? slotSite(x, plan, next, def.footprint) : null;
+  }
   // (Lane B) every building but one made for the water stands with its whole footprint on dry ground (world.ts dryAt)
   const shoreKind = waterside(def);
   if (shoreKind && st.res) {
@@ -299,10 +373,10 @@ export function findSite(x: PCtx, st: Settlement, t: number): { pos: [number, nu
       }
     }
   }
-  const wall = fn === 'wall';
   // (SIM phase 4) a launchpad, a star gate or an airship mast stands out past the houses: in a crowded town the inner
   // spiral never found room for a 20 m pad
   const outskirts = fn === 'launchpad' || fn === 'gate' || fn === 'airfield';
+  if (!outskirts && centre === st.pos && !shoreKind) return planSite(x, st, t) ?? edgeSite(x, st, t);
   let coreR = 10;
   for (const b of mine) coreR = Math.max(coreR, distM(p, st.pos, b.pos) + x.c.buildings.list[b.type].footprint);
   const out: number[] = [0, 0, 0];
@@ -310,11 +384,7 @@ export function findSite(x: PCtx, st: Settlement, t: number): { pos: [number, nu
   for (let k = 0; k < 90; k++) {
     let r: number, a: number;
     const jitter = hashFloat(st.id, t, k, 0x517e);
-    if (wall) {
-      const seg = mine.filter((b) => b.type === t).length + k;
-      a = seg * (Math.PI * 2 / 14) + st.id;
-      r = coreR + 6 + def.footprint;
-    } else if (outskirts) {
+    if (outskirts) {
       a = k * GOLDEN + st.id * 0.53 + jitter;
       r = coreR + def.footprint + 12 + 6 * Math.sqrt(k);
     } else if (centre !== st.pos) {
@@ -344,12 +414,7 @@ export function findSite(x: PCtx, st: Settlement, t: number): { pos: [number, nu
     if (!clear) continue;
     return { pos: [out[0], out[1], out[2]], cell, rot: facing(out, st.pos) };
   }
-  // (LIVING LAND §2.5: the spiral's 90 places start at the n-th for a town of n buildings — when the places it skipped
-  // (water, fields) have pushed its buildings out ahead of it, every one of them is taken: a town of 76 buildings found
-  // room for no house in years (_harness/scratch/living/land/live/whynosite.ts). Then the edge of the town: the free dry
-  // cells around it, ring by ring, a few spots in each.)
-  if (wall || outskirts || fn === 'mine' || centre !== st.pos) return null;
-  return edgeSite(x, st, t);
+  return null;
 }
 
 /**
@@ -399,7 +464,8 @@ function shoreSite(x: PCtx, st: Settlement, t: number, c: number): { pos: [numbe
   return null;
 }
 
-/** a place for building type t at the edge of st: the dry, free, unfarmed cells around its centre, nearest ring first
+/** (LIVING LAND §2.5: a town that found no room among its places built no house for years —
+ * _harness/scratch/living/land/live/whynosite.ts) a place for building type t at the edge of st: the dry, free, unfarmed cells around its centre, nearest ring first
  * (cells in index order), six spots in each; null if none within four rings */
 function edgeSite(x: PCtx, st: Settlement, t: number): { pos: [number, number, number]; cell: number; rot: number } | null {
   const p = x.p, g = p.grid;
@@ -466,25 +532,75 @@ export function planBuilding(x: PCtx, st: Settlement, t: number, complete = fals
     for (const bid of x.ps.bByCell.get(c)) {
       const o = x.ps.building(bid);
       if (!o || !(o.flags & BuildingFlag.ruined) || gone.includes(o)) continue;
-      if (distM(x.p, site.pos, o.pos) >= x.c.buildings.list[o.type].footprint * 0.7 + def.footprint * 0.7) continue;
+      if (distM(x.p, site.pos, o.pos) >= (x.c.buildings.list[o.type].footprint + def.footprint) * 0.9) continue;
       // (ARC §2.4: the rubble of a struck tower never clears -- a landmark, not a building plot)
       if (x.c.buildings.list[o.type].function === 'wonder') return null;
       gone.push(o);
     }
   }
   for (const o of gone) removeBuilding(x, o);
+  return placeBuilding(x, st, t, mat, site, complete);
+}
+
+/** a building of type t in material `mat` at a site: a frame to build, or `complete` */
+function placeBuilding(x: PCtx, st: Settlement, t: number, mat: number, site: Site, complete: boolean): Building {
+  const def = x.c.buildings.list[t];
   const id = x.u.ids.alloc('building');
   const b: Building = {
     id, type: t, material: mat, style: styleOf(st), pos: site.pos, cell: site.cell, rot: Math.round(site.rot * 1000) / 1000,
-    scale: Math.round((0.92 + 0.16 * hashFloat(id, 0x5ca1)) * 1000) / 1000,
+    scale: site.scale ?? Math.round((0.92 + 0.16 * hashFloat(id, 0x5ca1)) * 1000) / 1000,
     progress: complete ? 1 : 0, delivered: complete ? def.cost : 0, damage: 0, settlement: st.id,
-    flags: 0, books: [], built: complete ? x.tick : -1, fuel: 0, occupants: 0, household: -1,
+    flags: site.gate ? BuildingFlag.gate : 0, books: [], built: complete ? x.tick : -1, fuel: 0, occupants: 0, household: -1,
   };
   if (!complete) b.fed = x.tick;
   x.ps.addBuilding(b);
   if (!complete) st.sites.push(id);
   else onComplete(x, st, b, true);
   return b;
+}
+
+/**
+ * (stage 1 TOWN) The town's wall, one step on: a ring drawn round the town when a wall is `wanted` and none is begun,
+ * then its next piece, in order round the ring; a ring once begun is finished, and kept whole, also when the danger has
+ * passed. Pieces that stand on no ring (an older save's lone blocks) are taken down first and built into it: their
+ * stone is at the new place already, the work of setting it is not. A town that has outgrown its ring begins a second;
+ * a whole ring of stakes is set in stone, piece by piece, by a people that can and has the blocks to spare. Returns
+ * true when something was begun.
+ */
+export function raiseWall(x: PCtx, st: Settlement, wanted: boolean): boolean {
+  if (!wanted && !wallPieces(x, st).length) return false;
+  const tWall = x.c.buildings.idx('wall'), tPale = x.c.buildings.idx('palisade');
+  const okWall = tWall >= 0 && canBuild(x, st, tWall), okPale = tPale >= 0 && canBuild(x, st, tPale);
+  const plan = planOf(x, st);
+  if (!plan.rings.length) plan.rings.push(drawRing(x, st, plan));
+  let s = wallState(x, st, plan);
+  if (s.strays.length) {
+    const b = s.strays[0];
+    const def = x.c.buildings.list[b.type];
+    const whole = b.progress >= 1, mat = b.material, left = b.delivered;
+    const to = s.free[0];
+    removeBuilding(x, b);
+    if (!to || !whole) { for (const [it, q] of materialItems(x, mat)) storeAdd(x, st, it, q * left); return whole; }
+    const n = placeBuilding(x, st, b.type, mat, slotSite(x, plan, to, def.footprint), false);
+    n.delivered = def.cost;
+    return true;
+  }
+  if (!s.free.length && wanted && ringOutgrown(x, st, plan)) { plan.rings.push(drawRing(x, st, plan)); s = wallState(x, st, plan); }
+  if (s.free.length) {
+    if (okWall && planBuilding(x, st, tWall)) return true;
+    return okPale && planBuilding(x, st, tPale) !== null;
+  }
+  // stakes into stone, one piece at a time
+  if (okWall && wanted) {
+    const mat = chooseMaterial(x, st, tWall), cost = x.c.buildings.list[tWall].cost;
+    const old = mat >= 0 && affordable(x, st, mat) >= cost * 2 ? [...s.on.keys()].map((id) => x.ps.building(id)!).find((b) => b.type === tPale && b.progress >= 1) : undefined;
+    if (old) {
+      for (const [it, q] of materialItems(x, old.material)) storeAdd(x, st, it, Math.floor(q * old.delivered * 0.5));
+      removeBuilding(x, old);
+      return planBuilding(x, st, tWall, false, mat) !== null;
+    }
+  }
+  return false;
 }
 
 /** labour on a site: progress limited by delivered materials */

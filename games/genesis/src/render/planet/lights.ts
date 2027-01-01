@@ -74,7 +74,7 @@ const SH_STRIP = !perfSwitch('shcolour', false);
  * and crowds are not drawn into cascades >= 2 (Renderer.perCascade). A kept tile is read with the matrix it was drawn
  * with, so the receivers sample exactly the old depth at the right place.
  */
-const SH_CACHE = perfSwitch('shcache', false);
+export const SH_CACHE = perfSwitch('shcache', false);
 const SH_CACHE_H = 100;
 const SH_CACHE_AGE = 6;
 const _corners: Vector3[] = Array.from({ length: 8 }, () => new Vector3());

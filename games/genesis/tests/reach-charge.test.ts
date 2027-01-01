@@ -15,7 +15,7 @@ test('reach: a new bound world starts with a pool; a power is charged its price,
   assert.equal(x.pool(), REACH.start);
   sim.drainEvents();
   let r = x.cast({ k: 'god.omen', kind: 'aurora', settlement: x.st.id });
-  if (!r.ok) r = x.cast({ k: 'life.cure', settlement: x.st.id });
+  if (!r.ok) r = x.cast({ k: 'life.breed', pos: x.at, radius: 400 });
   assert.ok(r.ok, r.msg);
   const first = REACH.start - x.pool();
   assert.ok(first > 0, 'a priced power was charged');
@@ -47,12 +47,13 @@ test('reach: out of reach, unaffordable and failed casts are refused in plain wo
   const x = ctx(sim);
   // two bands up: refused whatever the pool
   x.pool(5000);
-  let r = x.cast({ k: 'miracle.food', pos: x.at });
+  // (stage 1, 2026-12-22: Plenty and the Sigil of Rain are open from the start; The Grove and a sign stand where they stood)
+  let r = x.cast({ k: 'miracle.forest', pos: x.at });
   assert.equal(r.ok, false);
   assert.match(String(r.msg), /^Beyond your reach\. .* opens when you are Known: 30 follow, 0 now\.$/);
   assert.equal(x.pool(), 5000);
   // one band up: three times the price
-  r = x.cast({ k: 'miracle.water', pos: x.at });
+  r = x.cast({ k: 'place.sacred', pos: x.at });
   assert.ok(r.ok, r.msg);
   assert.equal(x.pool(), 5000 - 30);
   // not enough gathered: refused, nothing taken, no cooldown started
@@ -83,7 +84,7 @@ test('reach: the clock, the Hand, the answers and the very basic spells are free
   x.pool(0);
   const list = powers(sim);
   const free = new Set(list.filter((p) => p.free).map((p) => p.id));
-  for (const id of ['speed', 'save', 'load', 'grab', 'place', 'slap', 'stroke', 'possess-move', 'answer-prayer', 'tower-warn', 'vow-gentle', 'answer-mercy', 'rain', 'heal-person', 'plant', 'lightning', 'gift', 'ignite', 'extinguish']) assert.ok(free.has(id), `${id} is free`);
+  for (const id of ['speed', 'save', 'load', 'grab', 'place', 'slap', 'stroke', 'possess-move', 'answer-prayer', 'tower-warn', 'vow-gentle', 'answer-mercy', 'rain', 'heal-person', 'plant', 'lightning', 'gift', 'ignite', 'extinguish', ...REACH.freeBasics]) assert.ok(free.has(id), `${id} is free`);
   // the free list holds a small help, a small harm and a small wonder (a way to earn belief by each road)
   assert.ok(free.has('rain') && free.has('gift') && free.has('lightning') && free.has('ignite'));
   assert.equal(free.has('omen-rainbow'), false, 'the rainbow is a sign and is priced (owner 2026-11-16, third)');

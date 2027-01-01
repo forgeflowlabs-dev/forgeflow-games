@@ -8,6 +8,7 @@
 //     settlement step and saved with the settlement, so a loaded game sees exactly what the live one saw.
 //   * Transient indices (wheel, buckets, id maps) are rebuilt from saved state and queried in canonical (id) order.
 
+import type { Fight } from './battle.ts';
 import type { Content } from '../content.ts';
 import { AgentStore, type AgentStoreJson } from './agents.ts';
 import { TimeWheel } from '../core/timewheel.ts';
@@ -96,6 +97,8 @@ export interface Mission {
   path: number[];
   /** agent ids who finished their errand at the target */
   done: number[];
+  /** a battle under way at the target (people/battle.ts); absent: none */
+  fight?: Fight;
 }
 
 /** a polity: one or more settlements under one name (CONTRACT §8.6) */
@@ -320,6 +323,9 @@ export interface Settlement {
    * (people/politics.ts HistState; made the first time it is touched: histOf — absent in older saves)
    */
   hist?: import('./politics.ts').HistState;
+  /** the town's plan: its open place, ways, plots and wall ring (people/townplan.ts; drawn the first time it is asked
+   * for: planOf, absent in older saves) */
+  plan?: import('./townplan.ts').TownPlan;
 }
 
 /** fill the society fields of a settlement saved before they existed (and of fresh objects built elsewhere) */

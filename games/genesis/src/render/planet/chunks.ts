@@ -34,11 +34,13 @@ import {
   type PatchArrays, type PatchReply, type PatchRequest,
 } from './patchbuild.ts';
 import { capGap, shadowReach } from './shadowreach.ts';
+import { BED_PATH, BED_SLACK, type CullPass } from './shadowcull.ts';
 import { RING_N, ringFrame } from '../bufring.ts';
 import { perfSwitch } from '../perfswitch.ts';
 import { FREEZE, freezeLandTick } from '../freeze.ts';
 import { earlyGeo } from '../uploadsched.ts';
 import { registerPageWorker } from '../pagerelease.ts';
+import { SEA_HORIZON, SEA_STEP, SeaHorizon, disposeSeaGeometry, seaGeometry } from './seasheet.ts';
 
 export { PATCH_RES };
 import { TCACHE, tcInitPage } from './tcache.ts';
@@ -168,6 +170,10 @@ export class Patch {
   angRadius = 0;
   hMin = 0;
   hMax = 0;
+  /** (shadowcull.ts) the highest ground, lava on it included, WITHOUT the water level: what casts a shadow here */
+  castMax = 0;
+  /** the lowest ground of its dry cells (Infinity: all under water), and its lowest / highest water level (no water: Infinity / -Infinity) */
+  dryMin = 0; levMin = Infinity; levMax = -Infinity;
   hasWater = false;
   boundsVersion = -1;
   cells: Int32Array | null = null;
@@ -279,8 +285,9 @@ class PatchPage {
     const w = new BatchedMesh(PATCH_PAGE, 1, 1, material) as BatchedMesh & Record<string, unknown>;
     const src = this.mesh as unknown as Record<string, unknown>;
     w.geometry.dispose();
-    w.geometry = this.mesh.geometry;
-    w._geometryInfo = src._geometryInfo;
+    // (stage 1, seasheet.ts) the same vertex buffers under the sea sheet's own index: each slot's range is set per frame
+    w.geometry = SEA_STEP ? seaGeometry(this.mesh.geometry, PATCH_PAGE) : this.mesh.geometry;
+    w._geometryInfo = SEA_STEP ? [] : src._geometryInfo;
     w._maxVertexCount = src._maxVertexCount;
     w._maxIndexCount = src._maxIndexCount;
     w._geometryInitialized = true;
@@ -306,9 +313,24 @@ class PatchPage {
   addWaterSlot(k: number): void {
     const w = this.water;
     if (!w) return;
+    if (SEA_STEP) {
+      const own = (w as unknown as { _geometryInfo: object[] })._geometryInfo;
+      own[this.geomId[k]] = { ...(this.mesh as unknown as { _geometryInfo: object[] })._geometryInfo[this.geomId[k]], start: 0, count: 0 };
+    }
     this.wInst[k] = w.addInstance(this.geomId[k]);
     w.setVisibleAt(this.wInst[k], false);
     this.wvis[k] = 0;
+  }
+
+  /** (seasheet.ts) slot k's sheet draws `count` indices from `first` (slot 0's range of that lattice step) */
+  setSheet(k: number, first: number, count: number): void {
+    const w = this.water as unknown as { _geometryInfo: { start: number; count: number }[]; _visibilityChanged: boolean } | null;
+    const g = w?._geometryInfo[this.geomId[k]];
+    if (!w || !g) return;
+    const start = first + k * count;
+    if (g.start === start && g.count === count) return;
+    g.start = start; g.count = count;
+    w._visibilityChanged = true;
   }
 
   showWater(k: number, on: boolean): void {
@@ -331,6 +353,7 @@ class PatchPage {
     if (this.water) {
       const w = this.water as BatchedMesh & Record<string, unknown>;
       w.parent?.remove(w);
+      if (SEA_STEP) disposeSeaGeometry(w.geometry as BufferGeometry);
       w.geometry = new BufferGeometry();
       w._geometryInfo = [];
       w.dispose();
@@ -611,6 +634,9 @@ class PatchBatch {
     if (on) p.ensureWater(this.waterMat, `${p.mesh.name}-water`);
     p.showWater(s % PATCH_PAGE, on);
   }
+
+  /** (seasheet.ts) slot `s`'s index range in the sea sheet's index */
+  setSheet(s: number, first: number, count: number): void { this.pages[Math.floor(s / PATCH_PAGE)]?.setSheet(s % PATCH_PAGE, first, count); }
 
   /** any water sheet shown */
   get waterVisible(): boolean { for (const p of this.pages) if (p && p.wVisibleN > 0) return true; return false; }
@@ -918,6 +944,7 @@ export class ChunkLOD {
     const G = this.fields.grad;
     const lv = this.fields.lava ?? null;
     let lo = Infinity, hi = -Infinity, water = false, g2 = 0;
+    let cast = -Infinity, dry = Infinity, lvLo = Infinity, lvHi = -Infinity;
     for (let k = 0; k < cells.length; k++) {
       const c = cells[k];
       const h = s ? s[c] : 0;
@@ -926,6 +953,12 @@ export class ChunkLOD {
       if (h > hi) hi = h;
       // (a flow stands on the ground: its top bounds the patch too)
       if (lv && lv[c] > 0 && h + lv[c] > hi) hi = h + lv[c];
+      const top = lv && lv[c] > 0 ? h + lv[c] : h;
+      if (top > cast) cast = top;
+      // (a point between a wet and a dry cell mixes their levels: every cell's level counts)
+      if (wl[c] < lvLo) lvLo = wl[c];
+      if (wl[c] > lvHi) lvHi = wl[c];
+      if (!(wd[c] > 0.02) && h < dry) dry = h;
       if (wd[c] > 0.02 || wl[c] > h - 0.5) {
         water = true;
         if (wl[c] > hi) hi = wl[c];
@@ -940,6 +973,10 @@ export class ChunkLOD {
     p.hMin = lo - 2.5 - bulge;
     p.hMax = hi + 2.5 + bulge;
     p.hasWater = water;
+    p.castMax = cast + 2.5 + bulge;
+    p.dryMin = dry - 2.5 - bulge;
+    p.levMin = water ? lvLo : Infinity;
+    p.levMax = water ? lvHi : -Infinity;
     const rMid = this.radius + 0.5 * (p.hMin + p.hMax);
     const chord = 2 * Math.sin(p.angRadius / 2) * (this.radius + p.hMax);
     p.sphere.center.copy(p.centerDir).multiplyScalar(rMid);
@@ -1325,6 +1362,42 @@ export class ChunkLOD {
   }
 
   /**
+   * (stage 1, shadowcull.ts) The lowest ground (m relative to the radius) of a selected patch that the eye can SEE:
+   * its lowest ground, but no lower than the depth where the terrain shader itself stops shading the bed (DEEPBED:
+   * depth - 4 > 48 cos(angle of the eye to the vertical); the cosine taken at its largest over the patch). All of it
+   * counts with the camera under that water.
+   */
+  seenFloor(p: Patch, camBody: Vector3): number {
+    if (p.levMin === Infinity || p.levMin <= p.hMin || camBody.length() - this.radius < p.levMax + 2) return p.hMin;
+    const c = p.sphere.center;
+    const dx = camBody.x - c.x, dy = camBody.y - c.y, dz = camBody.z - c.z;
+    const d = Math.hypot(dx, dy, dz);
+    let cos = 1;
+    if (d > p.sphere.radius) {
+      const u = p.centerDir;
+      const a = Math.acos(Math.max(-1, Math.min(1, (dx * u.x + dy * u.y + dz * u.z) / d))) - Math.asin(p.sphere.radius / d) - p.angRadius;
+      cos = a > 0 ? Math.abs(Math.cos(a)) : 1;
+    }
+    return Math.max(p.hMin, Math.min(p.dryMin, p.levMin - BED_SLACK - BED_PATH * cos - 1));
+  }
+
+  /** seenFloor over the selected patches meeting a sphere whose view depth meets [near, far] (body frame); Infinity: none */
+  seenFloorNear(cx: number, cy: number, cz: number, r: number, camBody: Vector3, viewDirBody: Vector3, near: number, far: number): number {
+    let lo = Infinity;
+    for (const p of this.selected) {
+      if (p.hMin >= lo) continue;
+      const c = p.sphere.center, pr = p.sphere.radius;
+      const z = (c.x - camBody.x) * viewDirBody.x + (c.y - camBody.y) * viewDirBody.y + (c.z - camBody.z) * viewDirBody.z;
+      if (z + pr < near || z - pr > far) continue;
+      const rr = pr + r, dx = c.x - cx, dy = c.y - cy, dz = c.z - cz;
+      if (dx * dx + dy * dy + dz * dz > rr * rr) continue;
+      const f = this.seenFloor(p, camBody);
+      if (f < lo) lo = f;
+    }
+    return lo;
+  }
+
+  /**
    * Shadow cascade k (lights.ts perCascade): draw only the selected patches that can throw a shadow onto a pixel
    * reading this cascade. k < 0 restores every selected patch.
    *  - in the cascade's light box (the batch is drawn whole: three's per-object culling did this for separate meshes);
@@ -1337,7 +1410,7 @@ export class ChunkLOD {
    *    the part of its shadow beyond it in the far cascades.)
    */
   shadowCascade(k: number, camBody: Vector3, viewDirBody: Vector3, nearSplit: number, cascade?: Frustum, bodyToWorld?: Matrix4,
-    reach?: { cx: number; cy: number; cz: number; r: number; el0: number; floor: number; legacy?: boolean }): number {
+    reach?: { cx: number; cy: number; cz: number; r: number; el0: number; floor: number; legacy?: boolean; bed?: boolean; pass?: CullPass | null }): number {
     let drawn = 0;
     const margin = reach ? 4 + 0.02 * reach.r : 0;
     for (const p of this.selected) {
@@ -1348,7 +1421,9 @@ export class ChunkLOD {
       let run = Infinity;
       const c = p.sphere.center;
       if (reach && Number.isFinite(reach.floor)) {
-        const e = p.hMax - reach.floor;
+        // (bed: a sea bed's top is its ground, not the water over it; a patch wholly under the lowest ground that can be
+        // seen shades nothing seen)
+        const e = (reach.bed ? p.castMax : p.hMax) - reach.floor;
         const d0 = (Math.hypot(c.x - camBody.x, c.y - camBody.y, c.z - camBody.z) + p.sphere.radius) * 1.05;
         run = shadowReach(e, reach.el0, d0, this.radius, margin);
         if (Number.isFinite(run)) {
@@ -1361,7 +1436,14 @@ export class ChunkLOD {
         const depthMax = (c.x - camBody.x) * viewDirBody.x + (c.y - camBody.y) * viewDirBody.y + (c.z - camBody.z) * viewDirBody.z + p.sphere.radius;
         on = depthMax >= nearSplit - run;
       }
+      if (reach?.bed && Number.isFinite(reach.floor) && p.castMax <= reach.floor) on = false;
       if (on && cascade && bodyToWorld) on = cascade.intersectsSphere(_sphere.copy(p.sphere).applyMatrix4(bodyToWorld));
+      if (on && reach?.pass) {
+        // the ground alone (a sea patch's own sphere reaches from the bed to the waterline), swept along the light
+        const top = reach.bed ? p.castMax : p.hMax, half = 0.5 * (top - p.hMin), rm = this.radius + p.hMin + half;
+        const chord = 2 * Math.sin(p.angRadius / 2) * (this.radius + top);
+        on = reach.pass.test(p.centerDir.x * rm, p.centerDir.y * rm, p.centerDir.z * rm, Math.hypot(chord, half) + this.skirtDepth(p.level)) !== 0;
+      }
       tb.show(p.tSlot, on);
       if (on) drawn++;
     }
@@ -1374,6 +1456,10 @@ export class ChunkLOD {
     if (WATER_SHARE) this.tBatch[p.level]?.showWater(p.tSlot, on && water);
     else if (p.wSlot >= 0) this.wBatch[p.level]?.show(p.wSlot, on && water);
   }
+
+  // (stage 1, seasheet.ts) what the sea sheet's own lattice needs of a patch: its distance, its index range, leaving it out
+  sheetDistance(p: Patch, cam: Vector3, rc: number): number { return this.boundDistance(p, cam, rc); }
+  setSheet(p: Patch, first: number, count: number): void { this.tBatch[p.level]?.setSheet(p.tSlot, first, count); }
 
   /** draw counts of the batches (logical draws: one per non-empty level batch per pass) */
   batchStats(): { terrain: number; water: number } {

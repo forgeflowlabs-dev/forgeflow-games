@@ -80,6 +80,8 @@
     {"id": "war.ally", "kind": "war", "weight": 2, "text": ["{polity} took up arms against {other} for its ally, {ally}."]},
     {"id": "war.march", "kind": "war", "weight": 1, "text": ["{agent} led {count} warriors of {settlement} against {other}."]},
     {"id": "war.end", "kind": "war", "weight": 2, "text": ["The war between {polity} and {other} ended: {cause}."]},
+    {"id": "battle.begin", "kind": "war", "weight": 2, "text": ["Warriors of {settlement} stand before {other}. Its people go out to meet them."]},
+    {"id": "raid.begin", "kind": "war", "weight": 1, "text": ["Raiders from {settlement} come at {other}. Its people run to the edge of the houses."]},
     {"id": "battle.won", "kind": "war", "weight": 2, "text": ["Battle at {other}: the warriors of {settlement} won the day. {count} fell.", "The warriors of {settlement} broke the defenders of {other}. {count} lay dead."]},
     {"id": "battle.lost", "kind": "war", "weight": 2, "text": ["Battle at {other}: the warriors of {settlement} were thrown back. {count} fell.", "{other} stood firm against the warriors of {settlement}. {count} lay dead."]},
     {"id": "raid.won", "kind": "war", "weight": 1, "text": ["Raiders from {settlement} fell on {other} and carried off its stores. {count} died."]},

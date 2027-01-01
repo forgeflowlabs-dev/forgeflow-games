@@ -46,17 +46,17 @@ test('review 3: a people set down is priced by head count, and the founded start
 test('review 3: the cost law cannot make a bound power free; it only scales the Strict floor', () => {
   const sim = world();
   const x = ctx(sim);
-  assert.equal(price(sim, 'cure', { planet: x.p.id }).priceNow, 4);
+  assert.equal(price(sim, 'breed', { planet: x.p.id }).priceNow, 4);
   assert.ok(x.cast({ k: 'set', path: 'restraint.costScale', value: 0 }).ok);
-  assert.equal(price(sim, 'cure', { planet: x.p.id }).priceNow, 4);
-  assert.equal(price(sim, 'cure', { planet: x.p.id }).basePrice, 4);
+  assert.equal(price(sim, 'breed', { planet: x.p.id }).priceNow, 4);
+  assert.equal(price(sim, 'breed', { planet: x.p.id }).basePrice, 4);
   x.pool(0);
-  assert.equal(x.cast({ k: 'life.cure', settlement: x.st.id }).ok, false);
+  assert.equal(x.cast({ k: 'life.breed', pos: x.at, radius: 400 }).ok, false);
   // Strict: never less than the old cost x the law, never less than the price
   assert.ok(x.cast({ k: 'meta.reach', bound: true, strict: true }).ok);
-  assert.equal(price(sim, 'cure', { planet: x.p.id }).priceNow, 4);
+  assert.equal(price(sim, 'breed', { planet: x.p.id }).priceNow, 4);
   assert.ok(x.cast({ k: 'set', path: 'restraint.costScale', value: 1 }).ok);
-  assert.equal(price(sim, 'cure', { planet: x.p.id }).priceNow, 8);
+  assert.equal(price(sim, 'breed', { planet: x.p.id }).priceNow, 8);
 });
 
 test('review 3: the free plant rests after a cast and is priced by size; one tick of casts cannot fill a town', () => {

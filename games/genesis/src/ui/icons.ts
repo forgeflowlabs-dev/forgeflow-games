@@ -393,6 +393,7 @@ const ICONS: Record<string, string> = {
 ICONS['cat-signs'] = ICONS.sign;
 
 const CATEGORY_ICON: Record<string, string> = {
+  'Starting spells': 'spark',
   Shape: 'cat-shape', Water: 'cat-water', Sky: 'cat-sky', Life: 'cat-life', Peoples: 'cat-peoples', Ideas: 'cat-ideas', Fire: 'cat-fire',
   Disasters: 'cat-disasters', Hand: 'cat-hand', Signs: 'cat-signs', Worlds: 'cat-worlds', Time: 'cat-time', Laws: 'cat-laws',
 };

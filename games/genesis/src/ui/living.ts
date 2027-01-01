@@ -420,7 +420,8 @@ export interface GodDeps {
 export function reachBlock(rc: NonNullable<ReturnType<typeof reachCard>>): HTMLElement {
   return h('div', { class: 'gn-reach' },
     h('div', { class: 'gn-reach-stand', text: rc.stand }),
-    rc.next ? h('div', { class: 'gn-reach-next', text: rc.next }) : null,
+    rc.next ? h('div', { class: 'gn-reach-next', title: rc.talkTitle || undefined, text: rc.next }) : null,
+    rc.talk ? h('div', { class: `gn-reach-next gn-reach-talk${rc.talkOut ? ' gn-reach-talkout' : ''}`, title: rc.talkTitle || undefined, text: rc.talk }) : null,
     rc.cap > 0 ? h('div', { class: 'gn-reach-gauge', title: rc.gaugeTitle, role: 'img', aria: { label: rc.gaugeTitle } }, h('i', { style: `width:${rc.gauge}%` })) : null,
     rc.cap > 0 ? h('div', { class: 'gn-reach-cap', text: `${fmtNum(rc.pool)} of ${fmtNum(rc.cap)}` }) : null,
     h('div', { class: 'gn-reach-bars' },
@@ -536,7 +537,7 @@ export class GodPanel {
     const rv = this.deps.reach?.() ?? null;
     const rc = rv?.bound ? reachCard(rv) : null;
     this.put('regard', rc
-      ? `B|${rc.stand}|${rc.next}|${rc.gauge}|${rc.trust}|${rc.fear}|${rc.pool}|${rc.gaugeTitle}|${rc.trustTitle}|${rc.fearTitle}|${m ? METERS.map((k) => Math.round(m[k] * 100)).join(',') : '-'}`
+      ? `B|${rc.stand}|${rc.next}|${rc.talk}|${rc.gauge}|${rc.trust}|${rc.fear}|${rc.pool}|${rc.gaugeTitle}|${rc.trustTitle}|${rc.fearTitle}|${m ? METERS.map((k) => Math.round(m[k] * 100)).join(',') : '-'}`
       : `${r.toFixed(2)}|${m ? METERS.map((k) => Math.round(m[k] * 100)).join(',') : '-'}|${m?.towns ?? 0}|${Math.round(view.worship[0] ?? 0)}`, (el) => {
       if (rc) {
         // a bound world: the standing, the worship gauge and two bars that stand apart (no single line between them)

@@ -1025,7 +1025,8 @@
    },
    "tier": 0,
    "price": 0,
-   "free": true
+   "free": true,
+   "start": true
   },
   {
    "id": "flood",
@@ -1255,7 +1256,9 @@
     "radius": 400
    },
    "tier": 0,
-   "price": 3
+   "price": 0,
+   "free": true,
+   "start": true
   },
   {
    "id": "river",
@@ -1354,8 +1357,9 @@
    "cost": 10,
    "cooldown": 60,
    "sigil": "drop",
-   "tier": 1,
-   "price": 10
+   "tier": 0,
+   "price": 10,
+   "start": true
   },
   {
    "id": "weather-thunderstorm",
@@ -1378,7 +1382,7 @@
      "type": "number",
      "min": 1,
      "max": 20000,
-     "default": 700,
+     "default": 500,
      "desc": "radius in metres",
      "unit": "m",
      "target": "region"
@@ -1415,7 +1419,9 @@
     "radius": 900
    },
    "tier": 0,
-   "price": 3
+   "price": 0,
+   "free": true,
+   "start": true
   },
   {
    "id": "weather-snow",
@@ -1561,7 +1567,7 @@
      "type": "number",
      "min": 1,
      "max": 20000,
-     "default": 700,
+     "default": 500,
      "desc": "radius in metres",
      "unit": "m",
      "target": "region"
@@ -1597,7 +1603,9 @@
     "radius": 900
    },
    "tier": 0,
-   "price": 3
+   "price": 0,
+   "free": true,
+   "start": true
   },
   {
    "id": "weather-fog",
@@ -1980,7 +1988,7 @@
      "type": "number",
      "min": 1,
      "max": 20000,
-     "default": 700,
+     "default": 500,
      "desc": "radius in metres",
      "unit": "m",
      "target": "region"
@@ -2018,7 +2026,9 @@
     "radius": 900
    },
    "tier": 0,
-   "price": 3
+   "price": 0,
+   "free": true,
+   "start": true
   },
   {
    "id": "weather-aurora-storm",
@@ -2280,7 +2290,7 @@
      "type": "number",
      "min": 1,
      "max": 20000,
-     "default": 1500,
+     "default": 600,
      "desc": "radius in metres",
      "unit": "m",
      "target": "region"
@@ -2307,7 +2317,9 @@
     "radius": 900
    },
    "tier": 0,
-   "price": 3
+   "price": 0,
+   "free": true,
+   "start": true
   },
   {
    "id": "world-weather",
@@ -2421,8 +2433,9 @@
    "cost": 15,
    "cooldown": 90,
    "sigil": "anvil",
-   "tier": 2,
-   "price": 15
+   "tier": 0,
+   "price": 15,
+   "start": true
   },
   {
    "id": "lightning",
@@ -2470,7 +2483,8 @@
    "sigil": "fork",
    "tier": 0,
    "price": 0,
-   "free": true
+   "free": true,
+   "start": true
   },
   {
    "id": "calm",
@@ -3596,7 +3610,8 @@
    },
    "tier": 0,
    "price": 0,
-   "free": true
+   "free": true,
+   "start": true
   },
   {
    "id": "forest",
@@ -3649,7 +3664,9 @@
     "radius": 600
    },
    "tier": 0,
-   "price": 4
+   "price": 0,
+   "free": true,
+   "start": true
   },
   {
    "id": "forest-miracle",
@@ -3788,7 +3805,9 @@
     "radius": 400
    },
    "tier": 0,
-   "price": 3
+   "price": 0,
+   "free": true,
+   "start": true
   },
   {
    "id": "invent-animal",
@@ -4097,8 +4116,9 @@
    "cost": 20,
    "cooldown": 120,
    "sigil": "knot",
-   "tier": 2,
-   "price": 20
+   "tier": 0,
+   "price": 20,
+   "start": true
   },
   {
    "id": "food-miracle",
@@ -4146,8 +4166,9 @@
    "cost": 15,
    "cooldown": 90,
    "sigil": "basket",
-   "tier": 2,
-   "price": 15
+   "tier": 0,
+   "price": 15,
+   "start": true
   },
   {
    "id": "fertility",
@@ -4594,7 +4615,8 @@
    "cost": 3,
    "tier": 0,
    "price": 0,
-   "free": true
+   "free": true,
+   "start": true
   },
   {
    "id": "disciple",
@@ -4907,7 +4929,8 @@
    "cost": 5,
    "tier": 0,
    "price": 0,
-   "free": true
+   "free": true,
+   "start": true
   },
   {
    "id": "wood-miracle",
@@ -4953,8 +4976,9 @@
    "cost": 8,
    "cooldown": 48,
    "sigil": "log",
-   "tier": 1,
-   "price": 8
+   "tier": 0,
+   "price": 8,
+   "start": true
   },
   {
    "id": "split",
@@ -5816,7 +5840,8 @@
    },
    "tier": 0,
    "price": 0,
-   "free": true
+   "free": true,
+   "start": true
   },
   {
    "id": "extinguish",
@@ -5858,7 +5883,8 @@
    },
    "tier": 0,
    "price": 0,
-   "free": true
+   "free": true,
+   "start": true
   },
   {
    "id": "fire-miracle",
@@ -5904,8 +5930,9 @@
    "cost": 8,
    "cooldown": 48,
    "sigil": "flame",
-   "tier": 1,
-   "price": 8
+   "tier": 0,
+   "price": 8,
+   "start": true
   },
   {
    "id": "fireball",
@@ -9836,7 +9863,9 @@
     "radius": 500
    },
    "tier": 0,
-   "price": 4
+   "price": 0,
+   "free": true,
+   "start": true
   },
   {
    "id": "tame",

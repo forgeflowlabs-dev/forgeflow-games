@@ -18,6 +18,7 @@ import { SettlementFlag } from '../types.ts';
 import { musicOf, styleVariant } from './culture.ts';
 import { atWar, enemiesOf, polityName } from './war.ts';
 import { hasMarket } from './economy.ts';
+import { TASK } from './defs.ts';
 import { landFlags2 } from './land.ts';
 import { livelihoodOf } from './ledger.ts';
 import { historyView } from './eras.ts';
@@ -63,7 +64,8 @@ export function agentBlock(u: Universe, p: Planet): MoverBlock {
     // moving without a segment means idle: show the work anim only while working
     out.anim[i] = A.flags[s] & AgentFlag.sleepingIndoors ? AnimState.sleep : A.anim[s];
     out.phase[i] = (hash32(A.id[s], 0xa41) >>> 8) / 16777216;
-    out.flags[i] = A.flags[s];
+    // (at a battle every fighter has a weapon in hand — people/battle.ts; the crowds draw the era's: AgentFlag.armed)
+    out.flags[i] = A.task[s] === TASK.fight ? A.flags[s] | AgentFlag.armed : A.flags[s];
     flags2[i] = landFlags2(x, s);
     // afloat: `carry` is the boat they ride (types.ts AgentFlag.boat; the client draws raft / boat / sail from it)
     const carried = A.flags[s] & AgentFlag.boat && A.boat[s] >= 0 ? A.boat[s] : A.carryItem(s);

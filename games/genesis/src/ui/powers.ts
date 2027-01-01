@@ -72,7 +72,12 @@ export interface Power {
   readyIn?: number;
   freeDeed?: boolean;
   strict?: boolean;
+  /** one of the starting spells (powers.json `start`): shown first, together, in a world whose god is bound by belief */
+  start?: boolean;
 }
+
+/** the group the starting spells are shown under, before every category (wheel and palette) */
+export const STARTING = 'Starting spells';
 
 /** radial / palette order of categories (CONTRACT §16.3, + Laws) */
 // (LIVING.md §3.5 / §7 H4: the creature is gone; its place on the radial is the Signs — prophets, omens, sacred places, answered prayers)
@@ -114,6 +119,7 @@ function normalizePower(raw: Record<string, unknown>): Power {
     synonyms: Array.isArray(raw.synonyms) ? (raw.synonyms as string[]) : [], desc: String(raw.desc ?? ''),
     cost: typeof raw.cost === 'number' ? raw.cost : undefined, cooldown: typeof raw.cooldown === 'number' ? raw.cooldown : undefined,
     minWrath: typeof raw.minWrath === 'number' && Number.isFinite(raw.minWrath) ? raw.minWrath : undefined,
+    ...(raw.start === true ? { start: true } : {}),
     ...reachFields(raw),
   };
 }
@@ -442,6 +448,23 @@ export class PowerBook {
   }
 
   get(id: string): Power | undefined { return this.byId.get(id); }
+
+  /**
+   * The starting spells, in the order a new god meets them: the free ones first (powers.json order within), then the ones
+   * that cost worship, the cheapest first. Empty in an unbound world (there every power is open, and nothing starts).
+   */
+  starting(): Power[] {
+    if (!this.reach.bound) return [];
+    return this.list.map((p, i) => ({ p, i })).filter((q) => q.p.start)
+      .sort((a, b) => Number(!a.p.free) - Number(!b.p.free) || (a.p.price ?? 0) - (b.p.price ?? 0) || a.p.ring - b.p.ring || a.i - b.i).map((q) => q.p);
+  }
+
+  /** a category's powers for the wheel: what can be cast now before what still waits for a higher standing */
+  ordered(cat: string): Power[] {
+    if (cat === STARTING) return this.starting();
+    const l = this.byCategory.get(cat) ?? [];
+    return l.some((p) => p.locked === true) ? [...l.filter((p) => p.locked !== true), ...l.filter((p) => p.locked === true)] : l;
+  }
 
   /** categories that have powers, in radial order (mods may add their own at the end) */
   categories(): string[] {

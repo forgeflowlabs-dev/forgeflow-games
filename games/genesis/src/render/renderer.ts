@@ -21,10 +21,13 @@ import { triStats } from './tristats.ts';
 import { OVERDRAW, VZPRE, ZPRE, ZPRE_LAYER, overdrawPatch } from './overdraw.ts';
 import { ensureTNoise } from './planet/noisetex.ts';
 import { syncPlanetVisuals } from './planet/planetsync.ts';
-import { SunShadows } from './planet/lights.ts';
+import { SH_CACHE, SunShadows } from './planet/lights.ts';
+import { DEEPBED } from './planet/terrainmat.ts';
+import { WSPILL } from './planet/terrainvert.glsl.ts';
 import { makeWaterSceneUniforms } from './planet/ocean.ts';
 import { PATCH_RES } from './planet/chunks.ts';
 import { capGap, shadowReach } from './planet/shadowreach.ts';
+import { CullPass, cascadePass, slabSlack } from './planet/shadowcull.ts';
 import { AtmospherePass } from './sky/atmosphere.ts';
 import { CloudPass, type CloudStorm } from './sky/clouds.ts';
 import { BASE_PACK } from '../data/index.ts';
@@ -160,6 +163,9 @@ const _sunView = new Vector3();
 const DEV_Q = (() => { try { return new URLSearchParams(globalThis.location?.search ?? ''); } catch { return new URLSearchParams(); } })();
 /** PERF F11 shadow-reach culling of terrain / building casters (?reach=0: the margin rule before it, for A/B shots) */
 const REACH_CULL = perfSwitch('reach');
+/** stage 1 (planet/shadowcull.ts): `?bedcast=0` = the sea bed casts and is shaded however deep it lies; `?shcull=0` =
+ *  no test of a caster's swept shadow against the slab of view depths that reads the cascade */
+const BED_CAST = perfSwitch('bedcast'), SH_SLAB = perfSwitch('shcull');
 const BUILD_MS = DEV_Q.has('buildms') ? Number(DEV_Q.get('buildms')) || 0 : 6;
 const WARM_UP = DEV_Q.get('warm') !== '0';
 const SKIP_COPY = DEV_Q.get('skipcopy') !== '0';
@@ -978,6 +984,10 @@ export class Renderer {
   private readonly cullView = new Vector3();
   private readonly hiddenSmall: { visible: boolean }[] = [];
   private readonly cascadeF = new Frustum();
+  /** (stage 1) one cascade's half-spaces for every caster test of the pass; the switches can be turned at run time (the
+   * pixel proof compares both in one page) */
+  private readonly cullPass = new CullPass();
+  readonly landCull = { bed: BED_CAST, slab: SH_SLAB };
   private shadowCull(vis: PlanetVisual, sunEl: number): void {
     this.cullVis = vis;
     // terrain throws its shadows over about (relief ÷ tan elevation) — for ~40 m of relief, ~50 m at mid-morning, a few
@@ -1007,14 +1017,21 @@ export class Renderer {
       _cc.copy(sh.centers[k]).applyMatrix4(_m4c.copy(vis.group.matrixWorld).invert());
       const r = sh.radii[k];
       const nearSplit = k >= 1 ? sh.splits[k - 1] : 0;
-      const floor = vis.lod.groundFloorNear(_cc.x, _cc.y, _cc.z, r, vis.camBody, this.cullView, nearSplit);
+      const LC = this.landCull, bed = LC.bed && DEEPBED && !WSPILL && this.debugView === 0;
+      // (the slab of view depths that reads this cascade, let out by the filter's kernel and a camera step)
+      const slack = slabSlack(sh.texel[k], sh.splits[k]), slabNear = nearSplit - slack, slabFar = sh.splits[k] + slack;
+      const floor = bed ? vis.lod.seenFloorNear(_cc.x, _cc.y, _cc.z, r, vis.camBody, this.cullView, slabNear, slabFar)
+        : vis.lod.groundFloorNear(_cc.x, _cc.y, _cc.z, r, vis.camBody, this.cullView, nearSplit);
+      const pass = LC.slab && !SH_CACHE ? cascadePass(this.cullPass, vis.uniforms.uSunDirBody.value as Vector3, this.cullView, vis.camBody, _cc, r,
+        Number.isFinite(floor) ? vis.pv.params.radius + floor : -Infinity, slabNear, slabFar, sh.cascadeFrustum(k, this.cascadeF), vis.group.matrixWorld, sh.texel[k]) : null;
       const el0 = Math.asin(Math.max(-1, Math.min(1, this.cullSinEl)));
-      const reach = { cx: _cc.x, cy: _cc.y, cz: _cc.z, r, el0, floor };
+      const reach = { cx: _cc.x, cy: _cc.y, cz: _cc.z, r, el0, floor, bed, pass };
       vis.lod.shadowCascade(k, vis.camBody, this.cullView, nearSplit, sh.cascadeFrustum(k, this.cascadeF), vis.group.matrixWorld, reach);
       if (Number.isFinite(floor)) {
         const R = vis.pv.params.radius, cam = vis.camBody, vd = this.cullView, margin = 4 + 0.02 * r;
         const cl = Math.hypot(_cc.x, _cc.y, _cc.z);
         vis.life.buildings.shadowCascade((x, y, z, br) => {
+          if (pass && pass.test(x, y, z, br) === 0) return false;
           const d = Math.hypot(x, y, z);
           const e = d + br - (R + floor);
           const d0 = (Math.hypot(x - cam.x, y - cam.y, z - cam.z) + br) * 1.05;

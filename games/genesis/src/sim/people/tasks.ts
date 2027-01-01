@@ -26,6 +26,7 @@ import { vars, settlementRef } from './util.ts';
 // SIM perf push 3 — the peoples' time-lapse (stretched tasks, batched walks: perf/plapse.ts)
 import { batch, batchHops, ctxOf, goalCellOf, legOf, mergeArrival, storeIn, stretchFor, wearOf, workTicks } from '../perf/plapse.ts';
 import { FIRE_BURN, FIRE_HERE, FLEE_SPRINT, heat } from './danger.ts';
+import { fightAnim, fightFace, fightPace } from './battle.ts';
 
 const _path: number[] = [];
 /** the longest a walker goes without waking (ticks): longer legs are walked in parts */
@@ -221,7 +222,7 @@ export function nextSegment(x: PCtx, s: number): void {
   const age = A.flags[s] & AgentFlag.child ? 0.75 : A.flags[s] & AgentFlag.elder ? 0.7 : 1;
   // running for their lives: a flight from fire is a sprint (people/danger.ts FLEE_SPRINT; a fire front outruns a walk)
   // (LIVING RELATIONSHIP: out of a disaster's reach and in out of a storm, people hurry — people/shelter.ts)
-  const sprint = A.task[s] === TASK.flee ? FLEE_SPRINT : A.task[s] === TASK.evacuate || A.task[s] === TASK.shelter ? 2 : 1;
+  const sprint = A.task[s] === TASK.flee ? FLEE_SPRINT : A.task[s] === TASK.evacuate || A.task[s] === TASK.shelter ? 2 : A.task[s] === TASK.fight ? fightPace(A.tData[s]) : 1;
   const speed = sp.speed * speedEffect(x, A.settlement[s]) * sprint, ageF = age * (0.45 + 0.55 * A.health[s]);
   const v = walkSpeed(p, to, speed, ageF) / k;
   let dur = Math.max(1, Math.round(d / Math.max(0.01, v)));
@@ -262,7 +263,7 @@ export function nextSegment(x: PCtx, s: number): void {
     // (PUNCH P22) a fisher of a town back on land leaves the boat at the shore (fishing.ts fishTask: only a fishing
     // trip puts a settled person in a boat; a mission's crew and a band keep theirs)
     if (afloat && !onWater && A.task[s] !== TASK.fish && !A.mission[s] && !x.ps.settlement(A.settlement[s])?.band) A.boat[s] = -1;
-    A.anim[s] = A.task[s] === TASK.flee ? AnimState.flee : A.task[s] === TASK.evacuate || A.task[s] === TASK.shelter ? AnimState.run : onWater ? AnimState.swim : sp.fly ? AnimState.fly : A.carryItem(s) >= 0 ? AnimState.carry : AnimState.walk;
+    A.anim[s] = A.task[s] === TASK.flee ? AnimState.flee : A.task[s] === TASK.evacuate || A.task[s] === TASK.shelter || (sprint >= 2 && A.task[s] === TASK.fight) ? AnimState.run : onWater ? AnimState.swim : sp.fly ? AnimState.fly : A.carryItem(s) >= 0 ? AnimState.carry : AnimState.walk;
     // (LIVING LAND: a hunter home with the kill shoulders the game)
     if (A.anim[s] === AnimState.carry && A.carryItem(s) === itemIdx(x, 'meat')) A.anim[s] = AnimState.carryGame;
   }
@@ -374,6 +375,8 @@ function beginWork(x: PCtx, s: number, at = x.tick): void {
   if (A.task[s] === TASK.gather && A.tData[s] === 4) A.anim[s] = A.id[s] & 1 ? AnimState.pray : AnimState.lookUp;
   // (ARC §3.2: throwing at the storm, else fists and curses by turns)
   if (A.task[s] === TASK.defy) A.anim[s] = A.tData[s] === 2 ? AnimState.hurl : A.id[s] & 1 ? AnimState.curse : AnimState.fist;
+  // (a battle: each at their part in it, turned to the enemy — people/battle.ts)
+  if (A.task[s] === TASK.fight) { A.anim[s] = fightAnim(A.tData[s], A.id[s]); const h = fightFace(x, s); if (h !== null) A.heading[s] = h; }
   if (at === x.tick) syncCell(x, s);
   // under a roof: sleeping at home, warming up inside
   const k = A.task[s];

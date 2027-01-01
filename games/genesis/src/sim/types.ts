@@ -329,7 +329,7 @@ export interface BuildingBlock {
   damage: Float32Array;
 }
 
-export const BuildingFlag = { burning: 1, ruined: 2, abandoned: 4, sacred: 8, walled: 16, occupied: 32, working: 64, lit: 128 } as const;
+export const BuildingFlag = { burning: 1, ruined: 2, abandoned: 4, sacred: 8, walled: 16, occupied: 32, working: 64, lit: 128, /** a wall piece that is the ring's gate (people/townwall.ts) */ gate: 256 } as const;
 
 export interface SettlementView {
   id: number;

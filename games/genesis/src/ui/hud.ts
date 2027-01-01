@@ -528,7 +528,7 @@ export class Hud {
       this.lastTier = this.reach.tier;
     } else this.lastTier = -1;
     const rivals = this.gods.filter((g) => g.id !== 0 && g.alive !== false && (view.worship[g.id] ?? g.worship ?? 0) > 0.5);
-    const key = `${Math.round(w)}|${r.toFixed(2)}|${m ? METERS.map((k) => Math.round(m[k] * 100)).join(',') : '-'}|${prayers.length}:${prayers[0]?.settlement ?? ''}|${wrath.toFixed(2)}|${rivals.map((g) => `${g.id}:${Math.round(view.worship[g.id] ?? 0)}`).join(',')}|${view.restraint}|${rc ? `${rc.stand}|${rc.next}|${rc.gauge}|${rc.trust}|${rc.fear}|${rc.pool}|${rc.gaugeTitle}|${rc.trustTitle}|${rc.fearTitle}` : ''}|${this.reachHint && rc ? 'H' : ''}|${now - this.spentAt < 2500 ? Math.round(this.spent) : 0}`;
+    const key = `${Math.round(w)}|${r.toFixed(2)}|${m ? METERS.map((k) => Math.round(m[k] * 100)).join(',') : '-'}|${prayers.length}:${prayers[0]?.settlement ?? ''}|${wrath.toFixed(2)}|${rivals.map((g) => `${g.id}:${Math.round(view.worship[g.id] ?? 0)}`).join(',')}|${view.restraint}|${rc ? `${rc.stand}|${rc.next}|${rc.talk}|${rc.gauge}|${rc.trust}|${rc.fear}|${rc.pool}|${rc.gaugeTitle}|${rc.trustTitle}|${rc.fearTitle}` : ''}|${this.reachHint && rc ? 'H' : ''}|${now - this.spentAt < 2500 ? Math.round(this.spent) : 0}`;
     if (key === this.faithKey) return;
     this.faithKey = key;
     this.faith.hidden = !m && w < 0.5 && !rc;

@@ -13,6 +13,7 @@ import { makeCtx, type PCtx } from './ctx.ts';
 import { eraKnowledge } from '../recipes/recipes.ts';
 import { createBand, found, reachable, searchSite, siteScore, assignRoles, chooseCrop, seasonTemps } from './settlement.ts';
 import { planBuilding, canBuild } from './buildings.ts';
+import { planOf, wearWays } from './townplan.ts';
 import { learn, refreshLibrary } from './knowledge.ts';
 import { worldSalt } from './lifecycle.ts';
 import { storeAdd } from './store.ts';
@@ -203,7 +204,7 @@ function distributeKnowledge(x: PCtx, st: Settlement, all: number[]): void {
 
 const SHELTERS = ['house', 'longhouse', 'hive-mound', 'igloo', 'hut'];
 const WORKPLACES = ['hearth', 'granary', 'store-pit', 'kiln', 'furnace', 'forge', 'oven', 'workshop', 'pen', 'well', 'shrine', 'temple', 'library',
-  'school', 'market', 'dock', 'mill', 'observatory', 'mine', 'wall', 'tower', 'shipyard', 'lighthouse', 'aqueduct', 'factory', 'lab', 'powerplant',
+  'school', 'market', 'dock', 'mill', 'observatory', 'mine', 'tower', 'shipyard', 'lighthouse', 'aqueduct', 'factory', 'lab', 'powerplant',
   'refinery', 'radio-mast', 'blast-furnace', 'launchpad'];
 
 /** settle at once with what an established people of this era has standing */
@@ -243,9 +244,13 @@ function establish(x: PCtx, st: Settlement, cell: number, era: number, size: str
     if (def.cost >= 20 && big === 0) continue;
     if ((id === 'dock' || id === 'shipyard' || id === 'lighthouse') && !(st.res && st.res.fish.length)) continue;
     if (id === 'store-pit' && canBuild(x, st, x.c.buildings.idx('granary'))) continue;
-    const n = id === 'wall' ? 6 + big * 4 : id === 'granary' || id === 'workshop' ? 1 + big : 1;
+    const n = id === 'granary' || id === 'workshop' ? 1 + big : 1;
     for (let i = 0; i < n; i++) planBuilding(x, st, t, true);
   }
+  // (stage 1 TOWN) the wall last, one closed ring round what stands; and the ways worn by the years they have lived here
+  const wall = x.c.buildings.idx('wall');
+  if (wall >= 0 && canBuild(x, st, wall)) for (let i = 0; i < 200; i++) if (!planBuilding(x, st, wall, true)) break;
+  wearWays(x, st, planOf(x, st), true);
   // fields of the domestic crop
   const ag = x.rt.byId.get('agriculture');
   if (ag !== undefined && st.library.includes(ag)) {
