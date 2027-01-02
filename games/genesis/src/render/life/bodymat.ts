@@ -1131,7 +1131,7 @@ const FRAG_SURFACE = /* glsl */ `
     else if (part == 21) alb = (t2 || t3) ? trouserC : skinC;
     else if (part == 22) alb = t0 ? skinC : t3 ? coatC : vColA;
     else if (part == 23) alb = t3 ? coatC : skinC;
-    else if (part == 24) alb = (st & 32768) != 0 ? mix(dyeOf(st), vec3(0.55, 0.52, 0.46), 0.18) : (st & 3) != 0 ? vColC : skinC;
+    else if (part == 24) alb = (st & 32768) != 0 ? mix(dyeOf(st) * 0.5, vec3(0.3, 0.25, 0.18), 0.3) : (st & 3) != 0 ? vColC : skinC;
     else alb = vec3(0.58, 0.55, 0.48);
     bRough = 0.88;
     clothK = part == 24 || (part == 21 && !(t2 || t3)) || (part == 23 && !t3) ? 0.0 : 1.0;
@@ -1157,7 +1157,7 @@ const FRAG_SURFACE = /* glsl */ `
   }
   else if (part == 28) {
     // a headscarf: the culture's accent dye a little sun-faded (or linen), soft folds gathered toward the knot
-    alb = mix(dyeOf(st), vec3(0.55, 0.52, 0.46), 0.18) * (0.88 + 0.16 * fbm3(vLocal * 26.0));
+    alb = mix(dyeOf(st) * 0.5, vec3(0.3, 0.25, 0.18), 0.3) * (0.88 + 0.16 * fbm3(vLocal * 26.0));
     bRough = 0.9; clothK = 1.0;
     bumpH = 0.0025 * sin(atan(vLocal.x, vLocal.z) * 9.0 + vLocal.y * 40.0 + 1.5 * snoise(vLocal * 20.0)); bumpK = detail;
   }
