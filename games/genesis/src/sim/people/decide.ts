@@ -1382,6 +1382,7 @@ function planFollow(x: PCtx, s: number, st: Settlement): TaskSpec | null {
   opts.maxExpand = 2500;
   const tc = x.p.cellAt(target);
   findPath(x.p, A.cell[s], tc, opts, _route);
+  if (!_route.length && opts.swim === 0) { opts.maxExpand = 6000; findPath(x.p, A.cell[s], tc, opts, _route); }
   if (_route.length) {
     const c = _route[0];
     return { kind: TASK.follow, goal: c === tc ? spotNear(x, s, target, 4 + hashFloat(A.id[s], 9) * 10) : spot(x, s, c, 73), goalCell: c, work: 20 };
@@ -1392,6 +1393,13 @@ function planFollow(x: PCtx, s: number, st: Settlement): TaskSpec | null {
   const l = Math.hypot(out[0], out[1], out[2]);
   out[0] /= l; out[1] /= l; out[2] /= l;
   const c = x.p.cellAt(out);
+  // (stage 1: no way on foot and deep water before them: a band that set out from a babel town for a site beyond a lake
+  // swam straight at it, slept on the way in 95 m of water, and nine died of thirst. They wait on the bank, and the
+  // leader gives the place up — settlement.ts bandStep)
+  if (opts.swim === 0 && x.p.f.water[c] > 0.6 && x.p.f.water[A.cell[s]] <= 0.6) {
+    if (st.band && st.leader === A.id[s]) st.recent.noWay = x.tick;
+    return { kind: TASK.follow, goal: null, goalCell: A.cell[s], work: 40 };
+  }
   return { kind: TASK.follow, goal: spot(x, s, c, 73), goalCell: c, work: 20 };
 }
 

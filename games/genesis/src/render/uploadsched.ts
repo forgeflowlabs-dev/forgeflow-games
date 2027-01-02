@@ -55,6 +55,8 @@ export function setUploadGL(g: WebGL2RenderingContext | null): void { gl = g; }
 
 /** attributes three has not uploaded yet whose array is mostly empty, by their array (earlyGeo) */
 const fresh = new WeakMap<object, BufferAttribute>();
+/** GL buffers deleted since (watchFresh) */
+const gone = new WeakSet<object>();
 let freshGl: WebGL2RenderingContext | null = null;
 /**
  * (stage 1, lane fps-water, `?freshrange=0`) a new ground page holds 16 patches and is drawn with one or two in it: three's
@@ -64,6 +66,12 @@ let freshGl: WebGL2RenderingContext | null = null;
 function watchFresh(g: WebGL2RenderingContext): void {
   if (freshGl === g || typeof g.bufferData !== 'function') return;
   freshGl = g;
+  // (lane life: a world replaced by a loaded one disposes its geometry while changes to it still wait here; the flush
+  // then bound the deleted buffer — and an attribute drawn again later kept sending its changes to it)
+  if (typeof g.deleteBuffer === 'function') {
+    const del = g.deleteBuffer.bind(g);
+    (g as unknown as { deleteBuffer: unknown }).deleteBuffer = (b: WebGLBuffer | null): void => { if (b) gone.add(b); del(b); };
+  }
   const make = g.bufferData.bind(g) as (t: number, d: unknown, u: number) => void;
   (g as unknown as { bufferData: unknown }).bufferData = (t: number, d: unknown, u: number, ...rest: unknown[]): void => {
     const a = d !== null && typeof d === 'object' ? fresh.get(d) : undefined;
@@ -222,7 +230,7 @@ export function flushUploads(r: WebGLRenderer): void {
   if (!UPSCHED) return;
   if (!gl) gl = r.getContext() as WebGL2RenderingContext;
   live = true;
-  if (FRESH_RANGE && gl) watchFresh(gl);
+  if (gl) watchFresh(gl);
   if (attrs.size && gl) {
     const g = gl;
     for (const a of attrs) {
@@ -238,6 +246,8 @@ export function flushUploads(r: WebGLRenderer): void {
         a.clearUpdateRanges();
         late.delete(a); lateWhole.delete(a); lateRanged.delete(a);
       }
+      // (its buffer is gone: three makes and fills a new one if it is ever drawn again)
+      if (b && gone.has(b)) { bufOf.delete(a); if (r0) r0.length = 0; (a as unknown as { version: number }).version++; continue; }
       if (!b || !r0) { (a as unknown as { version: number }).version++; continue; }
       const first = isIdx.has(a) && indexChecked === false;
       if (first) { indexChecked = true; while (g.getError() !== g.NO_ERROR) { /* clear */ } }

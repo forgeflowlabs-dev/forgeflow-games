@@ -613,6 +613,8 @@ function bandStep(x: PCtx, st: Settlement, hour: number): void {
     waterReach(x, st, here, 3 * DAY_WALK);
     lost = reachCost(x, tc) === Infinity;
   }
+  // (stage 1: nor is a site walked to that the leader found no way to but through deep water — decide.ts planFollow)
+  if (st.recent.noWay !== undefined) { lost = true; delete st.recent.noWay; }
   // (SIMFIX 2) a band walking a bearing that has found water to drink (its camp water, bandWater) away from the bearing
   // holds there: the water becomes its next mark, and the band gathers at it before it judges the land again — a seed-16
   // dust bowl band's leader drank at the bowl's edge 1.5 km out, then walked back toward its bearing 470 m from the

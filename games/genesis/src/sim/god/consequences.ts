@@ -166,7 +166,7 @@ export const USE: Record<string, Use> = {
   'introduce-crop': { now: { need: { curiosity: 0.1, rest: -0.06 }, give: { 'wild-grain': 0.5 } }, h: 72, hour: { need: { food: 0.004 } }, line: 'A new crop stands at {town}. They taste it, and keep some back for seed.' },
   'introduce-disease': { now: { need: { safety: -0.2, rest: -0.12 } }, h: 72, hour: { need: { rest: -0.006 } } },
   'introduce-people': { now: { need: { belonging: 0.1, curiosity: 0.15, safety: -0.08 }, food: 0.05 }, h: 48, hour: { need: { curiosity: 0.004 } }, line: 'Newcomers sit by the fires of {town}. There are more hands, and more to feed.' },
-  'invent-thing': { now: { need: { curiosity: 0.25 }, give: { cordage: 0.2 } }, h: 72, hour: { need: { curiosity: 0.006 } }, line: 'At {town} they have made the first of a thing nobody had seen.' },
+  'invent-thing': { now: { need: { curiosity: 0.25 }, give: { cordage: 0.45 } }, h: 72, hour: { need: { curiosity: 0.006 } }, line: 'At {town} they have made the first of a thing nobody had seen.' },
   'invent-idea': { now: { need: { curiosity: 0.25, belonging: 0.12 } }, h: 72, hour: { need: { belonging: 0.005 } }, line: 'A thought nobody had before goes from fire to fire at {town}.' },
   withdraw: { now: { need: { belonging: -0.1, safety: -0.12 }, fear: 0.03 }, h: 48, hour: { need: { safety: -0.005 } }, line: 'Something is gone from {town}, and each thinks the other took it.' },
   'teach-miracle': { now: { need: { curiosity: 0.3, belonging: 0.1 } }, h: 72, hour: { need: { curiosity: 0.008 } }, line: 'They see how it is done at {town}, all of them at once.' },

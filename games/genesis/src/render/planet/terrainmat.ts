@@ -1375,6 +1375,9 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
   float wetFloor = mix(0.18, 0.35, clamp(soil * 2.0 + vegTotal, 0.0, 1.0));
   float film = smoothstep(-0.25, 0.45, snoise(P * 0.21 + warpV * 1.3) - bump * 0.6);
   wetFloor = mix(0.5, wetFloor, film);
+  // (wet sand is dark first and shiny second: under a clear sky the mirror sheen alone undid the darkening)
+  wetFloor = mix(wetFloor, 0.45, beachWet);
+  col *= mix(vec3(1.0), vec3(0.68, 0.64, 0.6), wet * beachWet);
   rough = mix(rough, wetFloor, wet * 0.85);
   s.sward *= 1.0 - wet * 0.85;
 

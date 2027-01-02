@@ -75,8 +75,9 @@ export function townChains(pv: PlanetView, x: number, y: number, z: number, reac
       }
       out.push(chain(pv, line, 0.35 + 0.55 * t.use, [true, true], r));
     }
-    for (const w of t.ways) out.push(chain(pv, sample(w.pts, R), wayWear(w.use, w.lane === 1), [false, w.lane === 1]));
-    for (let i = 0; i < t.doors.length; i += 6) out.push(chain(pv, sample(t.doors.slice(i, i + 6), R), 0.6, [false, false]));
+    // (every end fades into what it meets: cut square, a path's first metre lay on the open place as a pale tile)
+    for (const w of t.ways) out.push(chain(pv, sample(w.pts, R), wayWear(w.use, w.lane === 1), [true, true]));
+    for (let i = 0; i < t.doors.length; i += 6) out.push(chain(pv, sample(t.doors.slice(i, i + 6), R), 0.6, [true, true]));
   }
   return out;
 }
