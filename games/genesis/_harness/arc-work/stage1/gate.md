@@ -93,8 +93,14 @@ Toll: mercy.ts rel.toll, one per town for people and roofs under all free acts (
    nothing. Hunger is stayed only if the town was fed when the blows began. Boulders: one an hour; water in their holes counts.
 Numbers: old -> new in the final message; tests gate-ask (4), gate-round3 (7), red on 64faeb10.
 
+## Round 4 (2027-01-02): the side doors
+mercy.ts `freeAct` is the root: whatever dies inside a free act of god 0 is the toll's, whatever function deals it. rel.owed remembers people
+   set down far from home or mauled by a pack made for nothing (Herd.by); fire counts 10 days, pits always. Full: no crater, no pack
+   (one at a town at a time), and who would die where they were carried is home again. freeform.ts: DENIED wider; `misspelled` reads
+   one or two slips with the nearest known word (freeform-words.ts: real words, never a slip) and always asks. Tests: gate-round4 (6).
+
 ## Files of others touched (smallest edits)
-sim.ts, types.ts, styles.css, arc.ts (one sentence), people/{hooks,people,lifecycle,commands,shelter}.ts, fields/weather.ts,
+sim.ts, types.ts, styles.css, arc.ts (one sentence), people/{hooks,people,lifecycle,commands,shelter,hunt,state}.ts, life/ecology.ts, fields/weather.ts,
 world/planet.ts (one optional field), god/{acts,commands,relationship,state}.ts, people/buildings.ts (ruin may be held), god/{gifts,harm,prophets}.ts, app.ts (one line), client/simclient.ts, testsurface.ts, client/arcstub.ts, ui/book.ts (one line),
 data/powers.json (the kill-area description). Tests of others changed: omnipotence (life.kill now asks for wrath 1),
 freeform-space ("kill everyone" now carries wrath 1).

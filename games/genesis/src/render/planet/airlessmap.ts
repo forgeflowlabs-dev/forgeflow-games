@@ -352,7 +352,8 @@ export const AIRLESS_SURFACE = MOONMAP ? /* glsl */ `
 /** lighting: what the map's craters throw at a low sun, over hundreds of metres near the terminator */
 export const AIRLESS_SHADOW = MOONMAP ? /* glsl */ `
     if (uAirless.x > 0.0 && muS > -0.08 && muS < 0.5) {
-      float fk = airlessFar(length(vViewPosition));
+      // (right at the limb a pixel spans whole craters: one height says nothing there)
+      float fk = airlessFar(length(vViewPosition)) * (1.0 - smoothstep(0.34, 0.5, muS)) * smoothstep(0.05, 0.2, dot(upB, normalize(transpose(uBodyToView) * vViewPosition)));
       if (fk > 0.01) {
         float lod = log2(max(length(fwidth(Pb)) * 0.5 / uAirless.y, 1.0));
         float h0 = textureLod(uCloudCov, upB, lod).z + 1.0;

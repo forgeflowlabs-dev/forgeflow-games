@@ -1232,7 +1232,7 @@ const DENIED = new RegExp([
   /\b(?:hold|keep|turn|push|drive|send|bring|pull|steer|lead|ward|fend|stave|move|take|call)\b.*\b(?:back|off|away|apart|aside|clear of|out of|from)\b/,
   /\b(?:calm|quiet|quieten|still|soothe|settle|hush|cool|ease|tame|soften|weaken|shrink|lessen|dampen|douse|quench|put out|snuff|smother|stop|end|halt|cease|prevent|avoid|cancel|undo|forgive|repair|mend|turn down|slow)\b/,
   // (wished not to be, lived through, or enough of already)
-  /\b(?:hates?|dreads?|regrets?|dislikes?|sorry|chang(?:e|ed) my mind|far from|(?:stay|stays|remain|remains) (?:out|clear)|outliv(?:e|es|ed)|outlast(?:s|ed)?|with(?:stands?|stood)|endur(?:e|es|ed)|surviv(?:e|es|ed)|(?:live|lives|lived|came|come) through|recover(?:s|ed)? from|(?:had|seen|suffered|known|borne|been through) (?:more than |quite |far )?(?:enough|too much|too many)|enough of)\b|^enough\b/,
+  /\b(?:hates?|dreads?|regrets?|dislikes?|sorry|chang(?:e|ed) my mind|far from|(?:stay|stays|remain|remains) (?:out|clear)|(?<!(?:that|which|who|to) |(?:that|which|who) (?:can|will|could|would|may) )(?:outliv(?:e|es|ed)|outlast(?:s|ed)?|with(?:stands?|stood)|endur(?:e|es|ed)|surviv(?:e|es|ed)|(?:live|lives|lived|came|come) through|recover(?:s|ed)? from)|(?:had|seen|suffered|known|borne|been through) (?:more than |quite |far )?(?:enough|too much|too many)|enough of)\b|^enough\b/,
   // (a question about what was)
   /^(?:has|had|did|does|is|are|was|were)\b|^have .*\b(?:ever|been|already)\b/,
   /\b(?:smaller|less|weaker|cooler|quieter|gentler|softer|milder|calmer|lower the (?:fire|flames|flood|water|lava|storm)|safe|safely|unharmed|unhurt)\b/,
