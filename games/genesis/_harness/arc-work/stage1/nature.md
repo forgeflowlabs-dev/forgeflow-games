@@ -1,5 +1,5 @@
 # nature (animals, trees) — report, kept current
-Started 2027-01-02. Port 5241. ON by default; `?animals=0` = the older animal bodies, to compare. STATE: done but for section 5.
+Started 2027-01-02. Port 5241. ON by default; `?animals=0` = the older animal bodies, to compare. STATE: round 2 done (section 6 first).
 
 ## 1. Animals
 **Before:** every beast was a tube with a cone for a head; no feet held their place (the legs went by the clock); coats were the content's swatch times 0.66 (near black in shade); hens
@@ -51,9 +51,21 @@ village 14 m 4.275 M / 484 -> 4.381 M / 467; coast 479 k / 86 -> 588 k / 187 (ma
 15 files that touch these modules: 59 pass, 0 fail (slot.sh). Changed stored value: `render-fartrees` far hull lod 1, 10 -> 13 vertices (its triangle limit unchanged). `tsc` clean. Whole suite not run.
 
 ## 5. Not done, risks
-- (3) dry grass and bushes near paths: not started (`groundcover.ts` is lane town's, and it would add instances to the frame).
 - Trot and gallop: looked at as stills only, no foot-slip test; nothing was watched in motion. Songbirds, gulls and eagles: seen in the baker's preview only.
 - Frame time not measured (software renderer). Likely cost: near beasts have 2,400 triangles and a heavier vertex shader; shaded leaf pixels up. To be measured on the M5.
 - `bodymat.ts` is also lane life's: only the PLAN 3 / 4 blocks, `animalCoat`, `uPose`, `uWay`, `vZone` are mine. Other lanes' files touched: none besides it.
 - Download: +0.46 MB animals, +0.09 MB leaves. Until the leaf pictures arrive the painted atlas (`leaftex.ts`) shows its older, thinner sprays.
-- Willow crowns still show round tufts on top at 45-60 m; a walking cow lifts the forefoot a little high. No new player-facing words, no credits needed (own shapes; leaves CC0 as before).
+- No new player-facing words, no credits needed (own shapes; leaves CC0 as before).
+
+## 6. Round 2
+**Leaves** (`surfaces-leaves.py`, atlas now 2048x3072, six tiles): broad leaves ~9 cm, small ones ~6 cm, many more to a card; a tile of willow sprays (curtains AND tops, which now droop); a tile of finer
+foliage for the cards of the middle and far trees (colour made up in `treegen.ts`). Tiles cover 23-27 % of a card (were 28-30 %). Encoded at quality 66 (was 160; side by side no difference seen at 3x): 0.68 MB, was 0.48;
+all open packs 14.99 MB of the 15 MB the test allows: **no room left for the next pack**. Leaf atlas on the GPU +50 %.
+**Light** (`vegetation.ts` VEG_LIGHT, arithmetic only, no texture read): dapple ~1 m across and deeper inner crown; a card lit from its far side shines through (the card's own plane tells).
+**Counts** round 2 against the day's start: no kind above its old triangles or card area (willow 3.72 | 4.51 | 4.47 m2, was 3.80 | 4.52 | 5.59). The test holds them.
+**Animals stand on slopes** (new; `animals.ts` footing / onSlope): bodies stood upright at one height, so on a hillside one pair of legs was in the earth. Now the back follows the ground, the legs stay
+upright. Four more ground heights per beast within 85 m each time it has gone 0.3 m; no draws, no triangles.
+**Cow's foot**: lift at the walk 0.027 of the body's height (hind x1.3). **Coats**: reds, grey wolf and brown hen a third darker (orange / white in the real sun).
+**Verges** (`townground.ts` toVerge, `groundcover.ts`, `vegetation.ts`): tufts within 2.6 m of a way or wall move up to its edge, taller and straw coloured; bushes within 6 m likewise, kept under 1.3 m.
+Same instances, moved. The young village has no tufts at all (its ground cover is short turf), so nothing changed there.
+**Coast, 86 -> 187 draws**: explained by the lead (the count moves with the frames waited: 188 after 6, 242 after 40; the old 86 was taken before the trees were in). Own run with old trees and no animals: 214, with all: 229.
