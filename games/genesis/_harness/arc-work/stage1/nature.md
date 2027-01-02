@@ -69,3 +69,8 @@ upright. Four more ground heights per beast within 85 m each time it has gone 0.
 **Verges** (`townground.ts` toVerge, `groundcover.ts`, `vegetation.ts`): tufts within 2.6 m of a way or wall move up to its edge, taller and straw coloured; bushes within 6 m likewise, kept under 1.3 m.
 Same instances, moved. The young village has no tufts at all (its ground cover is short turf), so nothing changed there.
 **Coast, 86 -> 187 draws**: explained by the lead (the count moves with the frames waited: 188 after 6, 242 after 40; the old 86 was taken before the trees were in). Own run with old trees and no animals: 214, with all: 229.
+**Pictures** (all looked at): town 60 m `_shots/nU0-late-day-60.png` (day's start trees, today's code) / `nT-late-day-60.png` (round 1) / `nU-late-day-60.png`; 25 m `nT-late-25.png` / `nU-late-25.png`; village `nU0-young-45.png` / `nU-young-45.png`;
+trees `nQ-sheet-summer.png`, `nQ-sheet-autumn.png` (8 m round 1, 8 m now, 25 m round 1, 25 m now; taken before the last 2-3 % trim of the willow's cards and the smaller leaf file); animals in the world `nW-sheet.png`; steps `nS-strip.png`.
+**Frames after 40 frames, before -> after, triangles / draws**: town 4.988 M / 362 -> 5.006 M / 347; village 45 m 3.443 M / 440 -> 3.440 M / 440; village 20 m 4.403 M / 513 -> 4.450 M / 492 (draws differ by run as well).
+**Tests**: 8 -> 9 in `nature-animals`; every file that touches these modules: 504 pass, 0 fail. Stored value changed: leaf atlas size 2048x2048 -> 2048x3072 (`surfaces-scans`). Whole suite not run.
+**Not done / risks**: nothing watched in motion; frame time not measured (software renderer); animals in the world pictures were set there by script, in the real scene and light; foot-slip strip is from the line-up page.
