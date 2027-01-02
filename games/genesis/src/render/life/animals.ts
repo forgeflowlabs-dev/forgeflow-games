@@ -31,7 +31,34 @@ const _a = new Float32Array(3), _b = new Float32Array(3), _c = new Float32Array(
 /** per animal: animation blend, cached ground / water, and the same decaying-offset motion smoothing as crowds.ts */
 interface Track { anim: number; prev: number; at: number; gx: number; gy: number; gz: number; ground: number; water: number; sx: number; sy: number; sz: number; ox: number; oy: number; oz: number;
   /** strides gone, speed (m per real second), and the gait it has: 1 walk, 4 trot, 2 gallop */
-  gait: number; v: number; step: number }
+  gait: number; v: number; step: number;
+  /** the ground under the feet: rise per m eastward and northward, and the feet's mean height over the centre's (drawn, and where it goes to); `known` false until measured here */
+  fe: number; fn: number; fh: number; te: number; tn: number; th: number; known: number }
+
+/** the lie of the ground under four feet `half` m from a body's centre: [rise east, rise north (m per m, at most STEEP), mean height] */
+const STEEP = 0.8;
+export function footing(height: (x: number, y: number, z: number) => number, ux: number, uy: number, uz: number, R: number, half: number, out: number[]): number[] {
+  let ex = uz, ez = -ux;
+  const el = Math.hypot(ex, ez) || 1;
+  ex /= el; ez /= el;
+  const nx = uy * ez, ny = uz * ex - ux * ez, nz = -uy * ex;
+  const at = (e: number, n: number): number => {
+    const x = ux + (ex * e + nx * n) / R, y = uy + (ny * n) / R, z = uz + (ez * e + nz * n) / R, l = Math.hypot(x, y, z);
+    return height(x / l, y / l, z / l);
+  };
+  const a = at(half, 0), b = at(-half, 0), c = at(0, half), d = at(0, -half);
+  out[0] = Math.max(-STEEP, Math.min(STEEP, (a - b) / (2 * half)));
+  out[1] = Math.max(-STEEP, Math.min(STEEP, (c - d) / (2 * half)));
+  out[2] = (a + b + c + d) / 4;
+  return out;
+}
+/** a body of `bodyMatrix` stood on a slope: the back follows the ground and the legs stay upright, as a beast stands on a hill (a turn would lean the legs) */
+export function onSlope(m: Float32Array, ux: number, uy: number, uz: number, heading: number, s: number, east: number, north: number): void {
+  const c = Math.cos(heading), sn = Math.sin(heading), side = (north * sn - east * c) * s, fore = (north * c + east * sn) * s;
+  m[0] += ux * side; m[1] += uy * side; m[2] += uz * side;
+  m[8] += ux * fore; m[9] += uy * fore; m[10] += uz * fore;
+}
+const _foot = [0, 0, 0];
 
 /** a hen's stride (two steps) over its size */
 const BIRD_WAY: [number, number, number] = [0.55, 0.55, 0.55];
@@ -167,7 +194,7 @@ export class Animals {
         const range = look.form === 'whale' ? 2500 : look.form === 'locust' ? 900 : look.form === 'bird' || look.form === 'gull' || look.form === 'vulture' ? 500 : 700;
         if (Math.hypot(ux * R - cx, uy * R - cy, uz * R - cz) > range + 150) continue;
         let tr = this.tracks.get(id);
-        if (!tr) { tr = { anim: M.anim[i], prev: M.anim[i], at: -1e9, gx: 0, gy: 0, gz: 0, ground: 0, water: 0, sx: -2, sy: 0, sz: 0, ox: 0, oy: 0, oz: 0, gait: hashFloat(id, 17), v: 0, step: 1 }; this.tracks.set(id, tr); }
+        if (!tr) { tr = { anim: M.anim[i], prev: M.anim[i], at: -1e9, gx: 0, gy: 0, gz: 0, ground: 0, water: 0, sx: -2, sy: 0, sz: 0, ox: 0, oy: 0, oz: 0, gait: hashFloat(id, 17), v: 0, step: 1, fe: 0, fn: 0, fh: 0, te: 0, tn: 0, th: 0, known: 0 }; this.tracks.set(id, tr); }
         if (fresh && tr.sx > -1.5) {
           tr.ox = tr.sx - ux; tr.oy = tr.sy - uy; tr.oz = tr.sz - uz;
           if ((tr.ox * tr.ox + tr.oy * tr.oy + tr.oz * tr.oz) * R * R > 400) tr.ox = tr.oy = tr.oz = 0;
@@ -198,6 +225,7 @@ export class Animals {
           tr.ground = groundHeight(pv.ground, ux, uy, uz);
           tr.water = water && surface ? pv.grid.sample(water, ux, uy, uz) : 0;
           tr.gx = ux; tr.gy = uy; tr.gz = uz;
+          if (tr.known === 1) tr.known = 2; // (to be measured afresh where it stands now)
         }
         const aquatic = look.form === 'fish' || look.form === 'whale';
         const swim = aquatic || M.alt[i] < 0;
@@ -312,7 +340,20 @@ export class Animals {
           continue;
         }
         const flying = M.anim[i] === AnimState.fly;
+        // what stands on the ground near the camera stands on the slope (upright on a hillside, one pair of legs was in the earth)
+        const stands = !flying && lod < 2 && r === tr.ground;
+        if (stands) {
+          if (tr.known !== 1) {
+            footing((x, y, z) => groundHeight(pv.ground, x, y, z), ux, uy, uz, R, Math.max(0.2, own * 0.5), _foot);
+            tr.te = _foot[0]; tr.tn = _foot[1]; tr.th = _foot[2] - tr.ground;
+            if (tr.known === 0) { tr.fe = tr.te; tr.fn = tr.tn; tr.fh = tr.th; }
+            tr.known = 1;
+          }
+          tr.fe += (tr.te - tr.fe) * (1 - decay); tr.fn += (tr.tn - tr.fn) * (1 - decay); tr.fh += (tr.th - tr.fh) * (1 - decay);
+          r += tr.fh;
+        } else tr.known = 0;
         bodyMatrix(_mat, ux, uy, uz, r, M.heading[i], size, flying ? 0.05 : 0);
+        if (stands) onSlope(_mat, ux, uy, uz, M.heading[i], size, tr.fe, tr.fn);
         // across a band at each LOD switch both meshes are drawn, sharing a dither (no hard cut)
         const pair: [number, number][] = [];
         {

@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { animalBody, hasAnimal, setAnimalPack, wayOf } from '../src/render/gen/animalmesh.ts';
-import { bodyFor } from '../src/render/life/animals.ts';
+import { bodyFor, footing, onSlope } from '../src/render/life/animals.ts';
+import { bodyMatrix } from '../src/render/life/bodies.ts';
 import { animalDefs } from '../src/render/life/catalog.ts';
 import { coatOf } from '../src/render/life/animalcoats.ts';
 import { BODY_ANIM_GLSL } from '../src/render/life/bodymat.ts';
@@ -165,4 +166,23 @@ test('the leaves of the far trees\' cards come from a picture of their own, and 
     assert.deepEqual([...tiles('willow', lod)], [4]);
     for (const k of ['broadleaf', 'birch', 'apple'] as TreeKind[]) assert.deepEqual([...tiles(k, lod)], [lod ? 5 : k === 'broadleaf' ? 0 : 1], `${k} ${lod}`);
   }
+});
+
+test('on a hillside every foot of a beast is on the ground, whichever way it faces, and its legs stand upright', () => {
+  const R = 2000, u = [0.48, 0.6, 0.64];
+  // a slope of 1 in 3 about, across east and north
+  const height = (x: number, y: number, z: number): number => R + 0.25 * R * (x - u[0]) + 0.3 * R * (y - u[1]);
+  const f = footing(height, u[0], u[1], u[2], R, 0.7, [0, 0, 0]);
+  assert.ok(Math.hypot(f[0], f[1]) > 0.2, 'the slope is seen');
+  const m = new Float32Array(16);
+  for (let hd = 0; hd < 6.28; hd += 0.5) {
+    bodyMatrix(m, u[0], u[1], u[2], f[2], hd, 1.4); onSlope(m, u[0], u[1], u[2], hd, 1.4, f[0], f[1]);
+    for (const [x, z] of [[0.2, 0.5], [-0.2, 0.5], [0.2, -0.5], [-0.2, -0.5]]) {
+      const p = [0, 1, 2].map((k) => m[k] * x + m[8 + k] * z + m[12 + k]), l = Math.hypot(p[0], p[1], p[2]);
+      assert.ok(Math.abs(l - height(p[0] / l, p[1] / l, p[2] / l)) < 0.03, `heading ${hd}: a foot is ${(l - height(p[0] / l, p[1] / l, p[2] / l)).toFixed(3)} m off the ground`);
+    }
+    assert.ok(Math.abs((m[4] * u[0] + m[5] * u[1] + m[6] * u[2]) / 1.4 - 1) < 1e-5, 'upright');
+  }
+  // and what stands near the camera is drawn so
+  assert.match(readFileSync(new URL('../src/render/life/animals.ts', import.meta.url), 'utf8'), /if \(stands\) onSlope\(_mat/);
 });

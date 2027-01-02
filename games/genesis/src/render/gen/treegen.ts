@@ -378,7 +378,7 @@ function broadSpec(kind: TreeKind): BroadSpec {
     case 'willow':
       return {
         grow: { forkH: 0.3, trunkR: 0.032, limbs: [4, 5], limbAngle: [30, 52], limbLen: 0.42, childCount: [2, 3], childAngle: [20, 40], lenRatio: 0.7, radiusRatio: 0.58, tropism: 0.35, maxDepth: 2, lateral: 0.4, lean: 0.1, leader: 0.3 },
-        bark: [0.1, 0.085, 0.065], tile: LEAF_TILE.smallSpray, size: [0.098, 0.145, 0.235], per: [4, 2, 2], flat: 0.35,
+        bark: [0.1, 0.085, 0.065], tile: LEAF_TILE.smallSpray, size: [0.098, 0.142, 0.235], per: [4, 2, 2], flat: 0.35,
       };
     case 'dead':
       return {
@@ -507,7 +507,7 @@ function between(sk: Skeleton, t: Tip, rng: Rng): (k: number) => Vector3 {
 
 /** willow curtains: boughs of small leaves bowing out of the crown and hanging from it, side by side all round, to a ragged hem */
 function willowCurtains(m: MeshBuilder, rng: Rng, sk: Skeleton, lod: number): void {
-  const strips = [4, 4, 1][lod], segs = [2, 1, 1][lod], w = [0.05, 0.068, 0.12][lod];
+  const strips = [4, 4, 1][lod], segs = [2, 1, 1][lod], w = [0.05, 0.066, 0.12][lod];
   for (const t of sk.tips) {
     const at = between(sk, t, rng);
     for (let k = 0; k < strips; k++) {
