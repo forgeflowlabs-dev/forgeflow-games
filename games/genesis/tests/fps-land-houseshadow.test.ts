@@ -42,3 +42,11 @@ test('a far house shades the ground the house itself would shade, at its very fo
   }
   assert.ok(oldMiss > oldN * 0.1 && oldExtra > oldN * 0.2, `(the old box: ${oldMiss} missing, ${oldExtra} too many of ${oldN})`);
 });
+
+test('the walls of a dwelling run deep enough to meet a slope', () => {
+  for (const kind of ['hut', 'wattle', 'mudbrick', 'stone-house', 'timber', 'longhouse', 'barn']) for (let hv = 0; hv < 6; hv++) for (const lod of [0, 1]) {
+    const g = buildingMesh({ kind, mat: materialAt(3), style: 2, era: 2, mood: 0, w: 6, d: 5, lod, hv } as never).geo;
+    g.computeBoundingBox();
+    assert.ok(g.boundingBox!.min.y <= -1.9, `${kind} ${hv} lod ${lod}: its foot ends at ${g.boundingBox!.min.y}`);
+  }
+});

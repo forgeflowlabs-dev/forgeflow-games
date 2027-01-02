@@ -980,7 +980,8 @@ function hut(k: KitBuilder, spec: BuildingSpec, L: Look, rng: Rng, em: Emitter[]
   // wall: two arcs leaving a door gap at +Z (angle π/2)
   const gap = 0.8 / R;
   const a0 = Math.PI / 2 + gap / 2, a1 = Math.PI / 2 - gap / 2 + Math.PI * 2;
-  k.cylinder(0, 0, -0.6, wallH, R, R * 0.97, sides, L.wall.surf, PART.wall, L.wall.col, { arc: [a0, a1], aoLow: 0.7, aoHigh: 0.85 });
+  // (2 m down: at 0.6 m the downhill side hung over the grass on a slope)
+  k.cylinder(0, 0, -2, wallH, R, R * 0.97, sides, L.wall.surf, PART.wall, L.wall.col, { arc: [a0, a1], aoLow: 0.7, aoHigh: 0.85 });
   // inner face (dark) and the wall top
   const inner = (y0: number, y1: number) => {
     const ring0: number[] = [], ring1: number[] = [];
