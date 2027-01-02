@@ -82,6 +82,7 @@
     {"id": "war.march", "kind": "war", "weight": 1, "text": ["{agent} led {count} warriors of {settlement} against {other}."]},
     {"id": "war.end", "kind": "war", "weight": 2, "text": ["The war between {polity} and {other} ended: {cause}."]},
     {"id": "seek", "kind": "trade", "weight": 1, "text": ["{agent} of {settlement} set out with one other toward a far smoke, to see who lives there."]},
+    {"id": "seek.sea", "kind": "trade", "weight": 1, "text": ["A boat left {settlement} along the coast with {agent} and one other, to see who lives beyond it."]},
     {"id": "battle.begin", "kind": "war", "weight": 2, "text": ["Warriors of {settlement} stand before {other}. Its people go out to meet them."]},
     {"id": "raid.begin", "kind": "war", "weight": 1, "text": ["Raiders from {settlement} come at {other}. Its people run to the edge of the houses."]},
     {"id": "battle.won", "kind": "war", "weight": 2, "text": ["Battle at {other}: the warriors of {settlement} won the day. {count} fell.", "The warriors of {settlement} broke the defenders of {other}. {count} lay dead."]},

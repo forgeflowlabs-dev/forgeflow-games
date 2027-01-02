@@ -141,6 +141,8 @@ test('reach arc: the first deed in answer to an open question is free, once; a p
   r.answer = { tick: sim.u.tick, kind: 'curse' };
   let q = sim.query('reach.price', { id: 'heal-miracle', planet: x.p.id, pos: x.at }) as P;
   assert.ok(q.freeDeed && q.priceNow === 0 && !q.locked && q.affordable);
+  x.A.health[x.grown[0]] = 0.4; // (a healing with nobody hurt is no deed)
+  x.A.posAt(x.grown[0], sim.u.tick, x.at);
   const res = x.cast({ k: 'miracle.heal', pos: x.at });
   assert.ok(res.ok, res.msg);
   assert.equal(x.pool(), 0);

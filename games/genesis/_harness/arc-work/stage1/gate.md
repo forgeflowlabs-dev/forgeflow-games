@@ -72,6 +72,14 @@ Unseen wishes: 60 written and given a meaning before the first run (_harness/scr
    one), let Aru learn to fish (a shoal), hold everything still (a grab), have my prophet say rain will come (rain), bless the newborn (a
    birth). Three were mended after the count (Hesh well, drive the sickness out, stop the houses from burning). The rest stand.
 
+Tests changed for the intended change, with the reason in each: spells helper and spells-use (the healings are cast on hurt people, the
+   clearing under a storm), spells-start (a cure needs someone sick), reach-arc (someone is hurt before the healing deed), gate-words (an act
+   that did nothing may cost less than its preview), play-wear (the toll record is cleared, the wear alone is measured).
+Found, not mine: (a) saved and loaded, a defiant town does not go on the same (arc-defiance "determinism", trust 0.310 against 0.309):
+   right until dc56d561, wrong from 61fb4fa3, right again with that checkpoint's relationship.ts and disasters.ts taken back: the new
+   seats and door spots (people/places.ts, lane life/town). (b) spells-use "the ruler is not fooled": wrong since 15c0a38d, right with that
+   checkpoint's people/tasks.ts and townwalk.ts taken back (lane town, work going on).
+
 ## Files of others touched (smallest edits)
 sim.ts, types.ts, styles.css, arc.ts (one sentence), people/{hooks,people,lifecycle,commands,shelter}.ts, fields/weather.ts,
 world/planet.ts (one optional field), god/{acts,commands,relationship,state}.ts, client/arcstub.ts, ui/book.ts (one line),

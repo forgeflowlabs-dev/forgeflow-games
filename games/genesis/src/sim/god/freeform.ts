@@ -1162,13 +1162,13 @@ const BRINGS = new Set(['weather.paint', 'weather.global', 'life.spawn-animal', 
 const HURTS = new Set(['weather.paint', 'weather.global', 'water.add', 'water.flood', 'water.tsunami', 'water.sea-level', 'disaster.spawn', 'fire.ignite', 'fire.firestorm', 'terrain.crater', 'terrain.lower', 'terrain.dig-sea', 'terrain.paint-material', 'settlement.start-war', 'settlement.raze', 'settlement.destroy',
   'life.curse', 'life.kill', 'life.extinct', 'life.cull', 'life.disease', 'agent.kill', 'agent.curse', 'miracle.fire', 'miracle.fireball', 'miracle.lightning', 'miracle.storm', 'miracle.meteor', 'hand.slap', 'hand.throw', 'water.rain', 'miracle.water', 'settlement.introduce', 'ice.melt']);
 /** "show no mercy", "without warning", "leave nothing standing": a no that asks for more, not less */
-const NO_MORE_THAN = /\b(?:(?:no|without(?: any)?|not a|have no|show no) (?:mercy|pity|warning|delay|doubt|end|survivors?|one left|limit|sign)|spare (?:no one|nobody|none|nothing|no)|leave (?:no one|nobody|none|nothing|no)|let (?:nothing|no one|nobody|none) (?:live|survive|escape|stand|remain|be left)|no longer|nothing but|not (?:only|just)|until (?:nothing|no one|nobody|none)|so (?:hard|hot|high|strong|big) (?:that )?(?:no one|nobody|nothing))\b/g;
+const NO_MORE_THAN = /\b(?:(?:no|without(?: any)?|not a|have no|show no) (?:mercy|pity|warning|delay|doubt|end|survivors?|one left|limit|sign)|spar(?:e|es|ing) (?:no one|nobody|none|nothing|no)|(?:that |which )?(?:never|does not|doesn't) (?:an )?(?:ends?|stops?|ceases?)|but not (?:on|in|over|at|onto|into|too|so|quite)|leave (?:no one|nobody|none|nothing|no)|let (?:nothing|no one|nobody|none) (?:live|survive|escape|stand|remain|be left)|no longer|nothing but|not (?:only|just)|until (?:nothing|no one|nobody|none)|so (?:hard|hot|high|strong|big) (?:that )?(?:no one|nobody|nothing))\b/g;
 /** words that deny a harm, warn of it, hide from it, hold it back or quiet it */
 const DENIED = new RegExp([
   /\b(?:not|no|never|without|nobody|no one|none|nothing|neither|nor|cannot|can't|won't|don't|dont|doesn't|shouldn't|mustn't|instead of|rather than|nowhere)\b/,
   /\b(?:warn|caution|alert|tell|remind|foretell|explain|teach|prepare|ready|hide|shelter|protect|save|shield|guard|rescue|defend|spare|deliver|free|help|heal|comfort)\b/,
   /\b(?:hold|keep|turn|push|drive|send|bring|pull|steer|lead|ward|fend|stave|move|take|call)\b.*\b(?:back|off|away|apart|aside|clear of|out of|from)\b/,
-  /\b(?:calm|quiet|quieten|still|soothe|settle|hush|cool|ease|tame|soften|weaken|shrink|lessen|dampen|douse|quench|put out|snuff|smother|stop|end|halt|cease|prevent|avoid|cancel|undo|forgive|dry up|drain|repair|mend|turn down|slow)\b/,
+  /\b(?:calm|quiet|quieten|still|soothe|settle|hush|cool|ease|tame|soften|weaken|shrink|lessen|dampen|douse|quench|put out|snuff|smother|stop|end|halt|cease|prevent|avoid|cancel|undo|forgive|repair|mend|turn down|slow)\b/,
   /\b(?:smaller|less|weaker|cooler|quieter|gentler|softer|milder|calmer|lower the (?:fire|flames|flood|water|lava|storm)|safe|safely|unharmed|unhurt)\b/,
   /\b(?:with|of|in|into) (?:joy|love|hope|peace|happiness|laughter|gladness|light|faith|courage|kindness|gratitude|wonder|their hearts?|their souls?|their minds?|my love|song|music|flowers|gifts?|food|plenty)\b/,
   /\b(?:joy|love|hope|faith|courage|hearts?|passion)\b.*\b(?:burn|blaze|flood|storm|fire|flame|thunder)/,
@@ -1222,7 +1222,8 @@ function sensible(c: Clause, out: Command[]): Command[] {
   // figure of speech: it asks, and nobody is hurt by a misheard word)
   const harm = out.find((q) => HURTS.has(q.k) && !/^(?:clear|rainbow|calm|heal)$/.test(String(q.kind ?? '')));
   if (harm && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
-    if (DENIED.test(full.replace(NO_MORE_THAN, ' '))) return refuse(askWith('I am not sure you want that to happen. Say plainly what should.', !town ? [] : /fire/.test(harm.k) ? [`put out the fires in ${town.name}`] : /weather|storm|lightning|rain/.test(harm.k) ? [`clear the sky over ${town.name}`] : ['stop a disaster', `heal ${town.name}`]));
+    // ("take the people of Lune away", "draw the sea back": those words are the act itself)
+    if (DENIED.test((harm.k === 'life.kill' || harm.k === 'life.extinct' || harm.k === 'water.sea-level' ? full.replace(/\b(?:away|off|back|out)\b/g, ' ') : full).replace(NO_MORE_THAN, ' '))) return refuse(askWith('I am not sure you want that to happen. Say plainly what should.', !town ? [] : /fire/.test(harm.k) ? [`put out the fires in ${town.name}`] : /weather|storm|lightning|rain/.test(harm.k) ? [`clear the sky over ${town.name}`] : ['stop a disaster', `heal ${town.name}`]));
     if ((harm.k === 'life.curse' || harm.k === 'life.kill') && /\b(?:thie(?:f|ves)|liars?|murderers?|killers?|criminals?|cowards?|traitors?|sinners?|unbelievers?|raiders?|robbers?|guilty|wicked|lazy|greedy|cruel|faithless)\b/.test(full)) return refuse(askWith('I cannot tell them from the others. Name one person, or the whole town.', town ? [`curse ${town.name}`] : []));
   }
   const brought = out.find((q) => BRINGS.has(q.k) && q.kind !== 'clear');

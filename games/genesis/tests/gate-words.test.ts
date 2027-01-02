@@ -170,10 +170,10 @@ function bound(tier: number, pool: number): Sim {
 }
 const setPool = (sim: Sim, v: number): void => { for (const p of sim.u.planets) p.people.worship[0] = 0; sim.u.planets[0].people.worship[0] = v; };
 const pool = (sim: Sim): number => Math.round(sim.u.planets.reduce((a, p) => a + (p.people?.worship[0] ?? 0), 0) * 100) / 100;
-const spent = (sim: Sim, cmds: Command[]): { ok: boolean; msgs: string[]; cost: number } => {
+const spent = (sim: Sim, cmds: Command[]): { ok: boolean; idle: boolean; msgs: string[]; cost: number } => {
   const was = pool(sim);
   const rs = cmds.map((c) => sim.applyNow(c));
-  return { ok: rs.every((r) => r.ok), msgs: rs.map((r) => r.msg ?? ''), cost: Math.round((was - pool(sim)) * 100) / 100 };
+  return { ok: rs.every((r) => r.ok), idle: rs.every((r) => r.idle), msgs: rs.map((r) => r.msg ?? ''), cost: Math.round((was - pool(sim)) * 100) / 100 };
 };
 type Said = CommandResult & { gate?: (ActGate | null)[]; resolved?: Command[] };
 
@@ -202,9 +202,9 @@ test('a new god (Unknown, 40 worship): typed words are refused in the wheel\'s o
     const a = out ? still : bound(0, 40), b = out ? still : bound(0, 40);
     const direct = spent(a, r.resolved!);
     const typed = spent(b, [{ k: 'freeform', text: words } as Command]);
-    if (direct.ok !== typed.ok || direct.cost !== typed.cost || (!direct.ok && direct.msgs[0] !== typed.msgs[0])) wrong.push(`"${words}" (${id}): straight ${JSON.stringify(direct)}, typed ${JSON.stringify(typed)}`);
+    if (direct.ok !== typed.ok || direct.cost !== typed.cost || direct.idle !== typed.idle || (!direct.ok && direct.msgs[0] !== typed.msgs[0])) wrong.push(`"${words}" (${id}): straight ${JSON.stringify(direct)}, typed ${JSON.stringify(typed)}`);
     if (out && typed.ok) wrong.push(`"${words}" (${id}): the preview says no and it was done`);
-    if (!out && typed.ok && Math.abs(typed.cost - g!.priceNow) > 1e-6) wrong.push(`"${words}" (${id}): the preview says ${g!.priceNow}, it took ${typed.cost}`);
+    if (!out && typed.ok && !typed.idle && Math.abs(typed.cost - g!.priceNow) > 1e-6) wrong.push(`"${words}" (${id}): the preview says ${g!.priceNow}, it took ${typed.cost}`);
     if (!direct.ok && out) refused++;
     if (typed.cost > 0) paid++;
     // the same power from the wheel, with its own settings, is refused too
@@ -226,8 +226,8 @@ test('a Most High god (5000 worship): what is typed costs exactly what the same 
     const r = a.parse(words) as Said;
     const direct = spent(a, r.resolved!);
     const typed = spent(b, [{ k: 'freeform', text: words } as Command]);
-    if (direct.ok !== typed.ok || direct.cost !== typed.cost) wrong.push(`"${words}" (${id}): straight ${JSON.stringify(direct)}, typed ${JSON.stringify(typed)}`);
-    if (typed.ok && Math.abs(typed.cost - r.gate![0]!.priceNow) > 1e-6) wrong.push(`"${words}" (${id}): the preview says ${r.gate![0]!.priceNow}, it took ${typed.cost}`);
+    if (direct.ok !== typed.ok || direct.cost !== typed.cost || direct.idle !== typed.idle || typed.idle && typed.cost > 0) wrong.push(`"${words}" (${id}): straight ${JSON.stringify(direct)}, typed ${JSON.stringify(typed)}`);
+    if (typed.ok && !typed.idle && Math.abs(typed.cost - r.gate![0]!.priceNow) > 1e-6) wrong.push(`"${words}" (${id}): the preview says ${r.gate![0]!.priceNow}, it took ${typed.cost}`);
     if (typed.cost > 0) paid++;
   }
   assert.deepEqual(wrong, []);

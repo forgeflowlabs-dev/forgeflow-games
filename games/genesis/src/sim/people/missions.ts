@@ -53,6 +53,8 @@ const _path: number[] = [];
 
 // ───────────────────────────── boats ─────────────────────────────
 
+/** the longest way by water (m) any boat is sent: two to four days each way */
+export const SEA_REACH = 12000;
 /** speed in water of a boat item (× walking): raft 1.3, boat 2.2, sailship 3.5 */
 export function boatSwim(x: PCtx, item: number): number {
   const it = x.c.items.list[item];
@@ -119,9 +121,11 @@ export function routeBetween(x: PCtx, a: Settlement, b: Settlement): Route {
     // over the water, in a boat
     const bo = pathOptsFor(x, a.species);
     bo.swim = 2.2;
-    bo.maxExpand = 9000;
+    // (round a headland or along a coast: 9000 cells stopped short of shores a day or two's sail off)
+    bo.maxExpand = 30000;
     sea = findPath(x.p, a.cell, b.cell, bo, _path);
     if (sea) dist = _path.length * x.p.edgeM;
+    if (dist > SEA_REACH) sea = false;
   }
   if (land && dist > LAND_REACH) land = false;
   const out: Route = { land, sea, dist: Math.round(dist), tick: x.tick };
@@ -134,7 +138,7 @@ function pathOf(x: PCtx, from: Settlement, to: Settlement, swim: number): number
   const opts = pathOptsFor(x, from.species);
   if (swim > 0) opts.swim = Math.max(opts.swim, swim);
   else if (opts.swim < 1) opts.swim = 0;
-  opts.maxExpand = 18000;
+  opts.maxExpand = swim > 0 ? 30000 : 18000;
   if (!findPath(x.p, from.cell, to.cell, opts, _path)) return null;
   return [from.cell, ..._path];
 }
@@ -299,7 +303,7 @@ export function missionTaskDone(x: PCtx, s: number): void {
     if (!(m.done ??= []).includes(A.id[s])) {
       m.done.push(A.id[s]);
       contact(x, s, to, home ? `${kindWords(m)} from ${home.name}` : 'strangers');
-      meet(x, home, to);
+      meet(x, home, to, m.sea);
       if (m.kind === 'trade') tradeExchange(x, s, m, to);
       else if (m.kind === 'gift' || m.kind === 'tribute') handOver(x, s, to);
     }

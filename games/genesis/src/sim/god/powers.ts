@@ -179,15 +179,17 @@ export function runWords(u: Universe, reg: CommandRegistry, resolved: readonly C
   const created: NonNullable<CommandResult['created']> = [];
   let control: Record<string, number> | undefined;
   let refusal: CommandResult['refusal'];
+  let idle = resolved.length > 0;
   for (const c of resolved) {
     const res = reg.dispatch(u, c);
+    if (!res.idle) idle = false;
     if (res.msg) { const l = res.ok ? done : not; if (res.ok || !l.includes(res.msg)) l.push(res.msg); } else if (!res.ok) not.push('That could not be done.');
     if (res.created) created.push(...res.created);
     if (res.control) control = { ...(control ?? {}), ...res.control };
     if (res.refusal && !refusal) refusal = res.refusal;
   }
   const msg = [...done, ...(not.length && done.length ? [`Not done: ${not.join(' ')}`] : not)].join(' ');
-  return { ok: !not.length, msg, resolved: resolved.slice(), ...(created.length ? { created } : {}), ...(control ? { control } : {}), ...(refusal ? { refusal } : {}) };
+  return { ok: !not.length, msg, resolved: resolved.slice(), ...(idle ? { idle: true as const } : {}), ...(created.length ? { created } : {}), ...(control ? { control } : {}), ...(refusal ? { refusal } : {}) };
 }
 
 /** install the registry hooks: restraint before, witnessing after (idempotent per registry) */

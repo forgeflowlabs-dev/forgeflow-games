@@ -146,6 +146,9 @@ const FRAG_SURFACE = /* glsl */ `
   // metres to the road's own edge (an open place: to its round rim; the chord's half width and the metres along it give the circle)
   float rim = (1.0 - edge) * halfW;
   if (place) { float a0 = max(along, 0.6), r0 = 0.5 * (halfW * halfW / a0 + a0); rim = min(r0 - length(vec2(along - r0, ruv.y)), vEnd); }
+  // (no square is a drawn circle: its edge was laid by many hands and wanders in and out by a few metres)
+  float disc = rim;
+  if (place) rim -= 1.9 * max(0.0, 0.35 + snoise(vec3(ruv * 0.11, 41.0)) + 0.4 * snoise(vec3(ruv * 0.27, 43.0)));
   vec2 rdx = dFdx(ruv), rdy = dFdy(ruv);
   float band = 2.6 * snoise(vec3(ruv * 0.13, 17.0));
   // the trodden earth, seen close: crumbs and grit from the packed pictures (1 on average), and its brightness as the relief
@@ -167,11 +170,10 @@ const FRAG_SURFACE = /* glsl */ `
     float e = rim + 0.45 * n1 + 0.3 * n2;
     alb = mix(vec3(0.2, 0.163, 0.116), vec3(0.15, 0.118, 0.08), 0.5 + 0.4 * n2) * soil;
     alb = mix(alb, vec3(0.07, 0.085, 0.035) * (0.7 + 0.3 * sl), tuft * (1.0 - smoothstep(-0.2, 0.9, e)) * 0.7);
-    float reach = place ? 1.5 : 0.35 * halfW;
+    float reach = place ? 1.9 : 0.35 * halfW;
     alpha = smoothstep(-reach, -reach * 0.1 + 0.15, e + (sl - 1.0) * 0.35) * smoothstep(0.0, 1.6, vEnd + 0.6 * n2);
     // (beyond the ribbon's last column there is nothing: it is gone before)
-    if (!place) alpha *= 1.0 - smoothstep(1.2, 1.38, edge);
-    else alpha *= smoothstep(0.0, 0.5, rim);
+    alpha *= place ? smoothstep(0.0, 0.9, disc + 0.3 * n2) * smoothstep(0.0, 0.2, disc) : 1.0 - smoothstep(1.2, 1.38, edge);
     h = (sl - 1.0) * 0.5 * rAA(fw, 0.08);
     rgh = 0.95;
   } else
@@ -192,7 +194,7 @@ const FRAG_SURFACE = /* glsl */ `
     if (place) {
       // many feet, no one line: packed in the middle, grass holding out in patches toward the rim
       verge = 1.0 - smoothstep(0.6, 4.0, rim + 1.2 * n1 + 0.5 * n2);
-      alpha = smoothstep(0.1, 4.0, rim + 1.1 * snoise(vec3(ruv * 0.45, 5.0)) + 0.4 * n1);
+      alpha = smoothstep(0.1, 4.0, rim + 1.1 * snoise(vec3(ruv * 0.45, 5.0)) + 0.4 * n1) * smoothstep(0.0, 0.8, disc);
       alb = mix(earth * (0.95 + 0.12 * grit), vec3(0.235, 0.195, 0.143) * (0.92 + 0.12 * n1 + 0.06 * grit), 0.55);
       alpha *= 0.55 + 0.4 * wear;
     }
@@ -248,10 +250,12 @@ const FRAG_SURFACE = /* glsl */ `
     }
     alb = tone * pic * (0.94 + 0.1 * n1);
     h = (lum - 1.0) * (flags ? 0.5 : 0.6) * rAA(fw, 0.08);
+    // (patches where the stones have sunk and earth lies over them)
+    float sunk = smoothstep(0.42, 0.8, snoise(vec3(ruv * 0.21, 37.0)) + 0.35 * n1);
     // dirt: trodden into the joints everywhere, over the stones in patches, more of it toward the edge
     float e = (place ? 0.55 * (rim - 0.9) : rim) + 0.3 * n1 + 0.22 * n2;
     float low = 1.0 - smoothstep(0.45, 1.05, lum);
-    float silt = clamp(low * 0.55 + smoothstep(0.35, 0.95, 0.5 * n1 + 0.35 * n2 + 0.45 * (1.0 - lum)) * 0.55 + (1.0 - smoothstep(0.0, 1.3, e)) * 0.5, 0.0, 1.0);
+    float silt = clamp(low * 0.55 + smoothstep(0.35, 0.95, 0.5 * n1 + 0.35 * n2 + 0.45 * (1.0 - lum)) * 0.55 + (1.0 - smoothstep(0.0, 1.8, e)) * 0.5 + sunk * (0.95 - 0.5 * lum), 0.0, 1.0);
     alb = mix(alb, vec3(0.16, 0.128, 0.09) * mix(vec3(1.0), soil, 0.8), silt * 0.72);
     // grass in the joints where few feet go
     alb = mix(alb, vec3(0.06, 0.078, 0.03) * (0.7 + 0.3 * sl), low * tuft * (1.0 - smoothstep(0.2, 2.0, e)) * 0.8);

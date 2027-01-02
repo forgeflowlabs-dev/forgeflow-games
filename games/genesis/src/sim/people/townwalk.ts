@@ -178,7 +178,7 @@ function nearest(plan: TownPlan, px: number, py: number): On {
   return o;
 }
 
-/** the same for a place people are bound for or set out from, remembered (the one is the other an hour later) */
+/** the same for a place people are bound for, remembered */
 function endAt(plan: TownPlan, x: number, y: number): End {
   const K = knownOf(plan), E = K.ends, h = (Math.imul(Math.round(x * 64), 73856093) ^ Math.imul(Math.round(y * 64), 19349663)) >>> 0 & 511;
   const had = E[h];
@@ -188,7 +188,7 @@ function endAt(plan: TownPlan, x: number, y: number): End {
 
 /** the next corner from (ax, ay) to (gx, gy) by the ways, or null: straight on */
 export function corner(plan: TownPlan, ax: number, ay: number, gx: number, gy: number, side: number): [number, number] | null {
-  const K = knownOf(plan), ia = endAt(plan, ax, ay).out, ig = endAt(plan, gx, gy).out;
+  const K = knownOf(plan), ia = beyond(K, plan, ax, ay), ig = endAt(plan, gx, gy).out;
   const c = nextCorner(plan, ax, ay, gx, gy, side, ia, ig);
   // (between two places within the wall nobody goes out by one gate to come back by it, where the goal's way runs on outside)
   if (c && ia < 0 && ig < 0 && beyond(K, plan, c[0], c[1]) > -1) return [gx, gy];
@@ -225,7 +225,7 @@ function nextCorner(plan: TownPlan, ax: number, ay: number, gx: number, gy: numb
   const inPlace = hyp(ax, ay) < plan.open + 0.5, goalInPlace = hyp(gx, gy) < plan.open + 1;
   if (inPlace && goalInPlace) return [gx, gy];
   const to = goalInPlace ? -1 : postAt(K, G.way, G.s);
-  const from = endAt(plan, ax, ay), A = (from.on ??= nearest(plan, ax, ay)), at = A.d > 1.2 ? -1 : onPost(K, ax, ay, side);
+  const A = nearest(plan, ax, ay), at = A.d > 1.2 ? -1 : onPost(K, ax, ay, side);
   if (at >= 0) return place(K, nextPost(K, plan, at, to), side) ?? [gx, gy];
   if (inPlace) return place(K, K.first[K.roots[G.way][K.roots[G.way].length - 1]], side);
   // far from every way, or the goal nearer than the way: straight to it

@@ -75,11 +75,19 @@ const HIGH = [{ k: 'terrain.raise', pos: 'A', radius: 900, strength: 60 }];
 const PRE: Record<string, Cmd[]> = {
   'cancel-disaster': TORNADO, 'scale-disaster': TORNADO, 'move-disaster': TORNADO, 'freeze-disaster': TORNADO, smooth: HIGH, roughen: HIGH, lower: HIGH, 'paint-biome': HIGH, merge: [{ k: 'settlement.split', settlement: 'a' }], 'prophet-foretell': [{ k: 'prophet.call', agent: 'H' }], repeal: [{ k: 'settlement.law', settlement: 'a', law: 'peace' }],
   peace: [{ k: 'settlement.start-war', settlement: 'a', other: 'l' }], extinguish: [{ k: 'fire.ignite', pos: 'A' }], cure: [{ k: 'settlement.introduce', settlement: 'a', disease: 'wasting-cough', qty: 6 }],
+  // (a healing that finds nobody hurt and a clearing of a clear sky do nothing and say so, since 2027-01-02)
+  'heal-person': [{ k: 'wound' }], 'heal-area': [{ k: 'wound' }], 'heal-miracle': [{ k: 'wound' }], 'clear-skies': [{ k: 'weather.paint', kind: 'storm', pos: 'A' }],
 };
+/** the grown and the small of both towns hurt and worn out */
+export function wound(s: Sim): void {
+  const A = P(s).people.agents, N = NEEDS.length;
+  for (let i = 0; i < A.hi; i++) if (A.alive[i]) { A.health[i] = Math.min(A.health[i], 0.5); for (let j = 0; j < 4; j++) A.needs[i * N + j] = Math.min(A.needs[i * N + j], 0.4); }
+}
 /** the world ready for a spell: what it needs to act on is there already (a fire to put out, a sickness to cure) */
 export function ready(id: string): Sim {
   const b = base(), s = Sim.load(b.bytes), at = [...P(s).people.settlement(b.aru)!.pos];
   for (const q0 of PRE[id] ?? []) {
+    if (q0.k === 'wound') { wound(s); continue; }
     const q = Object.fromEntries(Object.entries(q0).map(([k, v]) => [k, v === 'A' ? at : v === 'H' ? b.hesh : v === 'a' ? b.aru : v === 'l' ? b.lune : v])) as Cmd;
     const r = s.applyNow(q as Command); if (!r.ok) throw new Error(`${id}: ${q.k}: ${r.msg}`);
   }

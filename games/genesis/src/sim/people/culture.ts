@@ -113,6 +113,7 @@ export function contactsDaily(x: PCtx): void {
       const d = distM(x.p, a.pos, b.pos);
       if (d <= a.territory + b.territory + 1000) { meet(x, a, b); continue; }
       if (voyages <= 0 || d > 4500) continue;
+      // (with a boat of their own they go and see: seekNeighbours)
       const sailor = seafaring(x, a) ? a : seafaring(x, b) ? b : null;
       const shore = sailor === a ? b : a;
       if (!sailor || !(shore.res && shore.res.fish.length)) continue;
@@ -128,22 +129,26 @@ export function contactsDaily(x: PCtx): void {
 
 /** a people too far off to have met: how long until two of a town set out to find out who makes that smoke (days, mean) */
 const SEEK_DAYS = 14;
+/** and with a boat on their shore (days, mean), for a coast within SEEK_SEA metres */
+const SEEK_SEA_DAYS = 7, SEEK_SEA = 7500;
 /**
  * (stage 1) Neighbours beyond a day's walk meet on foot: now and then two people of a settled town set out with a gift
  * toward the nearest town they do not know, and the two peoples know each other when they arrive (missions.ts) — days
  * later, and only if there is a way.
  */
 function seekNeighbours(x: PCtx, a: Settlement): void {
-  if ((x.ps.members.get(a.id)?.length ?? 0) < 16 || hashFloat(a.id, x.tick, 0x5ee4) > 1 / SEEK_DAYS) return;
-  if (foodDays(x, a) < 20 || x.ps.missions.some((m) => m.from === a.id)) return;
+  const boat = bestBoat(x, a) >= 0;
+  if ((x.ps.members.get(a.id)?.length ?? 0) < 16 || hashFloat(a.id, x.tick, 0x5ee4) > 1 / (boat ? SEEK_SEA_DAYS : SEEK_DAYS)) return;
+  if (foodDays(x, a) < (boat ? 8 : 20) || x.ps.missions.some((m) => m.from === a.id)) return;
   // (the nearest they can walk to: one across the water does not keep them from the next)
   const near = x.ps.settlements.filter((b) => b.id !== a.id && b.fallen < 0 && !b.band && !a.contacts.includes(b.id) && distM(x.p, a.pos, b.pos) < LAND_REACH)
     .sort((b, c) => distM(x.p, a.pos, b.pos) - distM(x.p, a.pos, c.pos) || b.id - c.id);
-  const to = near.find((b) => routeBetween(x, a, b).land);
+  // (explorers: in a boat along the coast, to a shore whose smoke nobody has visited; they meet when they land)
+  const to = near.find((b) => { const r = routeBetween(x, a, b); return r.land || (boat && r.sea && distM(x.p, a.pos, b.pos) < SEEK_SEA); });
   if (!to) return;
   const food = bestFood(x, a);
   const m = newMission(x, 'gift', a, to, volunteers(x, a, 2, false), food >= 0 ? [[food, 4]] : []);
-  if (m) tell(x.u, x.p, 'seek', vars(x, a, x.A.slotOf(m.members[0])), a, [settlementRef(x, a)], 1);
+  if (m) tell(x.u, x.p, m.sea ? 'seek.sea' : 'seek', vars(x, a, x.A.slotOf(m.members[0])), a, [settlementRef(x, a)], 1);
 }
 
 /** a settlement that goes to sea: boats in its store or a standing dock */

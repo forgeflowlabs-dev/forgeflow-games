@@ -6,7 +6,7 @@
 // ancestor); elsewhere a bounded A*. Segment duration = distance / (walk speed × species × age × health × terrain ×
 // road × weather). Every segment wears the cell it enters (roads emerge from traffic).
 
-import { cellInTown, inTown, routeStep } from './townwalk.ts';
+import { cellInTown, routeStep } from './townwalk.ts';
 import type { PCtx } from './ctx.ts';
 import type { Settlement } from './state.ts';
 import { AgentFlag, AnimState } from '../types.ts';
@@ -200,7 +200,7 @@ function townLeg(x: PCtx, s: number, goal: number[]): number {
     k++;
   }
   if (k < A.pathLen[s]) spotInCell(p, A.path[base + k], A.id[s], k + 8, goal);
-  else { if (A.pathLen[s] >= PATH_MAX) return -1; goal[0] = A.gx[s]; goal[1] = A.gy[s]; goal[2] = A.gz[s]; if (!inTown(x, st, goal)) return -1; }
+  else { if (A.pathLen[s] >= PATH_MAX) return -1; goal[0] = A.gx[s]; goal[1] = A.gy[s]; goal[2] = A.gz[s]; if (!cellInTown(x, st, goalCell(x, s))) return -1; }
   const c = routeStep(x, st, s, A.id[s], _a, goal);
   if (c < 0 || p.f.water[c] > 0.6) return -1;
   A.pathPos[s] = k;

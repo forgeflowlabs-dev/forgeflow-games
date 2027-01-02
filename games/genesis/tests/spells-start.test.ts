@@ -42,6 +42,8 @@ test('start: the eight new free ones cost nothing at their own size, rest betwee
   const x = ctx(sim);
   x.pool(0);
   for (const [id, c] of Object.entries(casts(x.at))) {
+    // (a cure needs someone sick: with nobody to cure it does nothing, and does not rest either)
+    if (id === 'cure') x.A.disease[x.grown[0]] = 0;
     const r = x.cast(c);
     assert.ok(r.ok, `${id}: ${r.msg}`);
     assert.equal(x.pool(), 0, `${id} is free`);
