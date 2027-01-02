@@ -642,7 +642,7 @@ function bipedLow(lod: number, furred: boolean): BodyMesh {
   if (mid) {
     b.tube([[-0.236, 0.25, 0.03], [-0.236, 2.3, 0.03]], [[0.024, 0.024], [0.014, 0.014]], 3, rigid(6), BPART.wood, { tool: HELD.spear });
     for (const [t, p] of [[HELD.sword, BPART.metal], [HELD.axe, BPART.wood], [HELD.club, BPART.wood]] as [number, number][]) b.tube([[-0.236, 0.85, 0.03], [-0.236, 0.15, 0.03]], [[0.02, 0.02], [0.03, 0.045]], 3, rigid(6), p, { tool: t });
-    b.surface(6, 1, (u, w) => { const a = u * Math.PI * 2, r = 0.37 * (1 - w); return [[0.285 + 0.06 * w, 0.93 + Math.sin(a) * r, 0.02 + Math.cos(a) * r], [1, 0, 0]]; }, () => [4, 4, 1], BPART.shield, { tool: HELD.shield });
+    b.surface(6, 1, (u, w) => { const a = -u * Math.PI * 2, r = 0.37 * (1 - w); return [[0.285 + 0.06 * w, 0.93 + Math.sin(a) * r, 0.02 + Math.cos(a) * r], [1, 0, 0]]; }, () => [4, 4, 1], BPART.shield, { tool: HELD.shield });
   }
   if (mid) b.tube([[0, -0.06, -0.02], [0, 0.9, -0.02], [0, 1.8, -0.02]], [[0.13, 0.13], [0.24, 0.18], [0.13, 0.13]], 6, rigid(0), BPART.linen, { tool: HELD.bier }, true, true);
   else b.tube([[0, -0.06, -0.02], [0, 1.8, -0.02]], [[0.2, 0.17], [0.2, 0.17]], 3, rigid(0), BPART.linen, { tool: HELD.bier }, false, false);
@@ -744,8 +744,8 @@ function tools(b: RigBuilder, lod: number): void {
   // a round shield on the left forearm, its face outward: hide or boards over a rim, a boss in the middle
   if (war) {
     const sd = lod === 0 ? 14 : 8, c: V3 = [0.285, 0.93, 0.02], R = 0.36;
-    b.surface(sd, 2, (u, w) => { const a = u * Math.PI * 2, r = R * (1 - w); return [[c[0] + 0.07 * (1 - (1 - w) * (1 - w)), c[1] + Math.sin(a) * r, c[2] + Math.cos(a) * r], [1, 0.25 * Math.sin(a) * (1 - w), 0.25 * Math.cos(a) * (1 - w)]]; }, () => [4, 4, 1], BPART.shield, { tool: HELD.shield });
-    b.surface(sd, 1, (u, w) => { const a = -u * Math.PI * 2, r = R * (1 - w); return [[c[0] - 0.012 + 0.05 * w, c[1] + Math.sin(a) * r, c[2] + Math.cos(a) * r], [-1, 0, 0]]; }, () => [4, 4, 1], BPART.wood, { tool: HELD.shield });
+    b.surface(sd, 2, (u, w) => { const a = -u * Math.PI * 2, r = R * (1 - w); return [[c[0] + 0.07 * (1 - (1 - w) * (1 - w)), c[1] + Math.sin(a) * r, c[2] + Math.cos(a) * r], [1, 0.25 * Math.sin(a) * (1 - w), 0.25 * Math.cos(a) * (1 - w)]]; }, () => [4, 4, 1], BPART.shield, { tool: HELD.shield });
+    b.surface(sd, 1, (u, w) => { const a = u * Math.PI * 2, r = R * (1 - w); return [[c[0] - 0.012 + 0.05 * w, c[1] + Math.sin(a) * r, c[2] + Math.cos(a) * r], [-1, 0, 0]]; }, () => [4, 4, 1], BPART.wood, { tool: HELD.shield });
     if (near) b.ellipsoid([c[0] + 0.075, c[1], c[2]], [0.035, 0.075, 0.075], 8, 4, rigid(4), BPART.metal, { tool: HELD.shield });
   }
   // the dead on their bier: two poles and slats under the back, the body wrapped in a pale cloth tied at knees and breast

@@ -11,6 +11,7 @@ import { distM } from '../src/sim/people/world.ts';
 import { declareWar, resolveArrival } from '../src/sim/people/war.ts';
 import { LAND_REACH, newMission, volunteers } from '../src/sim/people/missions.ts';
 import { bestSiteOnPlanet } from '../src/sim/people/spawn.ts';
+import { onLightning } from '../src/sim/people/people.ts';
 import { die } from '../src/sim/people/lifecycle.ts';
 import { circleSpot } from '../src/sim/people/places.ts';
 import { workAnim } from '../src/sim/people/tasks.ts';
@@ -72,6 +73,44 @@ test('a game saved in the middle of a battle goes on with the same battle', () =
   const twin = Sim.load(sim.save());
   sim.step(150); twin.step(150);
   assert.equal(twin.hash(), sim.hash());
+});
+
+test('a world saved in the middle of prayer, of a burial or of a battle goes on as if it had not been', () => {
+  const go = (sim: Sim, what: string): void => {
+    const twin = Sim.load(sim.save());
+    for (let k = 0; k < 8; k++) { sim.step(60); twin.step(60); assert.equal(twin.hash(), sim.hash(), `${what}: the same after ${(k + 1) * 60} minutes`); }
+  };
+  const until = (sim: Sim, what: string, is: () => boolean): void => { for (let k = 0; k < 2880 && !is(); k++) sim.step(1); assert.ok(is(), what); };
+  { // (under a storm: lightning is where a loaded world went its own way)
+    const sim = pair(), ps = ctx(sim).ps, A = ps.agents;
+    must(sim, { k: 'meta.reach', bound: false } as unknown as Command);
+    must(sim, { k: 'weather.paint', kind: 'thunderstorm', pos: [...ps.settlements[0].pos], radius: 900, duration: 4320, pinned: true } as unknown as Command);
+    must(sim, { k: 'meta.reach', bound: true } as unknown as Command);
+    until(sim, 'three at prayer', () => { let n = 0; for (let s = 0; s < A.hi; s++) if (A.alive[s] && (A.task[s] === TASK.pray || A.task[s] === TASK.worship) && A.phase[s] === 1) n++; return n >= 3; });
+    go(sim, 'prayer');
+  }
+  const sim = pair(), ps = ctx(sim).ps, A = ps.agents;
+  const s = (ps.members.get(ps.settlements[0].id) ?? []).find((q) => A.inside[q] < 0 && !(A.flags[q] & 1))!;
+  assert.ok(die(ctx(sim), s, DEATH.age));
+  until(sim, 'a body on its way', () => !!ps.bodies?.some((b) => b.stage === 1));
+  go(sim, 'burial');
+  light(sim); battle(sim, 14); sim.step(35);
+  assert.ok(ps.missions.some((m) => m.fight));
+  go(sim, 'battle');
+});
+
+test('lightning strikes the same one of several in a place after loading, whoever came there last', () => {
+  const sim = pair(), x = ctx(sim), ps = x.ps, A = x.A, all = (ps.members.get(ps.settlements[0].id) ?? []).slice(0, 5), c = A.cell[all[0]];
+  // (they come one after the other, the lowest last: the other way round than a loaded world puts them)
+  for (const s of all.slice().reverse()) { ps.buckets.move(s, -1); A.cell[s] = c; ps.buckets.move(s, c); }
+  const twin = Sim.load(sim.save()), B = ctx(twin).A; let hit = 0;
+  for (let t = 0; t < 40; t++) {
+    sim.u.tick++; twin.u.tick++;
+    for (const u of [sim.u, twin.u]) for (const s of all) u.planets[0].people.agents.health[s] = 1;
+    onLightning(sim.u, sim.u.planets[0], c, false); onLightning(twin.u, twin.u.planets[0], c, false);
+    for (const s of all) { assert.equal(B.health[s], A.health[s], `slot ${s}`); if (A.health[s] < 1) hit++; }
+  }
+  assert.ok(hit > 3, `${hit} struck`);
 });
 
 test('the dead lie where they fell, are carried to the town\'s ground and get a grave; old saves without them load', () => {

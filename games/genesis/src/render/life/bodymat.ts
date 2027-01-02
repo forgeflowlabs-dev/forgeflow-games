@@ -1018,7 +1018,7 @@ const FRAG_SURFACE = /* glsl */ `
     // skin: a little less saturated than the palette (with the grade's saturation it read as flat orange plasticine),
     // matte with a soft sheen, and alive — blood under the cheeks, nose, ears, knuckles and knees, paler palms
     float sl = dot(vColB, vec3(0.2126, 0.7152, 0.0722));
-    alb = mix(vec3(sl), vColB, 0.85) * (0.95 + 0.08 * fbm3(vLocal * 45.0) * detail);
+    alb = mix(vec3(sl), vColB, 0.78) * (0.95 + 0.08 * fbm3(vLocal * 45.0) * detail);
 #if PLAN == 0
     float face = smoothstep(0.07, 0.0, abs(vLocal.y - 1.6)) * smoothstep(0.03, 0.065, abs(vLocal.x)) * smoothstep(0.04, 0.08, vLocal.z);
     float nose = smoothstep(0.03, 0.0, length(vLocal - vec3(0.0, 1.6, 0.115)));
@@ -1127,7 +1127,7 @@ const FRAG_SURFACE = /* glsl */ `
     // instance's tier — garment (hide / tunic / coat), legwear (bare / trousers), sleeves, forearms, a hair cap
     bool t0 = (st & 4) != 0, t2 = (st & 16) != 0, t3 = (st & 32) != 0;
     float sl = dot(vColB, vec3(0.2126, 0.7152, 0.0722));
-    vec3 skinC = mix(vec3(sl), vColB, 0.85) * 0.94;
+    vec3 skinC = mix(vec3(sl), vColB, 0.78) * 0.94;
     float cl = dot(vColA, vec3(0.3, 0.55, 0.15));
     vec3 trouserC = mix(vColA * 0.45, vec3(cl) * 0.5, 0.45);
     vec3 coatC = coatOf(vColA);

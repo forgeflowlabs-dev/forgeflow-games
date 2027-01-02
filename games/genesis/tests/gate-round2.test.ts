@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { must, town } from './helpers/god.ts';
-import type { Sim } from '../src/sim/sim.ts';
+import { Sim } from '../src/sim/sim.ts';
 import type { Settlement } from '../src/sim/people/state.ts';
 
 type Cmd = Record<string, unknown> & { k: string };
@@ -175,4 +175,17 @@ test('round 2: the made thing lies in the store of the nearest people', () => {
   const r = must(w.s, { k: 'content.item', name: 'starwood' });
   assert.match(r.msg ?? '', /The first of it lies in the store of Aru/);
   assert.ok(w.st.store[w.s.u.content.items.idx('starwood')] >= 1);
+});
+
+test('round 2: saved and loaded in the middle, the Hand\'s rest and the toll go on the same', () => {
+  const w = bound(7, 1e5);
+  w.s.u.god.reach!.tier = 4;
+  must(w.s, { k: 'disaster.spawn', kind: 'volcano', pos: [...w.st.pos] });
+  w.s.step(1440);
+  for (const q of w.live().slice(0, 5)) w.cast({ k: 'hand.slap', target: { kind: 'agent', id: w.A.id[q] } });
+  const b = Sim.load(w.s.save());
+  const id = w.A.id[w.live()[0]];
+  for (const s of [w.s, b]) { assert.equal(s.applyNow({ k: 'hand.slap', target: { kind: 'agent', id } } as never).idle, true, 'the rest is kept'); s.step(1440); }
+  assert.deepEqual(b.u.god.rel!.mercy, w.s.u.god.rel!.mercy);
+  assert.deepEqual(b.u.god.rel!.touched, w.s.u.god.rel!.touched);
 });

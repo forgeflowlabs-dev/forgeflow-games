@@ -210,8 +210,11 @@ export function onLightning(u: Universe, p: Planet, c: number, ignited: boolean)
     if (ignited) accident(x, st, 'lightning-fire', c);
   }
   // struck people
-  const s = p.people.buckets.head[c];
-  if (s >= 0 && hashFloat(c, u.tick, 0x11a) < 0.3) {
+  // (one of those in the cell, by the dice: it was whoever had come into it last, an order that no save keeps, and a
+  // loaded world had the lightning strike somebody else)
+  const here = p.people.agentsIn(c, _cell);
+  if (here.length && hashFloat(c, u.tick, 0x11a) < 0.3) {
+    const s = here[Math.floor(hashFloat(c, u.tick, 0x11b) * here.length)];
     const A = x.A;
     A.health[s] -= 0.6;
     A.remember(s, MEMK.lightning, u.tick, 0);

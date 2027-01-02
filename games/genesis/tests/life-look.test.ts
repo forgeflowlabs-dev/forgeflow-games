@@ -47,6 +47,10 @@ test('weapons, shields and the bier are still there in the middle distance', () 
     const m = bipedMesh(lod, { furred: false, webbed: false }), sel = m.geo.getAttribute('aSel'), rig = m.geo.getAttribute('aRig'), n = new Map<number, number>(); let face = 0;
     for (let i = 0; i < sel.count; i++) { n.set(sel.getZ(i), (n.get(sel.getZ(i)) ?? 0) + 1); if (Math.round(rig.getW(i)) === BPART.shield) face++; }
     for (const t of [HELD.spear, HELD.sword, HELD.axe, HELD.club, HELD.shield, HELD.bier]) assert.ok((n.get(t) ?? 0) > 5, `lod ${lod}, held ${t}`);
+    // its painted side is the outer one (away from the body, +x: the left arm)
+    const P = m.geo.getAttribute('position'), ix = m.geo.index!; let out = 0;
+    for (let t = 0; t < ix.count; t += 3) { const [a, b, c] = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)]; if (Math.round(rig.getW(a)) !== BPART.shield) continue; out += (P.getY(b) - P.getY(a)) * (P.getZ(c) - P.getZ(a)) - (P.getZ(b) - P.getZ(a)) * (P.getY(c) - P.getY(a)); }
+    assert.ok(out > 0, `lod ${lod}: the painted side faces outward`);
     assert.ok(face > 5, `lod ${lod}: a shield's face`);
   }
 });
