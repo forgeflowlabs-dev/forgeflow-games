@@ -869,6 +869,11 @@ export class Buildings {
       const R0 = Math.min(r.w, r.d) * 0.38;
       any = this.bankRing(k, r, g, 0, 0, R0 + 0.15, R0 + 0.15, R0 + 0.15, 0) || any;
       any = this.bankRing(k, r, g, 0, -R0 - 3.2, 2.5 + 0.35, 2 + 0.35, 0.5, 1) || any;
+    } else if (r.kind === 'hut') {
+      // a round hut: round its own wall (buildinggen hut(): R), not its plot, where the bank lay loose on the grass
+      const sp = r.variant.spec, R0 = (Math.min(r.w, r.d) / 2) * (0.85 + [0, -0.06, 0.05, -0.03, 0.03, -0.08][(sp.hv ?? 0) % 6]);
+      const Rh = (sp.era <= 1 ? Math.min(R0, 1.85 + 0.12 * ((sp.hv ?? 0) % 3)) : R0) + 0.2;
+      any = this.bankRing(k, r, g, 0, 0, Rh, Rh, Rh, 0);
     } else any = this.bankRing(k, r, g, 0, 0, r.w / 2 + 0.25, r.d / 2 + 0.25, 0.6, 0);
     return any ? k.build() : null;
   }
@@ -925,8 +930,8 @@ export class Buildings {
       ]);
     }
     if (!any) return false;
-    const soil: [number, number, number] = [0.095, 0.074, 0.05], turf: [number, number, number] = [0.095, 0.1, 0.05];
-    const cols = [soil, [0.095, 0.088, 0.05] as [number, number, number], turf];
+    const soil: [number, number, number] = [0.155, 0.12, 0.078], turf: [number, number, number] = [0.15, 0.17, 0.062];
+    const cols = [soil, [0.15, 0.148, 0.07] as [number, number, number], turf];
     for (let i = 0; i < rows.length; i++) {
       const i1 = (i + 1) % rows.length;
       if (Math.max(drops[i], drops[i1]) < 0.1) continue;

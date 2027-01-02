@@ -14,7 +14,7 @@ import { bodyMatrix } from './bodies.ts';
 import { makeBuildingDepthMaterial, makeBuildingMaterial } from './buildingmat.ts';
 
 type RGB = [number, number, number];
-const EARTH: RGB = [0.17, 0.115, 0.07], GRASSED: RGB = [0.105, 0.125, 0.045], STONE: RGB = [0.36, 0.34, 0.31];
+const EARTH: RGB = [0.1, 0.068, 0.042], GRASSED: RGB = [0.095, 0.118, 0.034], STONE: RGB = [0.36, 0.34, 0.31];
 const KINDS = 4;
 /** share of its sinking after which grass has taken a mound */
 const GRASS_AT = 0.16;
@@ -26,7 +26,6 @@ export function graveMesh(kind: number, grassed: boolean, lod: number): BufferGe
   const k = new KitBuilder();
   const rng = new Rng(311 + kind * 17);
   const col = grassed ? GRASSED : EARTH;
-  const sides = lod === 0 ? 12 : 6;
   const stone = (): RGB => { const f = 0.75 + rng.float() * 0.4; return [STONE[0] * f, STONE[1] * f, STONE[2] * f]; };
   const put = (x: number, y: number, z: number, s: number, flat = 0.65): void => {
     k.push(x, y, z, rng.float() * 6.28, 1);
@@ -42,9 +41,14 @@ export function graveMesh(kind: number, grassed: boolean, lod: number): BufferGe
     }
     return k.build();
   }
-  // the mound: a long low back of earth, a little broader at the shoulders
-  k.tube([[0, -0.3, -1.05], [0.01, -0.23, -0.75], [0, -0.2, -0.1], [0, -0.2, 0.45], [-0.01, -0.24, 0.85], [0, -0.3, 1.05]],
-    [0.3, 0.46, 0.5, 0.52, 0.47, 0.3], sides, SURF.earth, PART.prop, col, { cap: true });
+  mound(k, col, grassed, lod);
+  // (clods thrown up by the spade, until the grass takes them)
+  if (!grassed && lod === 0) for (let i = 0; i < 14; i++) {
+    const a = rng.float() * 6.28, q = 0.45 + rng.float() * 0.75, h = 0.24 * Math.max(0, 1 - q * q) - 0.01;
+    k.push(Math.cos(a) * q * 0.45, h, Math.sin(a) * q, rng.float() * 6.28, 1);
+    rock(k, 0.05 + rng.float() * 0.05, 0.035 + rng.float() * 0.02, 0.05 + rng.float() * 0.03, [EARTH[0] * 1.15, EARTH[1] * 1.12, EARTH[2] * 1.1], rng.float(), 1);
+    k.pop();
+  }
   if (kind === 0) {
     const n = lod === 0 ? 11 : 6;
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rng.float() * 0.25; put(Math.cos(a) * 0.56, -0.03, Math.sin(a) * 1.12, 0.14 + rng.float() * 0.06); }
@@ -61,6 +65,45 @@ export function graveMesh(kind: number, grassed: boolean, lod: number): BufferGe
     k.box(-0.14, -0.1, -1.2, 0.14, 0.17, -1.12, SURF.ashlar, PART.prop, [0.38, 0.365, 0.33], {});
   }
   return k.build();
+}
+/** the mound: a low back of earth whose foot runs out into the ground, uneven as a spade leaves it */
+function mound(k: KitBuilder, col: RGB, grassed: boolean, lod: number): void {
+  const sides = lod === 0 ? 22 : 10, rings = lod === 0 ? [0.22, 0.42, 0.6, 0.76, 0.9, 1.02, 1.18] : [0.5, 0.88, 1.18];
+  const W = 0.47, L = 1.08, H = grassed ? 0.22 : 0.27;
+  const at = (x: number, z: number): number => {
+    const q = Math.hypot(x / W, z / L), lump = 0.5 * Math.sin(x * 9.1 + z * 3.7 + 1.3) + 0.35 * Math.sin(z * 8.3 - x * 5.9) + 0.3 * Math.sin(x * 17.3 + z * 13.1);
+    const f = Math.max(0, 1 - q * q);
+    return H * Math.pow(f, 1.25) * (1 + 0.14 * lump) + 0.012 * lump - (q > 0.95 ? (q - 0.95) * 0.5 : 0);
+  };
+  const v = (x: number, z: number): number => {
+    const e = 0.03, t = 0.9 + 0.22 * (Math.sin(x * 11.7 + z * 7.1) * Math.sin(z * 9.4 - x * 4.3)), q = Math.hypot(x / W, z / L);
+    return k.vert(x, at(x, z), z, (at(x - e, z) - at(x + e, z)) / (2 * e), 1, (at(x, z - e) - at(x, z + e)) / (2 * e), SURF.earth, PART.prop, [col[0] * t, col[1] * t, col[2] * t], q > 0.8 ? 0.82 : 1);
+  };
+  const c = v(0, 0);
+  let last: number[] = [];
+  for (const q of rings) {
+    const row: number[] = [];
+    for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2; row.push(v(Math.cos(a) * q * W, Math.sin(a) * q * L)); }
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      if (!last.length) k.tri(c, row[j], row[i]);
+      else { k.tri(last[i], row[j], row[i]); k.tri(last[i], last[j], row[j]); }
+    }
+    last = row;
+  }
+}
+/** a grave's place: along its heading, lying on the slope of the ground there (a level mound stood out of a hillside) */
+function graveMatrix(out: Float32Array, pv: PlanetView, x: number, y: number, z: number, r: number, heading: number, s: number, tilt: boolean): void {
+  bodyMatrix(out, x, y, z, r, heading, s);
+  if (!tilt) return;
+  const R = pv.params.radius, k = 0.9 / R / s, h = (i: number, d: number): number => groundHeight(pv.ground, x + out[i] * d * k, y + out[i + 1] * d * k, z + out[i + 2] * d * k);
+  const gx = Math.max(-1, Math.min(1, (h(0, 1) - h(0, -1)) / 1.8)), gz = Math.max(-1, Math.min(1, (h(8, 1) - h(8, -1)) / 1.8));
+  // the ground's own up, the head's way along it, and the side between them
+  const X = [out[0] / s, out[1] / s, out[2] / s], Z = [out[8] / s, out[9] / s, out[10] / s];
+  const u = [x - X[0] * gx - Z[0] * gz, y - X[1] * gx - Z[1] * gz, z - X[2] * gx - Z[2] * gz], ul = Math.hypot(u[0], u[1], u[2]);
+  const f = [Z[0] + x * gz, Z[1] + y * gz, Z[2] + z * gz], fl = Math.hypot(f[0], f[1], f[2]);
+  for (let i = 0; i < 3; i++) { u[i] /= ul; f[i] /= fl; }
+  for (let i = 0; i < 3; i++) { const a = (i + 1) % 3, b = (i + 2) % 3; out[i] = (u[a] * f[b] - u[b] * f[a]) * s; out[4 + i] = u[i] * s; out[8 + i] = f[i] * s; }
 }
 function rockCap(k: KitBuilder, x: number, y: number, z: number, rng: Rng, lod: number): void {
   k.push(x, y, z, 0.25, 1);
@@ -130,7 +173,7 @@ export class Graves {
       const q = b.n++;
       const s = 0.92 + 0.16 * hashFloat(Math.floor(seed * 1e6), 3);
       // (sinking: the mound goes down into the ground; its stone stays longest)
-      bodyMatrix(_f, x, y, z, r - 0.3 * sunk * sunk, g![o + 3], s);
+      graveMatrix(_f, pv, x, y, z, r - 0.24 * sunk * sunk, g![o + 3], s, d < 200);
       _m.fromArray(_f);
       b.mesh.setMatrixAt(q, _m);
       b.state.setXYZW(q, 1, 0, 0, 0);

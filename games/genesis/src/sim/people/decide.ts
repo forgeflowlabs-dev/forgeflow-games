@@ -317,6 +317,9 @@ export function decide(x: PCtx, s: number): void {
   if (mission && home) {
     // the errand comes first while it lasts (by day; the road waits for the night)
     U[C.work] = night && mission.phase !== 2 ? 0.2 : 1.25;
+    // (lane town: starved out on the road with nothing in hand they walk on, night or day — there is food in the town
+    // ahead and at home; they looked for food where they stood until they died, 1-2 km from full stores)
+    if (away && mission.phase !== 2 && sp.needW[FOOD] > 0 && N[nb + FOOD] < 0.03 && !sp.foods.some((it) => A.carried(s, it) > 0.05)) U[C.work] = U[C.eat] + 0.2;
     U[C.social] = 0;
     U[C.curious] = 0;
   }

@@ -65,6 +65,9 @@ test('use: a dearer spell does no less than a cheaper one of its kind', () => {
   assert.ok(none.food - great.food > none.food - acid.food || none.health - great.health > none.health - acid.health, 'the burning rain spoils more than a bitter one');
   const powers = Sim.load(base().bytes).u.content.powers;
   const by = (id: string) => { const s = Sim.load(base().bytes), r = s.applyNow(castOf(powers.find(id)!, s) as never); assert.ok(r.ok, r.msg); return live(s, DAY); };
+  const one = by('heal-person').trust, rained = by('rain').trust;
+  for (const id of ['heal-area', 'heal-miracle', 'bless']) assert.ok(by(id).trust > one, `${id} earns more trust than healing one person for nothing`);
+  assert.ok(by('water-miracle').trust > rained, 'rain for the thirsty earns more trust than plain rain');
   const wave = by('tsunami-wave'), sea = by('disaster-tsunami');
   assert.ok(sea.food < wave.food, `the great wave spoils more than the small one: ${sea.food} against ${wave.food}`);
 });

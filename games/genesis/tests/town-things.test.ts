@@ -34,6 +34,22 @@ test('every thing is there, near at most 1,500 triangles and far at most 250, la
   assert.ok(statSync(new URL('../src/render/gen/scans/things.scan', import.meta.url)).size < 8e6);
 });
 
+test('a basket has an inside: its skin is drawn from both sides (it was a dark crescent on the grass)', () => {
+  const m = readThings(ab('../src/render/life/things/village.mesh'))!.get('basket')!;
+  for (const g of [m.near, m.far]) {
+    const p = g.getAttribute('position'), ix = g.index!, sum = [0, 0, 0];
+    let all = 0;
+    for (let t = 0; t < ix.count; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => [p.getX(ix.getX(t + k)), p.getY(ix.getX(t + k)), p.getZ(ix.getX(t + k))]);
+      const u = b.map((x, k) => x - a[k]), v = c.map((x, k) => x - a[k]);
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      for (let k = 0; k < 3; k++) sum[k] += n[k];
+      all += Math.hypot(...n);
+    }
+    assert.ok(Math.hypot(...sum) < all * 1e-3, `open skin: ${Math.hypot(...sum) / all}`);
+  }
+});
+
 test('a people has the things of its age: no iron pot, barrel or cart before iron, no spear or jar beside an engine-age house', () => {
   const old = ['campfire', 'barrel', 'cart', 'anvil', 'stall', 'trough'] as ThingId[];
   const kinds: BuildingKind[] = ['hut', 'wattle', 'granary', 'store-pit', 'workshop', 'pen', 'market', 'temple', 'mine', 'gate'];

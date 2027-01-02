@@ -29,12 +29,19 @@ export function readThings(ab: ArrayBuffer): Map<ThingId, ThingMesh> | null {
   const n = new DataView(ab).getUint32(4, true), at = 8 + n;
   if (at > u.length) return null;
   const index = JSON.parse(new TextDecoder().decode(u.subarray(8, at))) as { id: ThingId; size: number[]; lods: Lod[] }[];
-  const geo = (l: Lod, seed: number): BufferGeometry => {
-    const p = new Int16Array(ab, at + l.p, l.nv * 3), q = new Int8Array(ab, at + l.n, l.nv * 4), t = new Uint16Array(ab, at + l.uv, l.nv * 2);
+  // (`both`: a basket is one skin, seen from inside and out: its faces again, turned round; without them it was a dark
+  // crescent on the grass)
+  const geo = (l0: Lod, seed: number, both: boolean): BufferGeometry => {
+    const l = both ? { ...l0, nv: l0.nv * 2 } : l0;
+    const p = new Int16Array(ab, at + l.p, l0.nv * 3), q = new Int8Array(ab, at + l.n, l0.nv * 4), t = new Uint16Array(ab, at + l.uv, l0.nv * 2);
+    const ix = new Uint16Array(ab, at + l.i, l.ni), idx = new Uint16Array(both ? l.ni * 2 : l.ni);
+    idx.set(ix);
+    if (both) for (let f = 0; f < l.ni; f += 3) { idx[l.ni + f] = ix[f] + l0.nv; idx[l.ni + f + 1] = ix[f + 2] + l0.nv; idx[l.ni + f + 2] = ix[f + 1] + l0.nv; }
     const pos = new Float32Array(l.nv * 3), nrm = new Float32Array(l.nv * 3), uv = new Float32Array(l.nv * 2), kit = new Float32Array(l.nv * 4);
     for (let v = 0; v < l.nv; v++) {
-      for (let k = 0; k < 3; k++) { pos[v * 3 + k] = p[v * 3 + k] / 1000; nrm[v * 3 + k] = q[v * 4 + k] / 127; }
-      uv[v * 2] = t[v * 2] / 65535; uv[v * 2 + 1] = t[v * 2 + 1] / 65535;
+      const o = v % l0.nv, side = v === o ? 1 : -1;
+      for (let k = 0; k < 3; k++) { pos[v * 3 + k] = p[o * 3 + k] / 1000; nrm[v * 3 + k] = (side * q[o * 4 + k]) / 127; }
+      uv[v * 2] = t[o * 2] / 65535; uv[v * 2 + 1] = t[o * 2 + 1] / 65535;
       kit[v * 4] = SURF_THING; kit[v * 4 + 1] = PART.prop; kit[v * 4 + 2] = seed; kit[v * 4 + 3] = 1;
     }
     const g = new BufferGeometry();
@@ -43,11 +50,11 @@ export function readThings(ab: ArrayBuffer): Map<ThingId, ThingMesh> | null {
     g.setAttribute('color', new Float32BufferAttribute(new Float32Array(l.nv * 3).fill(1), 3));
     g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
     g.setAttribute('aKit', new Float32BufferAttribute(kit, 4));
-    g.setIndex(new Uint16BufferAttribute(new Uint16Array(ab, at + l.i, l.ni).slice(), 1));
+    g.setIndex(new Uint16BufferAttribute(idx, 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   };
-  return new Map(index.map((e, k) => [e.id, { near: geo(e.lods[0], k / 31), far: geo(e.lods[1], k / 31), long: Math.max(...e.size) }]));
+  return new Map(index.map((e, k) => [e.id, { near: geo(e.lods[0], k / 31, e.id === 'basket'), far: geo(e.lods[1], k / 31, e.id === 'basket'), long: Math.max(...e.size) }]));
 }
 
 let meshes: Map<ThingId, ThingMesh> | null = null, asked = false;
