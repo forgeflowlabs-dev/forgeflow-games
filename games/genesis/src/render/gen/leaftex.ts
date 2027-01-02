@@ -13,9 +13,11 @@ import { CanvasTexture, LinearMipmapLinearFilter, LinearFilter, SRGBColorSpace, 
 import { Rng } from '../../sim/core/rng.ts';
 import { SCAN_UNIFORMS } from './scans.ts';
 
-export const LEAF_TILE = { spray: 0, smallSpray: 1, needles: 2, frond: 3 } as const;
+/** willow: long hanging shoots; far: a bough for the cards of the middle and far meshes, which are 3-5 m of crown (the near ones 1-1.5 m), its leaves that much smaller */
+export const LEAF_TILE = { spray: 0, smallSpray: 1, needles: 2, frond: 3, willow: 4, far: 5 } as const;
+/** tiles across and down */
+export const LEAF_COLS = 2, LEAF_ROWS = 3;
 const TILE = 256;
-const ATLAS = TILE * 2;
 /** inset of the usable tile area (texels) so mip levels never bleed a neighbour tile in */
 const PAD = 6;
 
@@ -23,9 +25,9 @@ const PAD = 6;
 export function atlasUV(tile: number, lu: number, lv: number): [number, number] {
   const col = tile & 1, row = tile >> 1;
   const k = (TILE - 2 * PAD) / TILE;
-  const u = (col * TILE + PAD + lu * TILE * k) / ATLAS;
+  const u = (col * TILE + PAD + lu * TILE * k) / (TILE * LEAF_COLS);
   // canvas rows grow downward and the texture is flipped on upload: row 0 sits in the top half of v
-  const v = ((1 - row) * TILE + PAD + lv * TILE * k) / ATLAS;
+  const v = ((LEAF_ROWS - 1 - row) * TILE + PAD + lv * TILE * k) / (TILE * LEAF_ROWS);
   return [u, v];
 }
 
@@ -98,7 +100,23 @@ function at(pts: [number, number][], t: number): [number, number, number] {
   return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, Math.atan2(b[1] - a[1], b[0] - a[0])];
 }
 
-function paintSpray(g: Ctx, rng: Rng, small: boolean): void {
+/** a willow's hanging shoots, side by side, narrow leaves along them */
+function paintWillow(g: Ctx, rng: Rng): void {
+  for (let i = 0; i < 14; i++) {
+    const f = (i + 0.5) / 14 - 0.5, len = TILE * (i % 3 ? 0.55 + rng.float() * 0.35 : 0.92), pts: [number, number][] = [];
+    for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push([TILE * (0.5 + f * 0.62 * (0.25 + 1.15 * Math.pow(t, 0.6))), TILE - PAD - 2 - t * len]); }
+    twig(g, pts, 1, 0.6, 'rgb(104,92,50)');
+    const lit = 0.7 + rng.float() * 0.5, n = Math.round(len / 5);
+    for (let j = 1; j <= n; j++) {
+      const [x, y, a] = at(pts, j / n), s = lit * (0.85 + rng.float() * 0.3), l = 11 + rng.float() * 4;
+      g.save(); g.translate(x, y); g.rotate(a + (j % 2 ? 1 : -1) * (0.3 + rng.float() * 0.4));
+      leaf(g, l, l * 0.28, [96 * s, 132 * s, 52 * s], rng, true);
+      g.restore();
+    }
+  }
+}
+
+function paintSpray(g: Ctx, rng: Rng, small: boolean, k0 = 1): void {
   const base: [number, number, number] = small ? [96, 132, 52] : [74, 118, 44];
   const bark = 'rgb(58,44,30)';
   const main = stemPath(rng, TILE / 2, TILE - PAD - 2, TILE * 0.82, (rng.float() - 0.5) * 0.7);
@@ -124,12 +142,12 @@ function paintSpray(g: Ctx, rng: Rng, small: boolean): void {
   // leaves along every twig: alternate sides, older (inner) ones darker, a terminal leaf at each tip
   for (let w = 0; w < twigs.length; w++) {
     const pts = twigs[w];
-    const count = small ? (w === 0 ? 16 : 7) : (w === 0 ? 9 : 5);
+    const count = Math.round((small ? (w === 0 ? 16 : 7) : (w === 0 ? 9 : 5)) / (k0 * k0));
     for (let i = 0; i < count; i++) {
       const t = (w === 0 ? 0.25 : 0.12) + (i / count) * (w === 0 ? 0.75 : 0.88);
       const [x, y, a] = at(pts, Math.min(1, t));
       const side = i % 2 === 0 ? 1 : -1;
-      const len = (small ? 15 + rng.float() * 9 : 30 + rng.float() * 16) * (w === 0 ? 1.05 : 0.95);
+      const len = (small ? 15 + rng.float() * 9 : 30 + rng.float() * 16) * (w === 0 ? 1.05 : 0.95) * k0;
       const wid = len * (small ? 0.42 : 0.34) * (0.85 + rng.float() * 0.3);
       const shade = 0.78 + 0.32 * t;
       g.save();
@@ -142,7 +160,7 @@ function paintSpray(g: Ctx, rng: Rng, small: boolean): void {
     g.save();
     g.translate(x, y);
     g.rotate(a + (rng.float() - 0.5) * 0.3);
-    const len = small ? 20 : 38;
+    const len = (small ? 20 : 38) * k0;
     leaf(g, len, len * (small ? 0.45 : 0.34), base, rng, small);
     g.restore();
   }
@@ -219,15 +237,15 @@ function paintFrond(g: Ctx, rng: Rng): void {
   twig(g, main, 3.6, 1.2, 'rgb(120,104,62)');
 }
 
-/** the 512² foliage atlas (cached; null outside a DOM) */
+/** the 512 x 768 foliage atlas (cached; null outside a DOM) */
 export function leafClusterTexture(): Texture | null {
   if (cached) return cached;
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = ATLAS; c.height = ATLAS;
+  c.width = TILE * LEAF_COLS; c.height = TILE * LEAF_ROWS;
   const g = c.getContext('2d');
   if (!g) return null;
-  g.clearRect(0, 0, ATLAS, ATLAS);
+  g.clearRect(0, 0, c.width, c.height);
   const tile = (index: number, paint: (g: Ctx, rng: Rng) => void, seed: number) => {
     g.save();
     g.translate((index & 1) * TILE, (index >> 1) * TILE);
@@ -241,6 +259,8 @@ export function leafClusterTexture(): Texture | null {
   tile(LEAF_TILE.smallSpray, (gg, r) => paintSpray(gg, r, true), 777);
   tile(LEAF_TILE.needles, paintNeedles, 1313);
   tile(LEAF_TILE.frond, paintFrond, 9090);
+  tile(LEAF_TILE.willow, paintWillow, 611);
+  tile(LEAF_TILE.far, (gg, r) => paintSpray(gg, r, true, 0.55), 3131);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.minFilter = LinearMipmapLinearFilter;

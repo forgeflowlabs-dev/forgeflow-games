@@ -545,8 +545,8 @@ void main() {
 ${RAIN_LOOK ? /* glsl */ `    // streaks gathered into folds (a dozen round the cell), thin and long, reaching the cloud: a curtain, not a pillar
     {
       float fold = 0.5 + 0.5 * sin(r1 * 6.2831853 * 5.0 + p2 + 3.0 * r2);
-      a = smoothstep(0.0, 0.28, hh) * (1.0 - smoothstep(0.93, 1.0, hh)) * (1.0 - smoothstep(0.55, 1.0, sqrt(r2))) * (0.3 + 0.9 * fold * fold) * 0.26;
-      stretchCap = 7.0;
+      a = smoothstep(0.0, 0.28, hh) * (1.0 - smoothstep(0.93, 1.0, hh)) * (1.0 - smoothstep(0.55, 1.0, sqrt(r2))) * (0.45 + 0.7 * fold) * 0.16;
+      stretchCap = 4.0;
     }` : ''}
     soft = 2.0 * sz;
   } else if (S == 41) {
@@ -700,8 +700,8 @@ ${RAIN_LOOK ? /* glsl */ `    // streaks gathered into folds (a dozen round the 
     // direct light (the sun, the moon) and the sky's apart: a puff's sunlit side warm, its shade blue-grey
     vLight = sun * 0.24 + uMoonE * 0.15 * shade.x;
     vSkyL = sky * 0.3 + vec3(0.002, 0.003, 0.005);
-${RAIN_LOOK ? /* glsl */ `    // (rain falls in the shade of its own cloud: a tenth of the sun, a grey veil darker than the sky behind it)
-    if (S == 40) { vLight *= 0.1; vSkyL *= 0.85; }` : ''}
+${RAIN_LOOK ? /* glsl */ `    // (rain falls in the shade of its own cloud: hardly any sun, a grey veil darker than the sky behind it)
+    if (S == 40) { vLight *= 0.05; vSkyL *= 0.85; }` : ''}
     if (selfSh > 0.0) {
       // a column's far side from the sun lies in its own shadow
       vec3 sunH = uSunDirBody - up * dot(uSunDirBody, up);

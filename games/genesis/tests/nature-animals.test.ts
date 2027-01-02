@@ -8,6 +8,7 @@ import { animalDefs } from '../src/render/life/catalog.ts';
 import { coatOf } from '../src/render/life/animalcoats.ts';
 import { BODY_ANIM_GLSL } from '../src/render/life/bodymat.ts';
 import { farCrownGeometry } from '../src/render/life/farcrown.ts';
+import { cleared, toVerge } from '../src/render/life/townground.ts';
 import { treeGeometry, type TreeKind } from '../src/render/gen/treegen.ts';
 
 const file = readFileSync(new URL('../src/render/life/animals.mesh', import.meta.url));
@@ -61,7 +62,7 @@ function foot(f: string, k: number, u: number): { z: number; y: number; stance: 
   const P = animalBody(f, 0)!.body.rig.pivots, H0 = P[4 + 2 * k], K = P[5 + 2 * k], F = P[12 + k], t = u * 2 * Math.PI;
   const o = [0.75, 0.25, 0, 0.5][k], duty = 0.63, reach = wayOf(f)[0] * duty, q = fract(u + o);
   const stance = q < duty, s = (q - duty) / (1 - duty);
-  const pz = stance ? reach * (0.5 - q / duty) : reach * (s * s * (3 - 2 * s) - 0.5), py = stance ? 0 : 0.055 * (k < 2 ? 1 : 0.85) * Math.sin(Math.PI * s);
+  const pz = stance ? reach * (0.5 - q / duty) : reach * (s * s * (3 - 2 * s) - 0.5), py = stance ? 0 : 0.027 * (k < 2 ? 1 : 1.3) * Math.sin(Math.PI * s);
   const offY = -0.016 + 0.007 * Math.cos(2 * t), g = k < 2 ? 0.32 : 0.14;
   const Ty = F[1] + py - offY, Tz = F[2] + pz, Hy = H0[1] - 0.09 * Math.abs(pz) * g / 0.32, Hz = H0[2] + cl(pz, -0.4, 0.4) * g;
   const la = Math.hypot(K[1] - H0[1], K[2] - H0[2]), lb = Math.hypot(F[1] - K[1], F[2] - K[2]);
@@ -133,5 +134,35 @@ test('a far tree stands on a trunk, and no part of it has a normal of no length 
       for (const q of [a, b, c]) { low = Math.min(low, p.getY(q)); assert.ok(Math.hypot(n.getX(q), n.getY(q), n.getZ(q)) > 0.9, `${kind} lod ${lod}: a normal of no length`); }
     }
     assert.ok(low < 0.081, `${kind} lod ${lod}: the lowest part hangs at ${low.toFixed(3)}`);
+  }
+});
+
+test('plants by a way are drawn up to its edge: moved, never into the way or a neighbouring one, never added', () => {
+  const R = 6000, dir = (x: number, z: number): [number, number, number] => { const l = Math.hypot(x, R, z); return [x / l, R / l, z / l]; };
+  const way: number[] = [];
+  for (let i = -20; i <= 20; i++) way.push(...dir(i * 1.6, 0), 2);
+  way.push(...dir(0, 5), 2); // (a wall's foot close by)
+  const out: [number, number, number] = [0, 0, 0];
+  let moved = 0;
+  for (let x = -10; x <= 10; x += 0.7) for (let z = -8; z <= 8; z += 0.37) {
+    const p = dir(x, z);
+    if (cleared(way, ...p, R)) { assert.equal(toVerge(way, ...p, R, 2.6, 0.1, 0, out), false); continue; }
+    if (!toVerge(way, ...p, R, 2.6, 0.1, 0, out)) continue;
+    moved++;
+    assert.ok(!cleared(way, ...out, R), 'stands in the way');
+    assert.ok(Math.hypot(out[0] - p[0], out[1] - p[1], out[2] - p[2]) * R < 2.2, 'moved too far');
+  }
+  assert.ok(moved > 100, `${moved} moved`);
+});
+
+test('the leaves of the far trees\' cards come from a picture of their own, and a willow wears nothing but willow', () => {
+  const tiles = (k: TreeKind, lod: number): Set<number> => {
+    const g = treeGeometry(k, lod, 0), uv = g.getAttribute('aLeafUv'), c = g.getAttribute('aCard'), s = new Set<number>();
+    for (let i = 0; i < c.count; i++) if (c.getX(i) > 0.9) s.add((uv.getX(i) >= 0.5 ? 1 : 0) + 2 * Math.floor((1 - uv.getY(i)) * 3));
+    return s;
+  };
+  for (const lod of [0, 1, 2]) {
+    assert.deepEqual([...tiles('willow', lod)], [4]);
+    for (const k of ['broadleaf', 'birch', 'apple'] as TreeKind[]) assert.deepEqual([...tiles(k, lod)], [lod ? 5 : k === 'broadleaf' ? 0 : 1], `${k} ${lod}`);
   }
 });

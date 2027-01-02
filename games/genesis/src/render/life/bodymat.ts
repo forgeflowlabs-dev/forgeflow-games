@@ -737,8 +737,8 @@ vec3 footPath(int a, float t, int k) {
   float f = fract(u + o);
   if (f < duty) return vec3(reach * (0.5 - f / duty), 0.0, 0.35 * smoothstep(0.8, 1.0, f / duty));
   float s = (f - duty) / (1.0 - duty);
-  float up = (a == 1 ? 0.055 : a == 4 ? 0.1 : 0.2) * (k < 2 ? 1.0 : 0.85);
-  return vec3(reach * (s * s * (3.0 - 2.0 * s) - 0.5), up * sin(BPI * s), 0.35 * (1.0 - s) + 0.75 * sin(BPI * s) * (1.0 - s));
+  float up = (a == 1 ? 0.027 : a == 4 ? 0.075 : 0.2) * (k < 2 ? 1.0 : a == 1 ? 1.3 : 0.85);
+  return vec3(reach * (s * s * (3.0 - 2.0 * s) - 0.5), up * sin(BPI * s), 0.35 * (1.0 - s) + (a == 1 ? 0.5 : 0.75) * sin(BPI * s) * (1.0 - s));
 }
 // the shoulder blade (and a little the hip) goes with the foot
 vec3 legShift(int a, float t, int b) {

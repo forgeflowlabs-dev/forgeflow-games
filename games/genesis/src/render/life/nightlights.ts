@@ -17,15 +17,15 @@ import { perfSwitch } from '../perfswitch.ts';
 /**
  * `?hearthpool=0`: the pool goes to the sources nearest the camera again, whatever they are. Then, over a town at night, a
  * dozen dim windows beside the camera took every light and the hearth in the middle of the view lit nothing round it. Now
- * a source is ranked by how much ground it lights as seen from here: its candela times its reach squared, over the distance
- * squared; and the last places in the pool fade, so a light never pops as the order changes.
+ * a source is ranked by how much ground it lights as seen from here: its candela times its reach, over the distance
+ * squared, one light to a place (a smithy's three mouths took three of eight); and the last places in the pool fade, so a light never pops as the order changes.
  */
 const HEARTH_POOL = perfSwitch('hearthpool');
 
 /** rank of a source (smaller = first): distance squared over what it lights; fires that burn people's houses first */
 export function lightRank(kind: number, power: number, d2: number): number {
   const [, , , cd, reach] = lightOf(kind);
-  return (d2 + 36) / Math.max(1e-3, cd * power * reach * reach) * (kind === EMIT.blaze || kind === 10 ? 0.15 : 1);
+  return (d2 + 36) / Math.max(1e-3, cd * power * reach) * (kind === EMIT.blaze || kind === 10 ? 0.15 : 1);
 }
 
 export interface LightSource { x: number; y: number; z: number; kind: number; power: number; seed: number }
@@ -53,6 +53,8 @@ export class NightLights {
   private order: number[] = [];
   private on = true;
   private switched = -1e9;
+  /** the body-to-view matrix (the planet's shared uniform): a light behind the eye gives way to one in the picture */
+  bodyToView: { elements: ArrayLike<number> } | null = null;
 
   constructor() {
     this.group.name = 'night-lights';
@@ -109,9 +111,23 @@ export class NightLights {
       d2[i] = dx * dx + dy * dy + dz * dz;
       if (d2[i] < 160 * 160) this.order.push(i);
     }
+    const off = new Float32Array(S.length).fill(1), m = this.bodyToView?.elements;
+    if (HEARTH_POOL && m) for (const i of this.order) {
+      const dx = S[i].x - camX, dy = S[i].y - camY, dz = S[i].z - camZ, d = Math.sqrt(d2[i]);
+      if (d > 20) { const c = -(m[2] * dx + m[5] * dy + m[8] * dz) / d; off[i] = 1 + 9 * Math.min(1, Math.max(0, (0.72 - c) / 0.2)); }
+    }
     // fires first: a burning house or the wildfire front lights the facades around it before any window or lamp does
-    const pri = HEARTH_POOL ? (i: number) => lightRank(S[i].kind, S[i].power, d2[i]) : (i: number) => (S[i].kind === EMIT.blaze || S[i].kind === 10 ? d2[i] * 0.15 : d2[i]);
+    const pri = HEARTH_POOL ? (i: number) => lightRank(S[i].kind, S[i].power, d2[i]) * off[i] : (i: number) => (S[i].kind === EMIT.blaze || S[i].kind === 10 ? d2[i] * 0.15 : d2[i]);
     this.order.sort((a, b) => pri(a) - pri(b));
+    if (HEARTH_POOL && this.order.length > 1) {
+      // the first n + 1 that stand apart
+      const O = this.order, keep: number[] = [];
+      for (let i = 0; i < O.length && keep.length <= n; i++) {
+        const s = S[O[i]];
+        if (!keep.some((j) => (S[j].x - s.x) ** 2 + (S[j].y - s.y) ** 2 + (S[j].z - s.z) ** 2 < 49)) keep.push(O[i]);
+      }
+      this.order = keep;
+    }
     // the pool is in the scene only while something near is lit: every lit material evaluates every visible point
     // light, and a change in their number recompiles those materials, so switch the whole pool, with hysteresis
     const want = this.order.length > 0;

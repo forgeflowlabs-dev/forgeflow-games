@@ -11,16 +11,17 @@ import type { FxCtx } from './disasters.ts';
 import { clamp01, smooth } from './fxcommon.ts';
 
 const ON = perfSwitch('rainshafts');
-const MAX = 5;
-/** ring radii (m) and points: 40 samples, one a frame */
-const RINGS = [700, 1200, 1900, 2800];
+const MAX = 6;
+/** ring radii (m) and points: 40 samples, one a frame. On a 3 km world the ground is 670 m down the curve at 2 km: what rains
+ *  there falls behind the horizon */
+const RINGS = [480, 780, 1100, 1450];
 const PTS = 10;
 
 interface Shaft { id: number; p: Vector3; rate: number; k: number; seen: number }
 
 /** how strongly a curtain shows at distance `d` (m) for rain of `rate` mm/h: none from inside it, gone in the haze far off */
 export function shaftPower(d: number, rate: number): number {
-  return clamp01((rate - 1.2) / 6) * smooth(380, 800, d) * (1 - smooth(3600, 5200, d));
+  return clamp01((rate - 1.2) / 6) * smooth(280, 560, d) * (1 - smooth(1500, 2100, d));
 }
 
 const _u = new Vector3(), _q = new Vector3(), _w = new Vector3();
@@ -49,8 +50,8 @@ export class RainShafts {
       const c = Math.cos(r), s = Math.sin(r), ca = Math.cos(a), sa = Math.sin(a);
       _q.set(u.x * c + (ex * ca + nx * sa) * s, u.y * c + ny * sa * s, u.z * c + (ez * ca + nz * sa) * s).normalize();
       const rate = pf[pv.grid.nearestCell(_q.x, _q.y, _q.z)];
-      // (a coarse key, about 500 m, so neighbouring samples of one storm share a curtain)
-      const g = R / 520, key = Math.round(_q.x * g) * 1e6 + Math.round(_q.y * g) * 1e3 + Math.round(_q.z * g);
+      // (a coarse key, about 300 m, so neighbouring samples of one storm share a curtain)
+      const g = R / 320, key = Math.round(_q.x * g) * 1e6 + Math.round(_q.y * g) * 1e3 + Math.round(_q.z * g);
       const type = pt ? Math.round(pt[pv.grid.nearestCell(_q.x, _q.y, _q.z)]) : 1;
       if (rate < 1.6 || (type !== 1 && type !== 3) || pv.grid.sample(cf, _q.x, _q.y, _q.z) < 0.4) return;
       const have = this.shafts.get(key);
@@ -72,7 +73,7 @@ export class RainShafts {
       const w = wx && wy && wz ? _w.set(pv.grid.sample(wx, ux, uy, uz), pv.grid.sample(wy, ux, uy, uz), pv.grid.sample(wz, ux, uy, uz)) : _w.set(0, 0, 0);
       if (w.length() > 12) w.setLength(12);
       const H = Math.max(140, (ctx.cloudBase ?? R + 260) - l) * 1.12;
-      const def = { sys: SYS.shaft, x: s.p.x, y: s.p.y, z: s.p.z, ax: w.x * 0.1, ay: w.y * 0.1, az: w.z * 0.1, size: 20, life: 30, count: Math.round(80 * Math.min(1.5, ctx.q)), p0: 330, p1: H, r: 0.3, g: 0.32, b: 0.36, power: s.k };
+      const def = { sys: SYS.shaft, x: s.p.x, y: s.p.y, z: s.p.z, ax: w.x * 0.1, ay: w.y * 0.1, az: w.z * 0.1, size: 30, life: 30, count: Math.round(90 * Math.min(1.5, ctx.q)), p0: 210, p1: H, r: 0.3, g: 0.32, b: 0.36, power: s.k };
       if (!s.id || !ctx.vfx.alive(s.id)) s.id = ctx.vfx.emit({ ...def, prewarm: def.life }, ctx.now); else ctx.vfx.set(s.id, def);
     }
   }

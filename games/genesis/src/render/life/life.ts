@@ -226,6 +226,7 @@ export class LifeLayer {
     const el = sd ? (sd.x * c.x + sd.y * c.y + sd.z * c.z) / cl : 1;
     const night = Math.min(1, Math.max(0, (0.08 - el) / 0.16));
     this.lights.setBudget(ctx.lightBudget);
+    this.lights.bodyToView = (this.shared.uBodyToView?.value as { elements: ArrayLike<number> } | undefined) ?? null;
     this.lights.update(c.x, c.y, c.z, ctx.time, night);
   }
 

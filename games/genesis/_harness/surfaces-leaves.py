@@ -256,7 +256,7 @@ def kept(f):
 
 
 tiles = [finish(spray(False), MEAN['spray']), finish(spray(True), MEAN['small']), finish(kept(needles), MEAN['needles']), finish(frond(), MEAN['frond'], .2),
-         finish(willow(), MEAN['small']), finish(far_bough(), MEAN['spray'])]
+         finish(willow(), MEAN['small']), finish(far_bough(), MEAN['small'])]
 im = np.concatenate([np.concatenate(tiles[:2], 1), np.concatenate(tiles[2:4], 1), np.concatenate(tiles[4:], 1)], 0)
 im = im[::-1]   # v = 0 is the first row in memory
 Image.fromarray((im * 255 + .5).astype('uint8'), 'RGBA').save(OUT)

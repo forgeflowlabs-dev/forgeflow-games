@@ -303,7 +303,7 @@ const VERT_MAIN = /* glsl */ `
         vec3 qn = normalize(tPos + r0 * h0.y);
         float storm = textureLod(uCloudCov, qn, 0.0).g;
         float muC = dot(qn, uSunDirBody);
-        vF3Cld.rgb = (uSunE * sunTransmittance(length(tPos + r0 * h0.y), muC) * (0.25 + 0.2 * max(muC, 0.0)) * (1.0 - 0.5 * storm) + skyIrradiance(qn, -r0, uSunDirBody) * 0.6) / 3.14159;
+        vF3Cld.rgb = (uSunE * ${DECK_MIRROR ? '(1.0 - 0.94 * smoothstep(0.16, 0.42, -dot(normalize(uCamBody), uSunDirBody))) * ' : ''}sunTransmittance(length(tPos + r0 * h0.y), muC) * (0.25 + 0.2 * max(muC, 0.0)) * (1.0 - 0.5 * storm) + skyIrradiance(qn, -r0, uSunDirBody) * 0.6) / 3.14159;
       }
     }
     // the water body's optics (ocean.ts: cold seas greener, rivers silty, coasts turbid, ARC §10 silt zones)

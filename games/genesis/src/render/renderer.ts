@@ -186,7 +186,7 @@ const WX_RES = (steps: number): number => (steps <= 24 ? 96 : steps <= 32 ? 128 
  */
 const MOON_BOOST = 6000;
 /** the moonless night sky's own radiance overhead (airglow, unresolved starlight): under the starlit ground's */
-const NIGHT_SKY_COL = new Vector3(0.0017, 0.0026, 0.0051);
+const NIGHT_SKY_COL = new Vector3(0.0012, 0.0019, 0.0037);
 /** the moonlit sky's colour against the moonlight's: scattered by clean air it is silver-blue (it was the sun's own warm
  *  white, and the glow round the moon came out brown) */
 const MOON_SKY_TINT = new Vector3(0.74, 1.0, 1.42);

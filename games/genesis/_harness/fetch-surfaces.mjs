@@ -99,7 +99,7 @@ for (const group of groups) {
     for (const [n, f] of Object.entries(leaves)) have(join(cache, n), f.sha256, (to) => execFileSync('curl', ['-sSfL', '-o', to, f.url]));
     const out = join(cache, 'leaves.png');
     execFileSync('python3', ['-I', join(ROOT, '_harness/surfaces-leaves.py'), cache, out], { stdio: 'inherit' });
-    write('leaves', SIZE, [{ id: 'atlas', tile: [1, 1], out }], join(ROOT, 'src/render/gen/scans'));
+    write('leaves', [2048, 3072], [{ id: 'atlas', tile: [1, 1], out }], join(ROOT, 'src/render/gen/scans'));
     continue;
   }
   const layers = list.filter((l) => l.group === group);

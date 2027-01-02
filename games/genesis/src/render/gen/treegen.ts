@@ -328,6 +328,8 @@ function cluster(m: MeshBuilder, rng: Rng, tile: number, at: Vector3, dir: Vecto
     // leaves turn to the light: sprays may droop a little but never hang straight down
     along.y = Math.max(along.y, -0.25);
     along.y = along.y * (1 - flat) - 0.12 * flat;
+    // (a willow's shoots bow over and hang, at the top of the crown too)
+    if (tile === LEAF_TILE.willow) along.y = -0.7 - 1.3 * rng.float();
     along.normalize();
     const roll = (k / n) * Math.PI + rng.float() * 0.6 + (flat > 0 ? Math.PI / 2 : 0);
     const s = size * (0.75 + rng.float() * 0.5);
@@ -376,7 +378,7 @@ function broadSpec(kind: TreeKind): BroadSpec {
     case 'willow':
       return {
         grow: { forkH: 0.3, trunkR: 0.032, limbs: [4, 5], limbAngle: [30, 52], limbLen: 0.42, childCount: [2, 3], childAngle: [20, 40], lenRatio: 0.7, radiusRatio: 0.58, tropism: 0.35, maxDepth: 2, lateral: 0.4, lean: 0.1, leader: 0.3 },
-        bark: [0.1, 0.085, 0.065], tile: LEAF_TILE.smallSpray, size: [0.105, 0.155, 0.235], per: [4, 2, 2], flat: 0.35,
+        bark: [0.1, 0.085, 0.065], tile: LEAF_TILE.smallSpray, size: [0.098, 0.145, 0.235], per: [4, 2, 2], flat: 0.35,
       };
     case 'dead':
       return {
@@ -505,7 +507,7 @@ function between(sk: Skeleton, t: Tip, rng: Rng): (k: number) => Vector3 {
 
 /** willow curtains: boughs of small leaves bowing out of the crown and hanging from it, side by side all round, to a ragged hem */
 function willowCurtains(m: MeshBuilder, rng: Rng, sk: Skeleton, lod: number): void {
-  const strips = [4, 4, 1][lod], segs = [2, 1, 1][lod], w = [0.056, 0.07, 0.12][lod];
+  const strips = [4, 4, 1][lod], segs = [2, 1, 1][lod], w = [0.05, 0.068, 0.12][lod];
   for (const t of sk.tips) {
     const at = between(sk, t, rng);
     for (let k = 0; k < strips; k++) {
@@ -522,7 +524,7 @@ function willowCurtains(m: MeshBuilder, rng: Rng, sk: Skeleton, lod: number): vo
         next.y -= len * Math.pow(f, 1.25);
         const along = next.clone().sub(prev), l = along.length();
         // (each bough lies over the next below it, turned its own way)
-        card(m, LEAF_TILE.smallSpray, prev, along.normalize(), rng.float() * Math.PI, w * (1 - 0.15 * (sgi - 1)), l * 1.35, sk.crown, sk.crownR, bright, 0.55 + 0.3 * f, hue);
+        card(m, LEAF_TILE.willow, prev, along.normalize(), rng.float() * Math.PI, w * (1 - 0.15 * (sgi - 1)), l * 1.35, sk.crown, sk.crownR, bright, 0.55 + 0.3 * f, hue);
         prev = next;
       }
     }
@@ -824,7 +826,8 @@ function broadleafTree(kind: TreeKind, lod: number, variant: number): BufferGeom
   if (kind === 'mangrove') propRoots(m, rng, lod, spec.bark);
   if (kind === 'willow') willowCurtains(m, rng, sk, lod);
   if (!spec.leafless) {
-    const tile = spec.tile;
+    // (the cards of the middle and far meshes are 3-5 m of crown: a picture of their own, or their leaves are as long as an arm)
+    const tile = kind === 'willow' ? LEAF_TILE.willow : lod > 0 ? LEAF_TILE.far : spec.tile;
     const size = spec.size[lod];
     const per = spec.per[lod];
     if (lod === 0) {
@@ -864,8 +867,10 @@ function broadleafTree(kind: TreeKind, lod: number, variant: number): BufferGeom
         }
       }
     }
-    if (spec.leafMul) {
-      const k = spec.leafMul;
+    // (the far picture has the small spray's mean colour: a kind whose near picture is the darker large one keeps its own)
+    const big = lod > 0 && spec.tile === LEAF_TILE.spray;
+    if (spec.leafMul || big) {
+      const k = (spec.leafMul ?? [1, 1, 1]).map((x, i) => x * (big ? [0.624, 0.815, 0.7][i] : 1));
       for (let v = 0; v < m.card.length; v++) if (m.card[v] >= 0.5) { m.col[v * 3] *= k[0]; m.col[v * 3 + 1] *= k[1]; m.col[v * 3 + 2] *= k[2]; }
     }
     hangFruit(m, rng, kind, sk, lod);

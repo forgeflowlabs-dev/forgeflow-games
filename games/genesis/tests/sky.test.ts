@@ -41,9 +41,9 @@ test('a hearth in the middle of the view outranks the dim windows beside the cam
   assert.ok(lightRank(EMIT.blaze, 1, 100 * 100) < hearth, 'a burning house comes first');
 });
 
-test('rain shafts: none from inside the rain or for a drizzle, clear at two kilometres, gone in the far haze', () => {
+test('rain shafts: none from inside the rain or for a drizzle, clear at a kilometre, gone in the far haze', () => {
   assert.equal(shaftPower(200, 20), 0);
-  assert.equal(shaftPower(2000, 1), 0);
-  assert.ok(shaftPower(2000, 8) > 0.9);
-  assert.equal(shaftPower(6000, 20), 0);
+  assert.equal(shaftPower(1000, 1), 0);
+  assert.ok(shaftPower(1000, 9) > 0.9);
+  assert.equal(shaftPower(2400, 20), 0);
 });

@@ -21,7 +21,7 @@
 //     Per tree: snow on the branches, fire char (a past fire's scar or the fire burning there now), leaf fall of
 //     deciduous species from late autumn to spring. Trees cast shadows.
 
-import { townClearings } from './townground.ts';
+import { toVerge, townClearings } from './townground.ts';
 import { VZPRE, ZPRE_LAYER, ZPRE_INVARIANT } from '../overdraw.ts';
 import { shadeCut } from '../shaders/shadecut.ts';
 /** PERF s19 bisection `?vshade=` (shaders/shadecut.ts): nonoise novor fbm1 noshadow all */
@@ -242,17 +242,17 @@ const LEAF_ALPHA = /* glsl */ `
   float leafLoss = vExtra.z > 1.5 ? vExtra.z - 2.0 : vExtra.z;
   if (vExtra.z > 1.5 && vCard > 0.3 && vCard < 0.4) discard;
   if (vCard > 0.25 && leafLoss > 0.0) {
-    float lh = fract(sin(dot(floor(vLocalP * 9.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float lh = fract(sin(dot(floor(vLocalP * 24.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     if (lh < leafLoss) discard;
   }
   if (vCard > 0.5) {
     vec4 lt = texture(uLeafTex, vLeafUv);
     // coarser mips average the sprays' alpha toward their coverage (< the test threshold): scale alpha up with the mip
     // level so distant crowns keep their foliage instead of dissolving into bare trunks
-    vec2 ltx = vLeafUv * 512.0;
+    vec2 ltx = vLeafUv * vec2(512.0, 768.0);
     vec2 ldx = dFdx(ltx), ldy = dFdy(ltx);
     float lmip = max(0.0, 0.5 * log2(max(dot(ldx, ldx), dot(ldy, ldy))));
-    float lalpha = lt.a * (1.0 + lmip * 0.3);
+    float lalpha = lt.a * (1.0 + max(0.0, lmip - 0.8) * 0.3); // (from the level on where single leaves are gone: earlier it closed the gaps between them)
     float la = (lalpha - 0.45) / max(fwidth(lalpha), 1e-4) + 0.5;
     if (la < 0.5) discard;
   }
@@ -423,7 +423,10 @@ const VEG_LIGHT = /* glsl */ `
     vec3 upB = vBodyPos / rP;
     float sh = sunShadow(-vViewPosition, normal);
     // the crown shades itself: interior foliage (and bark inside the crown) sees less sun than the outer shell
-    float crownDirect = mix(0.55, 1.0, smoothstep(0.35, 0.95, vegCrownV));
+    // (and not evenly: holes let the sun in here and there, boughs shade each other, ~1 m across, on the near trees' leaves)
+    vec3 dq = vLocalP * vTreeH;
+    float dapple = vCard > 0.75 ? sin(dq.x * 2.3 + dq.y * 1.1) * sin(dq.y * 2.9 - dq.z * 1.3) + 0.6 * sin(dq.z * 3.1 + dq.x * 0.9) * sin(dq.y * 1.7 + dq.x * 4.3) : 0.0;
+    float crownDirect = mix(0.36, 1.06, smoothstep(0.3, 0.95, vegCrownV + 0.16 * dapple)) * (1.0 + 0.2 * dapple);
     vec3 sunCol = uSunE * sunTransmittance(rP, dot(upB, uSunDirBody)) * sh * vCloudSh * crownDirect;
     IncidentLight sunL;
     sunL.direction = uSunDirView;
@@ -435,7 +438,11 @@ const VEG_LIGHT = /* glsl */ `
     float back = pow(max(dot(-geometryViewDir, uSunDirView), 0.0), 3.0);
     float wrap = max(0.0, dot(-geometryNormal, uSunDirView) * 0.5 + 0.5);
     // (leaves pass on ~10–25 % of the light, warmed toward yellow-green; not a neon glow)
-    reflectedLight.directDiffuse += sunCol * diffuseColor.rgb * vec3(0.95, 1.05, 0.55) * (back * 0.55 + wrap * 0.14) * vLeaf;
+    // a bough with the sun on its far side is lit through, one with the sun on this side is not: the plane of the card itself tells (its own
+    // normal is the crown's)
+    vec3 cn = cross(dFdx(vViewPosition), dFdy(vViewPosition));
+    float through = vCard > 0.75 ? max(0.0, -dot(cn, geometryViewDir) * dot(cn, uSunDirView)) / max(dot(cn, cn), 1e-20) : 0.0;
+    reflectedLight.directDiffuse += sunCol * diffuseColor.rgb * vec3(0.95, 1.05, 0.55) * (back * (0.4 + 0.6 * through) + through * 0.25 + wrap * 0.1) * vLeaf;
   }
 `;
 const VEG_AMBIENT = /* glsl */ `
@@ -449,7 +456,7 @@ const VEG_AMBIENT = /* glsl */ `
     float under = vLeaf < 0.5 ? 1.0 : 1.0 - smoothstep(0.4, 0.9, vegCrownV);
     e *= mix(vec3(1.0), vec3(0.34, 0.42, 0.28), canopy * under);
     // crown AO (cheap volumetric occlusion from the baked crown depth); the sky enters once (see terrainmat FRAG_AMBIENT)
-    iblIrradiance += e * mix(0.45, 1.0, smoothstep(0.3, 0.95, vegCrownV));
+    iblIrradiance += e * mix(0.36, 1.04, smoothstep(0.3, 0.95, vegCrownV));
   }
 `;
 
@@ -771,6 +778,7 @@ const _cells: number[] = [];
 const CLEAR_MARGIN: Partial<Record<string, number>> = { wall: 0.5, gate: 1.5, aqueduct: 0.5, pen: 1.5, market: 2, well: 2.5, hearth: 2.5 };
 const CLEAR_DEFAULT = 3.2;
 const SHRUB_CLOSER = 1.5;
+const _verge: [number, number, number] = [0, 0, 0];
 
 /** the season and the per-tree fields every plant instance reads (one per rebuild; dy: the camera's hemisphere) */
 interface PlantEnv { autumn: number; winterK: number; yfH: number; snowF?: Float32Array; burntF?: Float32Array; fireF?: Float32Array; treeF?: Float32Array }
@@ -1246,6 +1254,9 @@ export class Vegetation {
         let dx = cx + ox, dy = cy + oy, dz = cz + oz;
         const l = Math.hypot(dx, dy, dz);
         dx /= l; dy /= l; dz /= l;
+        // (lane nature) bushes near a way or a wall stand along it, low ones
+        const verge = isShrub && !under && toVerge(near, dx, dy, dz, R0, 6, 0.35, SHRUB_CLOSER, _verge);
+        if (verge) [dx, dy, dz] = _verge;
         // no tree inside a building or on its doorstep: the town's footprint is cleared
         if (near) {
           for (let k = 0; k < near.length; k += 4) {
@@ -1302,6 +1313,7 @@ export class Vegetation {
           height *= (0.7 + 0.3 * Math.min(1, cover * 1.4)) * (grove ? 0.55 + 0.9 * age : 0.8 + 0.4 * age);
           stood.push(u, v, Math.max(1.6, height * 0.2));
         } else if (under) height *= 0.6 + 0.5 * hashFloat(c, i, salt + 8);
+        else if (verge) height = Math.min(height * 0.7, 1.3);
         const gr = groundHeight(pv.ground, dx, dy, dz);
         out.push(dx, dy, dz, gr, hashFloat(c, i, salt + 4) * Math.PI * 2, height, kind, hash32(c, i, salt + 5) % VARIANTS, look ? sp : -1, hashFloat(c, i, salt + 7));
       };

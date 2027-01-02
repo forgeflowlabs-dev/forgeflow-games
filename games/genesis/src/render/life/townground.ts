@@ -75,3 +75,24 @@ export function cleared(a: readonly number[] | undefined, x: number, y: number, 
   }
   return false;
 }
+
+/**
+ * (lane nature) What is never trodden or mown is the strip beside a way and along the foot of a wall: a plant that grows within `within` metres of
+ * the edge of a cleared disc is moved up to it, `gap` m and a third of its old distance off. Writes the new unit direction to `out`; false: nothing near, or
+ * no room there. Moved, never added: as many plants as before.
+ */
+export function toVerge(a: readonly number[] | undefined, x: number, y: number, z: number, R: number, within: number, gap: number, closer: number, out: [number, number, number]): boolean {
+  if (!a) return false;
+  let best = within, at = -1, bd = 1;
+  for (let k = 0; k < a.length; k += 4) {
+    const d = Math.hypot(x - a[k], y - a[k + 1], z - a[k + 2]) * R, e = d - Math.max(0.2, a[k + 3] - closer);
+    if (e < 0) return false;
+    if (e < best) { best = e; at = k; bd = d; }
+  }
+  if (at < 0) return false;
+  const q = Math.min(1, (bd - best + gap + best * 0.3) / bd);
+  const nx = a[at] + (x - a[at]) * q, ny = a[at + 1] + (y - a[at + 1]) * q, nz = a[at + 2] + (z - a[at + 2]) * q, l = Math.hypot(nx, ny, nz);
+  out[0] = nx / l; out[1] = ny / l; out[2] = nz / l;
+  for (let k = 0; k < a.length; k += 4) if (Math.hypot(out[0] - a[k], out[1] - a[k + 1], out[2] - a[k + 2]) * R < Math.max(0.2, a[k + 3] - closer) + 0.05) return false;
+  return true;
+}

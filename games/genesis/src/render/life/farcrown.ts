@@ -4,6 +4,7 @@
 // silhouette (5 sides, 2 rings; 4 sides, 1 ring for the smallest on screen) plus a 3-sided trunk. The hull carries the
 // vegetation material's attributes (aCard 0.5 = solid foliage, lit and tinted like leaves; aCard 0 = bark), so the
 // same shader lights, tints, snows and shadows it, and the cross-fades share its object-space chunks.
+import { LEAF_COLS, LEAF_ROWS } from '../gen/leaftex.ts';
 import { BufferGeometry, DataTexture, Float32BufferAttribute, FloatType, NearestFilter, RGBAFormat, type Texture } from 'three';
 import { treeGeometry, type TreeKind } from '../gen/treegen.ts';
 
@@ -17,14 +18,14 @@ export function leafTileMeans(tex: Texture | null): [number, number, number][] |
     const cv = tex?.image as HTMLCanvasElement | undefined;
     const g = cv?.getContext?.('2d');
     if (!cv || !g) return null;
-    const W = cv.width, H = cv.height, T = W >> 1;
+    const W = cv.width, H = cv.height, T = W / LEAF_COLS;
     const px = g.getImageData(0, 0, W, H).data;
     const out: [number, number, number][] = [];
     // (LOADTIME: the 256 possible values once — the same numbers in the same order as toLin(px / 255) per texel,
     // which was ~0.9 s of pow() on the main thread before the first frame)
     const lin = new Float64Array(256);
     for (let i = 0; i < 256; i++) lin[i] = toLin(i / 255);
-    for (let t = 0; t < 4; t++) {
+    for (let t = 0; t < LEAF_COLS * LEAF_ROWS; t++) {
       const x0 = (t & 1) * T, y0 = (t >> 1) * T;
       let r = 0, gg = 0, b = 0, n = 0;
       for (let y = y0; y < y0 + T; y += 2) for (let x = x0; x < x0 + T; x += 2) {
@@ -40,7 +41,7 @@ export function leafTileMeans(tex: Texture | null): [number, number, number][] |
 }
 
 /** tile of an atlas UV (atlasUV: column = u half, row 0 in the top half of v) */
-const tileOf = (u: number, v: number) => (u >= 0.5 ? 1 : 0) + (v >= 0.5 ? 0 : 2);
+const tileOf = (u: number, v: number) => (u >= 0.5 ? 1 : 0) + LEAF_COLS * Math.min(LEAF_ROWS - 1, Math.floor((1 - v) * LEAF_ROWS));
 
 const pct = (a: number[], q: number) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; };
 

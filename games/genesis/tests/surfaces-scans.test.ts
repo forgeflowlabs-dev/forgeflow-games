@@ -45,7 +45,7 @@ test('every pack has the layers the shaders number, 2048 px, and stays within it
     const p = read(f);
     if (!WANT[p.group] && p.group !== 'leaves') continue;
     if (WANT[p.group]) assert.deepEqual(p.layers.map((l) => l.id), WANT[p.group], f);
-    assert.deepEqual(p.size, [2048, 2048]);
+    assert.deepEqual(p.size, p.group === 'leaves' ? [2048, 3072] : [2048, 2048]); // (leaves: six tiles, two across)
     if (f.startsWith(OWN)) own += statSync(f).size;
   }
   assert.ok(own <= 20e6, `private packs ${own}`);

@@ -20,7 +20,7 @@
 //     instances shrink into the ground across a hand-over band at the edge of the range (no popping, no speckle).
 //     Ground cover casts no shadows (too small to matter at the cascade resolutions).
 
-import { cleared, townClearings } from './townground.ts';
+import { cleared, toVerge, townClearings } from './townground.ts';
 import { uploadPrefix } from '../upload.ts';
 import { FREEZE } from '../freeze.ts';
 import { Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, DynamicDrawUsage, type IUniform } from 'three';
@@ -35,6 +35,7 @@ import type { BufferGeometry } from 'three';
 import { leafUniform } from '../gen/leaftex.ts';
 import { LAZY_POOLS, makeVegMaterial, PLANT_PROBE, PLANT_REGISTRY_LISTENERS, whiteColors } from './vegetation.ts';
 
+const _v3: [number, number, number] = [0, 0, 0];
 /** PERF s15 cut #8 (vegetation.ts LAZY_POOLS): a ground cover pool starts at this many instances and doubles to its cap */
 const GC_START = 256;
 /** a pool's instance cap (its capacity is m.instanceMatrix.count) */
@@ -414,6 +415,12 @@ export class GroundCover {
           }
         }
         if (kind < 0) continue;
+        // (lane nature) along ways and walls the grass is left standing and goes to straw: the tufts near an edge are drawn up to it, tall and dry
+        let verge = 0;
+        if (kind === GK.grass) {
+          if (toVerge(town, dx, dy, dz, R, 2.6, 0.1, 0, _v3)) { [dx, dy, dz] = _v3; verge = 1; }
+          else { const ro = at(road); if (ro > 0.05) verge = Math.min(1, (ro - 0.05) / 0.2); }
+        }
         const gh = groundHeight(pv.ground, dx, dy, dz);
         const yaw = hashFloat(c, k, 7) * Math.PI * 2;
         const variant = Math.floor(hashFloat(c, k, 8) * VARIANTS) % VARIANTS;
@@ -443,10 +450,11 @@ export class GroundCover {
           const m = at(moist), t = at(temp);
           const lush = Math.min(1, Math.max(0, (m - 0.22) / 0.4));
           const cold = Math.min(1, Math.max(0, (9 - t) / 12));
-          const s = (0.25 + 0.45 * lush) * (0.7 + 0.6 * hashFloat(c, k, 9)) * (1 - 0.4 * cold);
+          const s = (0.25 + 0.45 * lush) * (0.7 + 0.6 * hashFloat(c, k, 9)) * (1 - 0.4 * cold) * (1 + verge * (0.25 + 0.75 * hashFloat(c, k, 16)));
           const jit = 0.85 + 0.3 * hashFloat(c, k, 10);
           let rr = 0.25 + (0.06 - 0.25) * lush, gg = 0.21 + (0.115 - 0.21) * lush, bb = 0.115 + (0.03 - 0.115) * lush;
           rr += (0.12 - rr) * cold * 0.7; gg += (0.125 - gg) * cold * 0.7; bb += (0.065 - bb) * cold * 0.7;
+          if (verge > 0) { const st = verge * (0.3 + 0.6 * hashFloat(c, k, 17)); rr += (0.31 - rr) * st; gg += (0.25 - gg) * st; bb += (0.125 - bb) * st; }
           // moss and lichen: no blades, low cushions a few centimetres high, olive and grey-green
           if (wild === WILD_MOSS) {
             const lk = hashFloat(c, k, 15);
