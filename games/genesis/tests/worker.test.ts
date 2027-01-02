@@ -178,3 +178,28 @@ test('worker pacing: sleeps when it keeps up (no busy spin at 100x / 1000x), ans
     await c.w.terminate();
   }
 });
+
+test('a long step tells each second that the simulation lives (or the page would call the world dead)', async () => {
+  const c = new Client();
+  await c.next((m) => (m as { type: string }).type === '__booted');
+  const ready = c.next((m) => m.type === 'ready');
+  c.send({ type: 'init', scenario: 'sandbox', seed: 42, options: { overrides: { n: 16 }, speed: 0 } });
+  await ready;
+  try {
+    let signs = 0, told = performance.now(), gap = 0;
+    c.w.on('message', (m: FromWorker) => {
+      const t = performance.now();
+      if (m.type === 'answer' && (m as { id: number }).id === -1) { signs++; gap = Math.max(gap, t - told); told = t; }
+    });
+    // (as many ticks as take several seconds here, whatever the machine: measured on a short step first)
+    const t0 = performance.now();
+    await c.call({ type: 'step', id: 1, ticks: 480 });
+    const ticks = Math.ceil((480 * 4000) / Math.max(1, performance.now() - t0));
+    signs = 0; gap = 0; told = performance.now();
+    const t1 = performance.now();
+    const st = await c.call<{ type: 'stepped'; id: number; tick: number }>({ type: 'step', id: 2, ticks });
+    const took = performance.now() - t1;
+    assert.equal(st.tick, 480 + ticks, 'every tick was made');
+    if (took > 2500) assert.ok(signs >= 1 && gap < 10_000, `${signs} signs in ${Math.round(took)} ms, longest silence ${Math.round(gap)} ms`);
+  } finally { await c.w.terminate(); }
+});

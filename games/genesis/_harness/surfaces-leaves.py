@@ -1,6 +1,6 @@
 # GENESIS — the foliage atlas out of photographed leaves and twigs (Poly Haven, CC0), called by fetch-surfaces.mjs --group=leaves.
 #   python3 -I surfaces-leaves.py <folder with the pictures> <out.png>
-# The same four tiles, attachment points, silhouettes and mean colours as the painted atlas (src/render/gen/leaftex.ts), so
+# Six tiles (2 wide, 3 high: LEAF_TILE), the same attachment points, silhouettes and mean colours as the painted atlas (src/render/gen/leaftex.ts), so
 # tree meshes, tints and far crowns fit both; 1024 px a tile instead of 256.
 import sys
 import numpy as np
@@ -67,21 +67,24 @@ def sharpen_hue(p, sat, k):
     return Image.fromarray((a * 255).astype('uint8'), 'RGBA')
 
 
-def put(tile, p, x, y, ang, length, width, k):
+def put(tile, p, x, y, ang, length, width, k, sat=.55):
     """lay a piece with its foot at (x, y), pointing along `ang` (0 = right, y down)"""
     L, W = max(4, int(length)), max(3, int(width))
-    q = sharpen_hue(p.resize((W, L), Image.LANCZOS), .55, k)
+    q = sharpen_hue(p.resize((W, L), Image.LANCZOS), sat, k)
     S = int(2.4 * max(L, W)) + 4
     c = Image.new('RGBA', (S, S)); c.paste(q, (S // 2 - W // 2, S // 2 - L))   # foot at the centre, pointing up
     c = c.rotate(-(np.degrees(ang) + 90), Image.BICUBIC)
     # a soft shadow on what lies beneath
-    sh = c.getchannel('A').filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(v * .45))
-    at = (int(x) - S // 2, int(y) - S // 2)
-    base = tile.getchannel('A')
-    dark = Image.new('L', tile.size, 0); dark.paste(sh, (at[0] + 3, at[1] + 5))
-    rgb = Image.composite(Image.new('RGB', tile.size, (12, 16, 6)), tile.convert('RGB'), dark)
-    tile.paste(rgb); tile.putalpha(base)
-    tile.alpha_composite(c, (max(0, at[0]), max(0, at[1])), (max(0, -at[0]), max(0, -at[1])))
+    small = L < 72
+    sh = c.getchannel('A').filter(ImageFilter.GaussianBlur(3 if small else 5)).point(lambda v: int(v * .45))
+    X, Y = int(x) - S // 2, int(y) - S // 2
+    box = (max(0, X), max(0, Y), min(tile.width, X + S + 6), min(tile.height, Y + S + 6))
+    if box[2] <= box[0] or box[3] <= box[1]: return
+    part = tile.crop(box); base = part.getchannel('A')
+    dark = Image.new('L', part.size, 0); dark.paste(sh, (X - box[0] + (2 if small else 3), Y - box[1] + (3 if small else 5)))
+    part.paste(Image.composite(Image.new('RGB', part.size, (12, 16, 6)), part.convert('RGB'), dark)); part.putalpha(base)
+    top = Image.new('RGBA', part.size); top.paste(c, (X - box[0], Y - box[1]))
+    part.alpha_composite(top); tile.paste(part, box[:2])
 
 
 def path(x0, y0, ln, bend, n=10, a0=None):
@@ -117,36 +120,71 @@ def side(P, t, s, ang, ln, bend, n=5):
     return Q
 
 
-def spray(small):
-    """a leafy bough as wide as its tile: side twigs to both edges and twigs on them, many leaves of a natural size (a card is about 1.3 m:
-    9-14 cm), so that a crown is full with the cards it has (before 2027-01-02: one strip of few leaves as long as an arm)"""
+def bough(main, n, reach, subs, leaves, src, length, slim, ends=1.0, bark=(74, 58, 40), wood=3.0):
+    """A leafy bough: `n` side twigs of very unequal length, `subs` twigs on each, leaves of a natural size all along them, and the sky between.
+    What is under lies in the shade of what is over it, and every twig has its own light: a card must never read as one big leaf of one colour."""
     tile = Image.new('RGBA', (T, T))
-    main = path(T / 2, T - PAD - 2 * K, T * .86, (rng.random() - .5) * .3)
-    bark = (74, 58, 40)
-    tw = [(main, 0)]
-    n = 7
+    tw = [(main, 0, 1.0)]
     for i in range(n):
-        t = .1 + i / n * .8 + rng.random() * .04; s = 1 if i % 2 == 0 else -1
-        # longest a third of the way along and running out to a point, every twig a tuft of its own: a round solid end reads as a paddle from afar
-        reach = T * .5 * (1 - t) ** .75 * (.62 + 1.3 * min(t, .3)) * (.8 + rng.random() * .36)
-        q = side(main, t, s, 1.02 - .3 * t + rng.random() * .2, reach, .05)
-        tw.append((q, 1))
-        for j in range(3):
-            tw.append((side(q, .3 + j * .24 + rng.random() * .06, s * (1 if j % 2 else -1), .6 + rng.random() * .3, reach * (.34 - .07 * j), .05, 4), 2))
-    for P, d in tw: twig(tile, P, (3.0, 1.7, 1.1)[d] * K, (1.0, .7, .6)[d] * K, bark)
-    src = rnd if small else big
+        t = .08 + (i + rng.random() * .7) / n * .86; s = 1 if i % 2 == 0 else -1
+        ln = T * reach(t) * (.55, 1.08, .8, 1.18, .68)[i % 5] * (.9 + rng.random() * .2)
+        q = side(main, t, s, 1.05 - .4 * t + (rng.random() - .5) * .35, ln, .06 * (rng.random() - .2))
+        lit = .74 + rng.random() * .5
+        tw.append((q, 1, lit))
+        for j in range(subs):
+            u = .22 + (j + rng.random() * .6) / subs * .72
+            tw.append((side(q, u, s * (1 if j % 2 else -1), .55 + rng.random() * .5, ln * (.42 - .24 * u) * (.7 + rng.random() * .6), .06, 4), 2, lit * (.85 + rng.random() * .3)))
+    for P, d, _ in tw: twig(tile, P, (wood, 1.3, .7)[d] * K, (.8, .5, .4)[d] * K, bark)
     todo = []
-    for P, d in tw:
-        cnt = ((17, 9, 5) if small else (15, 7, 4))[d]
-        for i in range(cnt):
-            t = (.22 if d == 0 else .2) + i / cnt * (.78 if d == 0 else .8)
-            x, y, a = at(P, min(1, t)); s = 1 if i % 2 == 0 else -1
-            ln = (13 + rng.random() * 6 if small else 20 + rng.random() * 10) * K
-            todo.append((t + rng.random() * .5 - .25 * d, x, y, a + s * (.65 + rng.random() * .55), ln, .52 + .58 * t))
-        x, y, a = at(P, 1); todo.append((2 - .3 * d, x, y, a + (rng.random() - .5) * .3, (16 if small else 25) * K, 1.14))
-    for _, x, y, a, ln, k in sorted(todo, key=lambda q: q[0]):
-        p = src[rng.integers(len(src))]
-        put(tile, p, x, y, a, ln, ln * (.84 if small else .44) * (.85 + rng.random() * .3), k * (.86 + rng.random() * .28))
+    for P, d, lit in tw:
+        ln = sum(np.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) for i in range(len(P) - 1))
+        cnt = max(2, int(ln / (length * K) * leaves * (.55 if d == 0 else 1)))
+        over = rng.random()
+        for i in range(cnt + 1):
+            t = .12 + i / cnt * .88; x, y, a = at(P, min(1, t)); s = 1 if i % 2 == 0 else -1
+            tip = i == cnt
+            z = .5 * over + .3 * rng.random() + .2 * d / 2
+            todo.append((z, x, y, a + (0 if tip else s * (.6 + rng.random() * .6)), length * K * (.72 + rng.random() * .5) * (ends if tip else 1), lit * (.42 + .78 * z) * (.84 + rng.random() * .32)))
+    for _, x, y, a, l, k in sorted(todo, key=lambda q: q[0]):
+        put(tile, src[rng.integers(len(src))], x, y, a, l, l * slim * (.85 + rng.random() * .3), k, .8)
+    return tile
+
+
+def spray(small):
+    """near the eye: a card is about 1.5 m (broadleaf) or 1.25 m (birch, fruit trees): leaves of 9 and 6 cm"""
+    main = path(T / 2, T - PAD - 2 * K, T * .87, (rng.random() - .5) * .35)
+    reach = lambda t: .52 * (1 - t) ** .6 * (.55 + 1.5 * min(t, .3))
+    if small: return bough(main, 14, reach, 6, .95, rnd, 10.5, .84)
+    return bough(main, 14, reach, 7, 1.15, big, 14.5, .5)
+
+
+def far_bough():
+    """the same from further off: one card is 3-5 m of crown there, so its leaves are painted at that scale (they were the near card's, three times life size)"""
+    main = path(T / 2, T - PAD - 2 * K, T * .87, (rng.random() - .5) * .35)
+    return bough(main, 15, lambda t: .52 * (1 - t) ** .6 * (.55 + 1.5 * min(t, .3)), 11, 1.15, big, 8.2, .58, wood=2.2)
+
+
+def willow():
+    """a willow's hair: long thin shoots falling side by side, narrow leaves along them (cards 0.5-0.9 m wide, 1.5-2.5 m long)"""
+    tile = Image.new('RGBA', (T, T))
+    todo, shoots = [], []
+    n = 15
+    for i in range(n):
+        f = (i + .5 + (rng.random() - .5) * .7) / n; lit = .7 + rng.random() * .55; over = rng.random()
+        x0 = T * (.5 + (f - .5) * .62); y0 = T - PAD - 2 * K - T * .1 * rng.random()
+        ln = (T * (.52 + .4 * rng.random()) if i % 3 else T * .93) - (T - y0)
+        # all leave the one foot and hang apart
+        P = [(T / 2 + (x0 - T / 2) * .25, T - PAD - 2 * K)]
+        m = 12; wob = rng.random() * 6.3
+        for k in range(1, m + 1):
+            u = k / m; P.append((T / 2 + (x0 - T / 2) * (.25 + 1.15 * u ** .6) + np.sin(u * 5 + wob) * 3 * K * u, P[0][1] - u * ln))
+        shoots.append(P); cnt = int(ln / (4.6 * K))
+        for j in range(cnt + 1):
+            t = .05 + j / cnt * .95; x, y, a = at(P, min(1, t)); s = 1 if j % 2 == 0 else -1
+            z = .6 * over + .4 * rng.random()
+            todo.append((z, x, y, a + (0 if j == cnt else s * (.28 + rng.random() * .42)), (10.5 + rng.random() * 5) * K, lit * (.45 + .75 * z) * (.84 + rng.random() * .32)))
+    for P in shoots: twig(tile, P, 1.0 * K, .5 * K, (120, 104, 52))
+    for _, x, y, a, l, k in sorted(todo, key=lambda q: q[0]): put(tile, big[rng.integers(len(big))], x, y, a, l, l * .26, k, .8)
     return tile
 
 
@@ -217,7 +255,8 @@ def kept(f):
     return f()
 
 
-tiles = [finish(spray(False), MEAN['spray']), finish(spray(True), MEAN['small']), finish(kept(needles), MEAN['needles']), finish(frond(), MEAN['frond'], .2)]
-im = np.concatenate([np.concatenate(tiles[:2], 1), np.concatenate(tiles[2:], 1)], 0)
+tiles = [finish(spray(False), MEAN['spray']), finish(spray(True), MEAN['small']), finish(kept(needles), MEAN['needles']), finish(frond(), MEAN['frond'], .2),
+         finish(willow(), MEAN['small']), finish(far_bough(), MEAN['spray'])]
+im = np.concatenate([np.concatenate(tiles[:2], 1), np.concatenate(tiles[2:4], 1), np.concatenate(tiles[4:], 1)], 0)
 im = im[::-1]   # v = 0 is the first row in memory
 Image.fromarray((im * 255 + .5).astype('uint8'), 'RGBA').save(OUT)

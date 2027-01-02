@@ -888,6 +888,7 @@ export class Renderer {
       (u.uForest.value as Vector4).set(vis === primaryVis ? this.forestK : 0, this.forestCamH, 18, 0);
       const target = outIdx === 0 ? post.atmoA : post.atmoB;
       perfmon.mark('post:atmo');
+      this.atmoPass.sky(r, this.fsq, post.w, post.h, planetPos.length());
       this.fsq.render(r, m, target);
       input = target.texture;
       outIdx ^= 1;

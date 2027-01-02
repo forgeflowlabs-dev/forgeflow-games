@@ -362,7 +362,13 @@ function handle(m: ToWorker): void {
       return;
     case 'step': {
       const n = Math.max(0, Math.min(1e6, Math.floor(m.ticks)));
-      sim.step(n);
+      // (tick by tick, which is what step(n) does, with a sign of life each second: a long jump in a great world must
+      // not look like a dead simulation (client/simclient.ts beat). Nobody waits on id -1, so it is only heard)
+      let told = now();
+      for (let i = 0; i < n; i++) {
+        sim.step(1);
+        if ((i & 15) === 15 && now() - told > 1000) { told = now(); post({ type: 'answer', id: -1, data: null }); }
+      }
       post({ type: 'stepped', id: m.id, tick: sim.tick });
       return;
     }

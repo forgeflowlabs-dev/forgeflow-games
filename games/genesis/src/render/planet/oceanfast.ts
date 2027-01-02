@@ -51,6 +51,8 @@ export const RIVERBED = perfSwitch('riverbed');
 /** `wfast=3` (the default since the release; `?wfast=0` = ocean.ts's reference water, 1 / 2 = the s21 variants): the restructured water (this file) */
 export const WFAST3 = perfNumEff('wfast', 3) === 3;
 const CUT = perfList('wshade3');
+/** (lane sky) `?deckmirror=0`: the mirrored clouds follow every wave however far off it is, as before */
+const DECK_MIRROR = perfSwitch('deckmirror');
 /** (s25b) `wshade3=seamold`: the per-level lattice spacing of s25 (the Mac's seam), for A/B */
 const SEAMOLD = CUT.has('seamold');
 /** (s25b) `wshade3=foamold`: s25's surf octaves and 48 m whitecap tile */
@@ -673,7 +675,10 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   ${f.reflect && !CUT.has('nodeck') ? `if (uCloudOn > 0.5) {
     // the deck mirrored along the long waves' normal: its density where that ray crosses the mid-shell (1 cube tap),
     // lit as the vertex found it
-    vec3 rL = reflect(-vB, nL);
+    ${DECK_MIRROR ? /* glsl */ `// (a pixel far off holds many waves: their slopes average out. Followed one by one, every crest of the long swell threw
+    // the mirrored cloud's edge hundreds of metres aside, and under a broken deck the sea showed a comb of hard dark streaks
+    // running to the horizon)
+    vec3 rL = reflect(-vB, normalize(up - gradLong * mix(1.0, 0.1, smoothstep(40.0, 260.0, viewD))));` : 'vec3 rL = reflect(-vB, nL);'}
     rL = normalize(rL + up * max(0.0, -dot(rL, up)) * 1.02);
     vec2 hitL = raySphere(P, rL, 0.5 * (uCloudShell.x + uCloudShell.y));
     if (hitL.y > 0.0) {

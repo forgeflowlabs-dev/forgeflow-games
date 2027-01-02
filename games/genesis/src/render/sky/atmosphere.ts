@@ -15,7 +15,7 @@
 // at night adds the moonlit sky (the sky LUT lit from the moon's direction). Pressure 0 skips the planet (black sky).
 
 import {
-  FloatType, HalfFloatType, LinearFilter, Matrix3, Matrix4, NearestFilter, RGBAFormat, ShaderMaterial, Vector2, Vector3,
+  FloatType, GLSL3, HalfFloatType, LinearFilter, Matrix3, Matrix4, NearestFilter, RGBAFormat, ShaderMaterial, Vector2, Vector3,
   Vector4, WebGLRenderTarget, ClampToEdgeWrapping, type IUniform, type Texture, type WebGLRenderer,
 } from 'three';
 import type { AtmosphereParams } from '../../sim/types.ts';
@@ -68,6 +68,14 @@ vec3 duskTint(float mu, float nu, float muS) {
   return mix(vec3(1.0), c, k);
 }
 `;
+
+/**
+ * `?skybuf=0`: every sky pixel marches the air itself again. The clear sky is the smoothest thing in the picture and was
+ * the dearest per pixel (two LUT reads a step, 16 steps on High, 24 on Ultra, and the steps' jitter left a grain in it).
+ * For an eye inside the air it is now marched once per 8 x 8 pixels, in 48 steps, and read back with a bilinear fetch.
+ */
+export const SKY_BUF = perfSwitch('skybuf');
+export const SKY_BUF_DIV = 8;
 
 export interface AtmoUniforms {
   uRg: IUniform<number>;
@@ -364,6 +372,29 @@ export class AtmosphereModel {
   }
 }
 
+// ───────────────────────────── the clear sky, small ─────────────────────────────
+
+const SKYBUF_FRAG = /* glsl */ `
+${ATMO_PARS}
+${LOGDEPTH_DECODE}
+layout(location = 0) out highp vec4 oL;
+layout(location = 1) out highp vec4 oT;
+varying vec2 vUv;
+uniform mat4 uInvProj;
+uniform mat3 uCamRot;
+uniform vec3 uPlanetPos;
+uniform vec3 uSunDir;
+void main() {
+  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, GENESIS_NDC_NEAR, 1.0);
+  vec3 d = normalize(uCamRot * normalize(v.xyz / v.w));
+  vec3 o = -uPlanetPos;
+  vec3 L, T, Lm, Tm;
+  atmoIntegrate(o, d, uSunDir, 0.0, max(raySphere(o, d, uRt).y, 0.0), 48, 0.5, 1.0, 1e30, L, T, Lm, Tm);
+  oL = vec4(L, 1.0);
+  oT = vec4(T, 1.0);
+}
+`;
+
 // ───────────────────────────── composite pass ─────────────────────────────
 
 const COMPOSITE_FRAG = /* glsl */ `
@@ -381,6 +412,9 @@ uniform sampler2D tCloud;
 uniform sampler2D tCloudAux;  // per pixel: log2(cloud distance + 1) (< 0: none) — where the cloud's light sits
 uniform vec3 uMoonDir;         // moonlit sky at night (world frame); uMoonK = moon / sun illuminance per channel
 uniform vec3 uMoonK;
+uniform sampler2D tSkyL;         // the clear sky's in-scatter and transmittance, 1/8 size (SKYBUF_FRAG)
+uniform sampler2D tSkyT;
+uniform float uSkyBuf;
 uniform vec3 uNightSky;       // the moonless night sky's own radiance at the camera (0 by day)
 uniform float uHasCloud;
 uniform sampler2D tExposure;  // the adapted exposure (1x1; post): the airglow band shows only to a night-adapted frame
@@ -475,9 +509,11 @@ void main() {
   float jitter = ign(gl_FragCoord.xy);
   vec3 L, T, Lm, Tm;
   float apS = mix(uApRamp.x, uApScale, smoothstep(uApRamp.y, uApRamp.z, t1 - t0));
+${SKY_BUF ? 'if (uSkyBuf > 0.5 && !geo && cl.a >= 0.999) { L = texture(tSkyL, vUv).rgb; T = texture(tSkyT, vUv).rgb; Lm = L; Tm = T; } else' : ''} {
 ${ATMO_ADAPT ? /* glsl */ `  int steps = uSteps;
   if (geo && length(o) < mix(uRg, uRt, 0.35)) steps = clamp(int(ceil(float(uSteps) * sqrt((t1 - t0) / 2400.0))), 4, uSteps);
   atmoIntegrate(o, d, uSunDir, t0, t1, steps, jitter, geo ? apS : 1.0, tc, L, T, Lm, Tm);` : '  atmoIntegrate(o, d, uSunDir, t0, t1, uSteps, jitter, geo ? apS : 1.0, tc, L, T, Lm, Tm);'}
+  }
 ${DUSK_SKY ? /* glsl */ `  if (!geo && length(o) < uRt) {
     vec3 upD = normalize(o);
     float muG0 = -sqrt(max(0.0, 1.0 - (uRg * uRg) / dot(o, o)));
@@ -585,14 +621,43 @@ ${SKY_SEAM ? /* glsl */ `    // (the chord of the ray inside the canopy's shell,
 }
 `;
 
+const ATMO_KEYS = ['uRg', 'uRt', 'uBetaR', 'uHR', 'uBetaMs', 'uBetaMe', 'uHM', 'uMieG', 'uBetaO', 'uOzone', 'uSunE', 'uHasAtmo', 'uTransLUT', 'uMsLUT'];
+
 export class AtmospherePass {
   readonly material: ShaderMaterial;
+  private skyMat: ShaderMaterial | null = null;
+  private skyRT: WebGLRenderTarget | null = null;
+
+  /**
+   * after bind() and the camera uniforms: march the clear sky small, if the eye is inside this air (`r0` its distance from
+   * the centre); from outside the limb is too sharp for it and the composite marches as before
+   */
+  sky(r: WebGLRenderer, fsq: FullscreenQuad, w: number, h: number, r0: number): void {
+    const u = this.material.uniforms;
+    const rg = u.uRg.value as number, rt = u.uRt.value as number;
+    const on = SKY_BUF && r0 < rg + (rt - rg) * 0.6;
+    u.uSkyBuf.value = on ? 1 : 0;
+    if (!on) return;
+    const sw = Math.max(16, Math.ceil(w / SKY_BUF_DIV)), sh = Math.max(16, Math.ceil(h / SKY_BUF_DIV));
+    if (!this.skyRT) {
+      this.skyRT = new WebGLRenderTarget(sw, sh, { count: 2, type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, generateMipmaps: false });
+      this.skyRT.textures[0].name = 'skyL'; this.skyRT.textures[1].name = 'skyT';
+      this.skyMat = passMaterial(SKYBUF_FRAG, { uInvProj: u.uInvProj, uCamRot: u.uCamRot, uPlanetPos: u.uPlanetPos, uSunDir: u.uSunDir });
+      this.skyMat.glslVersion = GLSL3;
+    } else this.skyRT.setSize(sw, sh);
+    const s = this.skyMat!.uniforms;
+    for (const k of ATMO_KEYS) s[k] = u[k];
+    fsq.render(r, this.skyMat!, this.skyRT);
+    u.tSkyL.value = this.skyRT.textures[0];
+    u.tSkyT.value = this.skyRT.textures[1];
+  }
+
   constructor() {
     this.material = passMaterial(COMPOSITE_FRAG, {
       tScene: { value: null }, tDepth: { value: null }, tCloud: { value: null }, tCloudAux: { value: null }, uHasCloud: { value: 0 },
       tExposure: { value: null }, uHasExposure: { value: 0 },
       tAO: { value: null }, uAoRes: { value: new Vector2(1, 1) }, uAoStrength: { value: 0 }, uAoOn: { value: 0 },
-      uMoonDir: { value: new Vector3(0, 1, 0) }, uMoonK: { value: new Vector3() }, uNightSky: { value: new Vector3() },
+      uMoonDir: { value: new Vector3(0, 1, 0) }, uMoonK: { value: new Vector3() }, uNightSky: { value: new Vector3() }, tSkyL: { value: null }, tSkyT: { value: null }, uSkyBuf: { value: 0 },
       uCloudRes: { value: new Vector2(1, 1) }, uCloudShell: { value: new Vector2(3180, 3420) },
       uInvProj: { value: new Matrix4() }, uCamRot: { value: new Matrix3() }, uFar: { value: 2e7 },
       uPlanetPos: { value: new Vector3() }, uSunDir: { value: new Vector3(1, 0, 0) }, uSteps: { value: 16 },

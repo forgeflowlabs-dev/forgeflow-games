@@ -407,7 +407,9 @@ void cloudOrganise(vec3 pb, inout float cov, inout float storm, out float ctype,
       cov = mix(cov, clamp(max(cov * 0.5, c * (0.6 + 0.5 * core)), 0.0, 1.0), K.x * reach);
 ${STORMDECK ? /* glsl */ `      // the towers stand on one low dark deck, ragged at its rim: the land under a storm was overcast and rained on, with
       // blue gaps overhead, and lightning left the open sky between the towers
-      cov = max(cov, K.x * 0.86 * (1.0 - smoothstep(0.55, 1.0, ang + 0.25 * (lobes - 0.6))));` : ''}
+      float deckK = K.x * (1.0 - smoothstep(0.6, 1.02, ang + 0.3 * (lobes - 0.6)));
+      cov = max(cov, deckK);
+      storm = max(storm, 0.62 * deckK);` : ''}
       sysW = max(sysW, K.x * reach);
       storm = max(storm, K.x * c * (0.55 + 0.45 * core));
       ctype = mix(ctype, ${STORMDECK ? 'mix(0.3, 1.0, c)' : '1.0'}, K.x * reach);
@@ -1090,8 +1092,9 @@ void main() {
       if (dens <= 1e-5) {
         empty++;
         if (empty >= 3) fine = false;
-        s += max(dt, dtC * 0.5);
-        lastStep = max(dt, dtC * 0.5);
+        // (with the pixel's own jitter: thin cloud met in equal strides drew rings round the zenith)
+        lastStep = max(dt, dtC * 0.5)${SOFT ? ' * (0.55 + 0.9 * jitter)' : ''};
+        s += lastStep;
         dPrev = -1.0;
         continue;
       }
