@@ -16,23 +16,23 @@ const cattleBits = (horn: number) => (_r: number, young: boolean, male: boolean)
 
 const KINDS: Record<string, Kind> = {
   cattle: { herd: true, bits: cattleBits(2), breeds: [
-    { w: 4, coat: [0.17, 0.062, 0.026], belly: [0.22, 0.1, 0.05], tone: TONE.own },                                  // red
-    { w: 2, coat: [0.16, 0.058, 0.025], second: WHITE, belly: WHITE, pat: PAT.face, tone: TONE.own },                 // red, white faced
+    { w: 4, coat: [0.118, 0.05, 0.025], belly: [0.16, 0.08, 0.044], tone: TONE.own },                                  // red
+    { w: 2, coat: [0.11, 0.046, 0.024], second: WHITE, belly: WHITE, pat: PAT.face, tone: TONE.own },                 // red, white faced
     { w: 3, coat: [0.34, 0.215, 0.11], belly: [0.45, 0.34, 0.22], tone: TONE.darker },                                // dun
     { w: 2, coat: BLACK, belly: [0.045, 0.038, 0.032], tone: TONE.own },                                              // black
     { w: 2, coat: BLACK, second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.own },                                // black and white
-    { w: 2, coat: [0.17, 0.065, 0.03], second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.own },                  // red and white
+    { w: 2, coat: [0.118, 0.052, 0.028], second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.own },                  // red and white
     { w: 2, coat: [0.38, 0.35, 0.3], belly: [0.46, 0.43, 0.38], tone: TONE.black },                                   // grey, dark at the points
     { w: 1, coat: [0.13, 0.065, 0.03], second: [0.03, 0.02, 0.015], belly: [0.18, 0.1, 0.05], pat: PAT.brindle, tone: TONE.darker },
   ] },
   aurochs: { bits: cattleBits(4), breeds: [{ w: 1, coat: [0.055, 0.032, 0.02], belly: [0.13, 0.085, 0.05], tone: TONE.black }, { w: 1, coat: [0.13, 0.06, 0.03], belly: [0.19, 0.11, 0.06], tone: TONE.black }], young: { coat: [0.19, 0.085, 0.04] } },
   horse: { bits: () => 0, breeds: [
-    { w: 5, coat: [0.16, 0.062, 0.026], belly: [0.18, 0.08, 0.035], tone: TONE.black },                               // bay
-    { w: 3, coat: [0.19, 0.078, 0.032], belly: [0.22, 0.1, 0.045], tone: TONE.own },                                  // chestnut
-    { w: 2, coat: [0.17, 0.065, 0.027], second: WHITE, belly: [0.19, 0.08, 0.035], pat: PAT.face, tone: TONE.black }, // bay with a blaze
+    { w: 5, coat: [0.105, 0.047, 0.024], belly: [0.125, 0.06, 0.03], tone: TONE.black },                               // bay
+    { w: 3, coat: [0.135, 0.06, 0.029], belly: [0.16, 0.077, 0.038], tone: TONE.own },                                  // chestnut
+    { w: 2, coat: [0.11, 0.049, 0.025], second: WHITE, belly: [0.13, 0.062, 0.031], pat: PAT.face, tone: TONE.black }, // bay with a blaze
     { w: 2, coat: [0.31, 0.2, 0.1], belly: [0.4, 0.29, 0.17], tone: TONE.black },                                     // dun
     { w: 2, coat: [0.38, 0.37, 0.35], second: [0.24, 0.235, 0.23], belly: [0.45, 0.44, 0.42], pat: PAT.speckled, tone: TONE.darker }, // dappled grey
-    { w: 1, coat: BLACK, belly: BLACK, tone: TONE.black }, { w: 1, coat: [0.17, 0.065, 0.03], second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.white },
+    { w: 1, coat: BLACK, belly: BLACK, tone: TONE.black }, { w: 1, coat: [0.115, 0.052, 0.028], second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.white },
   ] },
   'wild-horse': { herd: true, bits: () => 0, breeds: [{ w: 3, coat: [0.3, 0.17, 0.075], belly: [0.5, 0.42, 0.29], tone: TONE.black }, { w: 1, coat: [0.24, 0.21, 0.17], belly: [0.4, 0.37, 0.3], tone: TONE.black }] },
   sheep: { herd: true, bits: (r, young, male) => (!young && male ? 2 : 0), breeds: [
@@ -47,15 +47,15 @@ const KINDS: Record<string, Kind> = {
     { w: 4, coat: [0.5, 0.33, 0.26], belly: [0.55, 0.37, 0.3], tone: TONE.own }, { w: 3, coat: [0.15, 0.068, 0.034], belly: [0.2, 0.105, 0.062], tone: TONE.darker },
     { w: 2, coat: [0.035, 0.03, 0.028], second: [0.5, 0.34, 0.27], belly: [0.05, 0.04, 0.036], pat: PAT.belt, tone: TONE.own }, { w: 2, coat: [0.47, 0.31, 0.24], second: [0.04, 0.034, 0.03], belly: [0.5, 0.34, 0.28], pat: PAT.pied, tone: TONE.own }] },
   boar: { bits: (r, young) => (young ? 0 : 2), breeds: [{ w: 1, coat: [0.085, 0.064, 0.045], belly: [0.15, 0.115, 0.08], pat: PAT.grizzled, tone: TONE.black }], young: { coat: [0.19, 0.105, 0.05], second: [0.42, 0.3, 0.17], pat: PAT.stripes, tone: TONE.own } },
-  deer: { bits: (r, young, male) => (male && !young ? 1 : 0), breeds: [{ w: 3, coat: [0.2, 0.09, 0.037], belly: [0.45, 0.35, 0.23], tone: TONE.black }, { w: 1, coat: [0.16, 0.095, 0.052], belly: [0.4, 0.32, 0.22], tone: TONE.black }], young: { second: [0.58, 0.5, 0.38], pat: PAT.fawn } },
-  wolf: { bits: () => 2 | 8, breeds: [{ w: 4, coat: [0.21, 0.175, 0.13], belly: [0.45, 0.39, 0.3], pat: PAT.grizzled, tone: TONE.black }, { w: 1, coat: [0.06, 0.055, 0.05], belly: [0.12, 0.11, 0.1], pat: PAT.grizzled, tone: TONE.black }, { w: 1, coat: [0.38, 0.35, 0.3], belly: [0.55, 0.51, 0.44], pat: PAT.grizzled, tone: TONE.darker }] },
+  deer: { bits: (r, young, male) => (male && !young ? 1 : 0), breeds: [{ w: 3, coat: [0.145, 0.074, 0.037], belly: [0.38, 0.3, 0.205], tone: TONE.black }, { w: 1, coat: [0.16, 0.095, 0.052], belly: [0.4, 0.32, 0.22], tone: TONE.black }], young: { second: [0.58, 0.5, 0.38], pat: PAT.fawn } },
+  wolf: { bits: () => 2 | 8, breeds: [{ w: 4, coat: [0.135, 0.114, 0.088], belly: [0.33, 0.29, 0.23], pat: PAT.grizzled, tone: TONE.black }, { w: 1, coat: [0.06, 0.055, 0.05], belly: [0.12, 0.11, 0.1], pat: PAT.grizzled, tone: TONE.black }, { w: 1, coat: [0.38, 0.35, 0.3], belly: [0.55, 0.51, 0.44], pat: PAT.grizzled, tone: TONE.darker }] },
   fox: { bits: () => 2 | 8, breeds: [{ w: 1, coat: [0.32, 0.115, 0.03], belly: [0.58, 0.52, 0.44], tone: TONE.own }] },
   dog: { bits: (r) => (r < 0.35 ? 2 : 4) | (r * 7 % 1 < 0.6 ? 16 : 8), breeds: [
     { w: 3, coat: [0.27, 0.15, 0.065], belly: [0.42, 0.3, 0.18], tone: TONE.own }, { w: 3, coat: [0.24, 0.115, 0.045], second: BLACK, belly: [0.3, 0.17, 0.08], pat: PAT.saddle, tone: TONE.own },
     { w: 2, coat: BLACK, second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.own }, { w: 2, coat: [0.46, 0.4, 0.31], belly: [0.55, 0.5, 0.42], tone: TONE.own },
     { w: 1, coat: [0.17, 0.095, 0.05], second: BLACK, belly: [0.24, 0.15, 0.09], pat: PAT.brindle, tone: TONE.own }, { w: 1, coat: [0.13, 0.06, 0.03], second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.own }] },
   chicken: { bits: (r, young, male) => (male && !young ? 1 : 2), breeds: [
-    { w: 4, coat: [0.22, 0.08, 0.026], belly: [0.28, 0.13, 0.05], tone: TONE.black }, { w: 2, coat: [0.55, 0.52, 0.45], belly: [0.58, 0.55, 0.49], tone: TONE.white },
+    { w: 4, coat: [0.14, 0.057, 0.025], belly: [0.185, 0.09, 0.042], tone: TONE.black }, { w: 2, coat: [0.55, 0.52, 0.45], belly: [0.58, 0.55, 0.49], tone: TONE.white },
     { w: 2, coat: [0.5, 0.48, 0.43], second: [0.035, 0.03, 0.028], belly: [0.35, 0.33, 0.3], pat: PAT.speckled, tone: TONE.black }, { w: 1, coat: [0.03, 0.032, 0.03], belly: [0.05, 0.05, 0.045], tone: TONE.black }, { w: 2, coat: [0.36, 0.2, 0.075], belly: [0.42, 0.27, 0.12], tone: TONE.black }] },
   'red-junglefowl': { bits: (r, young, male) => (male && !young ? 1 : 2), breeds: [{ w: 1, coat: [0.24, 0.085, 0.022], belly: [0.05, 0.04, 0.03], tone: TONE.black }] },
   songbird: { bits: () => 0, breeds: [

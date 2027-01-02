@@ -101,3 +101,11 @@ moments (`surf` view): the edge hardly moved; what swells there is the foam puls
 Still open: a visible run-up; the lake's east shore keeps its saw-tooth outline (relief of the ground itself, old); the wet band is subtle from 250 m.
 
 Checks: 46 pass, 0 fail (fps-water-*, water, chunk pool, perf); tsc clean; final browser run on Ultra without errors. New test file tests/fps-water-river.test.ts.
+
+## Pond in the town meadow (u-town) read as fog
+
+Cause: flooded meadow cells (grass 0.9, water 1.4-1.6 m, no sand) had the pale sand bed every water body gets; through clear water under 1 m deep, with the
+sheet's edge faded over 18 cm of depth on nearly flat ground, only beige was left. Foam, riverbed, wetsand and glitter play no part (each switched off).
+Mend (`mudpond=0` = before): where the sim's own grass stands under shallow water, a dark mud bed, darker with depth, and a wet earth rim (terrainmat.ts);
+a fresh pond's edge fades over 6 cm instead of 18 (oceanfast.ts). No reads, passes or triangles. Lake with sand and sea beach unchanged; ponds and
+river banks on turf lose their sand rims.

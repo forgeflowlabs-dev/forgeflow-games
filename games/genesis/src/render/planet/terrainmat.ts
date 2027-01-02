@@ -1386,8 +1386,9 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
   rough = mix(rough, wetFloor, wet * 0.85);
   s.sward *= 1.0 - wet * 0.85;
 
-  // ── the flooded meadow's mud: from a hand's breadth above the water line, dark and wet ──
-  float mudC = mudK * smoothstep(-0.09 + m2 * 0.04 - uwPx, -0.01, uw);
+  // ── the flooded meadow's mud: from a few centimetres above the water line (higher, and damp hollows
+  // without water showed as dark dots on the lawn), dark and wet ──
+  float mudC = mudK * smoothstep(-0.055 + m2 * 0.02 - uwPx, 0.0, uw);
   vec3 mudCol = vec3(0.046, 0.037, 0.02) * (0.9 + 0.2 * m1) * mix(1.0, 0.4, smoothstep(0.0, 0.6, uw));
   // ── under water: silt and sand floor ──
   // (every change at the waterline ramps in over ~25 cm of depth: a step at uw = 0 in the colour, and above all in the
