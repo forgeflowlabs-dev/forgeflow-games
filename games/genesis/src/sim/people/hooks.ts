@@ -39,6 +39,8 @@ export const godHooks: {
   noteDeath: ((planet: number, sid: number) => void) | null;
   /** additive (stage 1, god/mercy.ts): this death would be one more than the god's act over the town may take — it is stayed */
   stay?: ((x: PCtx, s: number, cause: number) => boolean) | null;
+  /** additive (stage 1, god/mercy.ts): this pack hurt that person (before they may die of it) */
+  mauled?: ((x: PCtx, s: number, by: number | undefined) => void) | null;
   /** additive (stage 1, god/mercy.ts): this roof would be one more than the god's free acts may bring down — it stands, cracked */
   stayRuin?: ((x: PCtx, sid: number, why: string, pos: ArrayLike<number>) => boolean) | null;
   /** additive (stage 1, audit G6): a building of settlement sid was brought down by the act in progress */

@@ -54,3 +54,4 @@
 - 2027-01-02 12:30 UTC: nature DONE (leaves 6-9 cm, willow sprays, animals in the world, grass at edges; open packs 14.99 of 15 MB). Second full test on scratchpad/full2 (a git clone). Only fps-land (house shadows, market edge) still runs.
 - 2027-01-02 12:50 UTC: SECOND FULL TEST 1302/1302 (tree 11a4835b). Reviewer verifies rules round 3. Trial build.
 - 2027-01-02 12:50 UTC: house shadows + market edge FIXED (fps-land; shadow shape closed at the foot, +0.2-0.4 % triangles). Left before upload: reviewer verdict, browser smoke of the build, full test again on the final tree.
+- 2027-01-02 13:05 UTC: reviewer: words, favour, honest play, saves HOLD; three free kills left (crater harm, wolves, carrying off) -> gate closing round. Opening sentence no longer runs into the worship panel (styles.css). Build smoke: 27.8 MB, 0 errors, private surfaces chosen. fps-land: the barren first planet from space. Then last full test, build, upload.

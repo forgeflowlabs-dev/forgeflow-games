@@ -14,6 +14,7 @@
 // can tame may bring young home (people/herding.ts youngFromHunt). The first great hunt of a settlement and the first
 // kill of each species on a world are told in the chronicle; the books keep the kills, trips, injuries and the meat.
 
+import { godHooks } from './hooks.ts';
 import type { PCtx } from './ctx.ts';
 import type { Herd, Settlement } from './state.ts';
 import type { TaskSpec } from './tasks.ts';
@@ -679,7 +680,7 @@ export function huntEncounter(x: PCtx, s: number, st: Settlement | undefined): v
   if (a.danger > 0) {
     const front = here.reduce((b, m) => (A.traits[m * NT + TRAIT.boldness] > A.traits[b * NT + TRAIT.boldness] ? m : b), here[0]);
     const sk = A.skills[front * NS + SKILL.hunt];
-    if (hashFloat(A.id[front], h.id, x.tick, 0x4b8) < a.danger * (1 - sk * 0.6) * 0.3) wound(x, st, front, a, h.species);
+    if (hashFloat(A.id[front], h.id, x.tick, 0x4b8) < a.danger * (1 - sk * 0.6) * 0.3) wound(x, st, front, a, h.species, h.by);
   }
   if (dice >= pKill) return;
   // the kill: butchered where it fell, what they can carry goes home
@@ -785,9 +786,10 @@ function carriedKg(x: PCtx, s: number): number {
 }
 
 /** a hunter hurt by the prey (rarely killed) */
-function wound(x: PCtx, st: Settlement, m: number, a: AnimalDef, sp: number): void {
+function wound(x: PCtx, st: Settlement, m: number, a: AnimalDef, sp: number, by?: number): void {
   const A = x.A;
   A.health[m] -= 0.15 + a.danger * 0.3;
+  if (by) godHooks.mauled?.(x, m, by);
   A.flags[m] |= AgentFlag.sick;
   A.remember(m, MEMK.injured, x.tick, sp);
   const row = ledger(x, st);

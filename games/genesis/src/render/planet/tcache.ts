@@ -687,7 +687,7 @@ export class TerrainCache {
     // inputs that are the same for every tile: a change re-bakes everything (full shader meanwhile)
     const vf = u.uVegFade.value as { x: number; y: number }, cf = u.uCanopyFade.value as { x: number; y: number };
     const silt = (u.uSiltK?.value as number[] | undefined)?.reduce((s, x) => s + x, 0) ?? 0;
-    const gkey = `${Math.round(pxPerRad)},${Math.round(vf.x)},${Math.round(vf.y)},${Math.round(cf.x)},${Math.round(cf.y)},${u.uShadowOn?.value},${u.uDebug.value},${u.uKind.value},${u.uHasAtmo?.value},${u.uSeasonAmp.value},${Math.round(silt * 20)}`;
+    const gkey = `${Math.round(pxPerRad)},${Math.round(vf.x)},${Math.round(vf.y)},${Math.round(cf.x)},${Math.round(cf.y)},${u.uShadowOn?.value},${u.uDebug.value},${u.uKind.value},${u.uHasAtmo?.value},${(u.uAirless?.value as Vector4 | undefined)?.x ?? 0},${(u.uAirless?.value as Vector4 | undefined)?.y ?? 0},${u.uSeasonAmp.value},${Math.round(silt * 20)}`;
     if (gkey !== this.gkey) { this.gkey = gkey; st.globals++; }
     if (this.watchFields()) {
       this.fieldEpoch++;

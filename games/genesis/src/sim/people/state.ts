@@ -414,6 +414,8 @@ export interface Herd {
   sick?: number;
   /** invasive until this tick (arrived by ship / the god's hand: breeds fast, no enemies yet) */
   inv?: number;
+  /** made by the player for nothing (god/mercy.ts): until this tick what it kills is the god's doing */
+  by?: number;
 }
 
 export interface GroundItem {

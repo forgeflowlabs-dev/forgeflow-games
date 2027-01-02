@@ -15,6 +15,9 @@
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
 import { DEATH, NEED } from '../people/defs.ts';
+import { interrupt } from '../people/people.ts';
+import { leaveShelter } from '../people/tasks.ts';
+import { makeCtx } from '../people/ctx.ts';
 import { AgentFlag, BuildingFlag } from '../types.ts';
 import { distM } from '../people/world.ts';
 import type { RelState } from './state.ts';
@@ -216,17 +219,62 @@ export function roofBack(u: Universe, p: Planet, sid: number): void {
   if (t) { t.down = Math.max(0, t.down - 1); t.downAll = Math.max(0, t.downAll - 1); }
 }
 
+/** is this moment a free act of the player's own (a cast under free wrath, a thing the Hand let fall)? */
+function freeAct(): boolean {
+  const act = currentAct();
+  if (!act || act.god !== 0 || act.natural || !FREE_BREAKS.has(act.what)) return false;
+  if (act.what === 'thrown') return act.key.startsWith('pr'); // (a storm's throw has the storm's key)
+  const w = currentWrath();
+  return w === null || w <= REACH.wrathFree;
+}
+
+/** remember that a free act put this person in danger */
+function owe(u: Universe, p: Planet, s: number, far: boolean, days: number): void {
+  const A = p.people!.agents, all = (relOf(u).owed ??= {}), id = A.id[s];
+  for (const k of Object.keys(all)) if (all[k].until <= u.tick) delete all[k];
+  const was = all[id], sid = was?.far && was.p === p.id ? was.s : A.settlement[s];
+  if (sid < 0) return;
+  if (far) tollOf(u, p, sid, true); // (the town as it is before it is carried off)
+  all[id] = { s: sid, p: p.id, until: u.tick + Math.round(days * dayOf(p)), ...(far || was?.far ? { far: far ? u.tick : was!.far } : {}) };
+}
+
+/** the Hand set someone down (or a possessed one is sent) here: away from their town's land it is the god who must answer */
+export function setDown(u: Universe, p: Planet, s: number, at: ArrayLike<number>): void {
+  if (!u.god.bound || !p.people) return;
+  const o = u.god.rel?.owed?.[p.people.agents.id[s]], sid = o?.far !== undefined && o.p === p.id && o.until > u.tick ? o.s : p.people.agents.settlement[s], st = p.people.settlement(sid);
+  if (!st || distM(p, st.pos, at) <= st.territory + NEAR) return;
+  owe(u, p, s, true, 10);
+}
+
+/** a pack made for nothing hurt someone */
+export function mauled(u: Universe, p: Planet, s: number, by: number | undefined): void {
+  if (u.god.bound && p.people && by !== undefined && by > u.tick) owe(u, p, s, false, AFTER_DAYS);
+}
+
+/** days a pack made for nothing is the god's; then it is as wild as any */
+const PACK_DAYS = 30;
+/** may a pack be made here for nothing? The name of a town that still has one, or has borne enough (`full`) */
+export function packStays(u: Universe, p: Planet, pos: ArrayLike<number>): { town: string; full: boolean } | null {
+  if (!u.god.bound || !p.people) return null;
+  const near = p.people.settlements.filter((st) => st.fallen < 0 && distM(p, st.pos, pos) <= PACK_NEAR + st.territory);
+  for (const st of near) {
+    const t = tollOf(u, p, st.id, false);
+    if (t && !roomFor(t)) return { town: st.name, full: true };
+    for (const h of p.people.herds) if ((h.by ?? 0) > u.tick && h.count >= 0.5 && distM(p, st.pos, p.grid.pos.subarray(h.cell * 3, h.cell * 3 + 3)) <= PACK_NEAR + st.territory) return { town: st.name, full: false };
+  }
+  return null;
+}
+const PACK_NEAR = 2000;
+export function packMade(u: Universe, p: Planet, id: number): void {
+  const h = p.people?.herd(id);
+  if (h && u.god.bound) h.by = u.tick + Math.round(PACK_DAYS * dayOf(p));
+}
+
 /** would this wall be one more than free acts may bring down? Then it stands, cracked. */
 export function roofStayed(u: Universe, p: Planet, sid: number, why: string, pos: ArrayLike<number>): boolean {
   if (!u.god.bound || sid < 0) return false;
-  const act = currentAct();
-  let free = false;
-  if (act) {
-    const w = currentWrath();
-    free = act.god === 0 && !act.natural && FREE_BREAKS.has(act.what) && (act.key.charCodeAt(0) === 112 /* pr: thrown by the Hand */ || w === null || w <= REACH.wrathFree);
-    if (act.what === 'thrown' && act.key.charCodeAt(0) !== 112) free = false; // (a storm threw it)
-    if (!free) return false;
-  } else if (why !== 'fire' && why !== 'flood') return false;
+  const act = currentAct(), free = freeAct();
+  if (act) { if (!free) return false; } else if (why !== 'fire' && why !== 'flood') return false;
   const t = tollOf(u, p, sid, free);
   // (the water that gathers in the hole of a boulder is the boulder's doing, however late it comes)
   const pit = why === 'flood' && !act;
@@ -239,22 +287,67 @@ export function roofStayed(u: Universe, p: Planet, sid: number, why: string, pos
 
 /** would this death be one more than the act over the town may take? Then it is stayed: hurt to the edge, alive. */
 export function stayed(u: Universe, p: Planet, s: number, cause: number): boolean {
-  if (!p.people || (!u.god.rel?.mercy && !u.god.rel?.toll)) return false;
+  if (!p.people) return false;
+  const A = p.people.agents, act = u.god.bound && freeAct();
+  if (!act && !u.god.rel?.mercy && !u.god.rel?.toll) return false;
   const blow = cause === DEATH.god && FREE_BLOWS.has(currentAct()?.what ?? '');
-  if (!(OF_THE_BLOW.has(cause) || cause === DEATH.disease || blow)) return false;
-  const A = p.people.agents, sid = A.settlement[s];
-  const r = recordOf(u, p, sid), t = tollOf(u, p, sid, false);
-  // the free toll: its own blows, and for three days after the last that fell what came of them. Never sickness, nor the
-  // hunger of a town that could not feed itself before: nobody is kept alive by lightning. Under a paid act what follows is that act's.
-  const mine = tolled(u, p, t) && (blow || (!r && cause !== DEATH.disease && !(t!.lean && (cause === DEATH.starvation || cause === DEATH.thirst))));
-  const its = !!r && (blow || cause !== DEATH.disease || !!r.sick);
+  const ill = cause === DEATH.disease, hunger = cause === DEATH.starvation || cause === DEATH.thirst;
+  const o = owedOf(u, p, s);
+  if (!(act || OF_THE_BLOW.has(cause) || ill || blow || (o && cause === DEATH.predator))) return false;
+  const sid = o?.s ?? A.settlement[s], r = recordOf(u, p, sid), t = tollOf(u, p, sid, act);
+  // the free toll takes whoever dies: in a free act, whatever in it deals the death; of the danger one put them in (carried
+  // off, mauled by its pack); of what it left behind (its fire, the hole of its boulder, a house lifted away); and for three
+  // days after the last blow that fell, of what came of it. Never sickness, nor the hunger of a town that could not feed
+  // itself before: nobody is kept alive by lightning. Under a paid act what follows is that act's.
+  const left = !!t && ((cause === DEATH.fire && u.tick - t.hit <= FIRE_DAYS * dayOf(p)) || (cause === DEATH.drowning && !!t.pits?.some((q) => distM(p, q, at(u, p, s)) <= q[3]))
+    || (cause === DEATH.cold && t.downAll > 0 && A.home[s] < 0));
+  const mine = !!t && (act || (!!o && !ill && (!hunger || !!o.far)) || (!r && !ill && !(hunger && t.lean) && (left || tolled(u, p, t))));
+  const its = !!r && (act || blow || !ill || !!r.sick);
   if (!mine && !its) return false;
   if ((!mine || roomFor(t!)) && (!its || r!.dead < r!.may)) {
-    if (mine) { t!.dead++; t!.all++; }
+    if (mine) { t!.dead++; t!.all++; if (act || o) t!.hit = u.tick; }
     if (its) r!.dead++;
+    if (o) delete u.god.rel!.owed![A.id[s]];
     return false;
   }
   A.health[s] = Math.max(A.health[s], 0.06);
   A.flags[s] &= ~AgentFlag.onFire;
+  if (o?.far) wayHome(u, p, s, o.s);
+  else if (act) owe(u, p, s, false, AFTER_DAYS); // (what it was spared now it is not to die of tomorrow)
   return true;
+}
+
+const FIRE_DAYS = 10;
+const _at = [0, 0, 0];
+const at = (u: Universe, p: Planet, s: number): number[] => { p.people!.agents.posAt(s, u.tick, _at); return _at; };
+
+/** the danger a free act put this person in, while it lasts (back on their town's land for half a day they are out of it) */
+function owedOf(u: Universe, p: Planet, s: number): { s: number; far?: number } | null {
+  const A = p.people!.agents, all = u.god.rel?.owed, o = all?.[A.id[s]];
+  if (o && o.p === p.id && o.until > u.tick) {
+    const st = p.people!.settlement(o.s);
+    if (o.far === undefined || u.tick - o.far < dayOf(p) / 2 || !st || distM(p, st.pos, at(u, p, s)) > st.territory + NEAR) return o;
+    delete all![A.id[s]];
+  }
+  // (one the player walks about answers to the player too)
+  if (A.flags[s] & AgentFlag.possessed && u.god.possession.some((q) => q.agent === A.id[s] && q.god === 0)) {
+    const st = p.people!.settlement(A.settlement[s]);
+    if (st && u.god.bound && distM(p, st.pos, at(u, p, s)) > st.territory + NEAR) { tollOf(u, p, st.id, true); return { s: st.id, far: u.tick }; }
+  }
+  return null;
+}
+
+/** carried off to where they would die, from a town that has borne enough: they come home, more dead than alive */
+function wayHome(u: Universe, p: Planet, s: number, sid: number): void {
+  const x = makeCtx(u, p), A = x.A, st = p.people!.settlement(sid);
+  if (!st) return;
+  if (A.inside[s] >= 0) leaveShelter(x, s);
+  A.place(s, st.pos[0], st.pos[1], st.pos[2], u.tick);
+  A.cell[s] = p.cellAt(st.pos);
+  x.ps.buckets.move(s, A.cell[s]);
+  const N = A.needs.length / A.alive.length;
+  A.health[s] = Math.max(A.health[s], 0.3);
+  for (const k of [NEED.food, NEED.water, NEED.warmth]) A.needs[s * N + k] = Math.max(A.needs[s * N + k], 0.3);
+  interrupt(x, s);
+  if (u.god.rel?.owed) delete u.god.rel.owed[A.id[s]];
 }

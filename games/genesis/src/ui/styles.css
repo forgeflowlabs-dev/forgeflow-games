@@ -858,6 +858,10 @@ body[data-hand='aim'] #game { cursor: crosshair; }
 /* a soft dusk behind the words (no box): they stay legible over a bright cloud deck or a sunlit limb */
 .gn-whisper::after { content: ''; position: absolute; inset: -34px -90px -26px; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(3, 5, 10, .62), rgba(3, 5, 10, .38) 55%, rgba(3, 5, 10, 0)); }
+/* (in a window this narrow a long line ran into the worship panel at the right: it keeps to the room beside it) */
+@media (min-width: 721px) and (max-width: 1340px) {
+  .gn-whisper { left: calc((100vw - 300px * var(--gn-ui-scale)) / 2); width: min(720px, calc((100vw - 340px * var(--gn-ui-scale)) / var(--gn-ui-scale))); }
+}
 .gn-whisper.gn-on { opacity: 1; filter: none; }
 .gn-whisper.gn-on.gn-away { opacity: 0; transition-duration: .25s; }
 .gn-whisper::before { content: ''; display: block; width: 7px; height: 7px; margin: 0 auto 12px; transform: rotate(45deg); border: 1px solid rgba(243, 223, 174, .6); box-shadow: 0 0 10px rgba(243, 223, 174, .3); }

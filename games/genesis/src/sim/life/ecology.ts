@@ -31,6 +31,7 @@ import { tell } from '../people/story.ts';
 import { itemIdx } from '../people/resources.ts';
 import { storeHas, storeTake } from '../people/store.ts';
 import { seedDisease } from './disease.ts';
+import { godHooks } from '../people/hooks.ts';
 import { packColor } from '../people/ctx.ts';
 
 /** wild herds a planet keeps track of at most (splits stop beyond) */
@@ -282,6 +283,7 @@ function attackPeople(x: PCtx, h: Herd, a: AnimalDef): void {
   x.A.flags[v] |= 64; // sick (wounded)
   h.hunger = clamp01(h.hunger - 0.4);
   x.u.emit({ t: 'attack', planet: x.p.id, a: h.species, ref: { kind: 'agent', id: x.A.id[v], planet: x.p.id }, data: { herd: h.id } });
+  if (h.by) godHooks.mauled?.(x, v, h.by);
   if (x.A.health[v] <= 0) die(x, v, DEATH.predator);
 }
 
@@ -578,6 +580,7 @@ function splitHerds(x: PCtx): void {
     const half = Math.floor(h.count / 2);
     h.count = Math.round((h.count - half) * 1000) / 1000;
     const d = spawnHerd(x, h.species, best, half);
+    if (h.by) d.by = h.by;
     perSpecies.set(root, (perSpecies.get(root) ?? 0) + 1);
     d.hunger = h.hunger;
     d.iso = h.iso;
@@ -631,6 +634,7 @@ function mergeHerds(x: PCtx): void {
       if (o.count < 0.5 || o.owner >= 0 || o.species !== h.species || o.cell !== h.cell) continue;
       if (h.count + o.count > a.herd[1] * 1.5) continue;
       h.count += o.count;
+      if (o.by) h.by = Math.max(h.by ?? 0, o.by);
       h.hunger = Math.min(h.hunger, o.hunger);
       h.iso = Math.min(h.iso ?? 0, o.iso ?? 0);
       h.drift = Math.min(h.drift ?? 0, o.drift ?? 0);

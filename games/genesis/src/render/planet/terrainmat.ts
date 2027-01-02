@@ -34,6 +34,7 @@ import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
 import { SHADOW_GLSL } from './lights.ts';
 import { TERRAIN_VERT_CORE, TERRAIN_VERT_PARS, WSPILL } from './terrainvert.glsl.ts';
 import { GROUND_FRAG_PARS, GROUND_UNIFORMS, GROUND_VERT_MAIN, GROUND_VERT_PARS } from './groundfloor.ts';
+import { AIRLESS_NIGHT, AIRLESS_PARS, AIRLESS_SHADOW, AIRLESS_SURFACE, AIRLESS_VERT, AIRLESS_VERT_PARS, MOONMAP } from './airlessmap.ts';
 import { orthoDepth } from '../shaders/zcons.ts';
 import { SCANS, SCAN_GLSL, SCAN_GROUND_UNIFORMS } from './scanground.ts';
 import { TNOISE, TNOISE_GLSL, TNOISE_UNIFORMS } from './noisetex.ts';
@@ -168,6 +169,7 @@ ${SCAN_GLSL}
 uniform float uDebug;   // 0 off, 1 body normal, 2 albedo, 3 no bump, 4 macro normal only, 5 albedo + mid-distance breakup tint, 6 camera distance (blue <120 m, red ramp to 500 m, yellow beyond), 7 lit but without the mid-distance breakup (A/B)
 ${GROUND_FRAG_PARS}
 
+${AIRLESS_PARS}
 // sky: ambient-only occlusion (forest canopy over its floor); ao darkens ambient and, partly, the sun
 struct TSurf { vec3 albedo; float rough; float bump; float ao; vec3 emis; float glint; vec3 microG; float sky; float sward; };
 ${TCACHE ? TC_FRAG_FETCH : ''}
@@ -1689,7 +1691,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
       s.microG += cg - up * dot(cg, up);
     }
   }
-  // MID-DISTANCE BREAKUP, final pass (punch P18): the grass branch's drifts are diluted by what is mixed over the sward
+${AIRLESS_SURFACE}  // MID-DISTANCE BREAKUP, final pass (punch P18): the grass branch's drifts are diluted by what is mixed over the sward
   // after it (the shrubs' far tint, the far canopy, soil and sand margins) — an A/B at the cover framing measured them
   // at ~4 % of the lit hill's tone. The same ~220 m / ~90 m drifts once more on the assembled colour of any vegetated
   // ground past ~120 m: dry-gold where the field is high, dark-green where it is low; soft-edged, never a print.
@@ -1728,6 +1730,7 @@ varying vec4 vF4;
 varying vec4 vF5;
 varying float vCurv;
 varying vec3 vFireWind;
+${AIRLESS_VERT_PARS}
 ${GROUND_VERT_PARS}
 ${TCACHE ? TC_VERT_PARS : ''}
 `;
@@ -1782,7 +1785,7 @@ ${TERRAIN_VERT_CORE}
   vFireWind = abs(vF3.w) > 0.001 ? tfInterp(uFieldD, aCells, aMisc.x).yzw : vec3(0.0);
 ${GROUND_VERT_MAIN}
 ${TCACHE ? TC_VERT_MAIN : ''}
-  vec3 objectNormal = tNrm;
+${AIRLESS_VERT}  vec3 objectNormal = tNrm;
 #ifdef USE_TANGENT
   vec3 objectTangent = vec3(1.0, 0.0, 0.0);
 #endif
@@ -1837,7 +1840,7 @@ const FRAG_LIGHT = /* glsl */ `
     float sh = sunShadow(-vViewPosition, nView);
     float csh = cloudShadowAt(Pb, uSunDirBody);
     vec3 sunCol = uSunE * sunTransmittance(rP, muS) * sh * csh;
-    // underwater: caustics — the light focused by the waves into thin wandering filaments on a shallow floor. Only
+${AIRLESS_SHADOW}    // underwater: caustics — the light focused by the waves into thin wandering filaments on a shallow floor. Only
     // in shallows (0.2-3 m: deeper the focus blurs out) and near the camera (they are a close-up detail: from 60 m a
     // net of bright lines over every pool read as a swimming pool), soft (±30 %), as ridged noise — curved filaments,
     // not the polygon cells of a Voronoi edge net.
@@ -1940,7 +1943,7 @@ const FRAG_AMBIENT = /* glsl */ `
     // outline against space, a faint grey rim, instead of ending at the terminator
     float rim4 = rimV * rimV * rimV * rimV;
     skyE += vec3(0.85, 0.9, 1.0) * (uNightEdge * rim4 * rim4 * nightSide);
-    // the aurora overhead lights the ground under its ovals green (snow and ice show it most) where the sun is down
+${AIRLESS_NIGHT}    // the aurora overhead lights the ground under its ovals green (snow and ice show it most) where the sun is down
     if (uAurora.w > 0.0) {
       float ca = abs(dot(upB, uAurora.xyz));
       float colat = acos(clamp(ca, 0.0, 1.0));
@@ -2079,6 +2082,8 @@ export function makePlanetUniforms(): PlanetShaderUniforms {
     uTide: { value: new Vector4(0, 1, 0, 0) },
     // additive (world-events lane): the aurora's light on the ground under its ovals (render/sky/aurora.ts sets it)
     uAurora: { value: new Vector4(0, 1, 0, 0) },
+    // (airlessmap.ts) the far picture of a world without air; uCoverT: the terrain's cloud cover, or that world's map
+    uAirless: { value: new Vector4() }, uAirlessV: { value: new Vector2() }, uCoverT: { value: null },
   };
 }
 
@@ -2093,6 +2098,7 @@ export function makeTerrainMaterial(shared: Record<string, IUniform>, level: num
     Object.assign(shader.uniforms, GROUND_UNIFORMS, SCAN_GROUND_UNIFORMS);
     if (TNOISE) Object.assign(shader.uniforms, TNOISE_UNIFORMS);
     shader.uniforms.uMorph = morph;
+    if (MOONMAP) shader.uniforms.uCloudCov = shared.uCoverT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <clipping_planes_pars_vertex>', `#include <clipping_planes_pars_vertex>\n${VERT_PARS}`)
       .replace('#include <beginnormal_vertex>', VERT_MAIN)
@@ -2119,7 +2125,7 @@ export function makeTerrainMaterial(shared: Record<string, IUniform>, level: num
   };
   // (tcache.ts: the display program reads tiles; TC_ON / TC_BAKE are material defines, part of three's program key)
   if (TCACHE) mat.defines = { ...(mat.defines ?? {}), TC_ON: '' };
-  mat.customProgramCacheKey = () => `genesis-terrain-v3${TSHADE.key}${ZPRE ? '-zpre' : ''}${TNOISE ? '-tnoise' : ''}${TCACHE ? '-tc' : ''}${DEEPBED ? '-deep' : ''}${WSPILL ? '-spill' : ''}${SCANS ? '-scan' : ''}`;
+  mat.customProgramCacheKey = () => `genesis-terrain-v3${TSHADE.key}${ZPRE ? '-zpre' : ''}${TNOISE ? '-tnoise' : ''}${TCACHE ? '-tc' : ''}${DEEPBED ? '-deep' : ''}${WSPILL ? '-spill' : ''}${MOONMAP ? '-moon' : ''}${SCANS ? '-scan' : ''}`;
   return mat;
 }
 
@@ -2173,6 +2179,7 @@ const DEPTH_VERT = /* glsl */ `
 #include <common>
 ${TERRAIN_VERT_PARS}
 uniform highp sampler2D uFieldM1;
+${AIRLESS_VERT_PARS}
 #include <logdepthbuf_pars_vertex>
 void main() {
 ${TERRAIN_VERT_CORE}
@@ -2182,7 +2189,7 @@ ${TERRAIN_VERT_CORE}
   tPos -= normalize(tPos) * (3.0 * tA.y * (1.0 - smoothstep(0.55, 0.9, tA.y)));
   // (lava stands on the ground: terrainmat VERT_MAIN)
   tPos += normalize(position) * max(tfInterp(uFieldM1, aCells, aMisc.x).x, 0.0);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(tPos, 1.0);
+${AIRLESS_VERT}  gl_Position = projectionMatrix * modelViewMatrix * vec4(tPos, 1.0);
 #include <logdepthbuf_vertex>
 }
 `;
@@ -2202,6 +2209,7 @@ export function makeTerrainDepthMaterial(shared: Record<string, IUniform>, terra
     uniforms: {
       uFieldA: shared.uFieldA, uFieldN: shared.uFieldN, uFieldG: shared.uFieldG, uFieldD: shared.uFieldD, uFieldM1: shared.uFieldM1, uRadius: shared.uRadius, uCamBody: shared.uCamBody,
       uMorph: terrain.userData.uMorph as IUniform<Vector4>,
+      ...(MOONMAP ? { uAirlessV: shared.uAirlessV } : {}),
     },
     colorWrite: false,
   }));

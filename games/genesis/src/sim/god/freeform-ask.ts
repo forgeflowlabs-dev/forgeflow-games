@@ -162,6 +162,12 @@ export function askFirst(u: Universe, cmds: readonly Command[] | undefined, gate
   return `This will ${list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0]}. Press Enter again to do it.`;
 }
 
+/** what the words must be asked before they are done: a harm in them, or a word that was guessed (freeform.ts misspelled) */
+export function askWords(u: Universe, r: { resolved?: Command[]; guess?: string }, gate?: readonly (ActGate | null)[]): string | null {
+  const harm = askFirst(u, r.resolved, gate);
+  return r.guess && r.resolved?.length ? `Did you mean "${r.guess}"? ${harm ?? 'Press Enter again to do it.'}` : harm;
+}
+
 /** commands logged before words asked first were meant as they stand: a save of then replays them as they were done */
 export function oldWords(cmd: Command): Command {
   return cmd.k === 'freeform' && cmd.sure === undefined ? { ...cmd, sure: 'yes' } : cmd;

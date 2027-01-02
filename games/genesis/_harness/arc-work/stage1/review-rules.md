@@ -70,3 +70,15 @@ Right 9, asked back or not understood 12, wrong but harmless 3, harmful 6.
 Harmful: "I refuse to send the plague" -> plague; "keep your lightning to yourself" -> lightning, free; "do anything except burn the town" -> fire on the town, free; "let Aru live without fear of wolves" and "no wolf shall enter Aru" -> wolves, free; "the meteor should miss the village" -> meteor on it. "Without harming anyone, show your power" -> teaches (wrong, harmless).
 
 Not checked this time: a real gift refused out of fear (the same code path as A); the builders' tests were not run; browser.
+
+# Third look (2027-01-02, after round 3). Scripts w5.ts + wishes5.txt, long.ts, who*.ts, honest.ts, sl.ts
+See the final message; numbers below.
+- Wishes, 60 new (world of wish.ts, all standings open): one Enter harmed nobody. 14 denials: 7 answered or asked back, 5 ask to do the harm (needless), 1 fails, 1 misread and done ("Aru has suffered enough fire" -> fire miracle). 10 questions: 1 asks to send lightning ("has lightning ever struck this town").
+  8 threats: 5 ask. 9 polite harms: 4 understood and asked. 5 double: 3 ask whole, 1 asked back, 1 done right. 5 misspelled harms: none understood. 9 plain: 7 right, 2 misspelled not understood.
+- Winning with free kind acts all day, 30 days, seeds 14, 23, 35: trust 0.41 after a day, 0.75-0.78 on day 6, 1.0 by day 14; first standing day 1-2; the holds still set the pace (Known after day 14). Reloading every 12 h: the same numbers.
+- Honest: kind Known day 21.75, 22.75, 22.75, nothing refused; mixed 27.75, 28.75, 27.75, only bolts and hail held back by the toll (4, 5, 3 times in 28 days).
+- Save and load four times an hour through bolts, strokes, gifts, hail, a held boulder and a pending ask, 4 days, seeds 12 and 33: same hash.
+- FAULT G, carrying (who3.ts): everyone lifted and set down at the pole, every 3 or every 12 h: 30 of 30 dead of cold within 1.3-1.7 days, seeds 23, 35 (long.ts: 14, 23, 35). Carried once: all 30 alive after 2 days. hand.place never opens the toll. Fix: a person set down where they would die is a free blow.
+- FAULT H, boulders after the toll (who.ts, who2.ts): free bolt and boulder an hour at the town: 5, 2, 22 alive after 6 days (seeds 12, 23, 33). 15-20 deaths as `disaster`, all from projectiles.ts:213 `brush(.. 'crater' ..)` -> people.ts harmArea. K spares only hurtPeople; three days after the last counted blow `tolled` is false and nothing stays the crater's own harm. Fix: no crater when `spared`, or stay it whatever the day.
+- FAULT I, wolves (who2.ts, who3.ts): a free pack every 2 h among the people: 0 and 5 of 30 alive after 13 and 20 days on seeds 35 and 12; 28-30 on 14, 23, 33. One pack a day: no harm. `predator` is not in the toll. With every harsh free act at once: dead on day 22.5 and 13.9 (23, 35), 8 alive on day 30 (14).
+- Held: harsh acts without wolves and boulders, 22 days: 18, 21 of 30. Daughter town split off and both struck in turn, 30 days: 18, 18, 19. A cruel rival, 30 days: 29-30.

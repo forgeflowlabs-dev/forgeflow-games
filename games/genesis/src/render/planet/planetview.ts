@@ -1,6 +1,7 @@
 // GENESIS — one planet's render objects: the body-frame Group, field textures, chunk LOD with terrain / water / depth
 // materials per level, the atmosphere model + LUTs, and the cloud-coverage cube. The Renderer owns one per PlanetView.
 
+import { AirlessMap, IMPACTS, MOONMAP } from './airlessmap.ts';
 import {
   Group, Matrix3, Matrix4, Quaternion, Vector3, Vector4, type Camera, type Frustum, type IUniform, type MeshStandardMaterial, type Scene, type ShaderMaterial,
   type Texture, type WebGLRenderer, type WebGLRenderTarget,
@@ -107,6 +108,14 @@ export class PlanetVisual {
   /** ARC §10: the river running brown before (and during) a flood — the water shader's silt zones */
   private readonly silt = makeSiltState();
   private siltTime = -1;
+
+  /** (stage 1, airlessmap.ts) the far picture of a cratered world without air; what it needs this frame; its share */
+  airless: AirlessMap | null = null;
+  private airlessWant = false;
+  private airlessK = 0;
+  private airlessSeen = false;
+  private airlessFrame = 0;
+  private airlessH = 0;
 
   constructor(pv: PlanetView, deps: PlanetVisualDeps) {
     this.id = pv.id;
@@ -297,13 +306,44 @@ export class PlanetVisual {
       const m = this.terrainMats[L].userData.uMorph as IUniform<{ set(x: number, y: number, z: number, w: number): void }>;
       m.value.set(full, start, this.lod.skirtDepth(L), this.lod.silK);
     }
+    if (MOONMAP) this.airlessFrameUpdate(ctx);
     // PERF s22 `?tcache=1`: which drawn patches read their tile this frame, and what is to bake (tcache.ts)
     if (this.tcache && ctx.renderH) this.tcache.update(this.camBody, 0.5 * ctx.renderH * ctx.proj.elements[5], ctx.frame, u.uSunDirBody.value as Vector3, ctx.yearFrac, ctx.primary,
       0.5 * ctx.renderH, 0.5 * ctx.renderH * ctx.proj.elements[5] / ctx.proj.elements[0]);
   }
 
+  /** the far picture of the primary world while it has no air: its uniforms, and letting it go (airlessmap.ts) */
+  private airlessFrameUpdate(ctx: PlanetFrameContext): void {
+    const u = this.uniforms, p = this.pv.params;
+    const want = ctx.primary && !this.atmo.has && IMPACTS[p.kind] !== undefined && !!this.pv.fields.get('surface');
+    if (!want) {
+      // (a world seen beside another one first takes its far picture over a second and a half, not in one frame)
+      if (!ctx.primary) this.airlessSeen = true;
+      if (this.airless) { this.airless.dispose(); this.airless = null; }
+      this.airlessK = 0;
+    } else if (this.airless) {
+      const gap = ctx.frame - this.airlessFrame;
+      this.airlessK = this.airlessSeen && gap < 4 ? Math.min(1, this.airlessK + 1 / 48) : 1;
+      if (this.airlessK >= 1) this.airlessSeen = false;
+    }
+    this.airlessFrame = ctx.frame;
+    this.airlessWant = want;
+    this.airlessH = ctx.renderH ?? 720;
+    const map = this.airless, k = map ? Math.round(this.airlessK * 8) / 8 : 0;
+    u.uCoverT.value = map ? map.target!.texture : u.uCloudCov.value;
+    (u.uAirless.value as Vector4).set(k, map ? map.texel : 1, k > 0 ? 0.02 * (ctx.sunE.x + ctx.sunE.y + ctx.sunE.z) / 3 : 0, 0);
+    // (the relief is thirty times the Moon's: from orbit it is drawn at an eighth, so the disc is round)
+    const t = Math.min(1, Math.max(0, (this.altitude / p.radius - 1) / 1.4));
+    (u.uAirlessV.value as { set(x: number, y: number): void }).set(map ? this.airlessK * 0.88 * t * t * (3 - 2 * t) : 0, p.radius + (map ? map.impacts.mean : 0));
+  }
+
   /** PERF s22 `?tcache=1`: this frame's tile bakes (Renderer: after the shadow pass, before the scene pass) */
   bakeTerrainCache(renderer: WebGLRenderer, camera: Camera): void {
+    if (this.airlessWant) {
+      const pv = this.pv;
+      this.airless ??= new AirlessMap(pv.seed, pv.params.kind, pv.grid, pv.params.radius, pv.fields.get('surface')!, pv.fields.get('ash') ?? null);
+      this.airless.update(renderer, this.airlessH);
+    }
     this.tcache?.bake(renderer, camera);
   }
 
@@ -337,6 +377,7 @@ export class PlanetVisual {
 
   dispose(): void {
     this.tcache?.dispose();
+    this.airless?.dispose();
     this.seaSheet.dispose();
     this.tcacheMat?.dispose();
     for (const m of this.zpreMats) m.dispose();

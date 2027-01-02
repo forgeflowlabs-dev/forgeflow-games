@@ -55,7 +55,7 @@ import { Hasher, type TypedArray } from './core/hash.ts';
 import { unpackArray, type PackedArray } from './core/kfcodec.ts';
 import { packKeyframe } from './perf/kfpack.ts';
 import { SaveWriter, readSave } from './core/serialize.ts';
-import { askFirst, oldWords } from './god/freeform-ask.ts';
+import { askWords, oldWords } from './god/freeform-ask.ts';
 import { readHistory, trimHistory, writeHistory, type SavedFrame } from './history.ts';
 import { IdAllocator } from './core/ids.ts';
 import type { RngState } from './core/rng.ts';
@@ -177,7 +177,7 @@ export class Sim {
       // (ok with nothing to do: a question answered from the world — the reply is the answer)
       if (!r.ok || !r.resolved?.length) return { ok: r.ok && !!r.msg, msg: r.msg ?? 'Nothing to do.', resolved: r.resolved, ...(r.look ? { look: r.look } : {}) };
       // (what can hurt is never done on the first asking: the answer says what it would do — god/freeform-ask.ts)
-      const ask = a.sure === 'yes' ? null : askFirst(u, r.resolved, u.god.bound ? gatePreview(u, r.resolved) : undefined);
+      const ask = a.sure === 'yes' && !r.guess ? null : askWords(u, r, u.god.bound ? gatePreview(u, r.resolved) : undefined);
       if (ask && a.sure !== ask) return { ok: false, msg: ask, ask, resolved: r.resolved };
       // every act of the sentence passes the gate and pays its own way (god/powers.ts)
       return runWords(u, this.registry, r.resolved);
@@ -256,7 +256,7 @@ export class Sim {
     const r = parseFreeform(this.u, this.registry, text);
     // (in a bound world the preview says what each act costs, or why it is out of reach: god/powers.ts gatePreview)
     if (this.u.god.bound && r.resolved?.length) r.gate = gatePreview(this.u, r.resolved);
-    const ask = r.ok ? askFirst(this.u, r.resolved, r.gate) : null;
+    const ask = r.ok ? askWords(this.u, r, r.gate) : null;
     if (ask) r.ask = ask;
     return r;
   }

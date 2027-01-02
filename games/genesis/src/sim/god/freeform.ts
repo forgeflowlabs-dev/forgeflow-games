@@ -43,6 +43,7 @@ import type { CommandRegistry, CommandSchema } from './commands.ts';
 import type { Content, PowerDef } from '../content.ts';
 import type { V3 } from './state.ts';
 import { allParams, coerceParam, findParam, PARAMS, type ParamDef } from './params.ts';
+import { RIGHT_WORDS } from './freeform-words.ts';
 import { suggest } from '../content.ts';
 import { makeCtx } from '../people/ctx.ts';
 import { agentName } from '../people/util.ts';
@@ -75,6 +76,8 @@ import { habitability } from '../space/ships.ts';
 
 export interface ParseOut extends CommandResult {
   resolved?: Command[];
+  /** stage 1: the sentence as it was read where a word was spelled wrong (freeform-ask.ts asks before doing any of it) */
+  guess?: string;
   /**
    * LIVING HISTORY (§5.3): the preview must ask before running this — a destructive act on a settlement the sentence did
    * not name ("drop a meteor" with the camera on Aru), an end of days, every disaster at once. The question to show.
@@ -760,9 +763,68 @@ function powerName(c: Content, cmd: Command): string | undefined {
 
 const BREAK_VOW = /\b(and )?(i )?break (my|the|your) (covenant|promise|vow|word)\b/;
 
+/** a word as it sounds: its first letter and the consonants after it */
+const sound = (w: string): string => w[0] + w.slice(1).replace(/ph/g, 'f').replace(/z/g, 's').replace(/c(?=[aoukt]|$)|ck/g, 'k').replace(/[aeiouyhw]/g, '').replace(/(.)\1+/g, '$1');
+
+/** letters wrong between two words, two that changed places counting as one (stops counting past 2) */
+function slips(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const d: number[][] = [];
+  for (let i = 0; i <= a.length; i++) {
+    d.push([i]);
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = !i ? j : Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/**
+ * A sentence nobody could read, with one or two words spelled wrong ("make it rane on Aru", "send ligthning"): read with
+ * the known word next to each, if only one reading makes sense. It is a guess: what it would do is always asked first.
+ */
+function misspelled(u: Universe, reg: CommandRegistry, text: string): ParseOut | null {
+  const known = reservedWords(u.content), p = u.planetFor(undefined);
+  const names = new Set(liveNames(u, text).flatMap((l) => l.name.toLowerCase().split(' ')));
+  const tokens = text.match(/[A-Za-z]+(?:'[a-z]+)?|[^A-Za-z]+/g) ?? [];
+  if (!p || tokens.length > 60) return null;
+  const wrong: { i: number; to: { k: string; n: number }[] }[] = [];
+  tokens.forEach((t, i) => {
+    const w = t.toLowerCase();
+    if (!/^[a-z]{3,}$/.test(w) || (i > 0 && t !== w) || known.has(w) || known.has(singular(w)) || known.has(w.replace(/es$/, '')) || names.has(w) || PLAIN_WORDS.test(w) || RIGHT_WORDS.has(w)) return;
+    const to: { k: string; n: number }[] = [];
+    for (const k of known) {
+      if (k.length < 3 || !/^[a-z]+$/.test(k)) continue;
+      const n = slips(w, k);
+      const alike = k[0] === w[0] && sound(k) === sound(w);
+      if (w.length < 4 ? n === 1 && k.startsWith(w) : k[0] === w[0] && (n === 1 || (n === 2 && (w.length > 7 || alike)))) to.push({ k, n: alike ? n : n + 2 });
+    }
+    to.sort((a, b) => a.n - b.n || (a.k < b.k ? -1 : 1));
+    // ("rain" and "rainy" are one word here: the plain one)
+    const plain = to.filter((q) => !to.some((o) => o.k !== q.k && o.n <= q.n && q.k.startsWith(o.k)));
+    if (plain.length) wrong.push({ i, to: plain.slice(0, 8) });
+  });
+  if (!wrong.length || wrong.length > 2) return null;
+  // (the nearest first: one that sounds the same, then one a letter off; two readings equally near are no reading)
+  const ways = wrong[0].to.flatMap((a) => (wrong[1]?.to ?? [{ k: '', n: 0 }]).map((b) => ({ a: a.k, b: b.k, n: a.n + b.n }))).sort((x, y) => x.n - y.n);
+  let found: ParseOut | null = null, is = '', near = 0;
+  for (const w of ways) {
+    if (found && w.n > near) break;
+    const say = tokens.map((t, i) => (i === wrong[0].i ? w.a : i === wrong[1]?.i ? w.b : t)).join('');
+    const r = parseText(u, reg, say);
+    if (!r.ok || !r.resolved?.length || r.resolved.some((c) => /^content\./.test(c.k))) continue;
+    const does = JSON.stringify(r.resolved);
+    if (found && does !== is) return null;
+    if (!found) { found = { ...r, guess: say.trim() }; is = does; near = w.n; }
+  }
+  return found;
+}
+
 export function parseFreeform(u: Universe, reg: CommandRegistry, text: string): ParseOut {
   try {
-    return parseText(u, reg, String(text ?? ''));
+    const r = parseText(u, reg, String(text ?? ''));
+    return r.ok ? r : (misspelled(u, reg, String(text ?? '')) ?? r);
   } catch (e) {
     return { ok: false, msg: `I could not read that (${e instanceof Error ? e.message : String(e)}). ${canDo(u)}` };
   }
@@ -1169,6 +1231,10 @@ const DENIED = new RegExp([
   /\b(?:warn|caution|alert|tell|remind|foretell|explain|teach|prepare|ready|hide|shelter|protect|save|shield|guard|rescue|defend|spare|deliver|free|help|heal|comfort)\b/,
   /\b(?:hold|keep|turn|push|drive|send|bring|pull|steer|lead|ward|fend|stave|move|take|call)\b.*\b(?:back|off|away|apart|aside|clear of|out of|from)\b/,
   /\b(?:calm|quiet|quieten|still|soothe|settle|hush|cool|ease|tame|soften|weaken|shrink|lessen|dampen|douse|quench|put out|snuff|smother|stop|end|halt|cease|prevent|avoid|cancel|undo|forgive|repair|mend|turn down|slow)\b/,
+  // (wished not to be, lived through, or enough of already)
+  /\b(?:hates?|dreads?|regrets?|dislikes?|sorry|chang(?:e|ed) my mind|far from|(?:stay|stays|remain|remains) (?:out|clear)|outliv(?:e|es|ed)|outlast(?:s|ed)?|with(?:stands?|stood)|endur(?:e|es|ed)|surviv(?:e|es|ed)|(?:live|lives|lived|came|come) through|recover(?:s|ed)? from|(?:had|seen|suffered|known|borne|been through) (?:more than |quite |far )?(?:enough|too much|too many)|enough of)\b|^enough\b/,
+  // (a question about what was)
+  /^(?:has|had|did|does|is|are|was|were)\b|^have .*\b(?:ever|been|already)\b/,
   /\b(?:smaller|less|weaker|cooler|quieter|gentler|softer|milder|calmer|lower the (?:fire|flames|flood|water|lava|storm)|safe|safely|unharmed|unhurt)\b/,
   /\b(?:with|of|in|into) (?:joy|love|hope|peace|happiness|laughter|gladness|light|faith|courage|kindness|gratitude|wonder|their hearts?|their souls?|their minds?|my love|song|music|flowers|gifts?|food|plenty)\b/,
   /\b(?:joy|love|hope|faith|courage|hearts?|passion)\b.*\b(?:burn|blaze|flood|storm|fire|flame|thunder)/,
@@ -1220,6 +1286,7 @@ function sensible(c: Clause, out: Command[]): Command[] {
   if (out.some((q) => q.k === 'water.sea-level') && /\b(?:storm|wind|thunder|mist|fog|island|land|beast|monster|whale|serpent|fish)\b/.test(full)) return refuse(askWith('Should the sea itself rise or fall?', ['raise the sea', ...(town ? [`send a storm to ${town.name}`] : [])]));
   // (stage 1, second round: a harm only when the words ask for one. Denied, warned of, hidden from, held back, quieted, or a
   // figure of speech: it asks, and nobody is hurt by a misheard word)
+  if (out.some((q) => q.k === 'agent.age') && /^(?:may|let|allow|i (?:want|wish|hope))\b.*\b(?:of old age|in peace|peacefully)\b/.test(full)) return refuse('I am not sure you want that to happen. Say plainly what should.');
   const harm = out.find((q) => HURTS.has(q.k) && !/^(?:clear|rainbow|calm|heal)$/.test(String(q.kind ?? '')));
   if (harm && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
     // ("take the people of Lune away", "draw the sea back": those words are the act itself)

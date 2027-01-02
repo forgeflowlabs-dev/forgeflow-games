@@ -388,6 +388,9 @@ export interface RelState {
    *  `bn` roofs `down` (`downAll`), the last blow that fell (`hit`), and when it was last reckoned (`at`); `lean`: it
    *  went hungry already when the blows began; `pits`: the holes its boulders left (x, y, z, metres), where water may gather */
   toll?: Record<string, { n: number; dead: number; all: number; bn: number; down: number; downAll: number; hit: number; at: number; from: number; lean?: true; pits?: number[][] }>;
+  /** stage 1 (mercy.ts): people a free act put in danger (set down far from home, mauled by a pack the god made): person -> town,
+   *  world, how long it is remembered; `far`: carried off. If they die of it, the free toll takes them */
+  owed?: Record<string, { s: number; p: number; until: number; far?: number }>;
   /** stage 1 (favour.ts): what free acts have won of each town lately (faith, trust, fear, and when), and what the god did
    *  itself in the last days: its skies, whom it hurt, the sickness it sent, its fires */
   favour?: { towns: Record<string, { u: [number, number, number]; at: number }>; sky?: number[]; hurt?: Record<string, number>; ill?: Record<string, number>; fires?: { p: number; pos: V3; until: number }[] };

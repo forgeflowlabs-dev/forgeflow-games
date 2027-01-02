@@ -13,6 +13,7 @@
 // Near the landing people are afraid; far off, they wonder (a landing that killed someone is harm to all who saw it:
 // god/regard.ts). Water breaks the fall (and splashes).
 
+import { animalDef } from '../life/herds.ts';
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
 import type { Payload, ProjectileState, V3 } from './state.ts';
@@ -32,7 +33,7 @@ import { beginAct, currentAct, endAct, noteDeath } from './regard.ts';
 import { harmScale, popWrath, pushWrath, wrathLaw } from './wrath.ts';
 import { godAct } from './belief.ts';
 import { giveTo } from './gifts.ts';
-import { freeBlow, pitLeft, roofBack } from './mercy.ts';
+import { freeBlow, packMade, pitLeft, roofBack, setDown } from './mercy.ts';
 import { rested, touch } from './hand.ts';
 import { nearestSettlement, norm, r3 } from './util.ts';
 import { agentName } from '../people/util.ts';
@@ -183,7 +184,8 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
         if (to < 0) { note = 'drowns'; break; }
         const near = x.ps.herds.find((h) => h.species === pl.species && h.cell === to);
         if (near) near.count = Math.round((near.count + pl.count) * 1000) / 1000;
-        else spawnHerd(x, pl.species, to, pl.count);
+        const h = near ?? spawnHerd(x, pl.species, to, pl.count);
+        if (own && animalDef(x, pl.species).kind === 'predator') packMade(u, p, h.id); // (a pack carried to a town is the god's)
         note = wet ? 'swims ashore' : 'lands on its feet';
       } else {
         const meat = x.c.items.idx('meat');
@@ -210,11 +212,12 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
       const energy = 0.5 * pl.mass * hit * hit;
       // (LIVING §3.7: the crater of a thing the god hurled reaches R(w) of its size — the blast inside scales again)
       const radius = Math.max(4, Math.min(120, Math.cbrt(energy) * 0.05) * harmScale().R);
-      if (hit > 12) brush(u, p, 'crater', pos, radius, Math.min(2, 0.4 + hit / 80));
-      if (hit > 12 && own) pitLeft(u, p, pos, radius);
+      // (over a town that has borne enough it only thuds down: a hole would be a blow like any other)
+      if (hit > 12 && !spared) brush(u, p, 'crater', pos, radius, Math.min(2, 0.4 + hit / 80));
+      if (hit > 12 && own && !spared) pitLeft(u, p, pos, radius);
       hurtPeople(u, p, pos, radius * 2, K * Math.min(2, hit / 30), DEATH.god, { fear: 0.4 });
       wreckBuildings(u, p, pos, radius * 2, Math.min(2, hit / 25), 'rock');
-      note = hit > 12 ? 'craters the ground' : 'thuds down';
+      note = hit > 12 && !spared ? 'craters the ground' : 'thuds down';
       break;
     }
     case 'item': {
@@ -286,6 +289,7 @@ function landAgent(u: Universe, p: Planet, pr: ProjectileState, id: number, hit:
   const home = A.settlement[s];
   if (A.health[s] <= 0 && die(x, s, pr.god >= 0 ? DEATH.god : DEATH.disaster)) { noteDeath(p, home); return 'dies in the fall'; }
   interrupt(x, s);
+  if (pr.god === 0 && !pr.src) setDown(u, p, s, pos);
   return harm > 0.3 ? 'is badly hurt' : harm > 0 ? 'picks themself up' : 'lands unhurt';
 }
 

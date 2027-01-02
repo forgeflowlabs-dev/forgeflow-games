@@ -21,6 +21,7 @@ import { herdPos } from '../life/herds.ts';
 import { godAct } from './belief.ts';
 import { rested, touch } from './hand.ts';
 import { actor, fail, norm, ok } from './util.ts';
+import { setDown } from './mercy.ts';
 
 export const ACTS = ['gather', 'wood', 'fish', 'hunt', 'build', 'pray', 'preach', 'teach', 'eat', 'drink', 'sleep', 'dance', 'fight', 'rest', 'explore'] as const;
 
@@ -138,6 +139,7 @@ export function registerPossessionCommands(r: CommandRegistry): void {
     const to = norm(a.pos as V3);
     if (a.queue !== true) ps.orders = [];
     ps.orders.push({ kind: 'move', pos: to, act: '', target: -1 });
+    if (g === 0) setDown(u, p, s, to); // (walked off to where they may die: the free toll's, god/mercy.ts)
     if (a.queue !== true) interrupt(x, s);
     const pt = [0, 0, 0];
     x.A.posAt(s, u.tick, pt);

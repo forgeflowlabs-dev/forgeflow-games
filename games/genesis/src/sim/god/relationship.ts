@@ -56,7 +56,7 @@ import { animalDef } from '../life/herds.ts';
 import { duskKeep, heartsDaily, heartSigns, heartsQuery, heartView, personHeart, registerArcCommands } from './arc.ts';
 import { DEFY, carryMemory, defianceHourly, defianceQuery, defiantView, noteGodStorm, registerDefianceCommands } from './defiance.ts';
 import { gatePower } from './powers.ts';
-import { freeBlow, holdTowns, roofStayed, stayed } from './mercy.ts';
+import { freeBlow, holdTowns, mauled, packMade, packStays, pitLeft, roofStayed, stayed } from './mercy.ts';
 import { actClosed, breakByCast, covenantDaily, covenantHourly, covenantPrecheck, covenantRefusal, covenantSnap, covenantsQuery, covenantTownView, PROMISED, registerCovenantCommands, underKept } from './covenant.ts';
 import { storyHooks, agesQuery, noteGodAct, noteWandering, registerStoryCommands, storyDaily, storyQuery, storySnap } from './story.ts';
 import { legendsDaily, toldLine, wordFor } from './legends.ts';
@@ -149,12 +149,23 @@ export function registerRelationship(r: CommandRegistry): void {
     }, { ...sc, params: { ...sc.params, covenant: { type: 'enum', values: ['keep', 'break'], default: 'keep', desc: 'keep (refused if it would break the covenant) | break' } } });
   }
   // stage 1: a fire set or a hard sky sent for nothing belongs to the free toll of the town under it (mercy.ts), as a bolt does
-  for (const k of ['fire.ignite', 'weather.paint']) {
+  for (const k of ['fire.ignite', 'weather.paint', 'life.spawn-animal', 'water.spring']) {
     const h = r.handlerOf(k), sc = r.schema(k), key = `${k} toll`;
     if (!h || !sc || wrapped.get(r)?.has(key)) continue;
     (wrapped.get(r) ?? wrapped.set(r, new Set()).get(r)!).add(key);
     r.register(k, (ctx, a) => {
       const { u, p, cmd } = ctx;
+      if (k === 'life.spawn-animal' || k === 'water.spring') {
+        // (a pack of hunters made for nothing is the god's while it lasts, one at a town; water let out where people live may drown them)
+        const pw = u.god.bound && actor(cmd) === 0 && Array.isArray(a.pos) ? gatePower(u.content, cmd) : undefined;
+        const free = !!pw?.free && priceOf(u, pw, cmd) <= 0, pack = k === 'life.spawn-animal' && u.content.animals.find(String(a.species))?.kind === 'predator';
+        const no = free && pack ? packStays(u, p, a.pos as number[]) : null;
+        if (no) return idle(no.full ? `The pack keeps away. ${no.town} has borne enough for now.` : `The last pack is still near ${no.town}. Another comes when it is gone.`);
+        const res = h(ctx, a);
+        if (free && res.ok && pack) for (const c of res.created ?? []) packMade(u, p, c.id);
+        if (free && res.ok && !pack && k === 'water.spring') pitLeft(u, p, a.pos as number[], Number(a.radius ?? 60));
+        return res;
+      }
       if (u.god.bound && actor(cmd) === 0 && Array.isArray(a.pos) && (k === 'fire.ignite' || FREE_SKIES.has(String(a.kind)))) {
         const pw = gatePower(u.content, cmd);
         const town = pw?.free && priceOf(u, pw, cmd) <= 0 ? freeBlow(u, p, -1, a.pos as number[], Number(a.radius ?? 60)) : null;
@@ -184,6 +195,7 @@ export function registerRelationship(r: CommandRegistry): void {
   godHooks.noteDeath = noteDeath;
   godHooks.noteRuined = noteRuined;
   godHooks.stay = (x, s, cause) => stayed(x.u, x.p, s, cause);
+  godHooks.mauled = (x, s, by) => mauled(x.u, x.p, s, by);
   godHooks.stayRuin = (x, sid, why, pos) => roofStayed(x.u, x.p, sid, why, pos);
   actHooks.harm = delayedHarm;
   actHooks.closed = actClosed;
