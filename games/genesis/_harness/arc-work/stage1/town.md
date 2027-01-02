@@ -2,7 +2,7 @@
 ## Done
 1. **Wall**: `src/sim/people/townwall.ts` one ring, gates where ways leave, water alone leaves a gap; `buildings.ts` raiseWall; `BuildingFlag.gate`.
 2. **Streets**: `townplan.ts` open place, main ways, lanes, plots; optional saved field `Settlement.plan`; `townview.ts` sends it to the picture.
-3. **Ways seen and walked**: `render/life/townways.ts` + `roads.ts` (trodden earth; photographed cobbles for classical to gunpowder; slabs on every later open place; no centre line on lanes; no lane on a lake's bed), sim `townwalk.ts` (hook in `tasks.ts` townLeg).
+3. **Ways seen and walked**: `render/life/townways.ts` + `roads.ts` (trodden earth; photographed cobbles for classical to gunpowder; slabs on every later open place; no centre line on lanes), sim `townwalk.ts` (hook in `tasks.ts` townLeg).
 4. **Clean ways, piers at real water**: `townground.ts` (used by groundcover.ts, vegetation.ts), `buildings.ts` realWater.
 5. **Hoard**: `plenty.ts` (stores follow need; old ones taken apart one at a time).
 6. **Houses**: stone foot, sizes 0.86-1.16; earth bank of a round hut lies round its wall, in the colours of the ground.

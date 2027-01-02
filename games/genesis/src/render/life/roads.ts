@@ -556,7 +556,7 @@ export class Roads {
     const chainsDirt: ChainGeo[] = [], chainsPaved: ChainGeo[] = [];
     const nextCache = new Map<string, ChainGeo>();
     let rebuilt = 0;
-    const waterF = pv.fields.get('water') ?? null, surfF = pv.fields.get('surface') ?? null;
+    const waterF = pv.fields.get('water') ?? null;
     // dead ends: a chain end no other chain meets (junction ends run on into the next chain)
     const ends = new Map<number, number>();
     for (const ch of chains) if (!ch.loop && !ch.ends && ch.cells.length) for (const c of [ch.cells[0], ch.cells[ch.cells.length - 1]]) ends.set(c, (ends.get(c) ?? 0) + 1);
@@ -708,11 +708,6 @@ export class Roads {
         const row: Row = { skip: false, dense: dense[i], u: [], g: [], along, tier: tierHere, wear, lamp: lampHere, end: Math.min(endDist, 50) };
         rows.push(row);
         if ((!disc && inside(ux * g0, uy * g0, uz * g0)) || (waterF && waterF[pv.grid.nearestCell(ux, uy, uz)] > 0.25)) { row.skip = true; continue; }
-        // nor on the bed of a lake whose edge runs through a cell (a lane ran on under the water, seen through it)
-        if (!disc && waterF && surfF) {
-          const deep = pv.grid.sample(waterF, ux, uy, uz);
-          if (deep > 0.05 && g0 < R + pv.grid.sample(surfF, ux, uy, uz) + deep - 0.05) { row.skip = true; continue; }
-        }
         // the along-neighbours (half a step either way bounds the relief between coarse ribbon rows)
         const ip = Math.max(0, i - 1), inx = Math.min(np - 1, i + 1);
         for (const a of ACROSS) {

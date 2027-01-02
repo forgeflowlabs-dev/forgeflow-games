@@ -181,7 +181,7 @@ def frond():
 MEAN = {'spray': (.058, .150, .021), 'small': (.093, .184, .030), 'needles': (.033, .110, .037), 'frond': (.095, .205, .030)}
 
 
-def finish(tile, mean):
+def finish(tile, mean, gap=.5):
     a = np.asarray(tile).astype(np.float32) / 255
     c, al = lin(a[..., :3]), a[..., 3]
     al[:PAD] = 0; al[-PAD:] = 0; al[:, :PAD] = 0; al[:, -PAD:] = 0
@@ -198,12 +198,12 @@ def finish(tile, mean):
         fill += need * q / np.maximum(v, 1e-4); have += need
     c = np.where(have > .01, fill / np.maximum(have, .01), np.array(mean))
     # at half its light: the gaps of a spray are shade, and the painted atlas' mips darken the same way
-    c = c * (.5 + .5 * np.clip(al[..., None] * 1.3, 0, 1))
+    c = c * (gap + (1 - gap) * np.clip(al[..., None] * 1.3, 0, 1))
     print('coverage', round(float((al > .45).mean()), 3))
     return np.concatenate([srgb(np.clip(c, 0, 1)), al[..., None]], -1)
 
 
-tiles = [finish(spray(False), MEAN['spray']), finish(spray(True), MEAN['small']), finish(needles(), MEAN['needles']), finish(frond(), MEAN['frond'])]
+tiles = [finish(spray(False), MEAN['spray']), finish(spray(True), MEAN['small']), finish(needles(), MEAN['needles']), finish(frond(), MEAN['frond'], .2)]
 im = np.concatenate([np.concatenate(tiles[:2], 1), np.concatenate(tiles[2:], 1)], 0)
 im = im[::-1]   # v = 0 is the first row in memory
 Image.fromarray((im * 255 + .5).astype('uint8'), 'RGBA').save(OUT)
