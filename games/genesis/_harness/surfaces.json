@@ -130,9 +130,10 @@
      "base": "53947aa7d3df9ec71dfc895ea955d7b98d043d716ad75c2dc305dea14068fdc8",
      "height": "620007d3c02a1ea87467be6d4607039bf061460e3b497e1b849358eb08581e52"
     },
-    "relief": 0.3,
+    "relief": 0.35,
     "hp": 0.9,
-    "gain": 1.1
+    "gain": 1,
+    "sat": 0.75
    },
    "open": {
     "polyhaven": "leaves_forest_ground",

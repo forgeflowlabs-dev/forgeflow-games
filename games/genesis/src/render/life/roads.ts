@@ -178,7 +178,8 @@ const FRAG_SURFACE = /* glsl */ `
     alb = mix(alb, vec3(0.2, 0.195, 0.185) * (0.9 + 0.15 * n1), kerb);
     rgh = 0.7;
   } else {
-    if (tier < 3.5) {
+    // (a town's open place is laid with slabs in every later age: no square is a disc of tarmac)
+    if (tier < 3.5 || place) {
       // flagstones: slabs of uneven size (rows 0.45–0.8 m across the street, slabs 0.6–1.2 m along it), each its own
       // tone (±15 %), grime packed into the joints (wider where the street is busiest), the middle lanes worn smooth
       // and a little polished, dirt and mud toward the kerbs — not a clean tiled floor
@@ -212,7 +213,7 @@ const FRAG_SURFACE = /* glsl */ `
       // macadam: dark fine grain, oil stains, a painted centre line
       float grain = snoise(vec3(ruv * 9.0, 1.0)) * rAA(fw, 0.05);
       alb = vec3(0.055, 0.055, 0.058) * (0.92 + 0.12 * grain + 0.1 * n1);
-      float line = (1.0 - smoothstep(0.05, 0.08, abs(ruv.y))) * step(0.4, fract(along / 6.0)) * (place ? 0.0 : 1.0);
+      float line = (1.0 - smoothstep(0.05, 0.08, abs(ruv.y))) * step(0.4, fract(along / 6.0)) * smoothstep(2.3, 2.6, halfW); // (not on a lane)
       alb = mix(alb, vec3(0.62, 0.58, 0.45), line * 0.8);
       h = grain * 0.03;
       rgh = 0.82;
@@ -308,7 +309,7 @@ function makeRoadMaterial(shared: Record<string, IUniform>, transparent: boolean
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${FRAG_LIGHT}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FRAG_AMBIENT}`);
   };
-  mat.customProgramCacheKey = () => `genesis-road-v7${SCANS ? '-scan' : ''}-${transparent ? 't' : 'o'}`;
+  mat.customProgramCacheKey = () => `genesis-road-v8${SCANS ? '-scan' : ''}-${transparent ? 't' : 'o'}`;
   return mat;
 }
 

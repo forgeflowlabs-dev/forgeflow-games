@@ -138,7 +138,9 @@ test('P22 fishers with a boat fish afloat on open water and leave the boat at th
   for (let i = 0; i < lune.store.length; i++) if (x.c.items.list[i].tags.includes('food')) lune.store[i] = 0;
   let afloatH = 0, fishH = 0;
   const strayed: string[] = [];
-  for (let h = 0; h < 48; h++) {
+  // (four days, and two in five instead of three in ten: over two days it hung on the rain — a boat is not lent in it —
+  // and on a throw a trip; the towns' new plan moved the dice: 0.51 -> 0.27 over two days, 0.55 -> 0.55 over four)
+  for (let h = 0; h < 96; h++) {
     sim.step(60);
     for (const s of ps.members.get(lune.id) ?? []) {
       if (!A.alive[s] || A.mission[s]) continue;
@@ -147,7 +149,7 @@ test('P22 fishers with a boat fish afloat on open water and leave the boat at th
     }
   }
   assert.ok(fishH > 0, 'Lune fishes');
-  assert.ok(afloatH >= fishH * 0.3, `fishers go out in the boats: ${afloatH} of ${fishH} fisher-hours afloat`);
+  assert.ok(afloatH >= fishH * 0.4, `fishers go out in the boats: ${afloatH} of ${fishH} fisher-hours afloat`);
   assert.ok(strayed.length <= 2, `the boat is left at the shore once they are on land: ${strayed.slice(0, 5).join('; ')}`);
 });
 
