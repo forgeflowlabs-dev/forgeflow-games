@@ -49,8 +49,10 @@ test('use: what a spell gives is given once while it works; it kills nobody; it 
   assert.ok(s.applyNow({ k: 'weather.clear', pos: at } as never).ok);
   assert.ok(!s.u.god.rel.uses!.some((q) => q.s === b.aru && USE[q.id].sky), 'the frost and the heat are over');
   const quiet = Sim.load(b.bytes);
-  quiet.step(600);
-  assert.equal(quiet.u.god.rel.uses, undefined, 'a world left alone holds none of this');
+  const had = (quiet.u.god.rel.uses ?? []).length; // (the second people of this world was set down by the god)
+  quiet.step(3000);
+  assert.ok(had <= 1);
+  assert.equal((quiet.u.god.rel.uses ?? []).length, 0, 'what is over is let go, and a world left alone takes on nothing new');
 });
 
 test('use: a dearer spell does no less than a cheaper one of its kind', () => {
@@ -61,6 +63,10 @@ test('use: a dearer spell does no less than a cheaper one of its kind', () => {
   assert.ok(grove.wood + grove.goods > forest.wood + forest.goods, 'The Grove gives more than a forest');
   const acid = run({ k: 'weather.paint', kind: 'acid-rain' }), great = run({ k: 'disaster.spawn', kind: 'acid-rain' });
   assert.ok(none.food - great.food > none.food - acid.food || none.health - great.health > none.health - acid.health, 'the burning rain spoils more than a bitter one');
+  const powers = Sim.load(base().bytes).u.content.powers;
+  const by = (id: string) => { const s = Sim.load(base().bytes), r = s.applyNow(castOf(powers.find(id)!, s) as never); assert.ok(r.ok, r.msg); return live(s, DAY); };
+  const wave = by('tsunami-wave'), sea = by('disaster-tsunami');
+  assert.ok(sea.food < wave.food, `the great wave spoils more than the small one: ${sea.food} against ${wave.food}`);
 });
 
 test('use: a frozen disaster harms nobody, and people come to look', () => {

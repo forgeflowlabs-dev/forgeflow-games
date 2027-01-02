@@ -72,6 +72,12 @@ test('a layer seen from afar is exactly neutral: its smallest mips are 1 in ever
       const m = [0, 0, 0];
       for (let i = 0; i < out.length; i += 4) for (let c = 0; c < 3; c++) m[c] += lin(out[i + c]) * 4 / (out.length / 4);
       for (const v of m) assert.ok(Math.abs(v - 1) < 0.06, `${f} ${l.id}: ${m.map((x) => x.toFixed(3))}`);
+      // the two 4-bit formats the cards take (ETC on phones and Macs, BC1 on PCs): 8 bytes a block, every level
+      for (const fmt of [0, 2]) for (let lv = 0; lv < 12; lv++) {
+        const n = k.getImageTranscodedSizeInBytes(lv, 0, 0, fmt), w = Math.ceil((2048 >> lv) / 4) || 1;
+        assert.equal(n, w * w * 8);
+        if (lv > 3) assert.ok(k.transcodeImage(new Uint8Array(n), lv, 0, 0, fmt, 0, -1, -1), `${l.id} ${fmt} ${lv}`);
+      }
       k.close(); k.delete();
     }
   }

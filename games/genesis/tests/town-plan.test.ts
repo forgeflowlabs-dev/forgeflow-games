@@ -70,7 +70,8 @@ test('houses stand on the ways: the door to the way or the open place, nothing b
     let homes = 0, good = 0, centre = 0;
     for (const b of x.ps.of(st.id)) {
       const fn = fnOf(x, b), q = toLocal(f, b.pos, [0, 0]), half = x.c.buildings.list[b.type].footprint * 0.85;
-      if (fn === 'wall' || fn === 'dock' || fn === 'mine' || fn === 'tower') continue;
+      // (a mine stood in the gateway of a town: seed 3 below)
+      if (fn === 'wall' || fn === 'dock' || fn === 'tower') continue;
       for (const w of plan.ways) assert.ok(wayDist(w, q[0], q[1]).d > half + (w.from < 0 ? WAY_HALF : LANE_HALF) - 0.3, `${st.name}: ${fn} on a way`);
       if (fn !== 'shelter') continue;
       homes++;
@@ -154,3 +155,18 @@ test('the plan is saved, and the same seed and days give the same town', () => {
   assert.equal(key(a), key(b));
 });
 
+
+test('a mine is not dug into a main way or the gateway before it', () => {
+  const { x, towns } = babel(3);
+  let mines = 0;
+  for (const st of towns) {
+    const plan = planOf(x, st), f = frameAt(x.p, plan.at);
+    for (const b of x.ps.of(st.id)) {
+      if (fnOf(x, b) !== 'mine') continue;
+      mines++;
+      const q = toLocal(f, b.pos, [0, 0]);
+      for (const w of plan.ways) if (w.from < 0) assert.ok(wayDist(w, q[0], q[1]).d > 4, `${st.name}: a mine ${wayDist(w, q[0], q[1]).d.toFixed(1)} m from the middle of a main way`);
+    }
+  }
+  assert.ok(mines > 0);
+});

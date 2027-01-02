@@ -1,0 +1,219 @@
+SPELL DESCRIPTIONS (src/data/powers.json), changed
+raise: Lift the ground: loose stone to gather, steeper paths, fields disturbed.
+lower: Press the ground down: water gathers and there is clay, but it feels unsafe.
+flatten: Level the land: people tire less on the way to work and bring more home.
+smooth: Wear the land smooth: people carry more home in a day.
+roughen: Break the land into crags: good flint and cover, hard walking.
+mountains: Raise a range of mountains along a line: stone and shelter from strangers, and longer ways.
+dig-sea: Dig a basin for a sea: fish and salt for those beside it, and less land.
+paint-sand: Lay sand over the land: it buries crops and holds no water.
+paint-snow: Lay snow over the land: crops freeze, wood burns faster, springs fill when it melts.
+paint-soil: Lay good soil over the land: what stands in the fields grows faster.
+paint-ash: Lay ash over the land: it chokes the crops and stings the throat.
+paint-ice: Lay ice over the land: blocks of water to cut, and a cold that eats firewood.
+paint-rock: Lay bare rock over the land: stone to build with, and fields buried under it.
+paint-lava: Lay lava over the land: it burns whatever it touches, and cools to stone.
+pin-biome: Keep the land as it is: people know what it will give them.
+pour-water: Pour water onto the land: nobody walks far to drink, and some of the store gets damp.
+take-water: Take water away: stranded fish to eat, then a long walk to drink.
+drain: Drain every drop in a region: fish in the mud, dry fields, then thirst.
+rain: Make it rain: full jars, damp fields, fires put out.
+flood: Burst water out over a region: it drowns, and it spoils stores and fields.
+tsunami-wave: Send a wall of water at the shore: it spoils stores and wells and breaks what stands low.
+raise-seas: Raise the sea: more fish close by, and shore people who fear the tide.
+lower-seas: Lower the sea: shellfish and salt to gather, boats left dry.
+spring: Open a spring: water close by, and a short walk for it.
+river: Carve a river from here, downhill: water, fish and damp fields, and a path cut in two.
+water-miracle: Rain for the thirsty: full jars, a pool, greener fields.
+weather-thunderstorm: A storm over one place: wet ground, fear, bolts that burn.
+weather-snow: Snow over a region: slow paths and lost late crops, then full springs.
+weather-blizzard: A blizzard over a region: nobody goes out, and the firewood runs down.
+weather-hail: Hail over one place: it breaks crops and berry bushes.
+weather-fog: Fog over a region: boats and hunters stay home, and strangers cannot find the way in.
+weather-sandstorm: A sandstorm over a region: sand in the water, the bread and the fields.
+weather-ashfall: Ash falls over a region: crops choke and people cough.
+weather-acid-rain: Bitter rain over a region: it burns leaves and spoils the wells.
+weather-blood-rain: Red rain over a region: it frightens people off their own water.
+weather-heatwave: Heat over a region: wells sink, fields dry, food spoils.
+weather-cold-snap: A hard frost over one place: coughs, and firewood burned fast.
+weather-aurora-storm: Lights in the sky over a region: wonder, and little sleep.
+weather-monsoon: Great rains over a region: fields drink deep, stores begin to rot.
+weather-overcast: A grey sky over a region: the ground keeps its water, the days are dull.
+weather-clear: Fair weather over a region: meat dries, work goes well.
+clear-skies: Clear one place: what storm, snow or heat did there ends.
+world-weather: One weather over the whole world, until you lift it.
+hold-season: Hold the world in one season: nobody knows when to sow.
+storm-miracle: Call a storm: wells fill, roofs leak, nobody goes out.
+lightning: Strike one tree, one roof, one person: fire, fear, glass.
+invent-weather: A weather the world never had: it can rain anything, and people run in or run out.
+set-hour: Move the sun to an hour: nobody sleeps right that day.
+day-length: Change the length of the day: people tire at the wrong hours.
+year-length: Change the length of the year: seed goes into the ground at the wrong time.
+plant: Plant a species: berries and herbs for those who live near.
+forest: Grow a forest: firewood and nuts, and shade on the fields.
+forest-miracle: A grove springs up clear of the fields: wood, nuts and mushrooms, and some learn forestry.
+paint-biome: Turn the land to another kind: what people gathered there is gone, something new grows.
+animals: Make a herd: meat, and trampled fields. Beasts of prey: fear.
+invent-animal: A real animal this world lacks: meat, hide, and something to marvel at.
+cull: Strike animals down: meat and hides now, a longer hunt later.
+breed: Make animals multiply: milk and meat, and more mouths in the fields.
+extinct: Wipe a species from the world: it is never hunted again.
+kill-area: Death passes over the area. At full wrath nobody is left.
+heal-area: Heal everyone in an area, and leave them fed, watered and rested.
+heal-miracle: Mend the sick and hurt, and leave the herbs that did it.
+food-miracle: Bread for days falls into the store. They may refuse it.
+bless: Fuller fields, bread, sound bodies and a town that holds together.
+people: Set a people down on the world: more hands, more mouths.
+move-person: Set a person down elsewhere: those they left search and grieve.
+heal-person: Heal one person: whole again, and those near take heart.
+age-person: Age (or make young) a person: it frightens the others.
+gift: Things for a town: a fuller store, goodwill, or a refusal.
+wood-miracle: Timber piles up in the store: fires that burn all night.
+split: Split a settlement in two: half the people leave with a share of the store.
+merge: Merge one settlement into another: one store, full houses.
+peace: Make two warring peoples lay down their arms: people sleep again.
+war: Set two peoples at war: raids, guards at night, a shrinking store.
+forget: Make a person forget (or fall silent): what only they knew is lost to the town.
+introduce-item: Leave a thing for a people to find: they try it, and some learn to make it.
+introduce-idea: Put an idea into a few minds: they argue about it, take it up or turn it away.
+introduce-artifact: Leave something beyond them: it is studied, and it is feared.
+introduce-animal: Bring a new animal to a people: milk and meat, and grazing in the fields.
+introduce-crop: Bring a new crop to a people: it is sown, tasted and kept for seed.
+introduce-disease: Bring a sickness to a people: it passes from one to the next.
+introduce-people: Bring newcomers to a people: more hands, and more to feed.
+introduce-substance: Bring a new substance to a people: they try what it is good for.
+withdraw: Take back a thing or an idea: they lose the use of it, and trust each other less.
+invent-thing: A thing the world never had: the nearest people work out how to make it.
+invent-idea: An idea the world never had: it goes from fire to fire and draws people together.
+ignite: Set fire to whatever will burn: wood, crops, a roof.
+extinguish: Put the fires out: what still stands is saved.
+fire-miracle: Kindling: every hearth burns, and they may learn to keep fire.
+disaster-swarm: A locust cloud strips every field it crosses, and then the store.
+disaster-quake: The ground shakes: weak walls fall, jars break, and people sleep outside for days.
+disaster-sinkhole: The ground opens and takes part of a store and the well with it.
+disaster-acid-rain: Days of rain that burns leaves, pocks stone, stings the skin and spoils the wells.
+cancel-disaster: Stop a live disaster: people come out again.
+scale-disaster: Make a live disaster bigger or smaller, before the eyes of those near it.
+freeze-disaster: Freeze a live disaster mid-flight: it harms nobody, and people leave their work to look.
+pave: Pave the ground or lay a road between two places: people tire less and bring home more.
+role: Make a person the leader of their town, a priest, a healer, a smith: the work is better shared.
+treaty: Bind two peoples by an alliance or a trade pact: goods come in, and they feel safer.
+cure: Cure a sickness: the sick get up, the others rest easier.
+tame: Wild herds grow gentle and come to the nearest people: milk, wool and company.
+wind: Set the wind blowing: fallen branches to gather, cold, dry ground. Storms and fire go with it.
+birth: People born into a settlement: joy, and more to feed.
+sacred-place: Make a spring, a grove, a peak or a site sacred: shrines rise, pilgrims come and leave food.
+sacred-animal: A real animal a town reveres: nobody there hunts it, so there is less meat and more worship.
+
+CHRONICLE LINES (src/sim/god/consequences.ts), new
+The ground rose at {town}. Paths are steeper, and loose stone lies for the taking.
+The ground sank at {town}. Water gathers there, and there is clay to dig.
+The land lies level at {town}, the walk to work is easier, and they bring more home.
+The rough ground at {town} is worn smooth, and they carry more home in a day.
+Crags broke the land at {town}. Walking is hard, and there is good flint.
+Mountains rose near {town}. Strangers must go the long way round, and so must they.
+A sea opened near {town}. There is fish and salt, and less land to walk.
+Sand covers the fields of {town}, and the ground holds no water.
+Snow lies on {town}. They burn more wood, and when it melts the springs will fill.
+New soil lies on the fields of {town}. What grows there grows faster.
+Ash lies on {town}. It chokes what stands in the fields, and it stings the throat.
+Ice lies at {town}. They cut blocks of it for water and burn more wood against the cold.
+Bare rock lies at {town}. The fields are buried, and there is stone to build with.
+The land of {town} keeps its nature, and they know where to find what it gives.
+A paved way lies at {town}. They tire less on it, and bring home more.
+Water stands at {town}. Nobody walks far to drink, and some of the store is damp.
+The water went from {town}. They picked up the stranded fish, and now they walk far to drink.
+The ground at {town} drank every pool. Fish lay in the mud, and thirst came after.
+Rain came to {town}. The jars are full, and the ground is dark with water.
+A spring opened at {town}. Water is close now, and the walk for it is short.
+A river runs by {town}. It gives water and fish, and the old path ends at its bank.
+Good rain fell on {town}. The jars, the pool and the fields are full.
+The wave reached for {town}. Salt water spoiled the store and the wells, and nobody sleeps near the shore.
+The sea is rising. At {town} they watch the tide line and talk of higher ground.
+The sea drew back. The people of {town} gather shellfish, and the boats lie dry.
+Thunder stood over {town}. They sat under their roofs, and the ground drank its fill.
+The god\'s own storm stood over {town}. Roofs leaked, the wells filled, and nobody went out.
+Snow fell on {town}. The paths are slow and the late crops are lost; the springs will be full when it melts.
+A blizzard shut {town} in. They burned the wood they had, and no one found the paths.
+Hail broke the crops and the berry bushes at {town}.
+Fog lay on {town}. No boat went out, the hunters lost the tracks, and no stranger found the way in.
+Sand blew through {town}. It is in the water, the bread and the eyes.
+Ash fell on {town}. They cover the jars and cough; the soil will be better for it in time.
+Bitter rain fell on {town}. The leaves are burned, and the water makes them ill.
+Red rain fell on {town}. Nobody drank from the jars that stood outside.
+Heat lies on {town}. The wells are low, the fields are dry, and meat does not keep.
+A hard frost took {town}. They cough, and the wood pile shrinks.
+Lights moved in the sky over {town}, and they stayed up to watch.
+Great rains fell on {town}. The fields drink, and the store begins to rot.
+A grey sky hung over {town}. The ground kept its water, and the days were dull.
+Fair days at {town}. Meat dries on the racks, and the work goes well.
+The sky cleared over {town}. They came out, hung up what was wet, and went back to the fields.
+One weather lay over the whole world. At {town} they count the days of it.
+The season does not turn. At {town} they no longer know when to sow.
+It is still at {town}. They sleep, and old quarrels are let go.
+Wind blew through {town}. It dried the ground, and they gathered the fallen branches.
+A weather nobody has a word for came to {town}. Some ran in and some ran out.
+The sun jumped. At {town} nobody slept right that day.
+The day has another length. At {town} they are tired at the wrong hours.
+The year has another length. At {town} the seed went into the ground at the wrong time.
+Green things came up at {town}. The children bring home berries and herbs.
+Trees stand close to {town}. Firewood is near, and their shade lies on the fields.
+The grove gave wood, nuts and mushrooms to {town}, and it stands clear of their fields.
+The land changed its kind at {town}. What they used to gather is gone, and they look for what is new.
+A herd came to {town}. There is meat, and hoof marks in the fields.
+Hunting beasts came near {town}. Nobody goes out alone now.
+A beast nobody knew came to {town}. They followed it for a day, and then they hunted it.
+Beasts lay dead near {town}. They ate well, and the hunters will walk farther for the next.
+The herds near {town} grew. There is milk and meat, and they come into the fields to graze.
+Gentle beasts walk among the houses of {town}.
+A kind is gone from the world. At {town} they still look for its tracks.
+New life spreads over the world. The people of {town} bring home what they do not know.
+No fever takes hold at {town}. Those who lay down got up.
+Every body at {town} is whole and rested.
+The sick of {town} are mended, and the healers keep the herbs that did it.
+It goes well at {town}: full fields, sound bodies, and singing in the evening.
+Everything at {town} swells and bears.
+Strangers stand near {town}. They share a fire and watch each other.
+One of {town} was lifted from among them. They searched, and the work lay undone.
+At {town} someone woke with years they had not lived. The others look at their own hands.
+Someone at {town} cannot stop making things, and shows the others how.
+{town} knows whom to ask now, and the work is better shared.
+Nobody at {town} went to sleep hungry, and there is bread for the days after.
+The wood pile at {town} is high. The fires burn all night.
+Half of {town} packed its share of the store and left. Families stand on both sides.
+Two towns eat from one store at {town}. The houses are full.
+The first loads of a sworn friend came to {town}.
+The spears are put away at {town}.
+At {town} they sharpen wood for spears and sleep in turns.
+A law stands at {town}. They know better what is asked of them.
+A law was lifted at {town}. They do again what they had stopped doing.
+One thing is forbidden at {town}, and it is spoken of in low voices.
+Someone at {town} began a sentence and did not know its end. The others finish the work without them.
+The old words are gone from {town}. They do by guessing what they did by knowing.
+They argue about a new idea at {town}, late, when they should sleep.
+New beasts came to {town}. The children feed them, and they feed themselves in the fields.
+A new crop stands at {town}. They taste it, and keep some back for seed.
+Newcomers sit by the fires of {town}. There are more hands, and more to feed.
+At {town} they try to make a thing nobody has made.
+A thought nobody had before goes from fire to fire at {town}.
+Something is gone from {town}, and each thinks the other took it.
+They see how it is done at {town}, all of them at once.
+They try what was taught at {town}, and the first pieces are in the store.
+Something turned in the hearts at {town}.
+The fires are out at {town}, and they go to see what can be saved.
+Every hearth burns at {town}. They cook, and they sit together late.
+The people of {town} walk to the sacred place, and leave food there.
+No one at {town} hunts the sacred beast now. The pots are emptier and the songs are longer.
+They wait at {town} to see if the word comes true.
+The locusts ate the fields of {town} to the ground, and then the store.
+Part of the store of {town} went down the hole, and the well with it. They sleep outside.
+The ground shook {town}. Jars broke, and for days they slept outside.
+The herds went through {town}. The fences and the fields are flat, and there is meat.
+The great wave broke near {town}. The boats are splinters, and fish lie in the lanes.
+The burning rain stood over {town} for days. Skin, leaves and wells are spoiled.
+The great heat holds {town}. The wells are mud, and the old lie in the shade.
+It stopped. At {town} they came out one by one and counted each other.
+They saw it change its size from {town}.
+They saw it turn where no wind blew. At {town} they know someone moved it.
+It hangs in the air and harms nobody. The people of {town} leave their work and come to look.
+The ground at {town} lies lower than the sea now, and the water is coming in.

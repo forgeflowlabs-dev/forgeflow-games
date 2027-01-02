@@ -19,7 +19,7 @@ import { checkLoss, recomputeWritten } from './knowledge.ts';
 import { tell } from './story.ts';
 import { lightNewHearth } from './fire.ts';
 import { emitSt, settlementRef, vars } from './util.ts';
-import { frameAt, groundAt, growPlan, planOf, plotClass, plots, standingOf, toWorld } from './townplan.ts';
+import { frameAt, groundAt, growPlan, offWays, planOf, plotClass, plots, standingOf, toLocal, toWorld } from './townplan.ts';
 import { drawRing, ringOutgrown, ringTest, slotSite, wallPieces, wallState } from './townwall.ts';
 
 /** is building type `t` buildable by settlement st (knowledge + species) */
@@ -383,6 +383,7 @@ export function findSite(x: PCtx, st: Settlement, t: number): Site | null {
   for (const b of mine) coreR = Math.max(coreR, distM(p, st.pos, b.pos) + x.c.buildings.list[b.type].footprint);
   const out: number[] = [0, 0, 0];
   const n0 = mine.length;
+  const frame = st.plan && st.plan.ways.length ? frameAt(p, st.plan.at) : null, _q = [0, 0];
   for (let k = 0; k < 90; k++) {
     let r: number, a: number;
     const jitter = hashFloat(st.id, t, k, 0x517e);
@@ -414,6 +415,8 @@ export function findSite(x: PCtx, st: Settlement, t: number): Site | null {
       if (distM(p, b.pos, out) < need) { clear = false; break; }
     }
     if (!clear) continue;
+    // (stage 1 TOWN: a mine, a pad or a yard is not dug into the town's ways)
+    if (frame) { toLocal(frame, out, _q); if (!offWays(st.plan!, _q[0], _q[1], def.footprint * 0.7, true)) continue; }
     return { pos: [out[0], out[1], out[2]], cell, rot: facing(out, st.pos) };
   }
   return null;

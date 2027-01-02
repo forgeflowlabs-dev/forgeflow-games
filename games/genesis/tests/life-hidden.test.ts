@@ -13,6 +13,7 @@ import { LAND_REACH, newMission, volunteers } from '../src/sim/people/missions.t
 import { bestSiteOnPlanet } from '../src/sim/people/spawn.ts';
 import { die } from '../src/sim/people/lifecycle.ts';
 import { circleSpot } from '../src/sim/people/places.ts';
+import { workAnim } from '../src/sim/people/tasks.ts';
 import { MOVES, MOVE_DATA, MOVE_FRAMES } from '../src/render/gen/moves.ts';
 import { ctx, must } from './helpers/peoples.ts';
 
@@ -130,4 +131,9 @@ test('neighbours three days away are within reach; the baked movements are whole
   assert.ok(LAND_REACH >= 7500);
   assert.equal(Buffer.from(MOVE_DATA, 'base64').length, MOVES.length * (MOVE_FRAMES + 1) * 36 * 2);
   for (const a of [AnimState.walk, AnimState.run, AnimState.flee]) assert.ok((MOVES.find((m) => m.a === a)?.way ?? 0) > 1);
+});
+
+test('every trade has a pose of its own: a healer does not hammer, a farmer does not dig like a miner', () => {
+  const kinds = [TASK.forage, TASK.farm, TASK.mine, TASK.cook, TASK.heal, TASK.trade, TASK.tendFire, TASK.craft, TASK.dig];
+  assert.equal(new Set(kinds.map(workAnim)).size, kinds.length);
 });

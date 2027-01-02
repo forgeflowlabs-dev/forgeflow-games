@@ -17,8 +17,8 @@ test('two years of a stone-age village: stores follow its people, and nobody hea
   for (const st of x.ps.settlements) {
     if (st.fallen >= 0 || st.band) continue;
     const pop = x.ps.members.get(st.id)!.length;
-    const stores = x.ps.of(st.id).filter((b) => x.c.buildings.list[b.type].function === 'store' && !(b.flags & 2)).length;
-    assert.ok(stores <= 4 + pop * 0.45, `${st.name}: ${stores} stores for ${pop} people (it was about one a head by now)`);
+    const room = capacity(x, st) / roomNeeded(x, st);
+    assert.ok(room < 1.7, `${st.name}: room for ${room.toFixed(1)} times what ${pop} people need (it was twice by now and growing for ever)`);
     const wood = x.c.items.idx('wood');
     // (when a house is begun many go for wood at once: what they still carry in, some 250, comes on top; without an end to
     // it, each town had about 890 by now)
