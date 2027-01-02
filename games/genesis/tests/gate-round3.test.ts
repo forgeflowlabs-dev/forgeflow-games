@@ -107,7 +107,7 @@ test('round 3: boulders of the Hand: one an hour, and a third of the roofs at mo
   // a house carried off is counted too, and given back when it is set down whole
   const v = bound(21), pos = [...v.st.pos];
   let lifted = 0, no = '';
-  for (let i = 0; i < 40; i++) { const r = v.cast({ k: 'hand.grab', kind: 'building', pos, radius: 500 }); if (!r.ok) { no = r.msg ?? ''; break; } lifted++; v.cast({ k: 'hand.throw', vel: [9000, 9000, 9000] }); v.s.step(5); }
+  for (let i = 0; i < 40; i++) { const r = v.cast({ k: 'hand.grab', kind: 'building', pos, radius: 500 }); if (!r.ok) { no = r.msg ?? ''; break; } lifted++; v.cast({ k: 'hand.throw', vel: [9000, 9000, 9000] }); v.s.step(35); }
   assert.ok(lifted > 0 && lifted <= 8, `${lifted} houses thrown away`);
   assert.match(no, /^The walls hold fast\. .+ has borne enough for now\.$/);
 });

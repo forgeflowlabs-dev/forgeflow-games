@@ -20,7 +20,7 @@ import { musicOf, styleVariant } from './culture.ts';
 import { atWar, enemiesOf, polityName } from './war.ts';
 import { hasMarket } from './economy.ts';
 import { TASK } from './defs.ts';
-import { BIER_M, SINK_YEARS } from './burial.ts';
+import { BIER_M, SINK_YEARS, plotSeen } from './burial.ts';
 import { landFlags2 } from './land.ts';
 import { livelihoodOf } from './ledger.ts';
 import { historyView } from './eras.ts';
@@ -139,11 +139,12 @@ export function agentBlock(u: Universe, p: Planet): MoverBlock {
 
 /** the graves for the renderer (people/burial.ts): x y z, heading, kind, how far sunk, seed — seven numbers each */
 export function graveBlock(u: Universe, p: Planet): Float32Array | undefined {
-  const gs = p.people?.graves;
-  if (!gs?.length) return undefined;
-  const out = new Float32Array(gs.length * 7);
-  const year = makeCtx(u, p).year;
-  gs.forEach((g, i) => { out.set([g.pos[0], g.pos[1], g.pos[2], g.dir, g.kind, Math.min(1, (u.tick - g.t) / (SINK_YEARS * year)), hashFloat(g.id, 0x6a7e)], i * 7); });
+  const gs = p.people?.graves ?? [], open = (p.people?.bodies ?? []).filter((b) => b.stage === 2);
+  if (!gs.length && !open.length) return undefined;
+  const out = new Float32Array((gs.length + open.length) * 7), x = makeCtx(u, p);
+  gs.forEach((g, i) => { out.set([g.pos[0], g.pos[1], g.pos[2], g.dir, g.kind, Math.min(1, (u.tick - g.t) / (SINK_YEARS * x.year)), hashFloat(g.id, 0x6a7e)], i * 7); });
+  // (a grave being dug: the fresh earth thrown up where the mound will be)
+  open.forEach((b, i) => { const g = plotSeen(x, b); out.set([g.pos[0], g.pos[1], g.pos[2], g.dir, 0, 0.15, hashFloat(b.id, 0x6a7e)], (gs.length + i) * 7); });
   return out;
 }
 

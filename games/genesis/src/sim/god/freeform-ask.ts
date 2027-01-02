@@ -6,7 +6,7 @@
 // The list below names what is HARMLESS. Every other command asks, so a power added later asks until someone looks at it.
 // The wheel, the palette and the sigils send their commands themselves and never come here.
 
-import type { Command } from '../types.ts';
+import type { ActGate, Command } from '../types.ts';
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
 import { distM } from '../people/world.ts';
@@ -144,6 +144,8 @@ export function harmOf(u: Universe, c: Command): string | null {
       return path === 'god.wrath' ? 'make your wrath deadlier' : `change a law of the world (${low(path.split('.').slice(-1)[0].replace(/([a-z])([A-Z])/g, '$1 $2'))})`;
     }
   }
+  // (with no tower there is nothing to strike: the act itself says so)
+  if (/^tower\./.test(k) && !u.god.rel?.towers?.some((t) => t.planet === p?.id && (t.status === 'rising' || t.status === 'finished'))) return null;
   const d = DEED[k];
   if (!d) return `do this: ${k.replace(/[.-]/g, ' ')}${at}`;
   if (/^(agent|hand|possess)\./.test(k)) { const who = someone(u, p!, c); return who === 'someone' ? `${d} someone${at}` : `${d} ${who}`; }
@@ -151,9 +153,10 @@ export function harmOf(u: Universe, c: Command): string | null {
 }
 
 /** the sentence the box shows before harmful words are carried out (null: nothing in them can hurt) */
-export function askFirst(u: Universe, cmds: readonly Command[] | undefined): string | null {
+/** (`gate`: what is beyond the god's standing will not happen and need not be asked; the refusal is said at once) */
+export function askFirst(u: Universe, cmds: readonly Command[] | undefined, gate?: readonly (ActGate | null)[]): string | null {
   const said: string[] = [];
-  for (const c of cmds ?? []) { const h = harmOf(u, c); if (h && !said.includes(h)) said.push(h); }
+  for (const [i, c] of (cmds ?? []).entries()) { if (gate?.[i]?.locked) continue; const h = harmOf(u, c); if (h && !said.includes(h)) said.push(h); }
   if (!said.length) return null;
   const list = said.length > 4 ? [...said.slice(0, 3), `${said.length - 3} more things like these`] : said;
   return `This will ${list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0]}. Press Enter again to do it.`;

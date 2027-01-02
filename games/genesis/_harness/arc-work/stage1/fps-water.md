@@ -99,3 +99,5 @@ Tried and taken out: waves running up the beach (moving water edge with a foam l
 moments (`surf` view): the edge hardly moved; what swells there is the foam pulse the game already had.
 
 Still open: a visible run-up; the lake's east shore keeps its saw-tooth outline (relief of the ground itself, old); the wet band is subtle from 250 m.
+
+Checks: 46 pass, 0 fail (fps-water-*, water, chunk pool, perf); tsc clean; final browser run on Ultra without errors. New test file tests/fps-water-river.test.ts.

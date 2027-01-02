@@ -206,6 +206,12 @@ export function buryDone(x: PCtx, s: number, st: Settlement | undefined): boolea
   return false;
 }
 
+/** where the grave of a body laid beside it is being dug (for the picture: reads only) */
+export function plotSeen(x: PCtx, b: Body): { pos: number[]; dir: number } {
+  // (the body lies 0.75 m to the one side of it, along the row: buryDone)
+  return { pos: offsetPoint(b.pos, 0.75, Math.PI / 2 - (b.heading + Math.PI / 2), x.p.st.radius, [0, 0, 0]), dir: b.heading };
+}
+
 function side(x: PCtx, g: Grave, m: number): [number, number, number] {
   return offsetPoint(g.pos, Math.abs(m), Math.PI / 2 - (g.dir + (m < 0 ? -Math.PI / 2 : Math.PI / 2)), x.p.st.radius, [0, 0, 0]) as [number, number, number];
 }

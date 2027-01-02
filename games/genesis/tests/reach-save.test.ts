@@ -45,14 +45,15 @@ function play(sim: Sim, from: number, to: number): void {
 
 test('reach: a bound world is deterministic, and a save mid-day continues tick for tick (spending included)', () => {
   const a = world(true, 21), b = world(true, 21);
-  play(a, 0, 7); play(b, 0, 7);
+  // (five days, not two and a half: free acts win a town more slowly now, god/favour.ts)
+  play(a, 0, 14); play(b, 0, 14);
   assert.equal(a.hash(), b.hash(), 'same seed, same acts, same world');
   const ra = a.u.god.reach!;
   assert.ok(ra.believers > 0 && Object.keys(ra.towns).length > 0, 'the measure is in use at the save');
   const c = Sim.load(a.save());
   assert.equal(c.hash(), a.hash());
   assert.deepEqual(c.query('reach'), a.query('reach'));
-  play(a, 7, 14); play(c, 7, 14);
+  play(a, 14, 21); play(c, 14, 21);
   assert.equal(c.hash(), a.hash(), 'the loaded world continues exactly');
   assert.deepEqual(c.query('reach'), a.query('reach'));
   assert.ok((a.query('reach') as { pool: number }).pool >= 0);

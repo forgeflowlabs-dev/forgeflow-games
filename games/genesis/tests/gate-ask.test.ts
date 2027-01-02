@@ -8,7 +8,7 @@ import { Sim } from '../src/sim/sim.ts';
 import { Freeform } from '../src/ui/freeform.ts';
 import type { Command, CommandResult } from '../src/sim/types.ts';
 
-/** what of a world can be hurt by words, counted without asking the code under test (a comet that only passes, `Ps`, is a sign) */
+/** what of a world can be hurt by words, counted without asking the code under test (a comet that only passes, `Ps`, and a dark sun are signs) */
 const MILD = new Set(['clear', 'overcast', 'drizzle', 'rain', 'snow', 'fog', 'rainbow']);
 const HUNTERS = new Set(['wolf', 'bear', 'lion', 'tiger', 'crocodile', 'fox', 'caracal']);
 function harm(s: Sim): Record<string, number> {
@@ -16,7 +16,7 @@ function harm(s: Sim): Record<string, number> {
   let hurt = 0, sick = 0, fear = 0;
   for (let q = 0; q < A.cap; q++) if (A.alive[q]) { if (A.health[q] < 0.999) hurt++; if (A.disease[q] >= 0) sick++; fear += A.fear[q * 4]; }
   return {
-    dead: -A.count, hurt, sick, fear: Math.round(fear * 1000) / 1000, disasters: s.u.god.disasters.filter((d) => !d.st.Ps).length, fires: Array.from(p.f.fire ?? []).filter((v) => Number(v) > 0).length,
+    dead: -A.count, hurt, sick, fear: Math.round(fear * 1000) / 1000, disasters: s.u.god.disasters.filter((d) => !d.st.Ps && d.kind !== 'eclipse').length, fires: Array.from(p.f.fire ?? []).filter((v) => Number(v) > 0).length,
     sky: p.weather.filter((w) => !MILD.has(s.content.weather.list[w.kind].id)).length, hunters: ps.herds.filter((h) => HUNTERS.has(s.content.animals.list[h.species].id)).reduce((a, h) => a + h.count, 0),
     broken: ps.buildings.filter((b) => b.damage > 0).length, houses: -ps.buildings.length,
   };
@@ -36,11 +36,11 @@ test('no wish of the three lists harms on one Enter, and the answer says what it
   let s = Sim.load(bytes); s.applyNow({ k: 'meta.reach', bound: false } as Command);
   const open = s.save();
   let was = harm(s);
-  // (fear: a sky that answers awes a little, a comet asked for as a sign 0.07 each; a wish for fear is 0.17 each)
+  // (fear: a sky that answers awes a little, up to 0.04 each, and a sign asked for is meant to; a wish for fear is 0.17 each)
   for (const text of WISHES) {
     const r = s.applyNow({ k: 'freeform', text } as Command);
     const now = harm(s);
-    for (const k of Object.keys(was)) assert.ok(now[k] <= was[k] + (k === 'fear' ? 3 : 0), `"${text}" harms (${k} ${was[k]} -> ${now[k]}): ${r.msg}`);
+    for (const k of Object.keys(was)) if (k !== 'fear' || !r.resolved?.some((c) => c.k === 'god.omen')) assert.ok(now[k] <= was[k] + (k === 'fear' ? 2 : 0), `"${text}" harms (${k} ${was[k]} -> ${now[k]}): ${r.msg}`);
     if (r.ask) { asked++; assert.equal(r.ok, false); assert.match(r.ask, /^This will .+\. Press Enter again to do it\.$/, text); } else if (r.ok && r.resolved?.length) { s = Sim.load(open); was = harm(s); }
   }
   assert.ok(asked >= 15, `${asked} of them asked first`);

@@ -105,7 +105,7 @@ test('wear: one free bolt of lightning a day wins less than it did in eight days
     const x = ctx(sim);
     x.clear();
     for (const s of x.grown) x.set(s, 0.12, 0.02, 0.04);
-    for (let d = 0; d < 8; d++) { if (!wear) delete sim.u.god.reach!.worn; if (sim.u.god.rel) delete sim.u.god.rel.mercy; /* (the wear alone is measured: a town that has borne the free toll is moved by no bolt at all) */ x.cast({ ...acts[d % acts.length], pos: x.at, ...(acts[d % acts.length].k === 'settlement.gift' ? { settlement: x.st.id } : {}) }); sim.step(DAY); }
+    for (let d = 0; d < 8; d++) { if (!wear) delete sim.u.god.reach!.worn; if (sim.u.god.rel) { delete sim.u.god.rel.mercy; delete sim.u.god.rel.toll; delete sim.u.god.rel.favour; } /* (the wear alone is measured: a town that has borne the free toll is moved by no bolt at all, and free acts win out of one small store: god/favour.ts) */ x.cast({ ...acts[d % acts.length], pos: x.at, ...(acts[d % acts.length].k === 'settlement.gift' ? { settlement: x.st.id } : {}) }); sim.step(DAY); }
     const A = x.ps.agents, mem = x.ps.members.get(x.st.id) ?? [];
     const mean = (a: Float32Array) => mem.reduce((t, s) => t + a[s * GODS], 0) / Math.max(1, mem.length);
     return { faith: mean(A.faith), fear: mean(A.fear) };
