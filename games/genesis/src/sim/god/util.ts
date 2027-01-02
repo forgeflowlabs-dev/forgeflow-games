@@ -4,10 +4,22 @@
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
 import type { Settlement } from '../people/state.ts';
-import type { CommandResult, EntityRef } from '../types.ts';
+import { AgentFlag, type CommandResult, type EntityRef } from '../types.ts';
+import type { AgentStore } from '../people/agents.ts';
+import { NEED, NN } from '../people/defs.ts';
 import type { V3 } from './state.ts';
 import { distM } from '../people/world.ts';
 import { hashFloat } from '../core/rng.ts';
+
+/** is there anything in this person a healing would mend: wounds, sickness, burns, hunger, thirst, cold or no sleep */
+export function unwell(A: AgentStore, s: number): boolean {
+  if (A.health[s] < 0.95 || A.disease[s] >= 0 || A.flags[s] & (AgentFlag.sick | AgentFlag.onFire)) return true;
+  for (let n = NEED.food; n <= NEED.rest; n++) if (A.needs[s * NN + n] < 0.25) return true;
+  return false;
+}
+
+/** done, and nothing came of it: no price, no rest, no belief (powers.ts, relationship.ts read `idle`) */
+export function idle(msg: string): CommandResult { return { ok: true, msg, idle: true }; }
 
 export function ok(msg: string, created?: EntityRef[]): CommandResult {
   const r: CommandResult = { ok: true, msg };

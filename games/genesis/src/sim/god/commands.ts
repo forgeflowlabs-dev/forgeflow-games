@@ -38,7 +38,7 @@ import { currentWarning, currentWrath, wrathLaw } from './wrath.ts';
 import { peopleWithin, takeLives } from './harm.ts';
 import { DEATH } from '../people/defs.ts';
 import { gatePower } from './powers.ts';
-import { actor, norm } from './util.ts';
+import { actor, idle, norm } from './util.ts';
 import { distM } from '../people/world.ts';
 
 export type ParamType = 'number' | 'int' | 'string' | 'boolean' | 'pos' | 'vec3' | 'enum' | 'any';
@@ -467,7 +467,7 @@ export function buildRegistry(): CommandRegistry {
       const g = p.st.globalWeather;
       if (g) setGlobalWeather(u, p, null);
       const gName = g ? u.content.weather.find(g)?.name.toLowerCase() ?? g : null;
-      if (!n && !gName) return ok(`The skies over ${p.name} are already clear.`);
+      if (!n && !gName) return idle(`The skies over ${p.name} are already clear.`);
       return ok(`The skies clear over all of ${p.name}${gName ? `: the planet-wide ${gName} lifts` : ''}${n ? `${gName ? ' and' : ':'} ${sys}` : ''}.`);
     }
     if (!n && p.st.globalWeather && u.god.bound && actor(cmd) === 0) {
@@ -480,7 +480,7 @@ export function buildRegistry(): CommandRegistry {
       setGlobalWeather(u, p, null);
       return ok(`The planet-wide ${u.content.weather.find(g)?.name.toLowerCase() ?? g} lifts: the skies clear ${where(p, a.pos)} and all over ${p.name}.`);
     }
-    return ok(n ? `The skies clear ${where(p, a.pos)} (${sys}).` : `The skies ${where(p, a.pos)} are already clear (no weather system within ${fmt(R)} m).`);
+    return n ? ok(`The skies clear ${where(p, a.pos)} (${sys}).`) : idle(`The sky ${where(p, a.pos)} is clear already.`);
   }, {
     desc: 'Clear the weather', category: 'Sky',
     params: { pos: pos(false), radius: radius(1500), everywhere: { type: 'boolean', default: false, desc: 'clear every system and the planet-wide weather' } },
@@ -687,7 +687,7 @@ export function buildRegistry(): CommandRegistry {
   }, { desc: 'Set fire', category: 'Fire', params: { pos: pos(), radius: radius(60), strength: { type: 'number', min: 0.05, max: 1, default: 0.8 } } });
   r.register('fire.extinguish', ({ u, p }, a) => {
     const n = extinguishArea(u, p, a.pos!, a.radius as number);
-    return ok(n ? `The flames die ${where(p, a.pos)} (${n} cells).` : 'There is no fire there.');
+    return n ? ok(`The flames die ${where(p, a.pos)} (${n} cells).`) : idle('There is no fire there.');
   }, { desc: 'Put out fires', category: 'Fire', params: { pos: pos(), radius: radius(300) } });
 
   // meta

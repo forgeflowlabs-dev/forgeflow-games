@@ -1046,10 +1046,12 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
 
   // ── beaches and bare rock (worlds with air): a noise-broken band of sand at the waterline of seas and lakes on
   // gentle ground; rock breaking through the turf on sharp ridges and on the high peaks (no green domes at 400 m)
+  float beachK = 0.0;   // how much beach sand covers what grew here
   if (!airless) {
     float above = -uw; // height above the nearby water (m); inland cells read several metres
     float beach = (1.0 - smoothstep(0.8 + m2 * 0.45, 1.7 + m2 * 0.45, above)) * smoothstep(-0.2, 0.05, above)
       * (1.0 - smoothstep(0.08, 0.18, slope)) * (1.0 - smoothstep(0.25, 0.6, tree));
+    beachK = beach;
     if (beach > 0.001) {
       vec3 bs = mix(uSandCol, uSandCol * vec3(0.92, 0.9, 0.86), smoothstep(-0.3, 0.6, m1)) * (0.94 + 0.06 * m2);
 #ifdef SCANS
@@ -1349,12 +1351,15 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     ? siltG * smoothstep(wLo * (0.75 + 0.25 * snoise(P * 0.09)), -0.04 - uwPx, uw) * (1.0 - smoothstep(0.1 + uwPx, 0.5 + uwPx * 2.0, uw))
     : 0.0;
   float shoreWet = smoothstep(wLo, -0.04, uw) * (1.0 - smoothstep(0.1 + uwPx, 0.5 + uwPx * 2.0, uw));
-  shoreWet *= (1.0 - smoothstep(0.2, 0.45, vegTotal)) * mix(1.0, 0.6, smoothstep(0.04, 0.4, uwPx));
+  // (stage 1, water item 3: the beach lies OVER the turf — the grass under it kept its sand bone dry to the water's very
+  // edge: lakes in a meadow had a flat cream rim. On sand the last decimetres are wet, dark and smooth, drying upward)
+  float beachWet = ${WETSAND ? 'beachK' : '0.0'};
+  shoreWet *= (1.0 - smoothstep(0.2, 0.45, vegTotal * (1.0 - beachWet))) * mix(1.0, 0.6, smoothstep(0.04, 0.4, uwPx));
   // (snow lying on wet ground is white: the darkening follows what the snow leaves uncovered, not its depth alone)
   float wet = clamp(max(wetF * 0.85, shoreWet), 0.0, 1.0) * (1.0 - smoothstep(0.1, 0.4, snow)) * (1.0 - snowW);
   // forest floors and meadows are not wet mirrors: the canopy and the sward take the water
-  wet *= 1.0 - 0.75 * clamp(tree + 0.5 * grass, 0.0, 1.0);
-  col *= mix(1.0, 0.55, wet * (1.0 - clamp(vegTotal, 0.0, 1.0) * 0.6));
+  wet *= 1.0 - 0.75 * clamp(tree + 0.5 * grass, 0.0, 1.0) * (1.0 - beachWet);
+  col *= mix(1.0, 0.55, wet * (1.0 - clamp(vegTotal, 0.0, 1.0) * 0.6 * (1.0 - beachWet)));
   // (the silt the rising river leaves on its banks: a wet ochre-brown film, not only darker sand)
   col = mix(col, vec3(0.15, 0.1, 0.055), max(shoreWet * siltG * 0.75 * (1.0 - clamp(vegTotal, 0.0, 1.0) * 0.6), siltBank * 0.72));
   s.sward *= 1.0 - 0.8 * siltBank;

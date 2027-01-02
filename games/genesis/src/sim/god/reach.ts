@@ -694,6 +694,7 @@ function sizeK(pw: PowerDef, c: Record<string, unknown> | undefined, wrath: numb
     for (const key of Object.keys(items).sort()) total += Math.max(0, Number(items[key]) || 0);
     k *= Math.max(1, total / REACH.giftFree);
   }
+  if (c.k === 'hand.grab' && typeof c.item === 'string') k *= Math.max(1, (num(c.qty) ?? 10) / REACH.giftFree);
   if (pw.command === 'water.rain') {
     const d = num(c.duration), i = num(c.intensity);
     if (d !== undefined) k *= Math.max(1, d / REACH.rainTicks);

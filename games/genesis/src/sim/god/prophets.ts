@@ -233,6 +233,14 @@ function fulfilled(x: PCtx, pr: Prophecy, st: Settlement): void {
   R.prophecies = R.prophecies.filter((q) => q !== pr);
   const ph = prophetOf(u, pr.planet, pr.agent);
   const s = x.A.slotOf(pr.agent);
+  // (bound worlds: one word come true a day moves a town. Foretold and done in one breath, ten times over, is no wonder)
+  const last = Math.max(-1, ...R.prophets.filter((q) => q.planet === pr.planet && q.settlement === st.id).map((q) => q.fulfilledAt ?? -1));
+  const again = u.god.bound && pr.by === 'god' && last >= 0 && x.tick - last < x.day;
+  if (again) {
+    if (ph) ph.fulfilled++;
+    u.emit({ t: 'prophet.fulfilled', planet: x.p.id, pos: [st.pos[0], st.pos[1], st.pos[2]], data: { prophecy: pr.id, agent: pr.agent, settlement: st.id, kind: pr.kind, credibility: ph?.credibility ?? 0 } });
+    return;
+  }
   if (ph) {
     ph.credibility = r3(ph.credibility + 0.25 * (1 - ph.credibility));
     ph.fulfilled++;

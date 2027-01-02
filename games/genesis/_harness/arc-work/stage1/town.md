@@ -12,10 +12,14 @@ Meteor: `god/disasters.ts` AIRBURST_HARM: buildings right under the burst fall.
 neighbours 1: pop 114->115, food 3.9->4.9, stores 274->46, works 11->14, ruins 102->2, ideas 49->59, clay era year 8->5.7.
 opening 20260: pop 30->43, stores 53->10, homes 7->11, ideas 38->49, sickness deaths 11->0.
 babel 3: pop 453->470, stores 165->78, ruins 167->29. Year 8: babel 4 pop 377->406, stores 251->82; babel 5 pop 448->348 (80 deaths of sickness in years 7-8), stores 203->96.
-## Found, not this lane's
-Traders starve on the road: `missions.ts` LAND_REACH 3200 -> 9000 m (lane life) sends people days out; when their food is gone they look for food where they stand for 5-8 days until dead (babel 5: 7 dead by day 30; before, no such journeys). `_harness` trace: food 0, task forage, mission trade, 1-2.6 km from home with full stores there.
+## Travellers starved (fixed here, in lane life's files)
+Traders left with four kinds of goods in hand and no hand free for food, then looked for food where they stood until they died (babel 5: 7 dead by day 30). `missions.ts`: food before goods, a meal at the host's store; `decide.ts`: who is starved out walks on. Starvation deaths: babel 3 (10 years) 12 -> 0, babel 5 (8 years) 17 -> 0. tests/town-road.test.ts.
+Ways keep their edges out of lakes (202 -> 14 of about 4,900 samples), a main way that gives out at the wall gets a gate, no lone wall block between two waters.
+## Open
+Thirst: babel 3 loses 9 people in ten years (base 0), in an earlier trace nearly all one wandering band, day 66-74; cause not found. No true dusk picture: the shots asked for dusk came out in daylight.
+Pictures (_shots/): tI-babel-day-60, tC-babel-yard-18, tC-med-60, tC-med-25, tG-med-250, tD-young-45, tC-young-250, tD-late-day-60, tA-late-day-250.
 ## Shared files touched
-god/materials.ts veinSpotNear (a coarse cell with a house is not full), god/disasters.ts, people/tasks.ts, settlement.ts, spawn.ts, state.ts, snapshot.ts, types.ts, vegetation.ts, groundcover.ts, gen/buildinggen.ts, scans.ts, scanwall.ts (comment), buildingmat.ts, credits.ts.
+people/missions.ts and decide.ts (travellers' food), god/materials.ts veinSpotNear (a coarse cell with a house is not full), god/disasters.ts, people/tasks.ts, settlement.ts, spawn.ts, state.ts, snapshot.ts, types.ts, vegetation.ts, groundcover.ts, gen/buildinggen.ts, scans.ts, scanwall.ts (comment), buildingmat.ts, credits.ts.
 Tests with changed values: sim-minor P22 (four days, 0.4), living-integration vein (seed 14 -> 9), sim-punch P04 (docks only at real water).
 ## Cost
 townLeg about 3.5 % of a tick at play speed with 360 townspeople (rule: 1 %); off at speeds that batch legs.

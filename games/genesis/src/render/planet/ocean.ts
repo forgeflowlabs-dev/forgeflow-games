@@ -227,7 +227,10 @@ ${RIVERBED ? `    // (stage 1, \`?riverbed=0\` off) A RIVER IS NOT CUT BY ITS OW
     // beds 0.30 m, hump 2.35 m, level 2.41 m) and the relief on top stood out of the water: a dam where the sim's river
     // runs 2 m deep. Where the cells' own straight bed lies under fresh water the sheet runs on over the hump as a film
     float linD = tH - tA.x;
-    float fresh = 1.0 - smoothstep(0.3, 0.8, tfInterp(uFieldF, aCells, aMisc.x).w);
+    // (only where a river truly runs: dry cells carry salinity 0 too, and by the salt alone the lift laid jagged sheets on
+    // every sea bank)
+    vec4 rF = tfInterp(uFieldF, aCells, aMisc.x);
+    float fresh = (1.0 - smoothstep(0.3, 0.8, rF.w)) * smoothstep(0.3, 1.2, length(rF.xyz));
     drape = max(drape, smoothstep(0.1, 0.5, linD) * (1.0 - smoothstep(4.0, 7.0, linD)) * fresh);
     // (as deep as a third of the sim's water there: 18 cm alone is clear, and read as wet ground)
     float lift = min(max(0.0, tG + 0.18 + 0.32 * clamp(linD, 0.0, 2.5) * fresh - tH) * drape, 1.8);

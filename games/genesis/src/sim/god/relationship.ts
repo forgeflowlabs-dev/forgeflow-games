@@ -41,10 +41,10 @@ import { agentName, settlementRef, vars } from '../people/util.ts';
 import { distM, spotInCell, sunElevation } from '../people/world.ts';
 import { stormSeverity, planShelter, planEvacuate, OUTDOOR, stormBreaks } from '../people/shelter.ts';
 import { strikeHooks } from '../fields/weather.ts';
-import { actor, fail, ok } from './util.ts';
+import { actor, fail, idle, ok } from './util.ts';
 import { actHooks, bindUniverse, beginAct, currentAct, endAct, freshen, meansNow, moveSettlement, noteDeath, noteRuined, regardOf, relOf, relStat, srel, type ActCtx } from './regard.ts';
 import { castWarning, currentWrath, lethality, popWrath, pushWrath, reach, ruination, wrathLaw, wrathOf, WRATHFUL } from './wrath.ts';
-import { answerPrayers, canonicalAnswer, hardshipOf, latePrayer, prayersHourly, prayersOf } from './prayers.ts';
+import { answerPrayers, canonicalAnswer, hardshipOf, hearPrayer, latePrayer, prayersHourly, prayersOf } from './prayers.ts';
 import { cancelDisaster, effR } from './disasters.ts';
 import { godAct } from './belief.ts';
 import { exile, prophetOf, prophetOfSettlement, prophetTask, prophetsAct, prophetsDaily, prophetsHourly, prophetsQuery, registerProphetCommands } from './prophets.ts';
@@ -55,7 +55,7 @@ import { SIGILS } from './miracles.ts';
 import { animalDef } from '../life/herds.ts';
 import { duskKeep, heartsDaily, heartSigns, heartsQuery, heartView, personHeart, registerArcCommands } from './arc.ts';
 import { DEFY, carryMemory, defianceHourly, defianceQuery, defiantView, noteGodStorm, registerDefianceCommands } from './defiance.ts';
-import { FREE_KEY, holdTowns, stayed } from './mercy.ts';
+import { freeBlow, holdTowns, stayed } from './mercy.ts';
 import { actClosed, breakByCast, covenantDaily, covenantHourly, covenantPrecheck, covenantRefusal, covenantSnap, covenantsQuery, covenantTownView, PROMISED, registerCovenantCommands, underKept } from './covenant.ts';
 import { storyHooks, agesQuery, noteGodAct, noteWandering, registerStoryCommands, storyDaily, storyQuery, storySnap } from './story.ts';
 import { legendsDaily, toldLine, wordFor } from './legends.ts';
@@ -92,6 +92,8 @@ export function registerRelationship(r: CommandRegistry): void {
     const res = r.dispatch(u, { ...canonicalAnswer(p, st, pr.kind), god: actor(cmd) });
     if (late) { rel.prayers = rel.prayers.filter((q) => q !== late); if (!res.ok) rel.late = [...(rel.late ?? []), late].slice(-2); }
     if (!res.ok) return fail(`The answer could not be given: ${res.msg}`);
+    // (what they asked for is there already: the prayer is heard, and nothing else is done)
+    if (res.idle) hearPrayer(makeCtx(u, p), st, pr.id);
     return { ok: true, msg: `You answer ${st.name}'s prayer for ${pr.kind}: ${res.msg}`, created: res.created };
   }, { desc: 'Answer a settlement\'s prayer (its most pressing, or the one named)', category: 'Signs', params: { settlement: { type: 'int', required: true, min: 0 }, prayer: { type: 'int', min: 1 } } });
   // wrath on the casts it scales: `wrath` 0..1 (size words), `warning` (ticks, a disaster's warning phase; 0 none)
@@ -115,9 +117,16 @@ export function registerRelationship(r: CommandRegistry): void {
         if (pre && res.ok) breakByCast(ctx.u, ctx.p, pre, k, currentAct()?.key ?? '');
         return res;
       }
+      if (k === 'miracle.lightning' && actor(ctx.cmd) === 0 && ctx.u.god.bound && (wrathOf(ctx.u, a) ?? 1) <= REACH.wrathFree && Array.isArray(a.pos)) {
+        // (a free stroke: once the town has borne its share, light and thunder and nothing more — no harm, no fear)
+        const town = freeBlow(ctx.u, ctx.p, -1, a.pos as number[]);
+        if (town) {
+          ctx.u.emit({ t: 'lightning', planet: ctx.p.id, pos: [...(a.pos as [number, number, number])], a: 1, data: { cell: ctx.p.cellAt(a.pos as number[]), god: 0 } });
+          return idle(`The lightning strikes the open ground. ${town} has borne enough for now.`);
+        }
+      } else if (k !== 'disaster.spawn' && Array.isArray(a.pos)) holdTowns(ctx.u, ctx.p, a.pos as number[], typeof a.radius === 'number' ? a.radius * 1.3 : 60, wrathOf(ctx.u, a), currentAct()?.key ?? `c${ctx.u.tick}`);
       pushWrath(wrathOf(ctx.u, a));
       castWarning.push(typeof a.warning === 'number' ? a.warning : undefined);
-      if (k !== 'disaster.spawn' && Array.isArray(a.pos)) holdTowns(ctx.u, ctx.p, a.pos as number[], typeof a.radius === 'number' ? a.radius * 1.3 : 60, wrathOf(ctx.u, a), k === 'miracle.lightning' && actor(ctx.cmd) === 0 && ctx.u.god.bound && (wrathOf(ctx.u, a) ?? 1) <= REACH.wrathFree ? FREE_KEY : currentAct()?.key ?? `c${ctx.u.tick}`);
       try {
         const res = h(ctx, a);
         if (pre && res.ok) breakByCast(ctx.u, ctx.p, pre, k, currentAct()?.key ?? '');
@@ -149,7 +158,7 @@ export function registerRelationship(r: CommandRegistry): void {
   r.after.push((u: Universe, cmd: Command, p: Planet, res: CommandResult, a: Args) => {
     const ctx = acts.pop() ?? null;
     if (!ctx) return;
-    try { if (res.ok) afterAct(u, p, cmd, res, a, ctx); } finally { endAct(u, ctx); }
+    try { if (res.ok && !res.idle) afterAct(u, p, cmd, res, a, ctx); } finally { endAct(u, ctx); }
   });
   godHooks.relation = relDecide;
   godHooks.missionEvacuate = missionEvacuate;

@@ -24,7 +24,7 @@ import { storeAdd, storeTake, storeHas } from './store.ts';
 import { agentName, keepName, vars, settlementRef, agentRef, kName } from './util.ts';
 import { tell } from './story.ts';
 import { found, siteScore, updateTerritory, fall } from './settlement.ts';
-import { cellPos3 } from '../god/util.ts';
+import { cellPos3, idle, unwell } from '../god/util.ts';
 import { ruin } from './buildings.ts';
 import { distM, spotInCell } from './world.ts';
 import { focusPeople } from './cohorts.ts';
@@ -207,8 +207,9 @@ export function registerPeopleCommands(r: CommandRegistry): void {
     x.ps.herds = x.ps.herds.filter((h) => h.count >= 0.5);
     reindexHerds(x);
     x.ps.version++;
+    if (!n) return idle(sp >= 0 ? `There are no ${animalPlural(x.c.animals.list[sp].name)} there.` : 'There are no animals there.');
     if (at) witness(p, at, radius + 100, 'harm', 0.3);
-    return ok(n ? `${Math.round(n)} animals are struck down.` : 'No animals there.');
+    return ok(`${Math.round(n)} animals are struck down.`);
   }, {
     desc: 'Cull animals (a species everywhere, or everything around a place or a settlement)', category: 'Life',
     params: {
@@ -269,7 +270,7 @@ export function registerPeopleCommands(r: CommandRegistry): void {
       h.hunger = Math.min(h.hunger, 0.2);
       n += add;
     }
-    return ok(n ? `${Math.round(n)} young are born.` : 'No animals there.');
+    return n ? ok(`${Math.round(n)} young are born.`) : idle(sp >= 0 ? `There are no ${animalPlural(x.c.animals.list[sp].name)} there.` : 'There are no animals there.');
   }, { desc: 'Make animals multiply', category: 'Life', params: { species: { type: 'enum', values: animalIds }, pos: pos(), radius: { type: 'number', min: 1, max: 20000, desc: 'metres around the place (default 400; none with a species = everywhere)' }, factor: { type: 'number', min: 1, max: 20, default: 1.5 } } });
 
   // ── agents ──
@@ -309,6 +310,7 @@ export function registerPeopleCommands(r: CommandRegistry): void {
     const s = agentSlot(x, a.id as number);
     if (s < 0) return fail('That person is not alive.');
     const A = x.A;
+    if (!unwell(A, s)) return idle(`${agentName(x, s)} is well already.`);
     A.health[s] = 1;
     A.disease[s] = -1;
     A.flags[s] &= ~(AgentFlag.sick | AgentFlag.onFire);
@@ -329,12 +331,12 @@ export function registerPeopleCommands(r: CommandRegistry): void {
     const k = x.rt.byId.get(a.knowledge as string)!;
     if (a.force === true) {
       const f = forceTeach(x, [s], k);
-      if (f.already) return ok(`${agentName(x, s)} already knows ${kName(x, k)}.`);
+      if (f.already) return idle(`${agentName(x, s)} already knows ${kName(x, k)}.`);
       return ok(`${agentName(x, s)} is made to understand ${kName(x, k)}${f.groundwork ? ` (and the ${f.groundwork} thing${f.groundwork === 1 ? '' : 's'} it rests on)` : ''}${f.compelled ? ' — against their will: they fear you more for it' : ''}.`);
     }
     const res = godTeach(x, [s], k);
     if (res.taught) return ok(`${agentName(x, s)} now knows ${kName(x, k)}.`);
-    if (res.already) return ok(`${agentName(x, s)} already knows ${kName(x, k)}.`);
+    if (res.already) return idle(`${agentName(x, s)} already knows ${kName(x, k)}.`);
     const why = Object.keys(res.reasons)[0] ?? 'unwilling';
     return fail(`${refusalWords(x, agentName(x, s), s, k, why)}. (To insist: "make ${agentName(x, s)} learn ${kName(x, k)}".)`);
   }, { desc: 'Teach a person an idea (force: insist, teaching the groundwork too)', category: 'Ideas', params: { id: agentId, knowledge: { type: 'enum', values: recipesEnum, required: true }, force: { type: 'boolean', default: false } } });
@@ -426,11 +428,11 @@ export function registerPeopleCommands(r: CommandRegistry): void {
     const name = kName(x, k);
     if (a.force === true) {
       const f = forceTeach(x, slots, k);
-      if (!f.taught && f.already) return ok(`${label} already knows ${name}.`);
+      if (!f.taught && f.already) return idle(`${label} already knows ${name}.`);
       return ok(`${f.taught} of ${label} are made to understand ${name}${f.groundwork ? ` (with ${f.groundwork} lesson${f.groundwork === 1 ? '' : 's'} of groundwork)` : ''}${f.compelled ? `; ${f.compelled} against their will, and they fear you more for it` : ''}.`);
     }
     const res = godTeach(x, slots, k);
-    if (!res.taught && !res.refused) return ok(`${label} already knows ${name}.`);
+    if (!res.taught && !res.refused) return idle(`${label} already knows ${name}.`);
     if (!res.taught) {
       const why = Object.entries(res.reasons).sort((q, w) => w[1] - q[1])[0]?.[0] ?? 'unwilling';
       return { ok: false, msg: `${label} refused ${name}: ${refusalWords(x, slots.length === 1 ? label : `the people of ${label}`, slots[0], k, why, slots.length > 1)}. (To insist: "make ${label} learn ${name}".)` };
@@ -511,7 +513,7 @@ export function registerPeopleCommands(r: CommandRegistry): void {
       }
       const res = godTeach(x, few, k);
       if (!res.taught) {
-        if (res.already && !res.refused) return ok(`${st.name} knows ${kName(x, k)} already.`);
+        if (res.already && !res.refused) return idle(`${st.name} knows ${kName(x, k)} already.`);
         const why = Object.entries(res.reasons).sort((q, w) => w[1] - q[1])[0]?.[0] ?? 'unwilling';
         return { ok: false, msg: `${st.name} turned the idea of ${kName(x, k)} away: ${refusalWords(x, `the people of ${st.name}`, few[0] ?? -1, k, why, true)}. (To insist: "make ${st.name} learn ${kName(x, k)}".)` };
       }

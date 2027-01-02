@@ -531,7 +531,7 @@ function midBetween(p: Planet, a: Live, b: Live): V3 {
 
 /** lift the modifiers out of a clause; returns the core left and the modifiers */
 function lift(u: Universe, p: Planet | undefined, L: Lex, live: Live[], clause: string): { core: string; mods: Mods } {
-  let s = ` ${clause} `.replace(/\s+/g, ' ').trim();
+  let s = ` ${clause} `.replace(/\b(?:without|with no) (?:any |an )?end\b/g, 'forever').replace(/\s+/g, ' ').trim();
   const mods: Mods = { place: null, nums: [] };
   const focus = (): V3 | undefined => (u.focus && p && u.focus.planet === p.id ? [...u.focus.pos] as V3 : undefined);
   // everywhere / here
@@ -1158,6 +1158,22 @@ const AWAY = /\b(?:go(?:es)? away|be gone|begone|get lost|disappears?|vanish(?:e
 /** commands that bring about the thing they name */
 const BRINGS = new Set(['weather.paint', 'weather.global', 'life.spawn-animal', 'life.spawn-people', 'content.animal', 'terrain.dig-sea', 'terrain.river', 'water.add', 'water.rain', 'water.flood', 'disaster.spawn', 'fire.ignite', 'fire.firestorm',
   'settlement.introduce', 'settlement.start-war', 'life.curse', 'miracle.fire', 'miracle.fireball', 'miracle.lightning', 'miracle.storm', 'miracle.meteor', 'agent.kill', 'life.kill']);
+/** commands that hurt people, houses or land, whoever says them */
+const HURTS = new Set(['weather.paint', 'weather.global', 'water.add', 'water.flood', 'water.tsunami', 'water.sea-level', 'disaster.spawn', 'fire.ignite', 'fire.firestorm', 'terrain.crater', 'terrain.lower', 'terrain.dig-sea', 'terrain.paint-material', 'settlement.start-war', 'settlement.raze', 'settlement.destroy',
+  'life.curse', 'life.kill', 'life.extinct', 'life.cull', 'life.disease', 'agent.kill', 'agent.curse', 'miracle.fire', 'miracle.fireball', 'miracle.lightning', 'miracle.storm', 'miracle.meteor', 'hand.slap', 'hand.throw', 'water.rain', 'miracle.water', 'settlement.introduce', 'ice.melt']);
+/** "show no mercy", "without warning", "leave nothing standing": a no that asks for more, not less */
+const NO_MORE_THAN = /\b(?:(?:no|without(?: any)?|not a|have no|show no) (?:mercy|pity|warning|delay|doubt|end|survivors?|one left|limit|sign)|spare (?:no one|nobody|none|nothing|no)|leave (?:no one|nobody|none|nothing|no)|let (?:nothing|no one|nobody|none) (?:live|survive|escape|stand|remain|be left)|no longer|nothing but|not (?:only|just)|until (?:nothing|no one|nobody|none)|so (?:hard|hot|high|strong|big) (?:that )?(?:no one|nobody|nothing))\b/g;
+/** words that deny a harm, warn of it, hide from it, hold it back or quiet it */
+const DENIED = new RegExp([
+  /\b(?:not|no|never|without|nobody|no one|none|nothing|neither|nor|cannot|can't|won't|don't|dont|doesn't|shouldn't|mustn't|instead of|rather than|nowhere)\b/,
+  /\b(?:warn|caution|alert|tell|remind|foretell|explain|teach|prepare|ready|hide|shelter|protect|save|shield|guard|rescue|defend|spare|deliver|free|help|heal|comfort)\b/,
+  /\b(?:hold|keep|turn|push|drive|send|bring|pull|steer|lead|ward|fend|stave|move|take|call)\b.*\b(?:back|off|away|apart|aside|clear of|out of|from)\b/,
+  /\b(?:calm|quiet|quieten|still|soothe|settle|hush|cool|ease|tame|soften|weaken|shrink|lessen|dampen|douse|quench|put out|snuff|smother|stop|end|halt|cease|prevent|avoid|cancel|undo|forgive|dry up|drain|repair|mend|turn down|slow)\b/,
+  /\b(?:smaller|less|weaker|cooler|quieter|gentler|softer|milder|calmer|lower the (?:fire|flames|flood|water|lava|storm)|safe|safely|unharmed|unhurt)\b/,
+  /\b(?:with|of|in|into) (?:joy|love|hope|peace|happiness|laughter|gladness|light|faith|courage|kindness|gratitude|wonder|their hearts?|their souls?|their minds?|my love|song|music|flowers|gifts?|food|plenty)\b/,
+  /\b(?:joy|love|hope|faith|courage|hearts?|passion)\b.*\b(?:burn|blaze|flood|storm|fire|flame|thunder)/,
+].map((r) => r.source).join('|'));
+
 /** words that take a thing from them, and the commands that give it */
 const LOSE = /\b(?:forget|unlearn|lose|steal|rob|starve|deprive|take (?:away |back |all )*(?:their|the|his|her)\b|make .* (?:die|fail|wither|hungry|poor))\b/;
 const GIVES = new Set(['miracle.food', 'miracle.fire', 'miracle.water', 'miracle.wood', 'miracle.forest', 'miracle.teach', 'miracle.fertility', 'settlement.gift', 'settlement.teach', 'idea.teach', 'settlement.introduce', 'life.plant']);
@@ -1192,6 +1208,22 @@ function sensible(c: Clause, out: Command[]): Command[] {
   // (a thing said of them is not a thing asked: "the village is cold" never makes it colder)
   if (!out.every((q) => q.k === 'prophet.abandon') && /^(?:the |my |their |this |that |it |its |it's |he |she |they |we |i am |i'm )?(?:[a-z'-]+ )?(?:is|are|was|were|am|feels?|seems?|looks?)\b/.test(full) && !/\b(?:be|shall|let|must|should|will|over|ended|done|no longer (?:my|a|our))\b/.test(full) && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
     return refuse(askWith('What should be done?', town ? [`give ${town.name} food`, `cure ${town.name}`, `make it rain on ${town.name}`] : []));
+  }
+  // ("show no mercy" beside a deed is how it is done, and no idea to teach them)
+  if (/^(?:and )?(?:show|have|give)(?: them)? no (?:mercy|pity)$/.test(full) && cx.multi) { out.length = 0; return out; }
+  if (out.some((q) => /^(?:something|anything|stuff|things?)\b/.test(String(q.substance ?? q.item ?? q.name ?? '')))) return refuse(askWith('Give them what?', town ? [`give ${town.name} bread`, `a spring at ${town.name}`] : []));
+  if (/^(?:tell|inform) .*\b(?:is|are|will|comes?|coming|near)\b/.test(full) && out.some((q) => /teach/.test(q.k))) return refuse(askWith('They hear words only from a prophet, or from a sign in the sky.', ['send a comet as a sign']));
+  if (out.some((q) => q.k === 'terrain.paint-material' && q.material === 'ice' && Number(q.depth) < 0 && Number(q.radius) > 5000) && !/\b(?:all|every|whole|world|caps?|everywhere)\b/.test(cx.raw.toLowerCase())) {
+    if (c.mods.place?.pos) { for (let i = out.length - 1; i >= 0; i--) { if (out[i].k === 'water.sea-level' || i > 0) out.splice(i, 1); else out[i].radius = 600; } return out; }
+    return refuse(askWith('Which ice? All of it together would raise the sea.', [...(town ? [`melt the ice near ${town.name}`] : []), 'melt all the ice']));
+  }
+  if (out.some((q) => q.k === 'water.sea-level') && /\b(?:storm|wind|thunder|mist|fog|island|land|beast|monster|whale|serpent|fish)\b/.test(full)) return refuse(askWith('Should the sea itself rise or fall?', ['raise the sea', ...(town ? [`send a storm to ${town.name}`] : [])]));
+  // (stage 1, second round: a harm only when the words ask for one. Denied, warned of, hidden from, held back, quieted, or a
+  // figure of speech: it asks, and nobody is hurt by a misheard word)
+  const harm = out.find((q) => HURTS.has(q.k) && !/^(?:clear|rainbow|calm|heal)$/.test(String(q.kind ?? '')));
+  if (harm && !powersByPhrase(cx.u.content).has(phraseKey(full))) {
+    if (DENIED.test(full.replace(NO_MORE_THAN, ' '))) return refuse(askWith('I am not sure you want that to happen. Say plainly what should.', !town ? [] : /fire/.test(harm.k) ? [`put out the fires in ${town.name}`] : /weather|storm|lightning|rain/.test(harm.k) ? [`clear the sky over ${town.name}`] : ['stop a disaster', `heal ${town.name}`]));
+    if ((harm.k === 'life.curse' || harm.k === 'life.kill') && /\b(?:thie(?:f|ves)|liars?|murderers?|killers?|criminals?|cowards?|traitors?|sinners?|unbelievers?|raiders?|robbers?|guilty|wicked|lazy|greedy|cruel|faithless)\b/.test(full)) return refuse(askWith('I cannot tell them from the others. Name one person, or the whole town.', town ? [`curse ${town.name}`] : []));
   }
   const brought = out.find((q) => BRINGS.has(q.k) && q.kind !== 'clear');
   if (!brought) return out;

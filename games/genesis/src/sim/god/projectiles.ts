@@ -32,6 +32,8 @@ import { beginAct, currentAct, endAct, noteDeath } from './regard.ts';
 import { harmScale, popWrath, pushWrath, wrathLaw } from './wrath.ts';
 import { godAct } from './belief.ts';
 import { giveTo } from './gifts.ts';
+import { freeBlow } from './mercy.ts';
+import { rested, touch } from './hand.ts';
 import { nearestSettlement, norm, r3 } from './util.ts';
 import { agentName } from '../people/util.ts';
 
@@ -131,7 +133,17 @@ function lost(u: Universe, p: Planet, pr: ProjectileState): void {
     if (s >= 0) {
       what = agentName(x, s);
       // (nature's throw, god −1 — a storm's funnel: LIVING integration 2026-10-21 — is no act of the god's)
-      die(x, s, pr.god >= 0 ? DEATH.god : DEATH.disaster);
+      // (a town that has borne its share loses nobody to the sky either: they come down where they were lifted)
+      if (pr.god === 0 && !pr.src && freeBlow(u, p, x.A.settlement[s], null)) {
+        x.A.place(s, pr.from[0], pr.from[1], pr.from[2], u.tick);
+        x.A.cell[s] = p.cellAt(pr.from);
+        x.ps.buckets.move(s, x.A.cell[s]);
+        interrupt(x, s);
+        u.chronicleAdd(p, 'god', `${what} was hurled into the sky by the god, and came down alive.`, 1);
+        return;
+      }
+      if (pr.god === 0 && !pr.src) { const a = beginAct(u, { key: `pr${pr.id}`, god: 0, natural: false, what: 'thrown' }); try { die(x, s, DEATH.god); } finally { endAct(u, a); } }
+      else die(x, s, pr.god >= 0 ? DEATH.god : DEATH.disaster);
       u.chronicleAdd(p, pr.god >= 0 ? 'god' : 'disaster', pr.god >= 0 ? `${what} was hurled into the sky by the god and never came down.` : `${what} was swept into the sky by the storm and never came down.`, 2);
     }
   } else if (pl.kind === 'building' && p.people) {
@@ -150,13 +162,17 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
   const hit = wet ? speed * Math.max(0.25, 1 - Math.min(0.75, p.f.water[c] / 4)) : speed;
   const pl = pr.payload;
   let what = pl.kind as string;
+  // (what the god's own Hand hurls is free: a town that has borne its share takes no more harm from it, god/mercy.ts)
+  const own = pr.god === 0 && !pr.src, x0 = pl.kind === 'agent' ? p.people?.agents : undefined, slot = x0 ? x0.slotOf((pl as { id: number }).id) : -1;
+  const spared = own && hit > 7 ? freeBlow(u, p, slot >= 0 ? x0!.settlement[slot] : -1, pos, 60) !== null : false;
+  const K = spared ? 0 : 1;
   let note = '';
   if (wet && speed > 4) {
     waterImpulse(p, pos, Math.max(p.edgeM * 0.5, 4 + speed * 0.3), Math.min(3, speed * 0.02), null, -1);
     u.emit({ t: 'splash', planet: p.id, pos: [...pos], a: speed, data: { payload: pl.kind } });
   }
   switch (pl.kind) {
-    case 'agent': note = landAgent(u, p, pr, pl.id, hit); break;
+    case 'agent': note = landAgent(u, p, pr, pl.id, spared ? Math.min(hit, 7) : hit); break;
     case 'animal': {
       if (!p.people) break;
       const x = makeCtx(u, p);
@@ -184,7 +200,7 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
       } else {
         if (p.people) { const x = makeCtx(u, p); const wood = x.c.items.idx('wood'); if (wood >= 0) dropItem(x, wood, 6, [pos[0], pos[1], pos[2]], c, false); }
         wreckBuildings(u, p, pos, 12, Math.min(1.5, hit / 40), 'tree');
-        hurtPeople(u, p, pos, 10, Math.min(1.2, hit / 35), DEATH.god, { fear: 0.3 });
+        hurtPeople(u, p, pos, 10, K * Math.min(1.2, hit / 35), DEATH.god, { fear: 0.3 });
         note = 'smashes';
       }
       break;
@@ -194,7 +210,7 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
       // (LIVING §3.7: the crater of a thing the god hurled reaches R(w) of its size — the blast inside scales again)
       const radius = Math.max(4, Math.min(120, Math.cbrt(energy) * 0.05) * harmScale().R);
       if (hit > 12) brush(u, p, 'crater', pos, radius, Math.min(2, 0.4 + hit / 80));
-      hurtPeople(u, p, pos, radius * 2, Math.min(2, hit / 30), DEATH.god, { fear: 0.4 });
+      hurtPeople(u, p, pos, radius * 2, K * Math.min(2, hit / 30), DEATH.god, { fear: 0.4 });
       wreckBuildings(u, p, pos, radius * 2, Math.min(2, hit / 25), 'rock');
       note = hit > 12 ? 'craters the ground' : 'thuds down';
       break;
@@ -210,7 +226,7 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
         what = r.accepted ? 'gift' : 'refused';
       } else {
         dropItem(x, pl.item, pl.qty, [pos[0], pos[1], pos[2]], c, pl.artifact);
-        if (hit > 25) hurtPeople(u, p, pos, 6, Math.min(1, hit / 60), DEATH.god);
+        if (hit > 25) hurtPeople(u, p, pos, 6, K * Math.min(1, hit / 60), DEATH.god);
         note = 'lies where it fell';
       }
       break;
@@ -230,7 +246,7 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
       if (hit >= 6 || wet) {
         ruin(x, x.ps.settlement(b.settlement), b, 'thrown');
         wreckBuildings(u, p, pos, 15, Math.min(2, hit / 20), 'thrown');
-        hurtPeople(u, p, pos, 15, Math.min(1.5, hit / 25), DEATH.god, { fear: 0.4 });
+        hurtPeople(u, p, pos, 15, K * Math.min(1.5, hit / 25), DEATH.god, { fear: 0.4 });
         note = 'breaks apart';
       } else note = 'stands where it was set down';
       break;
@@ -238,8 +254,11 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
   }
   // fear near, wonder far
   if (pr.god >= 0) {
-    if (hit > 8) godAct(u, p, pos, 80, { harm: Math.min(1, hit / 40) }, pr.god);
-    godAct(u, p, pos, 500, { wonder: 0.25 }, pr.god);
+    // (once an hour on a world: letting go of things costs nothing, so it is no wonder every minute)
+    const again = own && rested(u, 0, `l${p.id}`) > 0;
+    if (hit > 8 && !again && !spared) godAct(u, p, pos, 80, { harm: Math.min(1, hit / 40) }, pr.god);
+    if (!again) godAct(u, p, pos, 500, { wonder: 0.25 }, pr.god);
+    if (own && !again) touch(u, 0, `l${p.id}`);
   }
   u.emit({ t: 'landed', planet: p.id, pos: [...pos], a: r3(hit), text: note, data: { id: pr.id, payload: what, speed: r3(hit) } });
 }
@@ -261,7 +280,8 @@ function landAgent(u: Universe, p: Planet, pr: ProjectileState, id: number, hit:
   // (LIVING §3.7: thrown by a disaster the god sent, the fall hurts as its wrath allows)
   const harm = (hit <= 7 ? 0 : (hit - 7) / 14) * harmScale().L;
   if (harm > 0) A.health[s] -= harm;
-  if (A.health[s] <= 0) { noteDeath(p, A.settlement[s]); die(x, s, pr.god >= 0 ? DEATH.god : DEATH.disaster); return 'dies in the fall'; }
+  const home = A.settlement[s];
+  if (A.health[s] <= 0 && die(x, s, pr.god >= 0 ? DEATH.god : DEATH.disaster)) { noteDeath(p, home); return 'dies in the fall'; }
   interrupt(x, s);
   return harm > 0.3 ? 'is badly hurt' : harm > 0 ? 'picks themself up' : 'lands unhurt';
 }

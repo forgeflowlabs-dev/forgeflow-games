@@ -23,7 +23,8 @@ import { plural } from '../life/ecology.ts';
 import { paintWeather } from '../fields/weather.ts';
 import { inventItem, inventRecipe, inventWeather, itemFrom, slug, titleCase, weatherLike } from './runtime.ts';
 import { animalWord, nearestReal, noSuchAnimal } from '../life/fauna.ts';
-import { fail, herePos, norm, ok } from './util.ts';
+import { storeAdd } from '../people/store.ts';
+import { actor, fail, herePos, idle, nearestSettlement, norm, ok } from './util.ts';
 
 /** what a new item is made from, by its tags (inputs every early people can gather) */
 function inputsFor(tags: string[]): { item: string; qty: number }[] {
@@ -113,13 +114,17 @@ export function dropHerd(u: Universe, p: Planet, sp: number, pos: V3, count: num
 const iPos: ParamSchema = { type: 'pos', desc: 'where (unit vector or lat/lon)' };
 
 export function registerInventionCommands(r: CommandRegistry): void {
-  r.register('content.item', ({ u }, a) => {
+  r.register('content.item', ({ u, p, cmd }, a) => {
     const name = String(a.name).trim().slice(0, 40);
     if (!name) return fail('Name the thing.');
     const tags = Array.isArray(a.tags) ? (a.tags as unknown[]).map(String) : ['material'];
     const had = u.content.items.has(slug(name)) || u.content.items.has(name);
     const m = makeItem(u, name, tags);
-    return ok(had ? `${titleCase(name)} already exists.` : `${titleCase(name)} now exists (${tags.join(', ')}), and so does the craft of making it.`, [{ kind: 'item', id: u.content.items.idx(m.item) }]);
+    if (had) return { ...idle(`${titleCase(name)} already exists.`), created: [{ kind: 'item', id: u.content.items.idx(m.item) }] };
+    // (the nearest people make the first of it: it lies in their store)
+    const st = actor(cmd) === 0 && p?.people ? nearestSettlement(p, herePos(u, p), Infinity, (s) => !s.band) : null;
+    if (st) storeAdd(makeCtx(u, p), st, u.content.items.idx(m.item), 6);
+    return ok(`${titleCase(name)} now exists (${tags.join(', ')}), and so does the craft of making it.${st ? ` The first of it lies in the store of ${st.name}.` : ''}`, [{ kind: 'item', id: u.content.items.idx(m.item) }, ...(st ? [{ kind: 'settlement' as const, id: st.id, planet: p.id }] : [])]);
   }, { desc: 'Invent a new thing', category: 'Ideas', params: { name: { type: 'string', required: true }, tags: { type: 'any', desc: 'food, drink, material, tool, weapon, drug, cloth, luxury, fuel ...' } } });
   r.register('content.idea', ({ u }, a) => {
     const name = String(a.name).trim().slice(0, 40);

@@ -55,6 +55,8 @@ export interface CommandResult {
   ok: boolean;
   /** human-readable outcome, shown as a toast ("Rain begins over the Aru coast.") */
   msg?: string;
+  /** it was carried out and changed nothing (nobody sick, no fire): it costs nothing, and no one thinks more or less of the god */
+  idle?: true;
   /** for freeform: the commands it resolved to (shown in the "do this" preview) */
   resolved?: Command[];
   /** ids created (disasters, entities, worlds) so the UI can select / follow them */

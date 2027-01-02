@@ -26,7 +26,7 @@ import { insertSorted } from '../people/lifecycle.ts';
 import { animalDef, animalIdx, spawnHerd, herdPos } from '../life/herds.ts';
 import { settlementArg } from './acts.ts';
 import { godAct } from './belief.ts';
-import { actor, cross, dot, fail, herePos, nearestSettlement, norm, ok, placeName, r3 } from './util.ts';
+import { actor, cross, dot, fail, herePos, idle, nearestSettlement, norm, ok, placeName, r3 } from './util.ts';
 
 const aPos: ParamSchema = { type: 'pos', desc: 'where (unit vector or lat/lon)' };
 
@@ -141,7 +141,7 @@ export function registerCivicCommands(r: CommandRegistry): void {
     const c1 = dryCell(p, p.cellAt(want));
     if (c1 < 0) return fail(`There is no dry land near ${placeName(p, want)} for ${st.name}.`);
     const dist = distM(p, st.pos, cellPos(p, c1));
-    if (dist < 30) return ok(`${st.name} already stands there.`);
+    if (dist < 30) return idle(`${st.name} already stands there.`);
     const g = actor(cmd);
     if (a.mode === 'migrate') {
       const name = st.name;
@@ -354,16 +354,18 @@ export function registerCivicCommands(r: CommandRegistry): void {
       h.sick = -1;
       herds++;
     }
+    let house = false;
     for (const s2 of x.ps.settlements) {
       if (st && s2.id !== st.id) continue;
       if (!st && pos && distM(p, s2.pos, pos) > R + s2.territory) continue;
       const co = s2.cohort;
-      if (co.sick && (d < 0 || co.sick.d === d)) co.sick = undefined;
+      if (co.sick && (d < 0 || co.sick.d === d)) { co.sick = undefined; house = true; }
       if (s2.recent.epidemic !== undefined && (d < 0 || s2.recent.epidemic - 1 === d)) { delete s2.recent.epidemic; delete s2.recent.epidemicSince; delete s2.recent.epidemicDead; }
     }
-    if (pos || st) godAct(u, p, st ? st.pos : pos, R === Infinity ? 2000 : R + 200, { help: 0.6 }, actor(cmd), 'heal');
     const what = d >= 0 ? x.c.diseases.list[d].name.toLowerCase() : 'sickness';
-    return ok(n || herds ? `The ${what} lifts${st ? ` from ${st.name}` : a.everywhere === true ? ` everywhere on ${p.name}` : ` ${placeName(p, pos!)}`}: ${n} ${n === 1 ? 'person' : 'people'}${herds ? ` and ${herds} herd${herds === 1 ? '' : 's'}` : ''} made well.` : `No one there is sick with ${what}.`);
+    if (!n && !herds && !house) return idle(d >= 0 ? `Nobody here has the ${what}.` : 'There is nobody sick here.');
+    if (pos || st) godAct(u, p, st ? st.pos : pos, R === Infinity ? 2000 : R + 200, { help: 0.6 }, actor(cmd), 'heal');
+    return ok(`The ${what} lifts${st ? ` from ${st.name}` : a.everywhere === true ? ` everywhere on ${p.name}` : ` ${placeName(p, pos!)}`}: ${n} ${n === 1 ? 'person' : 'people'}${herds ? ` and ${herds} herd${herds === 1 ? '' : 's'}` : ''} made well.`);
   }, {
     desc: 'Cure a sickness (one disease, or every one) in a place, a settlement, or everywhere', category: 'Life',
     params: { disease: { type: 'enum', values: (u) => u.content.diseases.ids() }, settlement: { type: 'any' }, pos: aPos, radius: { type: 'number', min: 1, max: 20000, default: 600 }, everywhere: { type: 'boolean', default: false } },

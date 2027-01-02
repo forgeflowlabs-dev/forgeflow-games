@@ -25,7 +25,8 @@ import { distM } from '../people/world.ts';
 import { herdPos, reindexHerds, animalDef } from '../life/herds.ts';
 import { launch } from './projectiles.ts';
 import { godAct } from './belief.ts';
-import { regardOf } from './regard.ts';
+import { regardOf, relOf } from './regard.ts';
+import { freeBlow } from './mercy.ts';
 import { actor, cellPos3, fail, frame, herePos, norm, ok, r3, tangent } from './util.ts';
 
 /** the hand of a god on a planet (made on first use) */
@@ -163,10 +164,13 @@ function grab(u: Universe, p: Planet, h: HandState, a: Args): { ok: boolean; msg
       if (x.A.inside[s] >= 0) leaveShelter(x, s);
       h.held = { kind: 'agent', id: t.id };
       x.A.remember(s, MEMK.fear, u.tick, 0);
-      x.A.fear[s * 4] = Math.min(1, x.A.fear[s * 4] + 0.15);
       x.A.flags[s] |= AgentFlag.sees_god;
       carry(u, p, h);
-      godAct(u, p, h.pos, 150, { wonder: 0.25 }, h.god);
+      if (!rested(u, h.god, `g${p.id}:${t.id}`)) {
+        touch(u, h.god, `g${p.id}:${t.id}`);
+        x.A.fear[s * 4] = Math.min(1, x.A.fear[s * 4] + 0.15);
+        seenHand(u, p, h.god, x.A.settlement[s], h.pos, { wonder: 0.25 });
+      }
       return { ok: true, msg: `You lift ${agentName(x, s)} into the air.` };
     }
     case 'animal': {
@@ -206,7 +210,7 @@ function grab(u: Universe, p: Planet, h: HandState, a: Args): { ok: boolean; msg
       for (let s = 0; s < x.A.hi; s++) if (x.A.alive[s] && x.A.home[s] === b.id) x.A.home[s] = -1;
       removeBuilding(x, b);
       h.held = { kind: 'building', b: { ...b, pos: [...b.pos] as V3, books: b.books.slice() } };
-      godAct(u, p, b.pos, 200, { harm: 0.3, wonder: 0.3 }, h.god);
+      seenHand(u, p, h.god, b.settlement, b.pos, { harm: 0.3, wonder: 0.3 }, 200);
       return { ok: true, msg: `You lift the ${def?.name.toLowerCase() ?? 'building'} off its foundations.` };
     }
   }
@@ -247,7 +251,31 @@ function throwVel(u: Universe, p: Planet, h: HandState, a: Args): V3 {
   return [dir[0] * v * Math.cos(ang) + up[0] * v * Math.sin(ang), dir[1] * v * Math.cos(ang) + up[1] * v * Math.sin(ang), dir[2] * v * Math.cos(ang) + up[2] * v * Math.sin(ang)];
 }
 
-function slapOrStroke(u: Universe, p: Planet, h: HandState, a: Args, slap: boolean): { ok: boolean; msg: string } {
+/**
+ * The Hand is free, so what it does counts once in a while only (review 2027-01-02: four strokes on each of thirty people
+ * in one tick won a town; bound worlds, the player's Hand): a person is touched once an hour, and the town that looks on
+ * is moved by it once an hour, however many are touched.
+ */
+const HAND_REST = 60;
+export function rested(u: Universe, god: number, key: string): number {
+  if (!u.god.bound || god !== 0) return 0;
+  const t = u.god.rel?.touched?.[key];
+  return t === undefined ? 0 : Math.max(0, t + HAND_REST - u.tick);
+}
+export function touch(u: Universe, god: number, key: string): void {
+  if (!u.god.bound || god !== 0) return;
+  const T = (relOf(u).touched ??= {});
+  for (const k of Object.keys(T)) if (T[k] + HAND_REST <= u.tick) delete T[k];
+  T[key] = u.tick;
+}
+function seenHand(u: Universe, p: Planet, god: number, sid: number, at: ArrayLike<number>, o: { help?: number; harm?: number; wonder?: number }, radius = 120): void {
+  const key = `s${p.id}:${sid}`;
+  if (rested(u, god, key) > 0) return;
+  touch(u, god, key);
+  godAct(u, p, at, radius, o, god);
+}
+
+function slapOrStroke(u: Universe, p: Planet, h: HandState, a: Args, slap: boolean): { ok: boolean; msg: string; idle?: true } {
   const at = (a.pos as V3 | null) ?? h.pos;
   h.pose = slap ? 'slap' : 'stroke';
   h.poseUntil = u.tick + 3;
@@ -259,12 +287,16 @@ function slapOrStroke(u: Universe, p: Planet, h: HandState, a: Args, slap: boole
     if (s < 0) return { ok: false, msg: 'That person is not alive.' };
     x.A.posAt(s, u.tick, _pt);
     const name = agentName(x, s);
+    if (rested(u, h.god, `${p.id}:${t.id}`) > 0) return { ok: true, idle: true, msg: slap ? `${name} still feels your hand. Another blow so soon adds nothing.` : `${name} still feels your hand. Touch them again in an hour.` };
+    const town = slap && h.god === 0 ? freeBlow(u, p, x.A.settlement[s], null) : null;
+    if (town) return { ok: true, idle: true, msg: `Your hand stops short of ${name}. ${town} has borne enough for now.` };
+    touch(u, h.god, `${p.id}:${t.id}`);
     if (slap) {
       x.A.health[s] -= 0.3;
       x.A.fear[s * 4] = Math.min(1, x.A.fear[s * 4] + 0.3);
       x.A.remember(s, MEMK.injured, u.tick, 0);
-      godAct(u, p, _pt, 120, { harm: 0.35 }, h.god);
-      if (x.A.health[s] <= 0) { die(x, s, DEATH.god); return { ok: true, msg: `You strike ${name} down.` }; }
+      seenHand(u, p, h.god, x.A.settlement[s], _pt, { harm: 0.35 });
+      if (x.A.health[s] <= 0 && die(x, s, DEATH.god)) return { ok: true, msg: `You strike ${name} down.` };
       if (!(x.A.flags[s] & AgentFlag.possessed)) interrupt(x, s);
       return { ok: true, msg: `You rebuke ${name}. They will remember it.` };
     }
@@ -273,16 +305,18 @@ function slapOrStroke(u: Universe, p: Planet, h: HandState, a: Args, slap: boole
     x.A.fear[s * 4] = Math.max(0, x.A.fear[s * 4] - 0.1);
     x.A.mood[s] = Math.min(1, x.A.mood[s] + 0.3);
     x.A.remember(s, MEMK.miracle, u.tick, 0);
-    godAct(u, p, _pt, 120, { help: 0.25 }, h.god);
+    seenHand(u, p, h.god, x.A.settlement[s], _pt, { help: 0.25 });
     return { ok: true, msg: `You soothe ${name}; their fear eases and their bruises close.` };
   }
   if (t.kind === 'building' && p.people) {
     const b = p.people.building(t.id);
     if (!b) return { ok: false, msg: 'That building is gone.' };
     if (slap) {
+      if (rested(u, h.god, `b${p.id}:${b.id}`) > 0) return { ok: true, idle: true, msg: 'These walls still shake from the last blow.' };
+      touch(u, h.god, `b${p.id}:${b.id}`);
       b.damage = Math.min(1, b.damage + 0.35);
       p.people.version++;
-      godAct(u, p, b.pos, 150, { harm: 0.3 }, h.god);
+      seenHand(u, p, h.god, b.settlement, b.pos, { harm: 0.3 }, 150);
       return { ok: true, msg: `The walls crack under your Touch.` };
     }
     b.damage = Math.max(0, b.damage - 0.2);
@@ -367,13 +401,13 @@ export function registerHandCommands(r: CommandRegistry): void {
     const h = handOf(u, actor(cmd), p);
     if (a.pos) h.pos = norm(a.pos);
     const res = slapOrStroke(u, p, h, a, true);
-    return res.ok ? ok(res.msg) : fail(res.msg);
+    return res.ok ? { ok: true, msg: res.msg, ...(res.idle ? { idle: true as const } : {}) } : fail(res.msg);
   }, { desc: 'Rebuke (hurts a person, cracks a wall)', category: 'Hand', params: { pos: pos(), target: anyT, kind: { type: 'enum', values: KINDS }, id: { type: 'int', min: 0 }, radius: { type: 'number', min: 1, max: 1000, default: 40 } } });
   r.register('hand.stroke', ({ u, p, cmd }, a) => {
     const h = handOf(u, actor(cmd), p);
     if (a.pos) h.pos = norm(a.pos);
     const res = slapOrStroke(u, p, h, a, false);
-    return res.ok ? ok(res.msg) : fail(res.msg);
+    return res.ok ? { ok: true, msg: res.msg, ...(res.idle ? { idle: true as const } : {}) } : fail(res.msg);
   }, { desc: 'Soothe (comforts, heals a little)', category: 'Hand', params: { pos: pos(), target: anyT, kind: { type: 'enum', values: KINDS }, id: { type: 'int', min: 0 }, radius: { type: 'number', min: 1, max: 1000, default: 40 } } });
   r.register('hand.pose', ({ u, p, cmd }, a) => {
     const h = handOf(u, actor(cmd), p);

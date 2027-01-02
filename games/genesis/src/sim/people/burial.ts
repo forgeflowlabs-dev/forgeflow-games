@@ -199,12 +199,26 @@ function graveKind(st: Settlement): number {
   return st.era >= 5 ? 3 : st.era >= 3 ? 2 : heap ? 1 : 0;
 }
 
-/** the town's burying ground; chosen at the first burial, and anew when houses have come over it */
+/** is cell c wet, or so low beside water that the next rains may drown it */
+function lowGround(x: PCtx, c: number): boolean {
+  const f = x.p.f, g = x.p.grid;
+  if (f.water[c] > 0.03 || x.p.s.ocean[c]) return true;
+  for (let e = g.nbrStart[c]; e < g.nbrStart[c + 1]; e++) {
+    const o = g.nbr[e];
+    if ((f.water[o] > 0.03 || x.p.s.ocean[o]) && f.surface[o] + f.water[o] > f.surface[c] - 1.5) return true;
+  }
+  return false;
+}
+
+/** the town's burying ground; chosen at the first burial, and anew when houses or the water have come over it */
 export function groundOf(x: PCtx, st: Settlement): Ground {
   const bs = x.ps.of(st.id), R = x.p.st.radius;
   const over = (p: ArrayLike<number>, m: number): boolean => bs.some((b) => distM(x.p, b.pos, p) < x.c.buildings.list[b.type].footprint + m);
-  if (st.ground && !over(offsetPoint(st.ground.at, Math.floor((st.ground.n % TOWN_GRAVES) / PER_ROW) * ROW_M, Math.PI / 2 - st.ground.dir, R, _q), 3)) return st.ground;
   const f = x.p.f;
+  if (st.ground) {
+    const q = offsetPoint(st.ground.at, Math.floor((st.ground.n % TOWN_GRAVES) / PER_ROW) * ROW_M, Math.PI / 2 - st.ground.dir, R, _q);
+    if (!over(q, 3) && f.water[x.p.cellAt(q)] <= 0.05) return st.ground;
+  }
   let best: Ground | null = null, bv = Infinity;
   for (let a = 0; a < 20; a++) {
     const dir = (a / 20) * Math.PI * 2;
@@ -214,7 +228,7 @@ export function groundOf(x: PCtx, st: Settlement): Ground {
       const d = distM(x.p, st.pos, b.pos);
       if (d > edge && Math.cos(bearing(st.pos, b.pos) - dir) > 0.9) edge = d;
     }
-    for (const more of [24, 34, 48]) {
+    for (const more of [24, 34, 48, 70, 95]) {
       const r = edge + more;
       let v = r * 0.5 + 8 * hashFloat(st.id, a, 0x96e);
       const at = offsetPoint(st.pos, r, Math.PI / 2 - dir, R, [0, 0, 0]);
@@ -222,7 +236,8 @@ export function groundOf(x: PCtx, st: Settlement): Ground {
       for (const u of [-8, 0, 8]) for (const w of [-2, 10, 22]) {
         const q = offsetPoint(at, Math.hypot(u, w), Math.PI / 2 - (dir + Math.atan2(u, w)), R, _q);
         const c = x.p.cellAt(q);
-        if (f.water[c] > 0.1 || x.p.s.ocean[c]) v += 60;
+        if (f.water[c] > 0.03 || x.p.s.ocean[c]) v += 60;
+        else if (lowGround(x, c)) v += 14;
         v += Math.abs(f.surface[c] - h0) * 1.5 + f.tree[c] * 6 + Math.min(1, f.road[c]) * 12;
         if (st.fields.includes(c)) v += 25;
         if (over(q, 4)) v += 20;
@@ -239,7 +254,7 @@ export function groundOf(x: PCtx, st: Settlement): Ground {
 export function graveside(x: PCtx, st: Settlement): { pos: [number, number, number]; cell: number; dir: number } | null {
   const mine = (x.ps.graves ?? []).filter((g) => g.st === st.id);
   const g = mine[mine.length - 1];
-  return g && x.tick - g.t < 2 * x.day ? { pos: [g.pos[0], g.pos[1], g.pos[2]], cell: x.p.cellAt(g.pos), dir: g.dir } : null;
+  return g && x.tick - g.t < 2 * x.day && x.p.f.water[x.p.cellAt(g.pos)] <= 0.05 ? { pos: [g.pos[0], g.pos[1], g.pos[2]], cell: x.p.cellAt(g.pos), dir: g.dir } : null;
 }
 
 /** where kin of the dead mourn now: by the body while it lies, at the grave on the first day; null: at home */

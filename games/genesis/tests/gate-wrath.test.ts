@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { town, must } from './helpers/god.ts';
 import { Sim } from '../src/sim/sim.ts';
+import { startStanding } from '../src/sim/god/reach.ts';
 
 type Any = any;
 const SEEDS = [20261008, 1, 2, 3, 4];
@@ -19,7 +20,9 @@ function world(seed: number): { sim: Any; sid: number; pos: number[] } {
 }
 function toll(seed: number, cmd: (pos: number[], sid: number) => Any, ticks = 1440): { n: number; dead: number; ruined: number } {
   const { sim, sid, pos } = world(seed);
-  sim.applyNow({ k: 'meta.reach', bound: true, open: true });
+  must(sim, { k: 'meta.reach', bound: true });
+  startStanding(sim.u, 7, 0);
+  sim.u.planets[0].people.worship[0] = 1e6;
   const A = sim.u.planets[0].people.agents;
   const ids = (sim.u.planets[0].people.members.get(sid) ?? []).map((s: number) => A.id[s]);
   const r = sim.applyNow(cmd(pos, sid));

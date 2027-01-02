@@ -34,7 +34,7 @@ import { giveTo } from './gifts.ts';
 import { hurtPeople } from './harm.ts';
 import { harmScale } from './wrath.ts';
 import { spawnDisaster, effR, scaleDisaster } from './disasters.ts';
-import { actor, cellPos3, clamp, fail, herePos, nearestSettlement, norm, ok, placeName } from './util.ts';
+import { actor, cellPos3, clamp, fail, herePos, idle, unwell, nearestSettlement, norm, ok, placeName } from './util.ts';
 
 export const MIRACLES = ['water', 'food', 'heal', 'forest', 'storm', 'fire', 'fireball', 'shield', 'lightning', 'wood', 'fertility', 'calm', 'teach', 'meteor'] as const;
 export type MiracleKind = (typeof MIRACLES)[number];
@@ -104,7 +104,7 @@ export function castMiracle(u: Universe, p: Planet, kind: string, pos: V3, o: Ca
       break;
     }
     case 'heal': {
-      let healed = 0;
+      let healed = 0, mended = 0;
       if (x) {
         const A = x.A;
         const pt = [0, 0, 0];
@@ -112,6 +112,7 @@ export function castMiracle(u: Universe, p: Planet, kind: string, pos: V3, o: Ca
           if (!A.alive[s]) continue;
           A.posAt(s, u.tick, pt);
           if (distM(p, pt, pos) > R) continue;
+          if (unwell(A, s)) mended++;
           if (A.health[s] < 1 || A.disease[s] >= 0) healed++;
           A.health[s] = Math.min(1, A.health[s] + 0.6 * pw);
           if (pw >= 0.5) { A.disease[s] = -1; A.flags[s] &= ~(AgentFlag.sick | AgentFlag.onFire); }
@@ -119,11 +120,12 @@ export function castMiracle(u: Universe, p: Planet, kind: string, pos: V3, o: Ca
           A.remember(s, MEMK.healed, u.tick, 0);
         }
         for (const s2 of near(R)) {
-          if (s2.cohort.sick && pw >= 0.5) s2.cohort.sick = null;
+          if (s2.cohort.sick && pw >= 0.5) { s2.cohort.sick = null; mended++; }
           accident(x, s2, 'miracle', s2.cell);
           accident(x, s2, 'miracle-heal', s2.cell);
         }
       }
+      if (!mended) return idle('Everyone here is well already.');
       godAct(u, p, pos, R + 200, { help: 0.6 * pw }, g, 'heal');
       msg = healed ? `${healed} ${healed === 1 ? 'person is' : 'people are'} made whole ${where}.` : `A healing light passes ${where}.`;
       break;
@@ -280,10 +282,11 @@ export function castMiracle(u: Universe, p: Planet, kind: string, pos: V3, o: Ca
       let kid = o.knowledge ? x.rt.byId.get(o.knowledge) : undefined;
       if (o.knowledge && kid === undefined) return fail(`There is no idea called '${o.knowledge}'.`);
       if (kid === undefined) kid = nextIdea(u, p, st.id);
-      if (kid === undefined) return ok(`${st.name} already knows all it can grasp.`);
+      if (kid === undefined) return idle(`${st.name} already knows all it can grasp.`);
       const members = (x.ps.members.get(st.id) ?? []).filter((m) => !(x.A.flags[m] & AgentFlag.child));
       const n = Math.max(1, Math.ceil(members.length * clamp(0.3 * pw, 0.1, 1)));
       const res = godTeach(x, members.slice(0, n), kid);
+      if (!res.taught && !res.refused) return idle(`${st.name} already knows ${kName(x, kid)}.`);
       godAct(u, p, st.pos, st.territory + 200, { wonder: 0.3 * pw, help: 0.2 * pw }, g, 'teach');
       if (!res.taught && res.refused) {
         const why = Object.entries(res.reasons).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unwilling';

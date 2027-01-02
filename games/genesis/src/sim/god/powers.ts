@@ -90,6 +90,8 @@ export function gatePower(c: Content, cmd: Command): PowerDef | undefined {
   }
   if (cmd.k === 'water.sea-level') return get(Number(cmd.delta) < 0 ? 'lower-seas' : 'raise-seas');
   // the gesture cast: the miracle it draws
+  // things made in the Hand cost what the same things cost as a gift
+  if (cmd.k === 'hand.grab' && typeof cmd.item === 'string') return get('gift');
   if (cmd.k === 'miracle.cast' && typeof cmd.kind === 'string') { const own = c.powers.list.find((q) => q.command === `miracle.${cmd.kind}`); if (own) return own; }
   if (CAST_AS[cmd.k]) return get(...CAST_AS[cmd.k]);
   // several powers share a command (gravity, spin and warmth are all `planet.set`): the one whose own setting is given
@@ -226,12 +228,13 @@ export function installPowerHooks(reg: CommandRegistry): void {
     const ch = pend.pop() ?? null;
     outer.pop();
     const top = made.pop() ?? -1;
-    if (ch && res.ok) chargeCommit(u, ch, p);
-    if (!res.ok || PLUMBING.has(cmd.k)) return;
+    // (an act that changed nothing costs nothing and is nothing to anyone)
+    if (ch && res.ok && !res.idle) chargeCommit(u, ch, p);
+    if (!res.ok || res.idle || PLUMBING.has(cmd.k)) return;
     try {
       u.god.stat('acts');
       // what the act does to the people's lives (consequences.ts): the player's own acts, and no deed an answer sends of itself
-      if (actor(cmd) === 0 && !outer.includes(true)) useAfter(u, cmd, p, gatePower(u.content, cmd)?.id, a, res);
+      if (actor(cmd) === 0 && !outer.includes(true)) useAfter(u, cmd, p, cmd.k === 'hand.grab' ? undefined : gatePower(u.content, cmd)?.id, a, res);
       // the handler let people see it already: nothing more to do
       if (witnessCounter.n !== mark) return;
       const pw = powerOf(u.content, cmd);

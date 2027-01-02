@@ -383,7 +383,9 @@ export interface RelState {
   /** stage 1 (moments.ts): the choices the world puts to the god. Absent in older saves: made when first looked at */
   moments?: MomentsState;
   /** stage 1 (mercy.ts): "<planet>:<settlement>" -> the act that lies over the town and how many it may still take */
-  mercy?: Record<string, { act: string; n: number; may: number; dead: number; until: number; sick?: true }>;
+  mercy?: Record<string, { act: string; n: number; may: number; dead: number; until: number; sick?: true; at?: number }>;
+  /** god/hand.ts: whom the Hand touched in the last hour ("<planet>:<person>", "s<planet>:<person>") and the towns that saw it */
+  touched?: Record<string, number>;
   /** stage 1 (consequences.ts): what the god's spells still do to the towns they touched */
   uses?: { id: string; p: number; s: number; until: number; d?: number }[];
 }
@@ -426,6 +428,7 @@ function relJson(rel: RelState): RelState {
   if (rel.annals) out.annals = sortKeys(rel.annals);
   if (rel.moments) out.moments = { ...rel.moments, seen: sortKeys(rel.moments.seen), kinds: sortKeys(rel.moments.kinds) };
   if (rel.mercy) { if (Object.keys(rel.mercy).length) out.mercy = sortKeys(rel.mercy); else delete out.mercy; }
+  if (rel.touched) { if (Object.keys(rel.touched).length) out.touched = sortKeys(rel.touched); else delete out.touched; }
   if (rel.arcSince) {
     const as: Record<string, Record<string, number>> = {};
     for (const k of Object.keys(rel.arcSince).sort()) as[k] = sortKeys(rel.arcSince[k]);

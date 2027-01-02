@@ -38,7 +38,7 @@ import { hurtHerds, peopleWithin, stripPlants, takeLives } from './harm.ts';
 import { currentWrath, deathShare } from './wrath.ts';
 import { godAct } from './belief.ts';
 import { makeItem } from './inventions.ts';
-import { actor, fail, herePos, nearestSettlement, norm, ok, placeName, r3 } from './util.ts';
+import { actor, fail, herePos, idle, unwell, nearestSettlement, norm, ok, placeName, r3 } from './util.ts';
 
 const aPos: ParamSchema = { type: 'pos', desc: 'where (unit vector or lat/lon)' };
 const radius = (d: number): ParamSchema => ({ type: 'number', min: 1, max: 20000, default: d, desc: 'metres' });
@@ -319,7 +319,7 @@ export function registerActCommands(r: CommandRegistry): void {
     const all = a.everywhere === true;
     const pos = st ? norm(st.pos) : norm(a.pos ?? herePos(u, p));
     const R = all ? Infinity : st ? Math.max(a.radius as number, st.territory + 100) : (a.radius as number);
-    let n = 0;
+    let n = 0, mended = 0;
     if (p.people) {
       const x = makeCtx(u, p);
       const A = x.A;
@@ -328,15 +328,16 @@ export function registerActCommands(r: CommandRegistry): void {
         if (!A.alive[s]) continue;
         A.posAt(s, u.tick, pt);
         if (!all && !(st && A.settlement[s] === st.id) && distM(p, pt, pos) > R) continue;
+        if (unwell(A, s)) mended++;
         A.health[s] = 1; A.disease[s] = -1; A.flags[s] &= ~(AgentFlag.sick | AgentFlag.onFire);
         A.remember(s, MEMK.healed, u.tick, 0);
         n++;
       }
-      for (const h of x.ps.herds) { herdPos(h, u.tick, pt); if (all || distM(p, pt, pos) <= R) { h.sick = -1; h.hunger = Math.min(h.hunger, 0.2); } }
-      if (all) p.f.blight.fill(0);
-      else for (const c of p.cellsNear(pos, R)) p.f.blight[c] = 0;
+      for (const h of x.ps.herds) { herdPos(h, u.tick, pt); if (all || distM(p, pt, pos) <= R) { if ((h.sick ?? -1) >= 0 || h.hunger > 0.5) mended++; h.sick = -1; h.hunger = Math.min(h.hunger, 0.2); } }
+      for (const c of all ? p.f.blight.keys() : p.cellsNear(pos, R)) { if (p.f.blight[c] > 0.05) mended++; p.f.blight[c] = 0; }
       p.bump('blight');
     }
+    if (!mended) return idle('Everyone and everything here is well already.');
     godAct(u, p, pos, all ? 4000 : R + 200, { help: 0.6 }, actor(cmd), 'heal');
     return ok(`${n} ${n === 1 ? 'person is' : 'people are'} healed ${all ? `all over ${p.name}` : st ? `in ${st.name}` : placeName(p, pos)}, and the beasts and fields with them.`);
   }, { desc: 'Heal everything in an area (or a settlement, or the whole world)', category: 'Life', params: { pos: aPos, radius: radius(200), settlement: { type: 'any' }, everywhere: { type: 'boolean', default: false } } });
@@ -521,13 +522,13 @@ export function registerActCommands(r: CommandRegistry): void {
     godAct(u, p, st.pos, st.territory + 150, { wonder: 0.2 }, actor(cmd));
     if (a.force === true) {
       const f = forceTeach(x, slots, k);
-      if (!f.taught && f.already) return ok(`${st.name} knows ${kName(x, k)} already.`);
+      if (!f.taught && f.already) return idle(`${st.name} knows ${kName(x, k)} already.`);
       return ok(`${f.taught} of ${st.name} are made to understand ${kName(x, k)}${f.groundwork ? ` (with ${f.groundwork} lesson${f.groundwork === 1 ? '' : 's'} of groundwork)` : ''}${f.compelled ? `; ${f.compelled} against their will, and they fear you more for it` : ''}.`);
     }
     const res = godTeach(x, slots, k);
     const why = Object.entries(res.reasons).sort((q, w) => w[1] - q[1] || (q[0] < w[0] ? -1 : 1))[0]?.[0] ?? 'unwilling';
     if (!res.taught && res.refused) return { ok: false, msg: `${st.name} refused ${kName(x, k)}: ${refusalWords(x, `the people of ${st.name}`, slots[0] ?? -1, k, why, true)}. (To insist: "make ${st.name} learn ${kName(x, k)}".)` };
-    if (!res.taught && res.already) return ok(`${st.name} knows ${kName(x, k)} already.`);
+    if (!res.taught && res.already) return idle(`${st.name} knows ${kName(x, k)} already.`);
     return ok(`${res.taught} of ${st.name} learn ${kName(x, k)}${res.refused ? `; ${res.refused} refused (${refusalWords(x, 'they', -1, k, why, true)})` : ''}.`);
   }, {
     desc: 'Teach a settlement an idea (force: insist, with the groundwork, willing or not)', category: 'Ideas',
