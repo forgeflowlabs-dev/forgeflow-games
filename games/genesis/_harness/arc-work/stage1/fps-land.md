@@ -68,6 +68,14 @@ Pictures (lookdev forest, 60 m, 1280x720 High; `_harness/scratch/stage1/fps-land
 middle are gone. Still to better: a tree that is nearly faded leaves a few 12 cm specks of trunk; many near trees stand bare (`vNearFade`, as before my change);
 the grouping hardly shows in this view. `occfade` has no automatic test (picture only).
 
+## 6. House shadows apart from the houses; the market's edge (2027-01-02)
+- Cause: the shadow stand-in for houses beyond 55 m (`shadowProxy`): open below, and as wide on both sides as the farthest porch or wing. Not floating houses:
+  81 of 82 houses near the camera reach 4 m down (deepest corner -1.68 m); one hut hung 0.17 m. My culling and shadow steps off: gap still there; whole mesh as caster: gone.
+- Mend: `life/houseshadow.ts` (`?bldsolid=0` = before), hut walls 2 m down, market edge in `buildingmat.ts` / `buildinggen.ts` / `drapeMarket` (`?mktedge=0` = before).
+- `tests/fps-land-houseshadow.test.ts` (shadow against the whole house by light rays; wall depth). The market's edge has no automatic test, pictures only.
+- Counts: buildings +5.8 k to +8.8 k triangles (0.2-0.4 % of a frame). Far-tree shadows and draws vary from run to run (same build twice: 47 k triangles, 29 draws).
+- Pictures: `_harness/scratch/stage1/shadow/` cmpA (toggles), cmpB (Ultra), cmpH (High), cmpC (after, more views), cmpM (market). Hut change not pictured.
+
 ## Not done
 - Pixel proof only on land / coastlow (steps also landlow), Ultra, small size. Not run: town, forest, city, 2000 m, High, Medium.
 - Item 4 proven in the simulated zoom only: long tasks and ms a frame of a real moving camera not measured.

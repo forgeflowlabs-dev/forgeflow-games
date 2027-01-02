@@ -52,3 +52,5 @@
 - 2027-01-02 10:45 UTC: Ultra looked at (u-town, u-townnight, u-dusk, u-coast): sky fine. Faults: shadows apart from houses on slopes + hard market edge (fps-land), pond like fog (fps-water). Night town: readable on Ultra, dark but fair. Then: nature r2, full test, build, upload, Mac round.
 - 2027-01-02 12:20 UTC: pond fog FIXED (mud bed where the sim has grass under shallow water, mudpond=0 off); ponds on turf lose sand rims: accepted by lead, owner told. Two small dark spots on the town lawn left. fps-land (house shadows, market edge) and nature r2 still run.
 - 2027-01-02 12:30 UTC: nature DONE (leaves 6-9 cm, willow sprays, animals in the world, grass at edges; open packs 14.99 of 15 MB). Second full test on scratchpad/full2 (a git clone). Only fps-land (house shadows, market edge) still runs.
+- 2027-01-02 12:50 UTC: SECOND FULL TEST 1302/1302 (tree 11a4835b). Reviewer verifies rules round 3. Trial build.
+- 2027-01-02 12:50 UTC: house shadows + market edge FIXED (fps-land; shadow shape closed at the foot, +0.2-0.4 % triangles). Left before upload: reviewer verdict, browser smoke of the build, full test again on the final tree.
