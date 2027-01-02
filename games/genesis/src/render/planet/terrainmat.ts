@@ -473,12 +473,12 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
       vec3 rp = scanRock(SC_CLIFF, m1 * 2.5);
       rock *= rp;
       float rl = scRel(rp);
-      rockBump += rl * 0.14;
+      rockBump += rl * scAmp(0.14, fw);
       rockJoint = max(rockJoint, smoothstep(-0.4, -0.75, rl) * 0.8);
       if (fw < 0.35) {
         vec3 rg = scanRock(SC_STONE, m2 * 3.0);
         rock *= mix(vec3(1.0), rg, 0.8);
-        rockBump += scRel(rg) * 0.008;
+        rockBump += scRel(rg) * scAmp(0.008, fw);
       }
       rockBump -= mid * 0.16;
     }
@@ -607,7 +607,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
       sc *= 0.95 + 0.08 * pits;
       sb = pits * 0.08 + m2 * 0.3;
 #ifdef SCANS
-      if (scG) { vec3 sp = scan(SC_SOIL); sc *= mix(vec3(1.0), vec3(scLum(sp)), 0.6); sb += scRel(sp) * 0.006; }
+      if (scG) { vec3 sp = scan(SC_SOIL); sc *= mix(vec3(1.0), vec3(scLum(sp)), 0.6); sb += scRel(sp) * scAmp(0.006, fw); }
 #endif
     } else {
       float dark = smoothstep(0.2, 0.9, moist);
@@ -643,7 +643,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
         float gv = smoothstep(0.42, 0.72, (1.0 - moist) * 0.45 + slope * 2.5 + m2 * 0.22 + 0.25 * (1.0 - smoothstep(0.1, 0.7, soil)));
         vec3 sp = scan2(SC_SOIL, SC_GRAVEL, gv);
         sc *= sp;
-        sb += scRel(sp) * mix(0.006, 0.02, gv);
+        sb += scRel(sp) * scAmp(mix(0.006, 0.02, gv), fw);
         soilId = gv < 0.5 ? SCN_SOIL : SCN_GRAVEL;
       }
 #endif
@@ -769,7 +769,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
       swd.x *= 1.0 + tl;
       gcol *= tp / (1.0 + tl);
       swd.y = clamp(swd.y + max(tl, 0.0) * 0.35, 0.0, 1.0);
-      swd.z += tl * 0.006;
+      swd.z += tl * scAmp(0.006, fw);
       swd.w = clamp(swd.w + max(-tl, 0.0) * 0.5, 0.0, 1.0);
     }
 #endif
@@ -952,7 +952,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
       cc *= 0.9 + 0.1 * rows + 0.12 * m2;
 #ifdef SCANS
       float fieldRel = 0.0;
-      if (scG) { vec3 fp = k > 3.5 ? scan(SC_TURF) : scan(SC_SOIL); cc *= mix(vec3(1.0), fp, 0.75); fieldRel = scRel(fp) * 0.006; }
+      if (scG) { vec3 fp = k > 3.5 ? scan(SC_TURF) : scan(SC_SOIL); cc *= mix(vec3(1.0), fp, 0.75); fieldRel = scRel(fp) * scAmp(0.006, fw); }
 #endif
       if (cw > 0.5) vegId = k > 3.5 ? SCN_TURF : SCN_SOIL;
       // close up, the standing crop (render/life instanced stalks) is the field's colour: the ground between the stalks
@@ -971,8 +971,8 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
         vec3 sq = P * 3.1 + vec3(snoise(P * 0.8 + 1.0), snoise(P * 0.8 + 4.0), snoise(P * 0.8 + 7.0)) * 0.9;
         straw = smoothstep(0.45, 0.9, snoise(sq + 2.0) * 0.5 + 0.5 + 0.2 * snoise(P * 9.0) * aaF(fw, 0.11)) * aaF(fw, 0.25);
         }
-        if (scG) straw = clamp(straw * 1.15 + 0.25 * (dot(strawT, vec3(0.25, 0.65, 0.1)) - 1.0), 0.0, 1.0);
-        cc = mix(cc, strawT * mix(vec3(0.085, 0.062, 0.04), vec3(0.135, 0.108, 0.062), straw), under * 0.8);
+        if (scG) straw = clamp((straw - 0.35) * 1.5 + 0.35 + 0.45 * (dot(strawT, vec3(0.25, 0.65, 0.1)) - 1.0), 0.0, 1.0);
+        cc = mix(cc, mix(vec3(1.0), strawT, 0.8) * mix(vec3(0.085, 0.062, 0.04), vec3(0.135, 0.108, 0.062), straw), under * 0.8);
       }
       // hedgerows grow round old farmland: a first season's plots are bare strips with grass between them
       float mature = smoothstep(0.25, 0.5, crop);
@@ -1030,7 +1030,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     vec3 sdt = fine ? sandDetail(P, up, fw) : vec3(1.0, 0.0, 0.0);
     scl *= sdt.x;
 #ifdef SCANS
-    if (scG) { scl *= scSand; sdt.y += scRel(scSand) * 0.035; }
+    if (scG) { scl *= scSand; sdt.y += scRel(scSand) * scAmp(0.035, fw); }
 #endif
     if (veryFine && sw > 0.5) s.glint = max(s.glint, sdt.z);
     // (the bushes stand on the sand: painted over by it, a crown's shed snow showed the sand — tan discs in the snow)
@@ -1053,7 +1053,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     if (beach > 0.001) {
       vec3 bs = mix(uSandCol, uSandCol * vec3(0.92, 0.9, 0.86), smoothstep(-0.3, 0.6, m1)) * (0.94 + 0.06 * m2);
 #ifdef SCANS
-      if (scG) { bs *= scSand; bump = mix(bump, scRel(scSand) * 0.03, beach); }
+      if (scG) { bs *= scSand; bump = mix(bump, scRel(scSand) * scAmp(0.03, fw), beach); }
 #endif
       col = mix(col, bs, beach);
       if (beach > 0.5) scId = SCN_SAND;
@@ -1192,7 +1192,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     if (fine) {
       // ruts and compacted grit along the track, not paving
 #ifdef SCANS
-      if (scG) { vec3 rp = scan2(SC_SOIL, SC_GRAVEL, 0.5); dirt *= mix(vec3(1.0), rp, 0.7); rb = scRel(rp) * 0.006; } else
+      if (scG) { vec3 rp = scan2(SC_SOIL, SC_GRAVEL, 0.5); dirt *= mix(vec3(1.0), rp, 0.7); rb = scRel(rp) * scAmp(0.006, fw); } else
 #endif
       {
       float grit = snoise(P * 2.3) * aaF(fw, 0.4);
@@ -1272,7 +1272,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     sc *= mix(0.9, 1.04, smoothstep(-0.4, 0.5, m2));
     float snowRel = 0.0;
 #ifdef SCANS
-    if (scG) { vec3 wp = mix(vec3(1.0), clamp(scan(SC_SNOW), 0.7, 1.3), 0.6); sc *= wp; /* (the scan's specks of ice and grit read as soot) */ snowRel = scRel(wp) * 0.1; }
+    if (scG) { vec3 wp = mix(vec3(1.0), clamp(scan(SC_SNOW), 0.7, 1.3), 0.6); sc *= wp; /* (the scan's specks of ice and grit read as soot) */ snowRel = scRel(wp) * scAmp(0.1, fw * 0.3); }
 #endif
     // the snow's own relief: broad, gentle drifts (~6 and ~16 m) and, up close, sastrugi — low ridges drawn out across
     // the wind (two fixed body-frame directions stand in for it) — never an even field of dimples (at ±0.5 m on 6 m and

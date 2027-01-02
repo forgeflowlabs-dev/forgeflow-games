@@ -59,7 +59,7 @@ const NEAR = 400;
 
 export const USE: Record<string, Use> = {
   // ── the land ──
-  raise: { now: { need: { rest: -0.08 }, crop: 0.8, give: { stone: 1 } }, h: 24, hour: { need: { rest: -0.012 } }, line: 'The ground rose at {town}. Paths are steeper, and loose stone lies for the taking.' },
+  raise: { now: { need: { rest: -0.15 }, crop: 0.8, give: { stone: 1 } }, h: 24, hour: { need: { rest: -0.07 } }, line: 'The ground rose at {town}. Paths are steeper, and loose stone lies for the taking.' },
   lower: { now: { give: { clay: 0.4 }, wet: 0.12, crop: 0.9 }, h: 24, hour: { need: { safety: -0.006 } }, line: 'The ground sank at {town}. Water gathers there, and there is clay to dig.' },
   flatten: { now: { need: { rest: 0.1, safety: 0.05 }, give: { roots: 0.9, wood: 0.3 } }, h: 48, hour: { need: { rest: 0.014 } }, line: 'The land lies level at {town}, the walk to work is easier, and they bring more home.' },
   smooth: { now: { need: { rest: 0.12 }, give: { roots: 0.5, wood: 0.35 } }, h: 36, hour: { need: { rest: 0.012 } }, line: 'The rough ground at {town} is worn smooth, and they carry more home in a day.' },
@@ -71,7 +71,7 @@ export const USE: Record<string, Use> = {
   'paint-soil': { now: { give: { roots: 1 }, crop: 1.35, wet: 0.25 }, h: 48, hour: { wet: 0.006 }, line: 'New soil lies on the fields of {town}. What grows there grows faster.' },
   'paint-ash': { now: { crop: 0.55, food: 0.12, need: { rest: -0.08 } }, h: 24, hour: { health: -0.006 }, line: 'Ash lies on {town}. It chokes what stands in the fields, and it stings the throat.' },
   'paint-ice': { now: { give: { 'ice-block': 0.5 }, need: { warmth: -0.15, water: 0.1 }, crop: 0.5 }, h: 30, hour: { need: { warmth: -0.012 }, wood: 0.008 }, line: 'Ice lies at {town}. They cut blocks of it for water and burn more wood against the cold.' },
-  'paint-rock': { now: { give: { stone: 1.2 }, crop: 0.45, wet: -0.08 }, line: 'Bare rock lies at {town}. The fields are buried, and there is stone to build with.' },
+  'paint-rock': { now: { give: { stone: 1.2 }, crop: 0.45, wet: -0.3 }, h: 48, hour: { wet: -0.01 }, line: 'Bare rock lies at {town}. The fields are buried, and there is stone to build with.' },
   'pin-biome': { now: { trust: 0.12, give: { berries: 0.9 }, need: { safety: 0.1, belonging: 0.05 } }, h: 48, hour: { need: { safety: 0.03 } }, line: 'The land of {town} keeps its nature, and they know where to find what it gives.' },
   pave: { now: { need: { rest: 0.12, curiosity: 0.08 } }, h: 72, hour: { need: { rest: 0.01, belonging: 0.004 } }, far: 300, line: 'A paved way lies at {town}. They tire less on it, and bring home more.' },
   // ── water ──
@@ -119,9 +119,9 @@ export const USE: Record<string, Use> = {
   'paint-biome': { now: { need: { curiosity: 0.15, safety: -0.1 }, food: 0.05, give: { fiber: 0.3 } }, h: 48, hour: { need: { curiosity: 0.004 } }, line: 'The land changed its kind at {town}. What they used to gather is gone, and they look for what is new.' },
   animals: { now: { trust: 0.13, give: { meat: 1.6, hide: 0.15 }, crop: 0.7, need: { curiosity: 0.08 } }, h: 48, hour: { need: { curiosity: 0.004 } }, line: 'A herd came to {town}. There is meat, and hoof marks in the fields.' },
   'animals!': { now: { need: { safety: -0.3, rest: -0.1 }, food: 0.05, fear: 0.03 }, h: 48, hour: { need: { safety: -0.012 } }, line: 'Hunting beasts came near {town}. Nobody goes out alone now.' },
-  'invent-animal': { now: { need: { curiosity: 0.25 }, give: { meat: 0.9, hide: 0.3 } }, h: 72, hour: { need: { curiosity: 0.006 } }, line: 'A beast nobody knew came to {town}. They followed it for a day, and then they hunted it.' },
+  'invent-animal': { now: { trust: 0.13, need: { curiosity: 0.25 }, give: { meat: 0.9, hide: 0.3 } }, h: 72, hour: { need: { curiosity: 0.006 } }, line: 'A beast nobody knew came to {town}. They followed it for a day, and then they hunted it.' },
   cull: { now: { give: { meat: 2.8, hide: 0.25, bone: 0.2 }, need: { safety: -0.08 } }, line: 'Beasts lay dead near {town}. They ate well, and the hunters will walk farther for the next.' },
-  breed: { now: { give: { meat: 0.5, milk: 0.6 }, crop: 0.85, need: { curiosity: 0.05 } }, h: 48, hour: { need: { food: 0.004 } }, line: 'The herds near {town} grew. There is milk and meat, and they come into the fields to graze.' },
+  breed: { now: { trust: 0.13, give: { meat: 0.5, milk: 0.6 }, crop: 0.85, need: { curiosity: 0.05 } }, h: 48, hour: { need: { food: 0.004 } }, line: 'The herds near {town} grew. There is milk and meat, and they come into the fields to graze.' },
   tame: { now: { give: { milk: 0.4, wool: 0.2 }, need: { safety: 0.12, belonging: 0.08 } }, h: 48, hour: { need: { safety: 0.005 } }, line: 'Gentle beasts walk among the houses of {town}.' },
   extinct: { now: { need: { safety: -0.15, curiosity: 0.1 }, give: { bone: 0.2 } }, line: 'A kind is gone from the world. At {town} they still look for its tracks.' },
   'seed-species': { now: { need: { curiosity: 0.2 }, give: { roots: 0.9 } }, h: 48, hour: { need: { curiosity: 0.004 } }, line: 'New life spreads over the world. The people of {town} bring home what they do not know.' },
@@ -157,7 +157,7 @@ export const USE: Record<string, Use> = {
   'introduce-substance': { now: { need: { curiosity: 0.2, safety: -0.06 }, give: { pot: 0.4 } }, h: 48, hour: { need: { curiosity: 0.014 } } },
   'introduce-artifact': { now: { need: { curiosity: 0.3, safety: -0.14, rest: -0.06 }, fear: 0.03 }, h: 72, hour: { need: { curiosity: 0.016, safety: -0.014 } } },
   'introduce-idea': { now: { need: { curiosity: 0.25, belonging: -0.05 } }, h: 48, hour: { need: { curiosity: 0.014, belonging: -0.01, rest: -0.012 } }, line: 'They argue about a new idea at {town}, late, when they should sleep.' },
-  'introduce-animal': { now: { need: { curiosity: 0.15 }, give: { milk: 0.6, meat: 0.5 }, crop: 0.9 }, h: 48, hour: { need: { curiosity: 0.004 } }, line: 'New beasts came to {town}. The children feed them, and they feed themselves in the fields.' },
+  'introduce-animal': { now: { trust: 0.13, need: { curiosity: 0.15 }, give: { milk: 0.6, meat: 0.5 }, crop: 0.9 }, h: 48, hour: { need: { curiosity: 0.004 } }, line: 'New beasts came to {town}. The children feed them, and they feed themselves in the fields.' },
   'introduce-crop': { now: { need: { curiosity: 0.1, rest: -0.06 }, give: { 'wild-grain': 0.5 } }, h: 72, hour: { need: { food: 0.004 } }, line: 'A new crop stands at {town}. They taste it, and keep some back for seed.' },
   'introduce-disease': { now: { need: { safety: -0.2, rest: -0.12 } }, h: 72, hour: { need: { rest: -0.006 } } },
   'introduce-people': { now: { need: { belonging: 0.1, curiosity: 0.15, safety: -0.08 }, food: 0.05 }, h: 48, hour: { need: { curiosity: 0.004 } }, line: 'Newcomers sit by the fires of {town}. There are more hands, and more to feed.' },
@@ -174,7 +174,7 @@ export const USE: Record<string, Use> = {
   'sacred-place': { far: 500, now: { need: { faith: 0.3, belonging: 0.12 }, food: 0.16 }, h: 120, hour: { need: { faith: 0.006, belonging: 0.014 } }, line: 'The people of {town} walk to the sacred place, and leave food there.' },
   'sacred-animal': { now: { need: { faith: 0.3, belonging: 0.1 }, food: 0.14 }, h: 120, hour: { need: { faith: 0.006 } }, line: 'No one at {town} hunts the sacred beast now. The pots are emptier and the songs are longer.' },
   'omen-rainbow': { now: { need: { safety: 0.15, faith: 0.15, belonging: 0.1 } }, h: 36, hour: { need: { safety: 0.005 } } },
-  'prophet-call': { now: { need: { faith: 0.25, curiosity: 0.2, belonging: 0.12 } }, h: 72, hour: { need: { faith: 0.006, curiosity: 0.012, belonging: 0.008 } } },
+  'prophet-call': { now: { trust: 0.12, need: { faith: 0.25, curiosity: 0.2, belonging: 0.12 } }, h: 72, hour: { need: { faith: 0.006, curiosity: 0.012, belonging: 0.008 } } },
   'prophet-foretell': { now: { need: { curiosity: 0.2, safety: -0.12, faith: 0.1 } }, h: 48, hour: { need: { faith: 0.005, curiosity: 0.014, safety: -0.008 } }, line: 'They wait at {town} to see if the word comes true.' },
   // ── disasters and what steers them ──
   'disaster-swarm': { now: { food: 0.45, crop: 0.12, need: { food: -0.2, safety: -0.25 }, fear: 0.18 }, h: 72, hour: { food: 0.006, need: { safety: -0.008 } }, line: 'The locusts ate the fields of {town} to the ground, and then the store.' },

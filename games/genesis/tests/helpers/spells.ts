@@ -100,16 +100,15 @@ export function people(s: Sim): Record<string, number> {
   }
   for (const k of Object.keys(acc)) o[k] = acc[k] / Math.max(1, n);
   o.sick = sick;
-  let larder = 0, food = 0, wood = 0, other = 0, crop = 0, wet = 0, w = 0;
+  let food = 0, wood = 0, other = 0, crop = 0, wet = 0, w = 0;
   const wi = s.u.content.items.idx('wood');
   for (const st of ps.settlements) if (st.fallen < 0) {
-    food += foodDays(x, st); for (let i = 0; i < st.store.length; i++) if (x.info[st.species].edible[i] > 0) larder += st.store[i]; wood += st.store[wi] ?? 0;
+    food += foodDays(x, st); wood += st.store[wi] ?? 0;
     for (let i = 0; i < st.store.length; i++) if (i !== wi && !(x.info[st.species].edible[i] > 0)) other += st.store[i];
     for (const c of st.fields) crop += p.f.crop[c];
     for (const c of p.cellsNear(st.pos, p.edgeM * 1.1)) { wet += p.f.moisture[c]; w++; }
   }
-  o.food = food / Math.max(1, n); o.larder = larder / Math.max(1, n); // (days of eating; pieces, whatever they are worth)
-  o.wood = wood / Math.max(1, n); o.goods = other / Math.max(1, n); o.crop = crop; o.ground = w ? wet / w : 0;
+  o.food = food / Math.max(1, n); o.wood = wood / Math.max(1, n); o.goods = other / Math.max(1, n); o.crop = crop; o.ground = w ? wet / w : 0;
   return o;
 }
 /** live `ticks` on, and say how the people were over the last six hours of it */
@@ -127,7 +126,7 @@ export function grain(id: string, k: number): Sim {
   return s;
 }
 /** the smallest difference that counts, whatever the noise */
-const LEAST: Record<string, number> = { pop: 0.9, ruined: 0.9, sick: 0.9, food: 0.45, larder: 0.3, wood: 0.15, goods: 0.33, belonging: 0.05, trust: 0.04, fear: 0.04, safety: 0.025, rest: 0.06, water: 0.06, crop: 0.1, ground: 0.02 };
+const LEAST: Record<string, number> = { pop: 0.9, ruined: 0.9, sick: 0.9, food: 0.45, wood: 0.15, goods: 0.33, belonging: 0.05, trust: 0.04, fear: 0.04, safety: 0.025, rest: 0.06, water: 0.06, crop: 0.1, ground: 0.02 };
 export function noiseOf(ctl: Record<string, number>, nulls: Record<string, number>[]): Record<string, number> {
   return Object.fromEntries(Object.keys(ctl).map((k) => [k, Math.max(LEAST[k] ?? 0.02, 1.35 * Math.max(...nulls.map((q) => Math.abs(q[k] - ctl[k]))))]));
 }

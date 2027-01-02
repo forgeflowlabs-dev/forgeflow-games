@@ -77,3 +77,9 @@ disaster-random (50): health -0.23, ruined +10.00 / ruined +7.00, fear +0.18; bi
 prophet-call (10): larder -1.13 / -; prophet-foretell (3): safety -0.03 / trust -0.06; omen (10): fear +0.06, larder -0.90 / fear +0.05
 omen-rainbow (5): trust +0.10, larder -0.90 / trust +0.09; omen-eclipse (20): fear +0.16, larder -1.80 / trust +0.21, fear +0.13; sacred-place (10): larder -1.59, food -0.83 / belonging +0.06
 sacred-animal (5): larder -1.57, food -0.77 / -
+
+## Proof and open points
+- Pass: spells-use 5, spells-start 7, all gate/reach/ui-arc/ui-reach/content/god/omnipotence/determinism/living/play files run; detban clean; tsc clean.
+- living-integration "has its vein" failed once in the joined run. Over seeds 8-15 the vein is mined on 3 of 8 with the consequences, 4 of 8 without: it hangs on chance (see its own comments).
+- 52 of 181 spells have faded below the noise after six days: small ones are meant to be short.
+- All sentences: `spells-words.txt` beside this file.

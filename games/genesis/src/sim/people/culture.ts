@@ -136,13 +136,11 @@ const SEEK_DAYS = 14;
 function seekNeighbours(x: PCtx, a: Settlement): void {
   if ((x.ps.members.get(a.id)?.length ?? 0) < 16 || hashFloat(a.id, x.tick, 0x5ee4) > 1 / SEEK_DAYS) return;
   if (foodDays(x, a) < 20 || x.ps.missions.some((m) => m.from === a.id)) return;
-  let to: Settlement | null = null, bd = LAND_REACH;
-  for (const b of x.ps.settlements) {
-    if (b.id === a.id || b.fallen >= 0 || b.band || a.contacts.includes(b.id)) continue;
-    const d = distM(x.p, a.pos, b.pos);
-    if (d < bd) { bd = d; to = b; }
-  }
-  if (!to || !routeBetween(x, a, to).land) return;
+  // (the nearest they can walk to: one across the water does not keep them from the next)
+  const near = x.ps.settlements.filter((b) => b.id !== a.id && b.fallen < 0 && !b.band && !a.contacts.includes(b.id) && distM(x.p, a.pos, b.pos) < LAND_REACH)
+    .sort((b, c) => distM(x.p, a.pos, b.pos) - distM(x.p, a.pos, c.pos) || b.id - c.id);
+  const to = near.find((b) => routeBetween(x, a, b).land);
+  if (!to) return;
   const food = bestFood(x, a);
   const m = newMission(x, 'gift', a, to, volunteers(x, a, 2, false), food >= 0 ? [[food, 4]] : []);
   if (m) tell(x.u, x.p, 'seek', vars(x, a, x.A.slotOf(m.members[0])), a, [settlementRef(x, a)], 1);

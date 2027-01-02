@@ -31,7 +31,7 @@ const SCAN_NEAR = perfNum('scnear', 1)!;
  */
 const SCAN_NEAR_GLSL = /* glsl */ `
 void scanNear(vec3 P, vec3 Nb, vec2 tx, vec2 ty, float camD, float code, inout vec3 alb, inout vec3 D) {
-  float h = 0.0;
+  float h = 0.0, fw = length(fwidth(P));
   float id = floor(code * 12.0 + 0.5);
   // how many pixels a texel covers, along the pixel's two axes
   float gx = 1.0 / max(length(tx), 1e-3), gy = 1.0 / max(length(ty), 1e-3);
@@ -48,7 +48,7 @@ void scanNear(vec3 P, vec3 Nb, vec2 tx, vec2 ty, float camD, float code, inout v
     vec3 b = textureGrad(uScan, q, dx * k * max(1.0, gx * 1.4), dy * k * max(1.0, gy * 1.4)).rgb * 4.0;
     w *= l == SC_SNOW ? 0.4 : 1.0;
     alb *= mix(vec3(1.0), clamp((a + 0.06) / (b + 0.06), 0.3, 2.6), w);
-    h = (scLum(a) - scLum(b)) * w * (l == SC_SAND ? 0.02 : l == SC_GRAVEL ? 0.012 : l == SC_SNOW ? 0.01 : 0.005);
+    h = (scLum(a) - scLum(b)) * w * scAmp(l == SC_SAND ? 0.02 : l == SC_GRAVEL ? 0.012 : 0.005, fw);
     ${SCAN_NEAR > 1.5 ? 'alb = vec3(1.0, 0.0, 1.0);' : ''}
   }
   // its relief, as the tile's own (TC_FRAG_BAKE_OUT): a slope added to the baked one
@@ -144,6 +144,9 @@ vec3 scan2(int la, int lb, float w) {
 float scLum(vec3 c) { return dot(c, vec3(0.25, 0.65, 0.1)); }
 /** the relief a picture's brightness stands for, -1 .. 1.5 */
 float scRel(vec3 c) { return min(scLum(c), 2.5) - 1.0; }
+/** how high that relief stands (m) at this footprint: a slope is taken from pixel to pixel, so close up, where the brightness
+ *  still changes with every pixel, the full height made needles of a rock's grain (a cliff at 2 m: black and white salt) */
+float scAmp(float amp, float fw) { return min(amp, 0.7 * fw); }
 ${SCAN_NEAR > 0 ? SCAN_NEAR_GLSL : 'void scanNear(vec3 P, vec3 Nb, vec2 tx, vec2 ty, float camD, float code, inout vec3 alb, inout vec3 D) {}'}
 #endif
 `;

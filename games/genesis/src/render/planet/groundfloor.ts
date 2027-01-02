@@ -215,7 +215,7 @@ FFloor forestFloor(vec3 P, vec3 up, float fw, float cover, float shrub, float mo
     vec3 lp = scan2(SC_LEAVES, SC_NEEDLES, smoothstep(0.3, 0.7, needle));
     // (the pale undersides of the fallen leaves taken down to the floor's red-brown)
     col *= lp * mix(vec3(0.98, 0.84, 0.7), vec3(1.0), needle);
-    h += scRel(lp) * mix(0.007, 0.004, needle);
+    h += scRel(lp) * scAmp(mix(0.007, 0.004, needle), fw);
   }
 #endif
   float aLeaf = scG ? 0.0 : ff_aa(fw, 0.1);

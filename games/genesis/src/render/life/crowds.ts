@@ -77,6 +77,8 @@ interface Track {
   hd: number;
   /** the legs: ground covered over the stride (cycles), the speed they go at (m per real second), running now */
   gait: number; v: number; run: boolean;
+  /** lying: the slope of the ground under them along their body */
+  tilt: number;
 }
 
 /** an ambient cohort member (static spot or a short beat in front of a building) */
@@ -151,6 +153,14 @@ export function heartAnim(anim: number, moving: boolean, sign: number, id: numbe
     case HS.pray: return anim === AnimState.idle ? AnimState.pray : anim;
   }
   return anim;
+}
+
+/** the slope of the ground (radians, up ahead positive) along a heading, over a body's length */
+function slopeAlong(ground: Parameters<typeof groundHeight>[0], ux: number, uy: number, uz: number, heading: number, R: number): number {
+  const el = Math.hypot(uz, ux) || 1, ex = uz / el, ez = -ux / el, c = Math.cos(heading), s = Math.sin(heading);
+  const q = 0.8 / R, fx = (uy * ez * c + ex * s) * q, fy = (uz * ex - ux * ez) * c * q, fz = (-uy * ex * c + ez * s) * q;
+  const at = (k: number): number => groundHeight(ground, ux + fx * k, uy + fy * k, uz + fz * k);
+  return Math.max(-0.9, Math.min(0.9, Math.atan((at(1) - at(-1)) / 1.6)));
 }
 
 /** metres of ground a pair of steps covers in each gait (the leg's swing in bodymat.ts, twice; 99: not a gait) */
@@ -426,7 +436,7 @@ export class Crowds {
         // (beyond a brisk walk they run: the picture's speed, so a game at 2x-10x shows people hurrying, not gliding)
         if (simAnim >= AnimState.bear && speciesAt(A.species[i]).plan !== 'biped') simAnim = PLAIN[simAnim] ?? simAnim;
         if (simAnim === AnimState.walk && tr?.run) simAnim = AnimState.run;
-        if (!tr) { tr = { id, anim: simAnim, prev: simAnim, at: -1e9, gx: 0, gy: 0, gz: 0, ground: 0, sx: -2, sy: 0, sz: 0, ox: 0, oy: 0, oz: 0, hd: A.heading[i], gait: hashFloat(id, 43), v: 0, run: false }; this.tracks.set(id, tr); }
+        if (!tr) { tr = { id, anim: simAnim, prev: simAnim, at: -1e9, gx: 0, gy: 0, gz: 0, ground: 0, sx: -2, sy: 0, sz: 0, ox: 0, oy: 0, oz: 0, hd: A.heading[i], tilt: 0, gait: hashFloat(id, 43), v: 0, run: false }; this.tracks.set(id, tr); }
         if (fresh && simAnim !== tr.anim) { tr.prev = tr.anim; tr.anim = simAnim; tr.at = realTime; }
         // motion smoothing: a new snapshot's disagreement with what was drawn becomes a decaying offset
         if (fresh && tr.sx > -1.5) {
@@ -457,6 +467,8 @@ export class Crowds {
           tr.ground = groundHeight(pv.ground, ux, uy, uz); tr.gx = ux; tr.gy = uy; tr.gz = uz;
           // (on a market square: its paving, raised over the ground's dimples)
           tr.ground += buildings.surfaceLift(ux, uy, uz, tr.ground);
+          // (who lies down lies along the slope)
+          if (tr.anim === AnimState.dead || tr.anim === AnimState.sleep) tr.tilt = slopeAlong(pv.ground, ux, uy, uz, A.heading[i], R);
         }
         const flags = A.flags[i];
         const afloat = (flags & AgentFlag.boat) !== 0;
@@ -528,7 +540,7 @@ export class Crowds {
         } else {
           // asleep at a camp: a bedroll under them (laid along the sleeping body), and their camp's fire (end of frame)
           if (!afloat && tr.anim === AnimState.sleep && (f2 & AgentFlag2.camp)) this.campSleeper(id, ux, uy, uz, tr.ground, tr.hd, R);
-          bodyMatrix(_mat, ux, uy, uz, r, tr.hd, scale);
+          bodyMatrix(_mat, ux, uy, uz, r, tr.hd, scale, !afloat && (tr.anim === AnimState.dead || tr.anim === AnimState.sleep) ? tr.tilt : 0);
         }
         const blend = Math.min(1, (realTime - tr.at) / BLEND_S);
         this.colours(id, sp, A.tint[i], flags, era, A.species[i], farP);
