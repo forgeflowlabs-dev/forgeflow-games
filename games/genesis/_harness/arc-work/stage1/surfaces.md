@@ -31,7 +31,7 @@ Own = Quixel Megascans from the owner's stores, only in `private/` (git-ignored)
 | layer | own | CC0 |
 |---|---|---|
 | turf / straw | lawn_grass_sbykrmp0 / grass_dried_olrhw0 | leafy_grass / withered_grass |
-| needles / leaves | pine_forest_floor_wjxsbax / (CC0 in both sets, the scan had no clear leaves) | forrest_ground_03 / dry_decay_leaves |
+| needles / leaves | pine_forest_floor_wjxsbax / fallen_autumn_leaves_udroceikw | forrest_ground_03 / leaves_forest_ground |
 | soil / gravel | dark_soil_scmlbap0 / gravel_on_soil_okosdmp0 | farm_soil / rocky_trail |
 | sand / snow | rippled_sand_vd3lecfs / windswept_snow_uephfgudy | aerial_beach_01 / snow_02 |
 | cliff / stone | icelandic_cliff_tdwlcc1l / raw_granite_rock_tk3kfb0ew | rock_face_03 / worn_rock_natural_01 |
@@ -46,10 +46,10 @@ The stores' entry.json files still say "until Epic confirms"; the coordinator pa
 ## 4. Cost (measured: `window.__SCANS__`, file sizes)
 | | download | graphics memory |
 |---|---|---|
-| own set | ground 6.90, bark 2.58, walls 6.49, leaves 0.39, transcoder 0.53 = **16.9 MB** | **75.5 MB** (25 layers + atlas) |
-| CC0 set (in the repository 14.8 MB) | 15.3 MB | 75.5 MB |
+| own set | ground 6.99, bark 2.58, walls 6.49, leaves 0.39, transcoder 0.53 = **17.0 MB** | **75.5 MB** (25 layers + atlas) |
+| CC0 set (in the repository 14.7 MB) | 15.2 MB | 75.5 MB |
 Before: 0 MB download, 1.4 MB (painted atlas; kept, far crowns take their colours from it). Lane town's 'things' come on top (2.8 MB / 22.4 MB).
-My share was ~15 MB / ~90 MB: download 1.9 MB over, memory 14 MB under.
+My share was ~15 MB / ~90 MB: download 2.0 MB over, memory 14 MB under.
 Reads a pixel: ground from a tile 3, as before; ground drawn live or baked 1 read a picture (2 in a patch border, at most 2 pictures of one kind blended, rock 2);
 bark 1 where there were 2 noises; leaves 2, as before; walls and roofs 1 where there were cell searches. The old drawing used NO pictures there,
 so "no more reads than today" holds for tile ground and leaves only; elsewhere arithmetic was traded for a read. **Frame time is NOT measured**: this machine renders
@@ -57,27 +57,35 @@ in software. Check on a real card: `?scans=0` against default, at 2 m in a villa
 
 Texture units: the ground's program has at most 13 pictures in its fragment stage (12 before; its 25 -> 26 in all include the vertex stage's); the limit on most cards is 16.
 
-## 5. Pictures (800x450, software renderer, in /tmp/claude-0/s/137352571416/scratchpad/surfaces/pics; not in the repository: they show the owner's scans)
-| place | before | after | seen |
-|---|---|---|---|
-| meadow 2 m | d-home2-old | i-home2-new | turf instead of round cells, same colours; the seam between a fine and a coarse tile was there before |
-| forest 2 m | d-forest2-old | g-forest2-new (CC0: h-forest2-open) | leaves and bark photographed; ferns close to before, slightly denser |
-| forest 20 m | d-forest20-old | e-forest20-new | litter reads as litter; (bark was still broken in this one, fixed since) |
-| village | d-town20-old | f-walk2-new, f-roof40-new | planks, stone, slate and tiles read at once, no repeat seen; no 'before' of these two angles |
-| snow 20 / 200 m | d-peak20-old, g-peak200-old | g-peak20-new, g-peak200-new | nearly the same |
-| field 20 m | g-farm20-old | i-farm20-new | a little flatter than before |
-| landing view, orbit | g-land-old, g-orbit-old | g-land-new, g-orbit-new | same colours |
-| coast 2 m | g-coast2-old | g-coast2-new | ground almost black in BOTH (rain, shade): proves nothing, and worth a look by the light's owner |
+## 5. Second round (after the lead's look at the pictures)
+Pictures 960x540, same camera and hour before and after, /tmp/claude-0/s/137352571416/scratchpad/surfaces/pics: `k-<view>-old.jpg`, `k-<view>-new.jpg`, all in `k-sheet.jpg`
+(left before, right after; they show the owner's scans, so they are not in the repository). Grain = spread of the brightness against its 12 px blur, lower half of the picture.
+| view | grain before -> after | seen |
+|---|---|---|
+| home2 (meadow 2 m) | 8.1 -> 12.3 | the seam between the fine and the coarse tile is gone, the sward is sharp to the feet |
+| forest2, forest20 | 26.9 -> 30.4, 18.4 -> 24.9 | red-brown oak leaves that read as leaves; final ferns in `n-forest2-new`, `n-forest20-new` |
+| farm20 | 9.4 -> 10.1 | the drawn scatter of straw is back, the picture on top |
+| home20 | 8.3 -> 10.0 | |
+| cliff2 | 1.1 -> 12.0 | before: a grey smear with a seam; after: rock |
+| sand2 | 4.8 -> 8.1 | wind ripples |
+| walk2, roof40, village20 (thatch) | 7.7 -> 8.2, 12.1 -> 12.4, 17.5 -> 18.4 | boards, stone, tiles, thatch |
+| mud brick and thatch at 2 m | `m-walk2-old/new` | a scratch build that puts them on the town's houses: weathered mud and straw instead of flat colour |
+| BC1 forced (`?scanfmt=bc1`) | `k-forest2-bc1`, `k-home2-bc1`, `k-walk2-bc1` | looks the same as ETC2 |
+| CC0 set | `n-*-open` | works; grass and sand a little softer than with the scans |
+- SHARP NEAR THE EYE (`scanNear` in scanground.ts): a tile's texel also tells which layer it shows (the free alpha of its third picture). Where a tile is magnified within 14 m the pixel
+  takes the picture at its own footprint over the same picture at the texel's: 2 reads + 1 noise, no memory. Share of the pixels that pay (`?scnear=2` paints them): 39 % in
+  home2, 0.4 % in forest2 (most of its near ground is drawn live and is sharp anyway). `?scnear=0` switches it off.
+- Relief of the pictures is limited by the pixel's footprint (`scAmp`): the first picture of the cliff at 2 m was black and white salt where it is drawn live.
 
 ## 6. Found and fixed on the way
 - A pack that arrived before its surface was first drawn was overwritten by the grey placeholder (flat trunks): test 6. Bark relief was 5x too strong.
-- The scan of fallen leaves was mush: replaced by the CC0 one. Grit in the snow scan read as soot: held down in the shader.
+- The first scan of fallen leaves was mush and the CC0 one looked like pebbles: now oak leaves (fallen_autumn_leaves_udroceikw). Grit in the snow scan read as soot: held down in the shader.
 
 ## 7. Not done
-- No frame time on a real card; 1280x720 and the ultra preset not photographed; cliffs, sand and roads at 2 m, mudbrick and thatch not judged in a picture.
+- No frame time on a real card; 1280x720 and the ultra preset not photographed.
 - Roads are ribbons of `life/roads.ts` and keep their drawn, soft surface; 'cobbles' (2.8 MB graphics memory, ~0.6 MB download) waits for them.
-- Brick (surface 3), logs (6) and later materials stay drawn. BC1 (most PCs) was unpacked in the test but never drawn: the test machine took ETC2. The dev server was not run.
+- Brick (surface 3), logs (6) and later materials stay drawn. The dev server was not run.
 
 ## 8. Tests
-`tests/surfaces-scans.test.ts` (6): packs whole, sizes, private folder ignored, colour-neutral, bark seam, reads, placeholder.
-39 files that touch these modules: 263 pass, 4 fail (living-content 35, living-integration 81, sim-minor P22 / sim-punch P04: veins and docks of the simulation, which this lane does not touch; not traced).
+`tests/surfaces-scans.test.ts` (7): packs whole, sizes, private folder ignored, colour-neutral and both card formats, bark seam, reads, placeholder, the sharp layer.
+All files that touch these modules, after the second round's code: 263 pass, 0 fail (the 4 simulation tests that failed in round one pass again; not this lane's doing).

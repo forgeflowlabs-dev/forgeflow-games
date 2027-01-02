@@ -44,6 +44,9 @@ import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
 import { SEA_PIX } from './seasheet.ts';
 
+/** (stage 1) rivers run on over the humps of their own bed, their silt fades with the salt (`?riverbed=0` = as before) */
+export const RIVERBED = perfSwitch('riverbed');
+
 /** `wfast=3` (the default since the release; `?wfast=0` = ocean.ts's reference water, 1 / 2 = the s21 variants): the restructured water (this file) */
 export const WFAST3 = perfNumEff('wfast', 3) === 3;
 const CUT = perfList('wshade3');
@@ -299,8 +302,10 @@ const VERT_MAIN = /* glsl */ `
       }
     }
     // the water body's optics (ocean.ts: cold seas greener, rivers silty, coasts turbid, ARC §10 silt zones)
-    float riverK = smoothstep(0.15, 0.6, flowSpd);
+    // (stage 1: a river cell's 4.5 m/s, interpolated into the sea, is past 0.6 within a few metres of the sim triangle's
+    // far edge: a brown polygon with ruler-straight sides in the bay. The river's colour goes as its fresh water does)
     float saltK = smoothstep(0.3, 0.8, vSalt);
+    float riverK = smoothstep(0.15, 0.6, flowSpd)${RIVERBED ? ' * (1.0 - smoothstep(0.1, 0.9, vSalt))' : ''};
     float silt = 0.0;
     for (int i = 0; i < 4; i++) {
       vec4 sz = uSilt[i];

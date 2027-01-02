@@ -14,7 +14,7 @@ import { bodyMatrix } from './bodies.ts';
 import { makeBuildingDepthMaterial, makeBuildingMaterial } from './buildingmat.ts';
 
 type RGB = [number, number, number];
-const EARTH: RGB = [0.1, 0.068, 0.042], GRASSED: RGB = [0.095, 0.118, 0.034], STONE: RGB = [0.36, 0.34, 0.31];
+const EARTH: RGB = [0.1, 0.068, 0.042], GRASSED: RGB = [0.095, 0.118, 0.034], STONE: RGB = [0.2, 0.192, 0.172];
 const KINDS = 4;
 /** share of its sinking after which grass has taken a mound */
 const GRASS_AT = 0.16;
@@ -54,15 +54,14 @@ export function graveMesh(kind: number, grassed: boolean, lod: number): BufferGe
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rng.float() * 0.25; put(Math.cos(a) * 0.56, -0.03, Math.sin(a) * 1.12, 0.14 + rng.float() * 0.06); }
   } else if (kind === 2) {
     // a rough stone stood at the head, two small ones wedging it
-    k.push(0, -0.1, 1.2, 0.25, 1);
-    k.box(-0.17, 0, -0.085, 0.17, 0.52, 0.085, SURF.ashlar, PART.prop, STONE, {});
+    k.push(0.01, -0.08, 1.22, 0.25, 1);
+    rock(k, 0.2, 0.62, 0.12, STONE, 0.37, lod);
     k.pop();
-    rockCap(k, 0, 0.4, 1.2, rng, lod);
     put(-0.25, -0.03, 1.15, 0.12); put(0.24, -0.03, 1.26, 0.11);
   } else {
     // a low dressed slab at the head and a smaller one at the foot
-    k.box(-0.24, -0.1, 1.14, 0.24, 0.46, 1.24, SURF.ashlar, PART.prop, [0.4, 0.385, 0.35], {});
-    k.box(-0.14, -0.1, -1.2, 0.14, 0.17, -1.12, SURF.ashlar, PART.prop, [0.38, 0.365, 0.33], {});
+    k.box(-0.24, -0.1, 1.14, 0.24, 0.46, 1.24, SURF.plaster, PART.prop, [0.23, 0.22, 0.2], {});
+    k.box(-0.14, -0.1, -1.2, 0.14, 0.17, -1.12, SURF.plaster, PART.prop, [0.22, 0.21, 0.19], {});
   }
   return k.build();
 }
@@ -104,11 +103,6 @@ function graveMatrix(out: Float32Array, pv: PlanetView, x: number, y: number, z:
   const f = [Z[0] + x * gz, Z[1] + y * gz, Z[2] + z * gz], fl = Math.hypot(f[0], f[1], f[2]);
   for (let i = 0; i < 3; i++) { u[i] /= ul; f[i] /= fl; }
   for (let i = 0; i < 3; i++) { const a = (i + 1) % 3, b = (i + 2) % 3; out[i] = (u[a] * f[b] - u[b] * f[a]) * s; out[4 + i] = u[i] * s; out[8 + i] = f[i] * s; }
-}
-function rockCap(k: KitBuilder, x: number, y: number, z: number, rng: Rng, lod: number): void {
-  k.push(x, y, z, 0.25, 1);
-  rock(k, 0.19, 0.17, 0.1, STONE, rng.float(), lod);
-  k.pop();
 }
 
 interface Bucket { mesh: InstancedMesh; state: InstancedBufferAttribute; info: InstancedBufferAttribute; cap: number; n: number }

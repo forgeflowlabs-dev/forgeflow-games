@@ -3048,7 +3048,7 @@
     "carbon dioxide",
     "methane air"
    ],
-   "desc": "Set the air's pressure and mix.",
+   "desc": "Set the air's pressure and mix: people stop to breathe, and work is slow.",
    "cost": 100,
    "witness": {
     "wonder": 0.5
@@ -3153,7 +3153,7 @@
     "lighter",
     "weight"
    ],
-   "desc": "Change the pull of the world.",
+   "desc": "Change the pull of the world: every load and every step tires people.",
    "cost": 100,
    "witness": {
     "wonder": 0.6
@@ -3184,7 +3184,7 @@
     "magnetic field",
     "shield of the world"
    ],
-   "desc": "Strengthen or weaken the world's magnetic shield.",
+   "desc": "Change the world's magnetic shield: birds and hunters lose their way.",
    "cost": 60,
    "witness": {
     "wonder": 0.4
@@ -3462,7 +3462,7 @@
     "add a moon",
     "satellite"
    ],
-   "desc": "Give a world a new moon.",
+   "desc": "Give a world a new moon: people fish by its light and sleep less.",
    "cost": 300,
    "witness": {
     "wonder": 0.7

@@ -29,6 +29,7 @@ import { contact } from '../life/disease.ts';
 import { tradeExchange, tradeDone } from './economy.ts';
 import { resolveArrival, warDone } from './war.ts';
 import { bandSpot, holdsBack } from './battle.ts';
+import { eat } from './work.ts';
 import { missionArrived } from './politics.ts';
 import { meet } from './culture.ts';
 
@@ -367,6 +368,8 @@ export function missionStep(x: PCtx): void {
         m.phase = 2;
         m.tPhase = x.tick;
         if (m.kind === 'raid' || m.kind === 'war') resolveArrival(x, m, from, to);
+        // (lane town: guests who come with goods or gifts are given a meal from the town's store)
+        else for (const id of m.members) { const s = A.slotOf(id); if (s >= 0) eat(x, s, to, true); }
       } else if (x.tick - m.t0 > Math.max(MAX_DAYS * x.day, travel * 4)) homeward(x, m, 'lost on the way');
     } else if (m.phase === 2) {
       if (m.kind === 'trade' || m.kind === 'gift' || m.kind === 'tribute') {
@@ -403,14 +406,8 @@ function depart(x: PCtx, m: Mission, from: Settlement): void {
     from.boatUse = (from.boatUse ?? 0) + 1;
     if (x.ps.firsts.boat === undefined) x.ps.firsts.boat = x.tick;
   }
-  // the goods, shared out
-  for (const [it, q] of m.out) {
-    const got = storeTake(from, it, q);
-    if (got <= 0) continue;
-    const each = got / slots.length;
-    for (const s of slots) { const left = A.give(s, it, each); if (left > 0) storeAdd(x, from, it, left); }
-  }
-  // food for the road: a day and a half each, plus the journey
+  // food for the road: a day and a half each, plus the journey (lane town: into the hands first — after four kinds of
+  // goods there was no hand free for it, and the traders set out with nothing to eat)
   const days = Math.min(7, 1.5 + ((m.path?.length ?? 0) * x.p.edgeM) / (BASE_WALK * x.day) * 2);
   const sp = x.info[from.species];
   for (const s of slots) {
@@ -420,6 +417,13 @@ function depart(x: PCtx, m: Mission, from: Settlement): void {
     const got = storeTake(from, food, units);
     if (got > 0) { const left = A.give(s, food, got); if (left > 0) storeAdd(x, from, food, left); }
     A.remember(s, m.sea ? MEMK.sailed : MEMK.migrated, x.tick, m.to);
+  }
+  // the goods, shared out
+  for (const [it, q] of m.out) {
+    const got = storeTake(from, it, q);
+    if (got <= 0) continue;
+    const each = got / slots.length;
+    for (const s of slots) { const left = A.give(s, it, each); if (left > 0) storeAdd(x, from, it, left); }
   }
 }
 

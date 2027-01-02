@@ -23,5 +23,5 @@ test('traders whose food is gone walk on to the next store and live', () => {
     }
   }
   assert.ok(out > 200, `hours on the road ${out}`);
-  assert.ok(worst < 72, `the longest without food on the road: ${worst} hours`);
+  assert.ok(worst < 24, `the longest without food on the road: ${worst} hours`);
 });

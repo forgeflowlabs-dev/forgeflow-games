@@ -7,7 +7,7 @@ import { makeCtx, type PCtx } from '../src/sim/people/ctx.ts';
 import { raiseWall, removeBuilding, workOn } from '../src/sim/people/buildings.ts';
 import { storeAdd } from '../src/sim/people/store.ts';
 import { distM, offsetPoint, standingWater, STANDING_WATER_MAX } from '../src/sim/people/world.ts';
-import { frameAt, planOf, toLocal, toWorld, wayDist, WAY_HALF, LANE_HALF } from '../src/sim/people/townplan.ts';
+import { frameAt, planOf, toLocal, toWorld, wayDist, wetAt, WAY_HALF, LANE_HALF } from '../src/sim/people/townplan.ts';
 import { outsideOf, wallPieces, wallState } from '../src/sim/people/townwall.ts';
 import { BuildingFlag } from '../src/sim/types.ts';
 import type { Building, Settlement } from '../src/sim/people/state.ts';
@@ -169,4 +169,27 @@ test('a mine is not dug into a main way or the gateway before it', () => {
     }
   }
   assert.ok(mines > 0);
+});
+
+test('a way beside a lake keeps its edges out of the water', () => {
+  // (4 % of the ways\' length lay with an edge under water: a shore lane was drawn half under the lake)
+  let all = 0, wet = 0;
+  for (const seed of [307987276, 3]) {
+    const sim = new Sim({ seed, scenario: 'babel' });
+    sim.step(3);
+    const p = sim.u.planets[0];
+    for (const st of p.people.settlements) {
+      if (!st?.plan) continue;
+      const f = frameAt(p, st.plan.at);
+      for (const w of st.plan.ways) for (let i = 0; i + 3 < w.pts.length; i += 2) {
+        const dx = w.pts[i + 2] - w.pts[i], dy = w.pts[i + 3] - w.pts[i + 1], L = Math.hypot(dx, dy) || 1;
+        for (let m = 0; m < L; m += 2) {
+          const px = w.pts[i] + (dx * m) / L, py = w.pts[i + 1] + (dy * m) / L;
+          all++;
+          if (wetAt(p, f, px - (dy / L) * 2.7, py + (dx / L) * 2.7) > 0.05 || wetAt(p, f, px + (dy / L) * 2.7, py - (dx / L) * 2.7) > 0.05) wet++;
+        }
+      }
+    }
+  }
+  assert.ok(all > 500 && wet < all * 0.01, `${wet} of ${all}`);
 });

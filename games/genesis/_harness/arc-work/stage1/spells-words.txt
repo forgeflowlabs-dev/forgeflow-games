@@ -1,4 +1,4 @@
-SPELL DESCRIPTIONS (src/data/powers.json), changed
+SPELL DESCRIPTIONS changed (src/data/powers.json)
 raise: Lift the ground: loose stone to gather, steeper paths, fields disturbed.
 lower: Press the ground down: water gathers and there is clay, but it feels unsafe.
 flatten: Level the land: people tire less on the way to work and bring more home.
@@ -49,6 +49,10 @@ invent-weather: A weather the world never had: it can rain anything, and people 
 set-hour: Move the sun to an hour: nobody sleeps right that day.
 day-length: Change the length of the day: people tire at the wrong hours.
 year-length: Change the length of the year: seed goes into the ground at the wrong time.
+atmosphere: Set the air's pressure and mix: people stop to breathe, and work is slow.
+gravity: Change the pull of the world: every load and every step tires people.
+magnetism: Change the world's magnetic shield: birds and hunters lose their way.
+add-moon: Give a world a new moon: people fish by its light and sleep less.
 plant: Plant a species: berries and herbs for those who live near.
 forest: Grow a forest: firewood and nuts, and shade on the fields.
 forest-miracle: A grove springs up clear of the fields: wood, nuts and mushrooms, and some learn forestry.
@@ -105,7 +109,7 @@ birth: People born into a settlement: joy, and more to feed.
 sacred-place: Make a spring, a grove, a peak or a site sacred: shrines rise, pilgrims come and leave food.
 sacred-animal: A real animal a town reveres: nobody there hunts it, so there is less meat and more worship.
 
-CHRONICLE LINES (src/sim/god/consequences.ts), new
+CHRONICLE LINES new (src/sim/god/consequences.ts)
 The ground rose at {town}. Paths are steeper, and loose stone lies for the taking.
 The ground sank at {town}. Water gathers there, and there is clay to dig.
 The land lies level at {town}, the walk to work is easier, and they bring more home.
@@ -154,6 +158,11 @@ It is still at {town}. They sleep, and old quarrels are let go.
 Wind blew through {town}. It dried the ground, and they gathered the fallen branches.
 A weather nobody has a word for came to {town}. Some ran in and some ran out.
 The sun jumped. At {town} nobody slept right that day.
+Everything at {town} has another weight. Every step and every throw goes wrong.
+The birds lost their way over {town}, and the hunters lost theirs.
+The air at {town} is not the air they knew. They stop to breathe, and the work is slow.
+Another moon stands over {town}. They fish by its light, and they sleep less.
+The sky hummed over {town}. Nobody slept, and the hunters walked in circles.
 The day has another length. At {town} they are tired at the wrong hours.
 The year has another length. At {town} the seed went into the ground at the wrong time.
 Green things came up at {town}. The children bring home berries and herbs.

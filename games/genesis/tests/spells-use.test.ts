@@ -21,6 +21,8 @@ test('use: every real spell leaves the people better or worse a day later, and s
     if (!r.ok) { bad.push(`${def.id}: refused: ${r.msg}`); continue; }
     const f = felt(q.c[0], live(s, DAY), q.n[0]).filter((e) => e.k !== 'faith');
     if (!f.length && !(def.id in QUIET)) bad.push(`${def.id}: nobody is better or worse for it`);
+    // (when the whole sky changes everyone stops to stare, and a day's work is lost whatever was cast: that alone is no use)
+    else if (def.target === 'planet' && !(def.id in USE) && f.every((e) => (e.k === 'food' || e.k === 'wood') && Math.abs(e.d) < 1 || e.k === 'fear' && Math.abs(e.d) < 0.06)) bad.push(`${def.id}: people only stopped to stare`);
     if (!s.u.chronicle.slice(at).length) bad.push(`${def.id}: the chronicle says nothing`);
   }
   assert.deepEqual(bad, []);

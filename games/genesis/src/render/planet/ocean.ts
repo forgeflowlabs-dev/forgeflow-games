@@ -135,7 +135,7 @@ import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
 import { SHADOW_GLSL } from './lights.ts';
 import { TERRAIN_VERT_CORE, TERRAIN_VERT_PARS } from './terrainvert.glsl.ts';
-import { VDIAG_CORE, WFAST3, WVDIAG, fastOceanShaders } from './oceanfast.ts'; // PERF s25 hook (wfast=3, wvdiag)
+import { RIVERBED, VDIAG_CORE, WFAST3, WVDIAG, fastOceanShaders } from './oceanfast.ts'; // PERF s25 hook (wfast=3, wvdiag)
 
 const WAVES_GLSL = /* glsl */ `
 // four Gerstner waves: (dir seed xyz, wavelength m), amplitude factor, steepness
@@ -222,8 +222,16 @@ ${TERRAIN_VERT_CORE}
   ${WET_ON ? '}' : '*/'}
   {
     float drape = smoothstep(0.1, 0.25, vSimD) * (1.0 - smoothstep(1.5, 3.0, vSimD));
-    float lift = max(0.0, tG + 0.18 - tH) * drape;
-    tPos += normalize(position) * lift;
+${RIVERBED ? `    // (stage 1, \`?riverbed=0\` off) A RIVER IS NOT CUT BY ITS OWN BED. The ground between two cells is a curve through them,
+    // bent by their neighbours: between two river cells under high banks it humps up to 2 m over both (lookdev's river:
+    // beds 0.30 m, hump 2.35 m, level 2.41 m) and the relief on top stood out of the water: a dam where the sim's river
+    // runs 2 m deep. Where the cells' own straight bed lies under fresh water the sheet runs on over the hump as a film
+    float linD = tH - tA.x;
+    float fresh = 1.0 - smoothstep(0.3, 0.8, tfInterp(uFieldF, aCells, aMisc.x).w);
+    drape = max(drape, smoothstep(0.1, 0.5, linD) * (1.0 - smoothstep(4.0, 7.0, linD)) * fresh);
+    float lift = min(max(0.0, tG + 0.18 - tH) * drape, 1.5);
+` : `    float lift = max(0.0, tG + 0.18 - tH) * drape;
+`}    tPos += normalize(position) * lift;
     depth += lift;
   }
   vec3 up = normalize(tPos);

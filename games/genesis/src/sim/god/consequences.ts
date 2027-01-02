@@ -110,6 +110,11 @@ export const USE: Record<string, Use> = {
   'invent-weather': { now: { need: { curiosity: 0.2, safety: -0.12 } }, h: 30, hour: { need: { curiosity: 0.014, safety: -0.012 } }, line: 'A weather nobody has a word for came to {town}. Some ran in and some ran out.' },
   // ── time and the worlds ──
   'set-hour': { now: { need: { rest: -0.2, safety: -0.08, curiosity: 0.1 } }, line: 'The sun jumped. At {town} nobody slept right that day.' },
+  gravity: { now: { need: { rest: -0.25, safety: -0.1 } }, h: 72, hour: { need: { rest: -0.07 } }, line: 'Everything at {town} has another weight. Every step and every throw goes wrong.' },
+  magnetism: { now: { food: 0.2, need: { safety: -0.15 } }, h: 72, hour: { need: { safety: -0.03 } }, line: 'The birds lost their way over {town}, and the hunters lost theirs.' },
+  atmosphere: { now: { need: { rest: -0.2 }, health: -0.05 }, h: 72, hour: { need: { rest: -0.07 } }, line: 'The air at {town} is not the air they knew. They stop to breathe, and the work is slow.' },
+  'add-moon': { now: { need: { rest: -0.15, curiosity: 0.1 }, give: { fish: 1.5 } }, h: 96, hour: { need: { rest: -0.07 } }, line: 'Another moon stands over {town}. They fish by its light, and they sleep less.' },
+  'disaster-magnetic-storm': { now: { food: 0.15, need: { rest: -0.35, safety: -0.25 }, fear: 0.15 }, h: 72, hour: { need: { rest: -0.07, safety: -0.02 } }, line: 'The sky hummed over {town}. Nobody slept, and the hunters walked in circles.' },
   'day-length': { now: { need: { rest: -0.15, curiosity: 0.1 } }, h: 72, hour: { need: { rest: -0.005 } }, line: 'The day has another length. At {town} they are tired at the wrong hours.' },
   'year-length': { now: { need: { curiosity: 0.1, safety: -0.1 }, crop: 0.85 }, line: 'The year has another length. At {town} the seed went into the ground at the wrong time.' },
   // ── living things ──

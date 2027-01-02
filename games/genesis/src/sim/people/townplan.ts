@@ -214,8 +214,8 @@ interface TraceOpts {
 const _d = { d: 0, s: 0, x: 0, y: 0 };
 const _pt = { x: 0, y: 0, h: 0 };
 
-/** how far (m) from a way's middle the ground should still be dry */
-const SHORE_OFF = 5;
+/** how far (m) to each side of a way's middle the ground should be dry */
+const SHORE_OFF = [-7, -5, -3, 3, 5, 7];
 
 /** trace a way over the ground from (x0, y0) at bearing h: 7 m steps, each the best of nine headings (gentle ground,
  * the goal ahead, no water, round what stands, clear of the other ways). Returns its points (at least the first). */
@@ -238,7 +238,7 @@ function trace(x: PCtx, f: Frame, x0: number, y0: number, h: number, stand: numb
       let cost = 0.35 * (k / 4) * (k / 4) + 1.5 * (1 - Math.cos(wrap(a - (want + swing))));
       if (wetAt(p, f, qx, qy) > 0.12) cost += 60;
       // (its edges too: a way along a shore was drawn half under the lake)
-      else for (const side of [-SHORE_OFF, SHORE_OFF]) if (wetAt(p, f, qx - Math.sin(a) * side, qy + Math.cos(a) * side) > 0.02) cost += 5;
+      else for (const side of SHORE_OFF) if (wetAt(p, f, qx - Math.sin(a) * side, qy + Math.cos(a) * side) > 0.02) cost += 2;
       if (cost < best) {
         const qz = groundAt(p, f, qx, qy);
         const g = Math.abs(qz - z) / STEP;
