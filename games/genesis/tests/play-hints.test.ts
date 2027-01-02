@@ -118,7 +118,8 @@ test('a prayer whose window ran out while its news still stood can be answered b
 test('the hints have a style of their own: the opening\'s whispers keep theirs (one shared class hid the hint and moved the opening)', () => {
   const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
   const hint = readFileSync(new URL('../src/ui/whispers.ts', import.meta.url), 'utf8');
-  assert.ok(!/gn-whisper/.test(hint));
-  assert.ok(/\.gn-quiet \{/.test(css));
+  const hud = ['hud', 'opening', 'shell'].map((f) => readFileSync(new URL(`../src/ui/${f}.ts`, import.meta.url), 'utf8')).join('');
+  assert.ok(!/gn-whisper/.test(hint) && !/gn-hintline/.test(hud));
+  assert.ok(/\.gn-hintline \{/.test(css));
   assert.equal((css.match(/^\.gn-whisper \{/gm) ?? []).length, 1);
 });

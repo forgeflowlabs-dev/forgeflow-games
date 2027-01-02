@@ -163,11 +163,13 @@ export function wayDist(w: TownWay, px: number, py: number, out: { d: number; s:
     const L2 = bx * bx + by * by;
     const t = L2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * bx + (py - ay) * by) / L2)) : 0;
     const qx = ax + bx * t, qy = ay + by * t;
-    const d = Math.hypot(px - qx, py - qy);
+    // (squared until the end: this is asked for every leg of every walk in a town)
+    const d = (px - qx) * (px - qx) + (py - qy) * (py - qy);
     const L = Math.sqrt(L2);
-    if (d < best) { best = d; out.d = d; out.s = s + L * t; out.x = qx; out.y = qy; }
+    if (d < best) { best = d; out.s = s + L * t; out.x = qx; out.y = qy; }
     s += L;
   }
+  out.d = Math.sqrt(best);
   if (best === Infinity) { out.d = Math.hypot(px - P[0], py - P[1]); out.s = 0; out.x = P[0]; out.y = P[1]; }
   return out;
 }

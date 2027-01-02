@@ -275,8 +275,6 @@ export class Toasts {
   /** the warning toast of the latest warning (its tick's evacuations are told on it, not beside it) */
   private warnHead: { tick: number; planet: number; box: HTMLElement; told: Set<string> } | null = null;
 
-  /** the Chronicle's line of the choice just answered: the command's reply already says it */
-  private answeredLine = '';
   /** the world the camera is on: news from elsewhere names its world */
   private primary = -1;
 
@@ -308,7 +306,6 @@ export class Toasts {
       const e = c.e;
       const milestone = e.weight >= 2 || (e.kind === 'founding' && e.weight >= 1);
       if (!milestone || e.kind === 'death') continue;
-      if (e.text === this.answeredLine) { this.answeredLine = ''; continue; }
       // (during the opening the world's firsts — air, the first sea, green — are whispered, not toasted)
       if (this.muteMilestones && (e.kind === 'nature' || e.kind === 'world' || e.kind === 'milestone')) continue;
       if (this.forgetTick >= 0 && e.tick > this.forgetTick) continue;
@@ -489,12 +486,6 @@ export class Toasts {
         const t = standingToast(e.t, data as { name?: string });
         if (!t) return;
         this.show({ kind: 'god', title: t.title, text: t.text, date, planet });
-        return;
-      }
-      // a choice answered: the command's own reply on the screen is the Chronicle's line, told once; silence by delay has
-      // no reply, and its line comes as the Chronicle's news
-      case 'moment.answered': {
-        if (!Number(data.late) && e.text) this.answeredLine = e.text;
         return;
       }
       case 'prayer.lapsed': {

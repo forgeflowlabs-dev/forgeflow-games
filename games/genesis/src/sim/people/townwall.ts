@@ -61,9 +61,11 @@ export function outsideOf(H: number[], px: number, py: number): number {
     const ax = H[i * 2], ay = H[i * 2 + 1], bx = H[j * 2] - ax, by = H[j * 2 + 1] - ay;
     const L2 = bx * bx + by * by || 1;
     const t = Math.max(0, Math.min(1, ((px - ax) * bx + (py - ay) * by) / L2));
-    d = Math.min(d, Math.hypot(px - ax - bx * t, py - ay - by * t));
+    const ex = px - ax - bx * t, ey = py - ay - by * t, e = ex * ex + ey * ey;
+    if (e < d) d = e;
     if (bx * (py - ay) - by * (px - ax) < 0) inside = false;
   }
+  d = Math.sqrt(d);
   return inside ? -d : d;
 }
 

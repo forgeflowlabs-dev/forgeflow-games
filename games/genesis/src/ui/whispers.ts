@@ -1,7 +1,7 @@
 // GENESIS — quiet hints after the opening (stage 1, lane play, G9). Each is one plain line, said once, the first time
 // the thing it is about happens: the first prayer, the first heart sign, the first choice, the first age, the first empty
 // store of worship, the first new standing. It stands at the foot of the screen for a while and goes by itself; a click on
-// it hushes it, "No more hints" hushes them all (kept in this browser). One at a time, never over the opening, the title
+// it hushes it, "Hush all" ends them (kept in this browser). One at a time, never over the opening, the title
 // or a wheel in the hand.
 //
 // `WhisperState` is pure (tests); `Whispers` is the DOM.
@@ -80,7 +80,7 @@ export class Whispers {
     let saved: { seen?: string[]; off?: boolean } = {};
     try { saved = JSON.parse(localStorage.getItem(WHISPER_KEY) ?? '{}') ?? {}; } catch { /* a blocked store: they are said again next visit */ }
     this.state = new WhisperState(saved);
-    this.root = h('div', { class: 'gn-quiet', role: 'note' });
+    this.root = h('div', { class: 'gn-hintline', role: 'note' });
     this.root.hidden = true;
     parent.append(this.root);
   }
@@ -100,11 +100,11 @@ export class Whispers {
     this.root.hidden = !id;
     if (!id) return;
     this.root.dataset.whisper = id;
-    const off = h('button', { class: 'gn-quiet-off', text: 'No more hints', title: 'Hush every hint' });
-    const shut = h('button', { class: 'gn-quiet-x', text: '×', title: 'Hush this hint', aria: { label: 'Hush this hint' } });
+    const off = h('button', { class: 'gn-hintline-off', text: 'Hush all', title: 'No more hints' });
+    const shut = h('button', { class: 'gn-hintline-x', text: '×', title: 'Hush this hint', aria: { label: 'Hush this hint' } });
     off.addEventListener('click', (ev) => { ev.stopPropagation(); this.state.hushAll(); this.store(); });
     shut.addEventListener('click', (ev) => { ev.stopPropagation(); this.state.hush(performance.now() / 1000); });
-    this.root.append(h('span', { text: WHISPERS[id] }), off, shut);
+    this.root.append(h('span', { text: WHISPERS[id] }), h('div', null, shut, off));
   }
 
   private store(): void { try { localStorage.setItem(WHISPER_KEY, JSON.stringify(this.state.save())); } catch { /* shown again next visit */ } }

@@ -6,7 +6,7 @@
 // ancestor); elsewhere a bounded A*. Segment duration = distance / (walk speed × species × age × health × terrain ×
 // road × weather). Every segment wears the cell it enters (roads emerge from traffic).
 
-import { inTown, townStep } from './townwalk.ts';
+import { cellInTown, inTown, townStep } from './townwalk.ts';
 import type { PCtx } from './ctx.ts';
 import type { Settlement } from './state.ts';
 import { AgentFlag, AnimState } from '../types.ts';
@@ -188,16 +188,13 @@ function townLeg(x: PCtx, s: number, goal: number[]): number {
   // (a parched or starving body takes the shortest way there is)
   if (A.needs[s * NN + NEED.water] < 0.3 || A.needs[s * NN + NEED.food] < 0.12) return -1;
   const st = x.ps.settlement(A.settlement[s]);
-  if (!st || !inTown(x, st, _a)) return -1;
+  if (!st || !cellInTown(x, st, A.cell[s])) return -1;
   const base = s * PATH_MAX;
   // the first place of the route outside the town, or its end
   let k = A.pathPos[s];
-  const P = p.grid.pos;
   while (k < A.pathLen[s]) {
-    const o = A.path[base + k] * 3;
-    _c[0] = P[o]; _c[1] = P[o + 1]; _c[2] = P[o + 2];
     if (p.f.water[A.path[base + k]] > 0.6) return -1;
-    if (!inTown(x, st, _c)) break;
+    if (!cellInTown(x, st, A.path[base + k])) break;
     k++;
   }
   if (k < A.pathLen[s]) spotInCell(p, A.path[base + k], A.id[s], k + 8, goal);

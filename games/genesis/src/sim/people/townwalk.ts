@@ -10,11 +10,49 @@ import { outsideOf, SLOT } from './townwall.ts';
 
 interface On { way: number; d: number; s: number; x: number; y: number }
 const _t = { d: 0, s: 0, x: 0, y: 0 };
+/** (Math.hypot is many times slower) */
+const hyp = (a: number, b: number): number => Math.sqrt(a * a + b * b);
 const frames = new WeakMap<TownPlan, Frame>();
+
+/** what is worked out once for a plan as it stands: each way's box (x0 x1 y0 y1), and which cells lie in the town */
+interface Known { stamp: number; /** the tick it was last compared with the plan */ tick: number; /** well within the wall: this near the middle (m) */ safe: number; box: Float64Array; cells: Map<number, boolean> }
+const known = new WeakMap<TownPlan, Known>();
+let now = -1;
+function knownOf(plan: TownPlan): Known {
+  const had = known.get(plan);
+  if (had && now >= 0 && had.tick === now) return had;
+  // (ways are only ever added or drawn on, and rings added: their counts tell)
+  let stamp = plan.rings.length * 1e6 + plan.open;
+  for (const w of plan.ways) stamp = stamp * 1.0001 + w.pts.length + w.pts[w.pts.length - 1];
+  const line = plan.rings[plan.rings.length - 1]?.line;
+  if (line) for (let i = 0; i < line.length; i++) stamp = stamp * 1.0001 + line[i];
+  let k = had;
+  if (k && k.stamp === stamp) { k.tick = now; return k; }
+  const box = new Float64Array(plan.ways.length * 4);
+  plan.ways.forEach((w, i) => {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let q = 0; q < w.pts.length; q += 2) { x0 = Math.min(x0, w.pts[q]); x1 = Math.max(x1, w.pts[q]); y0 = Math.min(y0, w.pts[q + 1]); y1 = Math.max(y1, w.pts[q + 1]); }
+    box[i * 4] = x0; box[i * 4 + 1] = x1; box[i * 4 + 2] = y0; box[i * 4 + 3] = y1;
+  });
+  let safe = line ? Infinity : 1e9;
+  if (line) safe = outsideOf(line, 0, 0) < 0 ? -outsideOf(line, 0, 0) - 7 : 0;
+  known.set(plan, (k = { stamp, tick: now, safe, box, cells: new Map() }));
+  return k;
+}
+/** is way i's box further than `d` from the point? */
+function farther(box: Float64Array, i: number, px: number, py: number, d: number): boolean {
+  const o = i * 4, dx = px < box[o] ? box[o] - px : px > box[o + 1] ? px - box[o + 1] : 0, dy = py < box[o + 2] ? box[o + 2] - py : py > box[o + 3] ? py - box[o + 3] : 0;
+  return dx * dx + dy * dy > d * d;
+}
 
 function nearest(plan: TownPlan, px: number, py: number): On {
   const o: On = { way: -1, d: Infinity, s: 0, x: 0, y: 0 };
-  plan.ways.forEach((w, i) => { wayDist(w, px, py, _t); if (_t.d < o.d) { o.way = i; o.d = _t.d; o.s = _t.s; o.x = _t.x; o.y = _t.y; } });
+  const box = knownOf(plan).box, W = plan.ways;
+  for (let i = 0; i < W.length; i++) {
+    if (farther(box, i, px, py, o.d)) continue;
+    wayDist(W[i], px, py, _t);
+    if (_t.d < o.d) { o.way = i; o.d = _t.d; o.s = _t.s; o.x = _t.x; o.y = _t.y; }
+  }
   return o;
 }
 
@@ -26,7 +64,9 @@ function standsOn(plan: TownPlan, px: number, py: number, rg: number[]): On {
   const near = nearest(plan, px, py);
   if (near.d > ON) return near;
   let best = near, rank = Infinity;
+  const box = knownOf(plan).box;
   plan.ways.forEach((w, i) => {
+    if (farther(box, i, px, py, ON)) return;
     wayDist(w, px, py, _t);
     if (_t.d > ON) return;
     const k = rg.indexOf(i), r = k >= 0 ? k : 10 + roots(plan, i).length;
@@ -46,16 +86,14 @@ function along(plan: TownPlan, wi: number, s: number, to: number, side: number):
   const w = plan.ways[wi], dir = to > s ? 1 : -1, half = (w.from < 0 ? WAY_HALF : LANE_HALF) * 0.55 * side;
   wayPoint(w, s, _p);
   const ax = _p.x, ay = _p.y;
-  let end = s;
-  for (let q = s + dir * 6; ; q += dir * 6) {
-    const last = dir > 0 ? q >= to : q <= to;
-    const e = last ? to : q;
-    wayPoint(w, e, _p);
-    // (the middle of the run still on the way)
-    const m = wayDist(w, (ax + _p.x) / 2, (ay + _p.y) / 2, _t).d;
-    if (Math.abs(e - s) > 6 && (m > 1.2 || Math.abs(e - s) > RUN)) break;
-    end = e;
-    if (last) break;
+  let end = to;
+  // (the longest run first: most ways are straight for as long as that; its quarters must still be on the way)
+  for (let L = Math.min(RUN, Math.abs(to - s)); ; L = Math.max(6, L - 9)) {
+    end = Math.abs(to - s) <= L ? to : s + dir * L;
+    if (L <= 6) break;
+    wayPoint(w, end, _p);
+    const ex = _p.x - ax, ey = _p.y - ay;
+    if (wayDist(w, ax + ex * 0.5, ay + ey * 0.5, _t).d <= 1.2 && wayDist(w, ax + ex * 0.25, ay + ey * 0.25, _t).d <= 1.2 && wayDist(w, ax + ex * 0.75, ay + ey * 0.75, _t).d <= 1.2) break;
   }
   wayPoint(w, end, _p);
   return [_p.x - Math.sin(_p.h) * half, _p.y + Math.cos(_p.h) * half];
@@ -70,23 +108,25 @@ function roots(plan: TownPlan, i: number): number[] {
 
 /** the next corner from (ax, ay) to (gx, gy) by the ways, or null: straight on */
 export function corner(plan: TownPlan, ax: number, ay: number, gx: number, gy: number, side: number): [number, number] | null {
-  const c = nextCorner(plan, ax, ay, gx, gy, side), line = plan.rings[plan.rings.length - 1]?.line;
+  const line = plan.rings[plan.rings.length - 1]?.line;
+  const safe = line ? knownOf(plan).safe : 0;
+  const ia = !line ? 0 : hyp(ax, ay) < safe ? -7 : outsideOf(line, ax, ay), ig = !line ? 0 : hyp(gx, gy) < safe ? -7 : outsideOf(line, gx, gy);
+  const c = nextCorner(plan, ax, ay, gx, gy, side, ia, ig);
   // (between two places within the wall nobody goes out by one gate to come back by it, where the goal's way runs on outside)
-  if (c && line && outsideOf(line, c[0], c[1]) > -1 && outsideOf(line, ax, ay) < 0 && outsideOf(line, gx, gy) < 0) return [gx, gy];
+  if (c && line && ia < 0 && ig < 0 && hyp(c[0], c[1]) >= safe && outsideOf(line, c[0], c[1]) > -1) return [gx, gy];
   return c;
 }
 
-function nextCorner(plan: TownPlan, ax: number, ay: number, gx: number, gy: number, side: number): [number, number] | null {
+function nextCorner(plan: TownPlan, ax: number, ay: number, gx: number, gy: number, side: number, ia: number, ig: number): [number, number] | null {
   const ring = plan.rings.length ? plan.rings[plan.rings.length - 1] : null;
   if (ring) {
-    const ia = outsideOf(ring.line, ax, ay), ig = outsideOf(ring.line, gx, gy);
     if ((ia < -1.5) !== (ig < -1.5)) {
       // in or out by the gate that is the least way round
       const S = ring.slots;
       let bx = 0, by = 0, nx = 0, ny = 0, bd = Infinity;
       for (let k = 0; k < S.length; k += SLOT) {
         if (S[k + 4] <= 0) continue;
-        const d = Math.hypot(S[k] - ax, S[k + 1] - ay) + Math.hypot(S[k] - gx, S[k + 1] - gy);
+        const d = hyp(S[k] - ax, S[k + 1] - ay) + hyp(S[k] - gx, S[k + 1] - gy);
         if (d >= bd) continue;
         // (out of the ring is to the right of the piece's run, counter-clockwise)
         const a = Math.PI / 2 - S[k + 2];
@@ -94,19 +134,19 @@ function nextCorner(plan: TownPlan, ax: number, ay: number, gx: number, gy: numb
       }
       if (bd < Infinity) {
         const out: [number, number] = [bx + nx * 5, by + ny * 5], inn: [number, number] = [bx - nx * 5, by - ny * 5];
-        if (ia < -1.5) { if (Math.hypot(inn[0] - ax, inn[1] - ay) < 2.5 || ia > -4.5 && Math.hypot(bx - ax, by - ay) < 6) return out; gx = inn[0]; gy = inn[1]; }
+        if (ia < -1.5) { if (hyp(inn[0] - ax, inn[1] - ay) < 2.5 || ia > -4.5 && hyp(bx - ax, by - ay) < 6) return out; gx = inn[0]; gy = inn[1]; }
         else {
-          if (Math.hypot(out[0] - ax, out[1] - ay) < 2.5 || Math.hypot(bx - ax, by - ay) < 5.2) return inn;
+          if (hyp(out[0] - ax, out[1] - ay) < 2.5 || hyp(bx - ax, by - ay) < 5.2) return inn;
           // round the outside of the wall to the gate
           return around(ring.line, ax, ay, out[0], out[1]) ?? out;
         }
       }
     } else if (ia > 1) return around(ring.line, ax, ay, gx, gy);
   }
-  const D = Math.hypot(gx - ax, gy - ay);
+  const D = hyp(gx - ax, gy - ay);
   if (D < 10 || !plan.ways.length) return D > 2 ? [gx, gy] : null;
   const G = nearest(plan, gx, gy);
-  const inPlace = Math.hypot(ax, ay) < plan.open + 0.5, goalInPlace = Math.hypot(gx, gy) < plan.open + 1;
+  const inPlace = hyp(ax, ay) < plan.open + 0.5, goalInPlace = hyp(gx, gy) < plan.open + 1;
   if (inPlace && goalInPlace) return [gx, gy];
   const rg = goalInPlace ? [] : roots(plan, G.way);
   const A = standsOn(plan, ax, ay, rg);
@@ -137,7 +177,7 @@ function nextCorner(plan: TownPlan, ax: number, ay: number, gx: number, gy: numb
   if (goalInPlace) return [gx, gy];
   // over the open place to the mouth of the way the goal lies on
   const m = plan.ways[rg[rg.length - 1]];
-  if (Math.hypot(m.pts[0] - ax, m.pts[1] - ay) > 2.5) return [m.pts[0], m.pts[1]];
+  if (hyp(m.pts[0] - ax, m.pts[1] - ay) > 2.5) return [m.pts[0], m.pts[1]];
   const last = rg.length > 1 ? plan.ways[rg[rg.length - 2]].at : G.s;
   // (a door by the way's very mouth)
   if (rg.length === 1 && last < 5) return [gx, gy];
@@ -162,7 +202,7 @@ function around(H: number[], ax: number, ay: number, gx: number, gy: number): [n
     if (d > 0.09 && d < bd) { bd = d; best = i; }
   }
   if (best < 0) return null;
-  const r = Math.hypot(H[best * 2] - cx, H[best * 2 + 1] - cy) || 1;
+  const r = hyp(H[best * 2] - cx, H[best * 2 + 1] - cy) || 1;
   return [H[best * 2] + ((H[best * 2] - cx) / r) * 5, H[best * 2 + 1] + ((H[best * 2 + 1] - cy) / r) * 5];
 }
 
@@ -175,9 +215,19 @@ export function inTown(x: PCtx, st: Settlement, u: ArrayLike<number>): boolean {
   let f = frames.get(plan);
   if (!f || f.R !== R) frames.set(plan, (f = frameAt(x.p, plan.at)));
   toLocal(f, u, _g);
-  if (Math.hypot(_g[0], _g[1]) < plan.open + 25) return true;
+  if (hyp(_g[0], _g[1]) < plan.open + 25) return true;
   if (plan.rings.length) return outsideOf(plan.rings[plan.rings.length - 1].line, _g[0], _g[1]) < 4;
   return plan.ways.some((w) => wayDist(w, _g[0], _g[1], _t).d < 26);
+}
+
+/** the same for a cell's middle, remembered */
+export function cellInTown(x: PCtx, st: Settlement, c: number): boolean {
+  if (!st.plan || st.band) return false;
+  now = x.tick;
+  const m = knownOf(st.plan).cells;
+  let v = m.get(c);
+  if (v === undefined) { const P = x.p.grid.pos; m.set(c, (v = inTown(x, st, [P[c * 3], P[c * 3 + 1], P[c * 3 + 2]]))); }
+  return v;
 }
 
 const _a = [0, 0], _g = [0, 0];
@@ -196,10 +246,10 @@ export function townStep(x: PCtx, st: Settlement, a: ArrayLike<number>, goal: nu
   let f = frames.get(plan);
   if (!f || f.R !== R) frames.set(plan, (f = frameAt(x.p, plan.at)));
   toLocal(f, a, _a); toLocal(f, goal, _g);
-  if (Math.hypot(_a[0], _a[1]) > REACH) return false;
+  if (hyp(_a[0], _a[1]) > REACH) return false;
   const c = corner(plan, _a[0], _a[1], _g[0], _g[1], ((id % 7) - 3) / 3);
   if (!c) return false;
-  const to = Math.hypot(c[0] - _a[0], c[1] - _a[1]), left = Math.hypot(c[0] - _g[0], c[1] - _g[1]);
+  const to = hyp(c[0] - _a[0], c[1] - _a[1]), left = hyp(c[0] - _g[0], c[1] - _g[1]);
   if (left < 1.2 || to < 1.5) return false;
   toWorld(f, c[0], c[1], goal);
   return true;

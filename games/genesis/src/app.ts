@@ -1200,7 +1200,9 @@ export class App implements UiHost {
       if (typeof ctl.speed === 'number') this.sim.view.speedChanged(ctl.speed);
     }
     if (!opts.quiet && c.k !== 'focus' && !c.k.startsWith('hand.move')) {
-      const quietOk = c.k.startsWith('time.') && c.k !== 'time.rewind' && c.k !== 'time.edit-past';
+      const quietOk = (c.k.startsWith('time.') && c.k !== 'time.rewind' && c.k !== 'time.edit-past')
+        // (an answered choice: the Chronicle's own line is its news; only silence has none)
+        || (c.k === 'moment.answer' && c.answer !== 'silence');
       if (r.msg && r.msg !== 'queued for the next tick' && !(r.ok && quietOk)) {
         const planet = typeof c.planet === 'number' ? c.planet : this.primary();
         this.toast({ text: this.wordsFor(c, r.msg), ms: r.ok ? 5200 : 6500, kind: r.ok ? 'god' : 'warn', planet, action: r.ok ? this.undoAction(r, this.powers.powerOf(c)?.name, c.k) : null });
