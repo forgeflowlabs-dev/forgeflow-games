@@ -404,14 +404,14 @@ function broadSpec(kind: TreeKind): BroadSpec {
     default: // broadleaf: oak / beech / kapok / willow / baobab / mangrove
       return {
         grow: { forkH: 0.3, trunkR: 0.03, limbs: [4, 5], limbAngle: [24, 46], limbLen: 0.33, childCount: [2, 3], childAngle: [26, 50], lenRatio: 0.66, radiusRatio: 0.6, tropism: 0.3, maxDepth: 3, lateral: 0.45, lean: 0.06, leader: 1 },
-        bark: [0.085, 0.068, 0.05], tile: LEAF_TILE.spray, size: [0.152, 0.265, 0.355], per: [3, 3, 3], flat: 0,
+        bark: [0.085, 0.068, 0.05], tile: LEAF_TILE.spray, size: [0.15, 0.265, 0.355], per: [3, 3, 3], flat: 0,
       };
   }
 }
 
 const skeletons = new Map<string, Skeleton>();
 /** which of the grown skeletons stand for the variants: picked by eye, full and even crowns (a few came out with one long bare limb) */
-const WELL_GROWN: Partial<Record<TreeKind, number[]>> = { broadleaf: [0, 1, 10], birch: [0, 7, 10], apple: [0, 8, 10] };
+const WELL_GROWN: Partial<Record<TreeKind, number[]>> = { broadleaf: [20, 11, 10], birch: [20, 7, 10], apple: [0, 8, 10] };
 
 // ───────────────────────────── special forms ─────────────────────────────
 

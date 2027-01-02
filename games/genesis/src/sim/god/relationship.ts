@@ -595,10 +595,11 @@ function lightningFear(u: Universe, p: Planet, cell: number): void {
   if (!ps || !ps.agents.count) return;
   const at = [p.grid.pos[cell * 3], p.grid.pos[cell * 3 + 1], p.grid.pos[cell * 3 + 2]];
   const A = ps.agents;
-  const near: number[] = [];
-  ps.agentsIn(cell, near);
+  // (agentsIn empties the list it is given: each cell is read into its own, or only the last neighbour would be frightened)
+  const near: number[] = [], one: number[] = [];
+  ps.agentsIn(cell, one); near.push(...one);
   const g = p.grid;
-  for (let e = g.nbrStart[cell]; e < g.nbrStart[cell + 1]; e++) ps.agentsIn(g.nbr[e], near);
+  for (let e = g.nbrStart[cell]; e < g.nbrStart[cell + 1]; e++) { ps.agentsIn(g.nbr[e], one); near.push(...one); }
   for (const s of near) {
     if (!A.alive[s] || A.faith[s * GODS] <= 0.3) continue;
     A.posAt(s, u.tick, _p);

@@ -7,6 +7,7 @@ import { bodyFor } from '../src/render/life/animals.ts';
 import { animalDefs } from '../src/render/life/catalog.ts';
 import { coatOf } from '../src/render/life/animalcoats.ts';
 import { BODY_ANIM_GLSL } from '../src/render/life/bodymat.ts';
+import { farCrownGeometry } from '../src/render/life/farcrown.ts';
 import { treeGeometry, type TreeKind } from '../src/render/gen/treegen.ts';
 
 const file = readFileSync(new URL('../src/render/life/animals.mesh', import.meta.url));
@@ -115,9 +116,22 @@ test('the fuller crowns cost no more than the sparse ones did: triangles and lea
         a += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 6;
       }
     }
-    assert.ok(t <= T[lod] * 1.07, `${kind} lod ${lod}: ${t.toFixed(0)} triangles, ${T[lod]} before`);
+    assert.ok(t <= T[lod] * 1.01, `${kind} lod ${lod}: ${t.toFixed(0)} triangles, ${T[lod]} before`);
     assert.ok(a <= A[lod] * 1.01, `${kind} lod ${lod}: leaf area ${a.toFixed(2)}, ${A[lod]} before`);
     was += T[lod]; now += t;
   }
-  assert.ok(now <= was * 1.005, `${now.toFixed(0)} triangles for all, ${was} before`);
+  assert.ok(now <= was, `${now.toFixed(0)} triangles for all, ${was} before`);
+});
+
+test('a far tree stands on a trunk, and no part of it has a normal of no length (black)', () => {
+  for (const kind of ['broadleaf', 'willow', 'birch', 'acacia', 'palm', 'conifer'] as TreeKind[]) for (const lod of [0, 1] as const) {
+    const g = farCrownGeometry(kind, 0, lod, null), p = g.getAttribute('position'), n = g.getAttribute('normal'), ix = g.index!.array;
+    let low = 9;
+    for (let i = 0; i < ix.length; i += 3) {
+      const [a, b, c] = [ix[i], ix[i + 1], ix[i + 2]], u = [p.getX(b) - p.getX(a), p.getY(b) - p.getY(a), p.getZ(b) - p.getZ(a)], w = [p.getX(c) - p.getX(a), p.getY(c) - p.getY(a), p.getZ(c) - p.getZ(a)];
+      if (Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) < 1e-9) continue;
+      for (const q of [a, b, c]) { low = Math.min(low, p.getY(q)); assert.ok(Math.hypot(n.getX(q), n.getY(q), n.getZ(q)) > 0.9, `${kind} lod ${lod}: a normal of no length`); }
+    }
+    assert.ok(low < 0.081, `${kind} lod ${lod}: the lowest part hangs at ${low.toFixed(3)}`);
+  }
 });

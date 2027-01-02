@@ -177,8 +177,9 @@ export function farCrownGeometry(kind: TreeKind, variant: number, lod: 0 | 1, le
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       nrm.push(nx, ny, nz); col.push(cr, cg, cb); aw.push(wsum); acard.push(leafCard); acrown.push(leafy ? 2 + fill : 0.8);
     } else {
-      const l = Math.hypot(x - cx, z - cz) || 1;
-      nrm.push((x - cx) / l, 0, (z - cz) / l); col.push(barkR, barkG, barkB); aw.push(0); acard.push(0); acrown.push(1.2);
+      const l = Math.hypot(x - cx, z - cz);
+      if (l > 1e-9) nrm.push((x - cx) / l, 0, (z - cz) / l); else nrm.push(0, 1, 0); // (the tip of a spike: a normal of no length shades black)
+      col.push(barkR, barkG, barkB); aw.push(0); acard.push(0); acrown.push(1.2);
     }
   };
   // the bark colour: the mean of the wood vertices (the trunk)
@@ -227,7 +228,7 @@ export function farCrownGeometry(kind: TreeKind, variant: number, lod: 0 | 1, le
     for (let s = 0; s < 3; s++) { const s1 = (s + 1) % 3; idx.push(tb + s, tb + 3 + s, tb + 3 + s1, tb + s, tb + 3 + s1, tb + s1); }
   }
   if (lod === 1) for (let s = 0; s < 3; s++) {
-    const a = (s / 3) * Math.PI * 2, tr = trunkR * 1.5;
+    const a = (s / 3) * Math.PI * 2, tr = trunkR * 1.25;
     if (spike) vtx(bx + Math.cos(a) * tr, 0, bz + Math.sin(a) * tr, false); else vtx(cx, y0, cz, true);
     idx.push(top + 1 + s, 0, top + 1 + ((s + 1) % 3));
   }

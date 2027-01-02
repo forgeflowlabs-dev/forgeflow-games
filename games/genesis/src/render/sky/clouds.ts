@@ -77,6 +77,11 @@ import { DUSK_SKY } from './atmosphere.ts';
 // reaches are skipped before the noise is read, clear sky leaves the resolve after 4 reads instead of 42);
 // `cirrus2` soft veils with fibres in them instead of cut-out streaks, moonlit at night;
 // `cloudnight` clouds seen from a night-side valley stop glowing with a sun that has long set for the viewer.
+/** `?cloudsoft=0`: the undersides flat even grey with a cut edge, as before; now lumps and hollows (the noise already read)
+ *  shade them and frayed skirts soften the rim */
+const SOFT = perfSwitch('cloudsoft');
+/** `?stormdeck=0`: a thunderstorm is separate towers again, blue sky between them */
+const STORMDECK = perfSwitch('stormdeck');
 const SAVE = perfSwitch('cloudsave'), CIRRUS2 = perfSwitch('cirrus2'), CLNIGHT = perfSwitch('cloudnight');
 // (probe) `?cloudcount=1`: the march's 3D noise reads per marched pixel in the aux buffer's z
 const COUNT = perfSwitch('cloudcount', false);
@@ -400,9 +405,12 @@ void cloudOrganise(vec3 pb, inout float cov, inout float storm, out float ctype,
       float c = smoothstep(0.45, 0.68, cells + 0.35 * core);
       float reach = 1.0 - smoothstep(0.85, 1.25, ang);
       cov = mix(cov, clamp(max(cov * 0.5, c * (0.6 + 0.5 * core)), 0.0, 1.0), K.x * reach);
+${STORMDECK ? /* glsl */ `      // the towers stand on one low dark deck, ragged at its rim: the land under a storm was overcast and rained on, with
+      // blue gaps overhead, and lightning left the open sky between the towers
+      cov = max(cov, K.x * 0.86 * (1.0 - smoothstep(0.55, 1.0, ang + 0.25 * (lobes - 0.6))));` : ''}
       sysW = max(sysW, K.x * reach);
       storm = max(storm, K.x * c * (0.55 + 0.45 * core));
-      ctype = mix(ctype, 1.0, K.x * reach);
+      ctype = mix(ctype, ${STORMDECK ? 'mix(0.3, 1.0, c)' : '1.0'}, K.x * reach);
       // anvils spread from the strongest towers near the core (patchy, ~1 km), overshooting tops pierce them
       float cellsW = textureLod(uCloudDetail, pb * (1.0 / 2100.0) + vec3(0.41, 0.13, 0.77), 0.0).r;
       anvil = max(anvil, K.x * (1.0 - smoothstep(0.35, 0.85, ang)) * smoothstep(0.62, 0.82, cellsW + 0.3 * core));
@@ -541,6 +549,8 @@ float cloudShape(vec3 pb, float hf, float cov, float storm, float ctype, float a
   return max(c, an * 0.5);
 }
 
+// (the relief of the sample just taken, about -1 hollow .. 1 lump: shades the undersides)
+float cl_relief = 0.0;
 // the full cloud with detail: curl-swirled Worley detail DISPLACES the surface (it is subtracted from the field
 // before the narrow threshold, up to ~30 m on a heap) — wispy and light at the flat base, deep cauliflower billows at
 // the tops — and within ~1.4 km a finer octave sharpens the silhouettes. Returns 0..1.
@@ -557,10 +567,13 @@ float cloudDetailed(vec3 pb, float hf, float cov, float storm, float ctype, floa
   float dmod = mix(df, 1.0 - df, bill);
   // (the base's own edge is ragged: wisps where the flat bottom turns up into the sides)
   float ero = mix(mix(0.13, 0.08, ctype), mix(0.12, CL_ERO, ctype), smoothstep(0.06, 0.4, hn));
+  ${SOFT ? 'ero = mix(ero * 1.5, ero, smoothstep(0.05, 0.3, hn)); // (frayed skirts under the rim)' : ''}
   float vv = v - dmod * ero;
+  ${SOFT ? 'cl_relief = clamp((df - 0.55) * 4.0, -1.0, 1.0);' : ''}
   if (nearK > 0.0) {
     float d2 = cl_tex(uCloudDetail, dq * 3.31 + vec3(0.37, 0.71, 0.13), 64.0 * 3.31 * uCloudScale.y).g;
-    vv -= mix(d2, 1.0 - d2, bill) * 0.07 * nearK;
+    vv -= mix(d2, 1.0 - d2, bill) * ${SOFT ? '0.1' : '0.07'} * nearK;
+    ${SOFT ? 'cl_relief += (d2 - 0.5) * 0.9 * nearK;' : ''}
   }
   // far away the detail above is finer than a pixel (it averages to its mean): a coarse octave of it (~390 m tile, 6 m
   // texels) frays the margins into lobes and wisps a few pixels across and dents the tops — the cauliflower of a
@@ -575,7 +588,7 @@ float cloudDetailed(vec3 pb, float hf, float cov, float storm, float ctype, floa
   // (from orbit a ramp of 0.1 still cut every mass out with a crisp rim — hard-edged cotton balls, fix-render r2 #1:
   // at 0.2, over the deeper low-frequency fraying above, the margins feather into translucent lobes over ~a hundred
   // metres, a few pixels from orbit, while the cores stay dense)
-  float c = v > 0.0 ? cl_cover(vv, lo, mix(0.03, 0.2, cl_far)) : 0.0;
+  float c = v > 0.0 ? cl_cover(vv, lo, mix(${SOFT ? 'mix(0.1, 0.04, smoothstep(0.05, 0.4, hn))' : '0.03'}, 0.2, cl_far)) : 0.0;
   // ... and its thin parts are thin: density grows with the square of the cover toward the margins, so a far cloud's
   // fringe is translucent veil over the ground (τ ≈ 1 a few pixels in) and only its core is opaque white
   c *= mix(1.0, c, cl_far * 0.75);
@@ -846,20 +859,21 @@ vec4 cirrusAt(vec3 o, vec3 d, float tC, vec3 sun, vec3 moon, bool moonOn, float 
   float r = length(p);
   vec3 up = p / r;
   float mu = abs(dot(up, d));
-  float limb = smoothstep(0.06, 0.34, mu);
+  // (from space the sheet fades well inside the limb: it stood out past the disc's edge as white rags)
+  float limb = smoothstep(mix(0.3, 0.06, uInsideAir), mix(0.62, 0.34, uInsideAir), mu);
   if (limb <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
   cl_fp = tC * uPixelAngle * 1.5 / max(mu, 0.2);
   vec3 cw = cl_tex(uCloudCurl, p * (1.0 / 2600.0) + vec3(0.11, 0.53, 0.29), 32.0 / 2600.0).xyz * 2.0 - 1.0;
   float big = cz_uni(cl_tex(uCloudDetail, p * vec3(1.0 / 5200.0, 1.0 / 3400.0, 1.0 / 5200.0) + cw * 0.06 + vec3(0.6, 0.2, 0.9), 64.0 / 3400.0).a, 0.062);
   float cov = clamp(uCirrus * 0.95, 0.0, 0.9);
-  float veil = smoothstep(1.0 - cov, 1.0 - cov + 0.55, big);
+  float veil = smoothstep(1.0 - cov, 1.0 - cov + 0.7, big);
   if (veil <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
   vec3 q = vec3(p.x * (1.0 / 1700.0), p.y * (1.0 / 520.0), p.z * (1.0 / 1700.0)) + cw * 0.16;
   float f1 = cl_tex(uCloudDetail, q, 64.0 / 520.0).a;
   float f2 = cl_tex(uCloudDetail, q * vec3(2.3, 3.4, 2.3) + cw * 0.12 + vec3(0.37, 0.19, 0.71), 64.0 * 3.4 / 520.0).a;
   float f = cz_uni(f1 * 0.62 + f2 * 0.38, 0.046);
-  float m = veil * mix(smoothstep(0.35, 1.0, f), 0.25 + 0.75 * f, veil * veil);
-  float tau = m * 0.5 / max(mu, 0.22) * limb;
+  float m = veil * mix(smoothstep(0.25, 1.0, f), 0.4 + 0.6 * f, veil);
+  float tau = m * 0.42 / max(mu, 0.25) * limb;
   float Tci = exp(-tau);
   float ph = mix(hg(nu, 0.7), hg(nu, -0.2), 0.3);
   vec3 S = cloudSun(r, dot(up, sun)) * ph * 1.6 * uCloudBright + skyIrradiance(up, up, sun) / PI * 0.9;
@@ -1065,6 +1079,7 @@ void main() {
       float hn = 0.0;
       float nearK = uNearDetail * (1.0 - smoothstep(300.0, 1400.0, tm));
       float c = cloudDetailed(p, hf, wx.x, wx.y, wx.z, wx.w, nearK, hn);
+      ${SOFT ? 'float relief = cl_relief; // (the light march below overwrites it)' : ''}
       // the near zone dissolves (the in-cloud fog above stands in for it)
       float dens = densityOf(c, wx.y) * (uCamFog > 0.0 ? smoothstep(uNearR * 0.25, uNearR, tm) : smoothstep(2.0, 12.0, tm)) * limbDim;
       // ARC §10: over a warned river the cloud between the god's eye and the ground thins (the deck beyond stays)
@@ -1118,7 +1133,9 @@ void main() {
         float under = exp(-pow((colat - 0.39) / 0.13, 2.0)) + 0.35 * exp(-pow((colat - 0.25) / 0.16, 2.0));
         S += vec3(0.1, 0.62, 0.3) * (0.0045 * uAurora.w * under * smoothstep(0.06, -0.14, dot(up, sun))) * mix(0.35, 1.0, hn);
       }
-      // sunset underglow: with the sun low for the cloud, its base and flanks take the warm light of the sunlit air
+${SOFT ? /* glsl */ `      // a deck's underside is lumps and hollows: the light that filters through and comes up from the land finds the lumps
+      S *= 1.0 + clamp(relief, -1.0, 1.0) * mix(0.34, 0.06, smoothstep(0.1, 0.55, hn)) * (1.0 - 0.6 * cl_far);
+` : ''}      // sunset underglow: with the sun low for the cloud, its base and flanks take the warm light of the sunlit air
       // and of the neighbouring clouds (pink-orange undersides rather than brown-grey)
       S += sunCol * (0.035 * (1.0 - smoothstep(0.05, 0.4, dot(up, sun))) * (1.0 - 0.6 * hn) * uInsideAir);
       // (additive) a lightning flash inside the deck

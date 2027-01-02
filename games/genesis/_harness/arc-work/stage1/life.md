@@ -41,11 +41,12 @@ Save fault (arc-defiance determinism): `people.ts onLightning` struck `buckets.h
 2. Battle: spears with a real head, axes, clubs (new), swords, round shields in the side's colour, drawn to 60 m (before 30); the band that marches wears its colour, defenders their own clothes. Procedural, not the SDK shield (4K maps, a mesh of its own).
 3. The dead: wrapped, on a bier between two (`Body.by2`, optional); one alone drags it after a wait. It follows the slope.
 4. Robes: the hem gives way to the stride, is caught up at a run, and the leg shows below it.
-5. Pictures: below.
+5. Pictures (looked at; 5, 15, 60 m): lifeP-poses-5, lifeP-poses, lifeP-poses-60, lifeB-clash-5, -15, -45, lifeB-sack-15, lifeC-bier-5, lifeC-dig-6, lifeC-funeral-9; the old ones as before-life*. The battle cameras are new: the old one pointed at a field the town no longer stands by. lifeP-* and -45 are from before the last colour step. A grave being dug shows its heap of earth.
 6. WebGL warnings: `render/uploadsched.ts` (lane fps-water) kept sending changes to buffers that a load had deleted. Found by reading (the only code that binds a remembered buffer); the 14 lines did not come back in runs without the mend either, so the cure is proven by the test, not by the page. Mend: deleted buffers are noted and skipped.
 7. Contact: the sea search gave up after 9000 cells; with 30000, 13 of the 14 pairs have a way (before 7). A town with a boat sends two explorers (mean 7 days, up to 7500 m); they meet on landing. Same 6 worlds, 3 years: contacts 2 -> 8 (babel 3: 4, neighbours 1: 1, neighbours 7: 1, babel 11: 2, shore worlds have one town), wars 0. Sack: 30 against a town of 30 wins (3 to 5 dead) and goes in.
 Docks on dry land, grey slabs: old save; in fresh saves the dock stands in the water.
 Cost: no more draw calls. Vertices a person, with the hidden parts: lod 0 +10 %, lod 1 +19 %, lod 2 194 -> 271, lod 3 (beyond 60 m) 100 -> 108; hidden ones leave the shader before posing, parts always drawn +1 to 3 %. Tick, CPU profile babel 3 over 5300 ticks: contact, routes and trade planning +17 ms of 18300 (0.1 %).
 Not mine, still failing: living-integration "no pinned meter": healing a town where nobody is ill counts as nothing since e4957b94 (last good 196a1601), so the third prophecy is not fulfilled.
 New sentence: "A boat left {settlement} along the coast with {agent} and one other, to see who lives beyond it."
-Files of others: uploadsched.ts, data/events.json, tests none.
+Files of others: render/uploadsched.ts, data/events.json, sim/people/snapshot.ts, render/gen/bodygen.ts, render/life/catalog.ts.
+Last test run: 43 of 43 (look, hidden, arc-defiance, determinism, society); wider run of 22 files 243 of 244, the one above. Seen, not touched: relationship.ts lightningFear clears its list per cell, so only the last neighbour cell is frightened.
