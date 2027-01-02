@@ -41,27 +41,47 @@ const FREE_BLOWS: ReadonlySet<string> = new Set(['miracle.lightning', 'hand.slap
 const NEAR = 300;
 const AFTER_DAYS = 3;
 
+/**
+ * The record over a town now. A town that had to be given up is the same people under a new name: the one they found next
+ * goes on under the old one's record (review 2027-01-02: a volcano drove thirty out after it had taken its ten, and then
+ * took nine of the twenty-nine who settled two kilometres off). Who founds a second town out of them keeps none of it.
+ */
+function recordOf(u: Universe, p: Planet, sid: number): Mercy | undefined {
+  const all = u.god.rel?.mercy;
+  if (!all || sid < 0) return undefined;
+  const k = relKey(p.id, sid), own = all[k];
+  if (own && own.until > u.tick) return own;
+  const st = p.people?.settlement(sid);
+  if (!st) return undefined;
+  for (const o of p.people!.settlements) {
+    const q = o.id !== sid && (o.fallen >= 0 || o.id === st.parent) ? all[relKey(p.id, o.id)] : undefined;
+    if (!q || q.until <= u.tick || (st.founded >= 0 ? st.founded < (q.at ?? 0) : st.id < o.id)) continue; // (founded −1: still on the road)
+    const first = o.fallen >= 0 && q.heir === undefined;
+    all[k] = first ? { ...q } : { act: q.act, n: q.n, may: 0, dead: 0, until: q.until, at: q.at ?? u.tick };
+    if (first) q.heir = sid;
+    return all[k];
+  }
+  return undefined;
+}
+
 /** one town under an act at wrath `w` */
 function hold(u: Universe, p: Planet, st: Settlement, w: number, key: string, sick: boolean): void {
   const all = (relOf(u).mercy ??= {});
   const k = relKey(p.id, st.id);
   const until = u.tick + Math.round(AFTER_DAYS * p.st.dayHours * 60);
-  let r: Mercy | undefined = all[k];
-  if (r && r.until <= u.tick) r = undefined;
+  const r = recordOf(u, p, st.id);
   if (r && r.act === key) { r.until = Math.max(r.until, until); return; }
   if (r) {
-    // (a child town that took no second share keeps none of it while its parent's blow is still counted)
+    // (a town of those who left a burning one took no share of its own, and takes none while that is still counted)
     if (r.may > 0) r.may = Math.max(r.may, Math.max(1, Math.floor(r.n * deathShare(w))));
     r.act = key;
     r.until = Math.max(r.until, until);
     if (sick) r.sick = true;
     return;
   }
+  for (const q of Object.keys(all)) if (all[q].until <= u.tick) delete all[q];
   const n = p.people!.members.get(st.id)?.length ?? 0;
-  // (those who leave the burning town to found another have had their blow already: no second share)
-  const from = st.parent >= 0 ? all[relKey(p.id, st.parent)] : undefined;
-  const fled = !!from && from.until > u.tick && st.founded >= (from.at ?? 0);
-  all[k] = { act: key, n, may: fled ? 0 : Math.max(1, Math.floor(n * deathShare(w))), dead: 0, until, at: u.tick, ...(sick ? { sick: true as const } : {}) };
+  all[k] = { act: key, n, may: Math.max(1, Math.floor(n * deathShare(w))), dead: 0, until, at: u.tick, ...(sick ? { sick: true as const } : {}) };
 }
 
 /** whose people are there, however far from home (a herdsman, a caravan): a blow on them is a blow on their town */
@@ -90,8 +110,8 @@ export function holdTowns(u: Universe, p: Planet, pos: ArrayLike<number>, reach:
 
 /** has this town borne all that may be taken from it for now? */
 export function borne(u: Universe, p: Planet, sid: number): boolean {
-  const r = sid >= 0 ? u.god.rel?.mercy?.[relKey(p.id, sid)] : undefined;
-  return !!r && r.until > u.tick && r.dead >= r.may;
+  const r = recordOf(u, p, sid);
+  return !!r && r.dead >= r.may;
 }
 
 /**
@@ -118,11 +138,9 @@ export function stayed(u: Universe, p: Planet, s: number, cause: number): boolea
   const blow = cause === DEATH.god && FREE_BLOWS.has(currentAct()?.what ?? '');
   if (!all || !p.people || !(OF_THE_BLOW.has(cause) || cause === DEATH.disease || blow)) return false;
   const A = p.people.agents;
-  const k = relKey(p.id, A.settlement[s]);
-  const r = all[k];
+  const r = recordOf(u, p, A.settlement[s]);
   if (blow && r?.act !== FREE_KEY) return false;
   if (!r || (cause === DEATH.disease && !r.sick)) return false;
-  if (r.until <= u.tick) { delete all[k]; return false; }
   if (r.dead < r.may) { r.dead++; return false; }
   A.health[s] = Math.max(A.health[s], 0.06);
   A.flags[s] &= ~AgentFlag.onFire;

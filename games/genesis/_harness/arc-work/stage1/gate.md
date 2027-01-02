@@ -43,6 +43,35 @@
   world.moon-fall ask first.
 - Proof: tests/gate-worlds.test.ts (every scenario).
 
+## SECOND ROUND (2027-01-02): the eight faults of review-rules.md. Proof: tests/gate-round2.test.ts, gate-wrath.test.ts
+1. Nothing done, nothing earned: `CommandResult.idle` (types.ts, god/util.ts). powers.ts and relationship.ts skip price, rest, belief, talk
+   and prayers for it. Cure, heal (one, area, miracle), put out fires, clear sky, breed, cull, teach what is known, move a town 30 m,
+   invent what exists. One round of four useless spells: faith 0.16 -> 0.43, trust 0.09 -> 0.59 before; 0.16 and 0.09 now.
+   A prayer answered by hand when the trouble is over is still heard (relationship.ts), as before.
+2. One record a town (mercy.ts): a second act within three days joins it and never starts the count again. Free bolt an hour and a
+   crater every six: 7, 6, 0 of 30 left after a day before; at least 18 now.
+3. Free lightning aimed at people: once the town has lost its third, light and no harm, fire or fear. Hunger and thirst count. Two days
+   11-17 of 30 before, six days 3-9; at least 18 in both now, five seeds.
+4. freeform.ts `HURTS` / `DENIED`: a harm denied, warned of, hidden from, held back, quieted or a figure of speech is asked about.
+   All 29 sentences of the review bring no harm now. See "Unseen wishes".
+5. hand.ts: a person is touched once an hour (slap and stroke apart), the town that looks on is moved once an hour; slaps, and what the
+   Hand drops or hurls, belong to the free toll (projectiles.ts); things made in the Hand are priced and rested as a gift (1000 bread 150).
+   Thirty people four strokes each: trust 1.00 and 45 worship before, under 0.4 now. Four slaps each: 30 dead before, none now.
+   A slap an hour on everyone for five days: nobody left before, at least 18 now. Bound worlds and the player's Hand only.
+6. Volcano, ten seeds (20261008, 1-9). Day 3 dead before 11 8 12 6 13 5 6 0 11 9, now 10 8 10 5 6 6 0 10 6 0; day 6 now
+   10 9 10 7 9 7 0 10 10 0, and no wave of deaths to day 11. WHY SEED 7 PASSED IT: the town gave up its place, walked off and founded a
+   new town, which got a fresh toll. A town given up now hands its record to the next (`heir`).
+7. gate-wrath really binds its worlds now (`must`, standing 7, a full pool); all green so.
+8. invent-thing: six of the new thing lie in the store of the nearest people, and the words say so. Rogue wave: the line has no boats.
+Same kind of hole elsewhere: a prophet made to foretell rain and then rain sent, again and again (3 worship a time), won faith 0.15, trust
+   0.10 and four days of talk each time; now once a day a town. Possessing someone over and over: the wonder once an hour. Covenants: one
+   at a time, only after a great destruction: no hole found.
+Unseen wishes: 60 written and given a meaning before the first run (_harness/scratch/stage1/gate/wishes60.txt), judged by me from one run:
+   35 right, 15 not understood, 10 wrong. None of the 10 hurt anyone. Wrong: water the barley (plants barley), make Hesh well (a well),
+   bring deer to the woods (wood), set Lune on fire (warm hearths), a rock from the sky (paints rock), cool the burning mountain (raises
+   one), let Aru learn to fish (a shoal), hold everything still (a grab), have my prophet say rain will come (rain), bless the newborn (a
+   birth). Three were mended after the count (Hesh well, drive the sickness out, stop the houses from burning). The rest stand.
+
 ## Files of others touched (smallest edits)
 sim.ts, types.ts, styles.css, arc.ts (one sentence), people/{hooks,people,lifecycle,commands,shelter}.ts, fields/weather.ts,
 world/planet.ts (one optional field), god/{acts,commands,relationship,state}.ts, client/arcstub.ts, ui/book.ts (one line),

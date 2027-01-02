@@ -54,6 +54,8 @@ const CUT = perfList('wshade3');
 const SEAMOLD = CUT.has('seamold');
 /** (s25b) `wshade3=foamold`: s25's surf octaves and 48 m whitecap tile */
 const FOAMOLD = CUT.has('foamold');
+/** (stage 1) sun and moon paths sparkle out to the horizon (`?glitter=0` = as before) */
+const GLITTER = perfSwitch('glitter');
 /** (stage 1) the waves run up the beach and back (`?swash=0` = a still edge) */
 const SWASH = perfSwitch('swash');
 /** (stage 1, item 6) whitecaps on the wave tops, in patches, in any wind (`?stormcaps=0` = a gale's sea white all over) */
@@ -701,7 +703,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     * (0.02 + 0.98 * pow(1.0 - max(dot(hB, vB), 0.0), 5.0)) * NdL;
   // glitter: sub-pixel facets flashing where the glint is broad (ocean.ts, the same cells and hashes)
   // (s25d: its weight first, the cells and 3 hashes only where it is not zero — calm near water, far water, ponds: identical)
-  float gK = smoothstep(0.06, 0.2, a) * smoothstep(0.02, 0.09, fw) * (1.0 - smoothstep(0.8, 3.0, fw)) * smoothstep(0.3, 0.8, vSalt);
+${GLITTER ? '' : `  float gK = smoothstep(0.06, 0.2, a) * smoothstep(0.02, 0.09, fw) * (1.0 - smoothstep(0.8, 3.0, fw)) * smoothstep(0.3, 0.8, vSalt);
   float sparkK = 1.0;
   if (gK > 0.0) {
     float cellM = exp2(floor(log2(max(fw * 2.0, 0.05))));
@@ -713,7 +715,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     float dotK = exp(-dot(gd, gd) / (cellM * cellM * 0.06));
     sparkK = mix(1.0, 0.3 + 8.0 * step(0.9, spark) * dotK, gK);
   }
-  // moonlight: the moonlit sky in the mirror and a path of moon glints
+`}  // moonlight: the moonlit sky in the mirror and a path of moon glints
   if (dot(uMoonE, uMoonE) > 0.0) {
     float mUp = smoothstep(-0.03, 0.06, dot(up, uMoonDirBody));
     ${f.sky ? 'skyR += skyRadiance(up, rB, uMoonDirBody) * (uMoonE.g / max(uSunE.g, 1e-6)) * mUp;' : ''}
@@ -723,7 +725,22 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     glint += uMoonE * mUp * vF3Ext.w * (a2 / (3.14159 * ddm * ddm)) * (0.25 / ((NdLm * (1.0 - kG) + kG) * visV))
       * (0.02 + 0.98 * pow(1.0 - max(dot(hM, vB), 0.0), 5.0)) * NdLm;
   }
-  glint *= sparkK;
+${GLITTER ? `  // (stage 1, item 4: THE PATH OF THE LOW SUN AND OF THE MOON breaks into flashes as far as the horizon: the cells grow with the
+  // pixel, so they never alias; they ended at 1-3 m a pixel, and the far half of every path was a smooth burnt column. Worked
+  // out only where there is a glint to break up: fewer hashes than before over the rest of the sea)
+  float gK = smoothstep(0.06, 0.2, a) * smoothstep(0.02, 0.09, fw) * (1.0 - smoothstep(12.0, 30.0, fw)) * smoothstep(0.3, 0.8, vSalt);
+  float sparkK = 1.0;
+  if (gK > 0.0 && dot(glint, vec3(0.2126, 0.7152, 0.0722)) > 0.002 * max(uSunE.g, uMoonE.g)) {
+    float cellM = exp2(floor(log2(max(fw * 2.0, 0.05))));
+    vec3 gc = floor(P / cellM);
+    float tk = floor(uTime * 6.0 + gn_hash13(gc) * 6.0);
+    float spark = gn_hash13(gc + tk * 0.37);
+    vec3 gd = P - (gc + 0.25 + 0.5 * gn_hash33(gc + tk)) * cellM;
+    gd -= up * dot(gd, up);
+    float dotK = exp(-dot(gd, gd) / (cellM * cellM * 0.06));
+    sparkK = mix(1.0, 0.42 + 14.0 * step(0.88, spark) * dotK, gK);
+  }
+` : ''}  glint *= sparkK;
   ${CUT.has('noglint') ? 'glint = vec3(0.0);' : ''}
   // the water body's own glow never outshines what it mirrors (cap at half the mirrored sky's luminance)
   {

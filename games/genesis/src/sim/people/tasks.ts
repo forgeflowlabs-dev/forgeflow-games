@@ -6,7 +6,7 @@
 // ancestor); elsewhere a bounded A*. Segment duration = distance / (walk speed × species × age × health × terrain ×
 // road × weather). Every segment wears the cell it enters (roads emerge from traffic).
 
-import { cellInTown, inTown, townStep } from './townwalk.ts';
+import { cellInTown, inTown, routeStep } from './townwalk.ts';
 import type { PCtx } from './ctx.ts';
 import type { Settlement } from './state.ts';
 import { AgentFlag, AnimState } from '../types.ts';
@@ -185,6 +185,8 @@ function fireCost(p: PCtx['p']): (c: number) => number {
 function townLeg(x: PCtx, s: number, goal: number[]): number {
   const A = x.A, p = x.p;
   if (A.boat[s] >= 0 || HURRY.has(A.task[s]) || x.info[A.species[s]].def.fly || legOf(x, MAX_LEG, A.task[s]) !== MAX_LEG) return -1;
+  // (there already, as most are who ask, or a few steps over the yard)
+  { const u = A.gx[s] - _a[0], v = A.gy[s] - _a[1], w = A.gz[s] - _a[2], r = 10 / p.st.radius; if (u * u + v * v + w * w < r * r) return -1; }
   // (a parched or starving body takes the shortest way there is)
   if (A.needs[s * NN + NEED.water] < 0.3 || A.needs[s * NN + NEED.food] < 0.12) return -1;
   const st = x.ps.settlement(A.settlement[s]);
@@ -199,9 +201,8 @@ function townLeg(x: PCtx, s: number, goal: number[]): number {
   }
   if (k < A.pathLen[s]) spotInCell(p, A.path[base + k], A.id[s], k + 8, goal);
   else { if (A.pathLen[s] >= PATH_MAX) return -1; goal[0] = A.gx[s]; goal[1] = A.gy[s]; goal[2] = A.gz[s]; if (!inTown(x, st, goal)) return -1; }
-  if (!townStep(x, st, _a, goal, A.id[s])) return -1;
-  const c = p.cellAt(goal);
-  if (p.f.water[c] > 0.6) return -1;
+  const c = routeStep(x, st, s, A.id[s], _a, goal);
+  if (c < 0 || p.f.water[c] > 0.6) return -1;
   A.pathPos[s] = k;
   return c;
 }

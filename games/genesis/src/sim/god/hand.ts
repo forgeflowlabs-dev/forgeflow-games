@@ -287,10 +287,11 @@ function slapOrStroke(u: Universe, p: Planet, h: HandState, a: Args, slap: boole
     if (s < 0) return { ok: false, msg: 'That person is not alive.' };
     x.A.posAt(s, u.tick, _pt);
     const name = agentName(x, s);
-    if (rested(u, h.god, `${p.id}:${t.id}`) > 0) return { ok: true, idle: true, msg: slap ? `${name} still feels your hand. Another blow so soon adds nothing.` : `${name} still feels your hand. Touch them again in an hour.` };
+    const mark = `${slap ? 'h' : ''}${p.id}:${t.id}`;
+    if (rested(u, h.god, mark) > 0) return { ok: true, idle: true, msg: slap ? `${name} still feels your hand. Another blow so soon adds nothing.` : `${name} still feels your hand. Touch them again in an hour.` };
     const town = slap && h.god === 0 ? freeBlow(u, p, x.A.settlement[s], null) : null;
     if (town) return { ok: true, idle: true, msg: `Your hand stops short of ${name}. ${town} has borne enough for now.` };
-    touch(u, h.god, `${p.id}:${t.id}`);
+    touch(u, h.god, mark);
     if (slap) {
       x.A.health[s] -= 0.3;
       x.A.fear[s * 4] = Math.min(1, x.A.fear[s * 4] + 0.3);

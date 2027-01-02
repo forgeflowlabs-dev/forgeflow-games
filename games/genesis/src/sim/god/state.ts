@@ -383,7 +383,7 @@ export interface RelState {
   /** stage 1 (moments.ts): the choices the world puts to the god. Absent in older saves: made when first looked at */
   moments?: MomentsState;
   /** stage 1 (mercy.ts): "<planet>:<settlement>" -> the act that lies over the town and how many it may still take */
-  mercy?: Record<string, { act: string; n: number; may: number; dead: number; until: number; sick?: true; at?: number }>;
+  mercy?: Record<string, { act: string; n: number; may: number; dead: number; until: number; sick?: true; at?: number; heir?: number }>;
   /** god/hand.ts: whom the Hand touched in the last hour ("<planet>:<person>", "s<planet>:<person>") and the towns that saw it */
   touched?: Record<string, number>;
   /** stage 1 (consequences.ts): what the god's spells still do to the towns they touched */

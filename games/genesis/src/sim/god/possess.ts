@@ -19,6 +19,7 @@ import { distM, spotInCell } from '../people/world.ts';
 import { planGather, planFish, planDrinkNear } from '../people/decide.ts';
 import { herdPos } from '../life/herds.ts';
 import { godAct } from './belief.ts';
+import { rested, touch } from './hand.ts';
 import { actor, fail, norm, ok } from './util.ts';
 
 export const ACTS = ['gather', 'wood', 'fish', 'hunt', 'build', 'pray', 'preach', 'teach', 'eat', 'drink', 'sleep', 'dance', 'fight', 'rest', 'explore'] as const;
@@ -121,7 +122,8 @@ export function registerPossessionCommands(r: CommandRegistry): void {
         u.god.possession.push({ agent: id, planet: p.id, god: g, orders: [] });
         const x = makeCtx(u, p);
         const s = x.A.slotOf(id);
-        if (s >= 0) { const pt = [0, 0, 0]; x.A.posAt(s, u.tick, pt); godAct(u, p, pt, 150, { wonder: 0.3 }, g); }
+        // (free, so a wonder once an hour: god/hand.ts)
+        if (s >= 0 && !rested(u, g, `v${p.id}`)) { touch(u, g, `v${p.id}`); const pt = [0, 0, 0]; x.A.posAt(s, u.tick, pt); godAct(u, p, pt, 150, { wonder: 0.3 }, g); }
       }
       return res;
     }, schema);

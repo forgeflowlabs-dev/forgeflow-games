@@ -18,6 +18,9 @@
 // ambient is the sky's SH irradiance + sky-LUT reflections — so sunsets redden the ground, the night side is dark,
 // and every planet in a system view is lit from its own side.
 
+/** (stage 1) a beach's last decimetres above the water are wet sand, also where turf lies under it (`?wetsand=0` = as before) */
+const WETSAND = perfSwitch('wetsand');
+
 import { ZPRE, ZPRE_INVARIANT } from '../overdraw.ts';
 import { shadeCut } from '../shaders/shadecut.ts';
 import {

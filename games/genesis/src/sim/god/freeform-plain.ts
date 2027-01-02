@@ -180,7 +180,7 @@ function rules(P: string, T: string): Rule[] {
     [r('(?:(?:please )?(?:feed|nourish)) <P>|(?:give|send|bring|offer|grant|drop|deliver)(?: <P>)? (?:some |more |plenty of |lots of )?(?:food|bread|something to eat|manna|a feast|a meal|meals)(?: from (?:heaven|the sky|above))?(?: (?:to|for|on) <P>)?|<P> (?:is|are) (?:hungry|starving)|end (?:the|their) (?:famine|hunger)|(?:let|make) no ?(?:body|one)(?: in <T>)? (?:be |go |stay )?hungry|let nobody in <T> be hungry'),
       (_m, k) => `give ${k.T} food`],
     [r('(?:give|send|bring|get)(?: <P>)? (?:some |more |fresh )?(?:water|rain|something to drink)(?: (?:to|for) <P>)?|water (?:(?:the|their|my|<T>\'?s?) )?(?:crops|fields|farms|gardens|plants|land)(?: (?:in|of|at|near) <T>)?|<P> (?:is|are) thirsty'), (_m, k) => `make it rain on ${k.T}`],
-    [r('(?:heal|cure|mend|treat|nurse|save|help) (?:all )?(?:the |their |my |those who are )?(?:sick|ill|diseased|sickness|disease|dying)(?: people| ones| children)?(?: (?:in|of|at) <T>)?|(?:make|get) (?:the sick|<P>) (?:well|healthy|better)(?: again)?|(?:stop|end) (?:the|their) (?:sickness|disease|dying|coughing)(?: in <T>)?|the sick (?:must|should|will|shall) be (?:healed|cured|well)|let the sick be (?:healed|cured|well)|<P> (?:is|are) (?:sick|ill)'), (_m, k) => `cure ${k.T}`],
+    [r('(?:heal|cure|mend|treat|nurse|save|help) (?:all )?(?:the |their |my |those who are )?(?:sick|ill|diseased|sickness|disease|dying)(?: people| ones| children)?(?: (?:in|of|at) <T>)?|(?:make|get) (?:the sick|<P>) (?:well|healthy|better)(?: again)?|(?:stop|end) (?:the|their) (?:sickness|disease|dying|coughing)(?: in <T>)?|(?:drive|chase|take|send|sweep) (?:the |their |this )?(?:sickness|disease|fever|illness|plague|pestilence) (?:out of|away from|from) <P>|the sick (?:must|should|will|shall) be (?:healed|cured|well)|let the sick be (?:healed|cured|well)|<P> (?:is|are) (?:sick|ill)'), (_m, k) => `cure ${k.T}`],
     [r('(?:heal|mend|nurse) (?:<P>|(?:the )?(?:wounded|injured|hurt)(?: (?:in|of) <T>)?)'), (m, k) => (/\b(everyone|everybody)\b/.test(m[0]) ? null : `heal the people of ${k.T}`)],
     [r('(?:make|let|help|have) <P> (?:be |feel )?(?:happy|glad|joyful|merry|content|smile|laugh|cheerful|feel better|at peace)|(?:cheer(?: up)?|comfort|console|encourage|gladden|reward|praise) <P>(?: up)?|bless <P>'), (_m, k) => `bless ${k.T}`],
     [r('(?:protect|shield|guard|defend|keep) <P>(?: safe)?(?: (?:from|against) (?:harm|danger|everything|evil|all harm|the wolves|the storm|the wind|the cold))?'), (_m, k) => `shield ${k.T}`],
@@ -274,7 +274,7 @@ function rules(P: string, T: string): Rule[] {
     [r('(?:drop|hurl|throw|roll|toss|fling) (?:a |an |some |the )?(?:big |huge |giant |large )?(?:rock|boulder|stone)s?(?: (?:on|onto|at|into|over) <P>)'), (_m, k) => `throw a rock at ${k.T}`],
     [r('name <T> (.+)'), (m, k) => `rename ${k.T} to ${m[1].replace(/^(?:to|as) /, '')}`],
     // ── fire ──
-    [r('(?:stop|put out|douse|end|fight|extinguish|quench|kill|drown) (?:the |that |this |all the |every )?(?:fires?|flames?|burning|blaze|wildfire)(?: (?:in|at|near) <T>)?|<P> (?:is|are) (?:on fire|burning)'), (m, k) => (new RegExp(`\\b(?:${T})\\b`).test(m[0]) || !k.u.focus ? `put out the fires in ${k.T}` : 'put out the fires here')],
+    [r('(?:stop|put out|douse|end|fight|extinguish|quench|kill|drown) (?:the |that |this |all the |every )?(?:fires?|flames?|burning|blaze|wildfire)(?: (?:in|at|near) <T>)?|(?:stop|keep|save) (?:the |their )?(?:houses|homes|huts|roofs|fields|town|village)(?: (?:in|at|of) <T>)? from burning(?: down)?|<P> (?:is|are) (?:on fire|burning)'), (m, k) => (new RegExp(`\\b(?:${T})\\b`).test(m[0]) || !k.u.focus ? `put out the fires in ${k.T}` : 'put out the fires here')],
     // ── building ──
     [r('(?:build|make|raise|put up|give(?: <P>)?)(?: me)? (a|an|some|more) (house|houses|home|homes|hut|huts|temple|shrine|market|well|wall|walls|school|library|granary|workshop|tower|dock|mill|forge)(?: (?:for|in|at|to) (?:<P>|me))?'),
       (m, k) => `build ${/^(some|more)$/.test(m[1]) ? '' : `${m[1]} `}${m[2] === 'home' ? 'house' : m[2] === 'homes' ? 'houses' : m[2]} in ${k.T}`],
@@ -320,7 +320,7 @@ export function plainClause(u: Universe, p: Planet | undefined, clause: string, 
   const other = named !== undefined ? p.people.settlement(named) : undefined;
   const st = said.length ? p.people.settlement(said[0].id) ?? null : other && other.fallen < 0 ? other : townMeant(u, p)?.st ?? null;
   // a person's name alone after a word of healing or looking: that person, not the ground they stand on
-  const who = live.find((l) => l.kind === 'agent' && new RegExp(`^(?:heal|mend|nurse|cure|treat) ${esc(l.name)}$`).test(t));
+  const who = live.find((l) => l.kind === 'agent' && new RegExp(`^(?:(?:heal|mend|nurse|cure|treat) ${esc(l.name)}|make ${esc(l.name)} (?:well|healthy|better|whole)(?: again)?)$`).test(t));
   if (who) return { cmd: { c: { k: 'agent.heal', id: who.id, planet: who.planet }, label: 'heal one person' } };
   const seen = live.find((l) => l.kind === 'agent' && new RegExp(`^(?:show me|visit|go to|take me to|look at|find|let me see|fly to) ${esc(l.name)}$`).test(t));
   if (seen && !possessing(u)) return { answer: `${seen.name.replace(/\b[a-z]/g, (c) => c.toUpperCase())}.`, look: { kind: 'agent', id: seen.id, planet: seen.planet } };

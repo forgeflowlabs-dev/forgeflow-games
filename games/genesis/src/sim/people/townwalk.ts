@@ -1,43 +1,145 @@
 // GENESIS — walking in a town (stage 1 TOWN): from a door to the way, along the ways, out by a gate; not straight
-// through houses and walls. Stateless: given where a walker stands and where the leg would end, `townStep` names the next
-// corner of the route (or nothing: go straight), so a leg is cut short there and the next one starts from it. Each
-// corner is nearer the goal along the ways than the last, so a route always ends.
+// through houses and walls. The ways carry POSTS every few metres; which post comes next on the way to which other is
+// worked out once for the whole town (and thrown away when its ways change), so a walker's next corner is read from a
+// table. It is a question with one answer for a place and a goal: nothing of it is saved, and a world read from a save
+// walks the same. Each post is nearer the goal along the ways than the last, so a walk always ends.
 
 import type { PCtx } from './ctx.ts';
 import type { Settlement } from './state.ts';
-import { frameAt, toLocal, toWorld, wayDist, wayLength, wayPoint, LANE_HALF, WAY_HALF, type Frame, type TownPlan } from './townplan.ts';
+import { frameAt, wayDist, wayLength, LANE_HALF, WAY_HALF, type Frame, type TownPlan } from './townplan.ts';
 import { outsideOf, SLOT } from './townwall.ts';
 
 interface On { way: number; d: number; s: number; x: number; y: number }
 const _t = { d: 0, s: 0, x: 0, y: 0 };
 /** (Math.hypot is many times slower) */
 const hyp = (a: number, b: number): number => Math.sqrt(a * a + b * b);
-const frames = new WeakMap<TownPlan, Frame>();
+/** townplan.ts toLocal / toWorld without Math.hypot (the greater part of a leg's cost) */
+function local(f: Frame, u: ArrayLike<number>, out: number[]): void {
+  const e = f.e, n = f.n, c = f.c, a = u[0], b = u[1], d = u[2];
+  const x = a * e[0] + d * e[2], y = a * n[0] + b * n[1] + d * n[2], s = Math.sqrt(x * x + y * y);
+  const k = s < 1e-12 ? 0 : (Math.atan2(s, a * c[0] + b * c[1] + d * c[2]) * f.R) / s;
+  out[0] = x * k; out[1] = y * k;
+}
+function world(f: Frame, x: number, y: number, out: number[]): void {
+  const r = Math.sqrt(x * x + y * y), e = f.e, n = f.n, c = f.c;
+  if (r < 1e-6) { out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; return; }
+  const a = r / f.R, cs = Math.cos(a), sn = Math.sin(a) / r;
+  const X = c[0] * cs + (e[0] * x + n[0] * y) * sn, Y = c[1] * cs + n[1] * y * sn, Z = c[2] * cs + (e[2] * x + n[2] * y) * sn;
+  const l = Math.sqrt(X * X + Y * Y + Z * Z);
+  out[0] = X / l; out[1] = Y / l; out[2] = Z / l;
+}
 
-/** what is worked out once for a plan as it stands: each way's box (x0 x1 y0 y1), and which cells lie in the town */
-interface Known { stamp: number; /** the tick it was last compared with the plan */ tick: number; /** well within the wall: this near the middle (m) */ safe: number; box: Float64Array; cells: Map<number, boolean> }
+/** what is worked out once for a plan as it stands (thrown away when its ways or its wall change, never saved: every
+ * number in it follows from the plan alone, so a world read from a save walks as one that never stopped) */
+interface Known {
+  rev: number; ways: number; rings: number;
+  /** each way's box (x0 x1 y0 y1) */
+  box: Float64Array;
+  /** each way's pieces: six numbers each, ax ay bx by length-squared length */
+  seg: Float64Array[];
+  /** each piece's true length and bearing (wayPoint's own numbers) */
+  len: Float64Array[]; head: Float64Array[];
+  /** the ways from each back to the open place */
+  roots: number[][];
+  /** the wall's sides: the unit normal out and its reach (none: no wall) */
+  sides: Float64Array;
+  /** the gates: x, y and the direction out */
+  gates: Float64Array;
+  /** the posts: x, y, the way's bearing there and its half width; the first post of each way (and the end) */
+  posts: Float64Array; first: Int32Array;
+  /** the table: the post after each (row) on the way to each (column; the first: the open place) + 2; 0 = not asked yet */
+  next: Int16Array;
+  /** each post for each of the seven sides: its unit vector, its cell (-1: not asked yet) and whether it lies well within the wall */
+  vec: Float64Array; cell: Int32Array; well: Uint8Array;
+  /** which cells lie in the town: 0 not asked yet, 1 no, 2 yes */
+  cells: Uint8Array | null;
+  frame: Frame | null;
+  /** places people are bound for, as last worked out (a walk asks the same one at every corner) */
+  ends: (End | undefined)[];
+}
+interface End { x: number; y: number; on: On | null; /** metres outside the wall */ out: number }
+const NONE = new Float64Array(0);
 const known = new WeakMap<TownPlan, Known>();
-let now = -1;
+/** the town last asked about */
+let lastPlan: TownPlan | null = null, lastK: Known | null = null;
 function knownOf(plan: TownPlan): Known {
-  const had = known.get(plan);
-  if (had && now >= 0 && had.tick === now) return had;
-  // (ways are only ever added or drawn on, and rings added: their counts tell)
-  let stamp = plan.rings.length * 1e6 + plan.open;
-  for (const w of plan.ways) stamp = stamp * 1.0001 + w.pts.length + w.pts[w.pts.length - 1];
-  const line = plan.rings[plan.rings.length - 1]?.line;
-  if (line) for (let i = 0; i < line.length; i++) stamp = stamp * 1.0001 + line[i];
-  let k = had;
-  if (k && k.stamp === stamp) { k.tick = now; return k; }
-  const box = new Float64Array(plan.ways.length * 4);
+  const had: Known | null | undefined = lastPlan === plan ? lastK : known.get(plan);
+  if (had && had.rev === plan.rev && had.ways === plan.ways.length && had.rings === plan.rings.length) { lastPlan = plan; lastK = had; return had; }
+  const n = plan.ways.length, box = new Float64Array(n * 4), seg: Float64Array[] = [], len: Float64Array[] = [], head: Float64Array[] = [], root: number[][] = [];
   plan.ways.forEach((w, i) => {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (let q = 0; q < w.pts.length; q += 2) { x0 = Math.min(x0, w.pts[q]); x1 = Math.max(x1, w.pts[q]); y0 = Math.min(y0, w.pts[q + 1]); y1 = Math.max(y1, w.pts[q + 1]); }
+    const P = w.pts, m = Math.max(0, P.length / 2 - 1), S = new Float64Array(m * 6), L = new Float64Array(m), H = new Float64Array(m);
+    for (let q = 0; q < P.length; q += 2) { x0 = Math.min(x0, P[q]); x1 = Math.max(x1, P[q]); y0 = Math.min(y0, P[q + 1]); y1 = Math.max(y1, P[q + 1]); }
+    for (let q = 0; q < m; q++) {
+      const bx = P[q * 2 + 2] - P[q * 2], by = P[q * 2 + 3] - P[q * 2 + 1];
+      S[q * 6] = P[q * 2]; S[q * 6 + 1] = P[q * 2 + 1]; S[q * 6 + 2] = bx; S[q * 6 + 3] = by; S[q * 6 + 4] = bx * bx + by * by; S[q * 6 + 5] = Math.sqrt(bx * bx + by * by);
+      L[q] = Math.hypot(bx, by); H[q] = Math.atan2(by, bx);
+    }
     box[i * 4] = x0; box[i * 4 + 1] = x1; box[i * 4 + 2] = y0; box[i * 4 + 3] = y1;
+    seg.push(S); len.push(L); head.push(H);
+    const out = [i];
+    let k = i;
+    while (plan.ways[k].from >= 0 && out.length < 8) { k = plan.ways[k].from; out.push(k); }
+    root.push(out);
   });
-  let safe = line ? Infinity : 1e9;
-  if (line) safe = outsideOf(line, 0, 0) < 0 ? -outsideOf(line, 0, 0) - 7 : 0;
-  known.set(plan, (k = { stamp, tick: now, safe, box, cells: new Map() }));
+  const posts: number[] = [], first = new Int32Array(n + 1);
+  plan.ways.forEach((w, i) => {
+    first[i] = posts.length / 4;
+    let L = 0;
+    for (const l of len[i]) L += l;
+    const m = Math.max(1, Math.round(L / POST));
+    for (let q = 0; q <= m; q++) { pointAt({ len, head } as Known, plan, i, Math.min(L, q * POST), _p); posts.push(_p.x, _p.y, _p.h, w.from < 0 ? WAY_HALF : LANE_HALF); }
+  });
+  first[n] = posts.length / 4;
+  const ring = plan.rings[plan.rings.length - 1], line = ring?.line, gates: number[] = [];
+  // (out of the ring is to the right of the piece's run, counter-clockwise)
+  if (ring) for (let k = 0; k < ring.slots.length; k += SLOT) if (ring.slots[k + 4] > 0) { const a = Math.PI / 2 - ring.slots[k + 2]; gates.push(ring.slots[k], ring.slots[k + 1], Math.sin(a), -Math.cos(a)); }
+  const sides: number[] = [];
+  if (line) for (let i = 0; i < line.length; i += 2) {
+    const j = (i + 2) % line.length, bx = line[j] - line[i], by = line[j + 1] - line[i + 1], L = Math.sqrt(bx * bx + by * by);
+    if (L > 1e-9) sides.push(by / L, -bx / L, (by * line[i] - bx * line[i + 1]) / L);
+  }
+  const k: Known = {
+    rev: plan.rev, ways: n, rings: plan.rings.length, box, seg, len, head, roots: root, gates: Float64Array.from(gates), sides: Float64Array.from(sides), posts: Float64Array.from(posts), first, next: new Int16Array((posts.length / 4) * (posts.length / 4 + 1)), vec: NONE, cell: new Int32Array(0), well: new Uint8Array(0), cells: null, frame: null, ends: new Array(512),
+  };
+  k.vec = new Float64Array((posts.length / 4) * 21); k.cell = new Int32Array((posts.length / 4) * 7).fill(-1); k.well = new Uint8Array((posts.length / 4) * 7);
+  known.set(plan, k);
+  lastPlan = plan; lastK = k;
   return k;
+}
+/** townwall.ts outsideOf, by the wall's sides: the same within the wall, and as good as the same beyond a metre outside it
+ * (only which side of a metre is asked there); 0 without a wall */
+function beyond(K: Known, plan: TownPlan, x: number, y: number): number {
+  const S = K.sides, n = S.length;
+  if (!n) return 0;
+  let h = -Infinity;
+  for (let i = 0; i < n; i += 3) { const d = S[i] * x + S[i + 1] * y - S[i + 2]; if (d > h) h = d; }
+  return h <= 0 || h > 1 ? h : outsideOf(plan.rings[plan.rings.length - 1].line, x, y);
+}
+/** wayDist / wayPoint of townplan.ts with the sums done once */
+function distTo(K: Known, i: number, px: number, py: number, out: { d: number; s: number; x: number; y: number }): { d: number; s: number; x: number; y: number } {
+  const S = K.seg[i];
+  let best = Infinity, s = 0;
+  for (let q = 0; q < S.length; q += 6) {
+    const ax = S[q], ay = S[q + 1], bx = S[q + 2], by = S[q + 3], L2 = S[q + 4], L = S[q + 5];
+    let t = L2 > 0 ? ((px - ax) * bx + (py - ay) * by) / L2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + bx * t, qy = ay + by * t, d = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+    if (d < best) { best = d; out.s = s + L * t; out.x = qx; out.y = qy; }
+    s += L;
+  }
+  out.d = Math.sqrt(best);
+  return out;
+}
+function pointAt(K: Known, plan: TownPlan, i: number, s: number, out: { x: number; y: number; h: number }): void {
+  const P = plan.ways[i].pts, L = K.len[i], m = L.length;
+  for (let q = 0; q < m; q++) {
+    if (s > L[q] && q + 1 < m) { s -= L[q]; continue; }
+    const t = L[q] > 0 ? Math.max(0, Math.min(1, s / L[q])) : 0;
+    out.x = P[q * 2] + (P[q * 2 + 2] - P[q * 2]) * t; out.y = P[q * 2 + 1] + (P[q * 2 + 3] - P[q * 2 + 1]) * t; out.h = K.head[i][q];
+    return;
+  }
+  out.x = P[0]; out.y = P[1]; out.h = 0;
 }
 /** is way i's box further than `d` from the point? */
 function farther(box: Float64Array, i: number, px: number, py: number, d: number): boolean {
@@ -47,90 +149,42 @@ function farther(box: Float64Array, i: number, px: number, py: number, d: number
 
 function nearest(plan: TownPlan, px: number, py: number): On {
   const o: On = { way: -1, d: Infinity, s: 0, x: 0, y: 0 };
-  const box = knownOf(plan).box, W = plan.ways;
-  for (let i = 0; i < W.length; i++) {
+  const K = knownOf(plan), box = K.box;
+  for (let i = 0; i < K.ways; i++) {
     if (farther(box, i, px, py, o.d)) continue;
-    wayDist(W[i], px, py, _t);
+    distTo(K, i, px, py, _t);
     if (_t.d < o.d) { o.way = i; o.d = _t.d; o.s = _t.s; o.x = _t.x; o.y = _t.y; }
   }
   return o;
 }
 
-/**
- * The way a walker at (px, py) is on. Where two meet, the one further along the route counts (`rg`: the goal's way first,
- * then those it leaves), off the route the one nearer the open place: so a corner once passed is never walked back to.
- */
-function standsOn(plan: TownPlan, px: number, py: number, rg: number[]): On {
-  const near = nearest(plan, px, py);
-  if (near.d > ON) return near;
-  let best = near, rank = Infinity;
-  const box = knownOf(plan).box;
-  plan.ways.forEach((w, i) => {
-    if (farther(box, i, px, py, ON)) return;
-    wayDist(w, px, py, _t);
-    if (_t.d > ON) return;
-    const k = rg.indexOf(i), r = k >= 0 ? k : 10 + roots(plan, i).length;
-    if (r < rank || (r === rank && _t.d < best.d)) { rank = r; best = { way: i, d: _t.d, s: _t.s, x: _t.x, y: _t.y }; }
-  });
-  return best;
-}
-/** a walker this near a way's middle is on it (m) */
-const ON = 2.4;
-
-/** the longest a straight run is before the next corner (m) */
-const RUN = 45;
-const _p = { x: 0, y: 0, h: 0 };
-
-/** the furthest point along way `w` from `s` toward `to` that a straight walk reaches without leaving the way */
-function along(plan: TownPlan, wi: number, s: number, to: number, side: number): [number, number] {
-  const w = plan.ways[wi], dir = to > s ? 1 : -1, half = (w.from < 0 ? WAY_HALF : LANE_HALF) * 0.55 * side;
-  wayPoint(w, s, _p);
-  const ax = _p.x, ay = _p.y;
-  let end = to;
-  // (the longest run first: most ways are straight for as long as that; its quarters must still be on the way)
-  for (let L = Math.min(RUN, Math.abs(to - s)); ; L = Math.max(6, L - 9)) {
-    end = Math.abs(to - s) <= L ? to : s + dir * L;
-    if (L <= 6) break;
-    wayPoint(w, end, _p);
-    const ex = _p.x - ax, ey = _p.y - ay;
-    if (wayDist(w, ax + ex * 0.5, ay + ey * 0.5, _t).d <= 1.2 && wayDist(w, ax + ex * 0.25, ay + ey * 0.25, _t).d <= 1.2 && wayDist(w, ax + ex * 0.75, ay + ey * 0.75, _t).d <= 1.2) break;
-  }
-  wayPoint(w, end, _p);
-  return [_p.x - Math.sin(_p.h) * half, _p.y + Math.cos(_p.h) * half];
-}
-
-/** the ways from way `i` back to the open place */
-function roots(plan: TownPlan, i: number): number[] {
-  const out = [i];
-  while (plan.ways[i].from >= 0 && out.length < 8) { i = plan.ways[i].from; out.push(i); }
-  return out;
+/** the same for a place people are bound for, remembered */
+function endAt(plan: TownPlan, x: number, y: number): End {
+  const K = knownOf(plan), E = K.ends, h = (Math.imul(Math.round(x * 64), 73856093) ^ Math.imul(Math.round(y * 64), 19349663)) >>> 0 & 511;
+  const had = E[h];
+  if (had && had.x === x && had.y === y) return had;
+  return (E[h] = { x, y, on: null, out: beyond(K, plan, x, y) });
 }
 
 /** the next corner from (ax, ay) to (gx, gy) by the ways, or null: straight on */
 export function corner(plan: TownPlan, ax: number, ay: number, gx: number, gy: number, side: number): [number, number] | null {
-  const line = plan.rings[plan.rings.length - 1]?.line;
-  const safe = line ? knownOf(plan).safe : 0;
-  const ia = !line ? 0 : hyp(ax, ay) < safe ? -7 : outsideOf(line, ax, ay), ig = !line ? 0 : hyp(gx, gy) < safe ? -7 : outsideOf(line, gx, gy);
+  const K = knownOf(plan), ia = beyond(K, plan, ax, ay), ig = endAt(plan, gx, gy).out;
   const c = nextCorner(plan, ax, ay, gx, gy, side, ia, ig);
   // (between two places within the wall nobody goes out by one gate to come back by it, where the goal's way runs on outside)
-  if (c && line && ia < 0 && ig < 0 && hyp(c[0], c[1]) >= safe && outsideOf(line, c[0], c[1]) > -1) return [gx, gy];
+  if (c && ia < 0 && ig < 0 && beyond(K, plan, c[0], c[1]) > -1) return [gx, gy];
   return c;
 }
 
 function nextCorner(plan: TownPlan, ax: number, ay: number, gx: number, gy: number, side: number, ia: number, ig: number): [number, number] | null {
-  const ring = plan.rings.length ? plan.rings[plan.rings.length - 1] : null;
+  const K = knownOf(plan), ring = plan.rings.length ? plan.rings[plan.rings.length - 1] : null;
   if (ring) {
     if ((ia < -1.5) !== (ig < -1.5)) {
       // in or out by the gate that is the least way round
-      const S = ring.slots;
+      const S = K.gates;
       let bx = 0, by = 0, nx = 0, ny = 0, bd = Infinity;
-      for (let k = 0; k < S.length; k += SLOT) {
-        if (S[k + 4] <= 0) continue;
+      for (let k = 0; k < S.length; k += 4) {
         const d = hyp(S[k] - ax, S[k + 1] - ay) + hyp(S[k] - gx, S[k + 1] - gy);
-        if (d >= bd) continue;
-        // (out of the ring is to the right of the piece's run, counter-clockwise)
-        const a = Math.PI / 2 - S[k + 2];
-        bd = d; bx = S[k]; by = S[k + 1]; nx = Math.sin(a); ny = -Math.cos(a);
+        if (d < bd) { bd = d; bx = S[k]; by = S[k + 1]; nx = S[k + 2]; ny = S[k + 3]; }
       }
       if (bd < Infinity) {
         const out: [number, number] = [bx + nx * 5, by + ny * 5], inn: [number, number] = [bx - nx * 5, by - ny * 5];
@@ -143,49 +197,110 @@ function nextCorner(plan: TownPlan, ax: number, ay: number, gx: number, gy: numb
       }
     } else if (ia > 1) return around(ring.line, ax, ay, gx, gy);
   }
-  const D = hyp(gx - ax, gy - ay);
-  if (D < 10 || !plan.ways.length) return D > 2 ? [gx, gy] : null;
-  const G = nearest(plan, gx, gy);
+  let D = hyp(gx - ax, gy - ay);
+  // (on a post: from the post itself, so that the table below and this say the same to the last figure)
+  if (Math.abs(D - 10) < 0.2) { const q = onPost(K, ax, ay, side); if (q >= 0) { const c = place(K, q, side)!; _post = -1; D = hyp(gx - c[0], gy - c[1]); } }
+  if (D < 10 || !K.ways) return D > 2 ? [gx, gy] : null;
+  const end = endAt(plan, gx, gy), G = (end.on ??= nearest(plan, gx, gy));
   const inPlace = hyp(ax, ay) < plan.open + 0.5, goalInPlace = hyp(gx, gy) < plan.open + 1;
   if (inPlace && goalInPlace) return [gx, gy];
-  const rg = goalInPlace ? [] : roots(plan, G.way);
-  const A = standsOn(plan, ax, ay, rg);
-  // far from every way: straight to it, or on
-  if (!inPlace && A.d > 40) return [gx, gy];
-  if (!inPlace) {
-    if (A.d > ON) {
-      // the step from the door to the way (not when the goal itself is nearer than the way)
-      if (D < A.d + G.d) return [gx, gy];
-      return [A.x, A.y];
-    }
-    const w = plan.ways[A.way];
-    let to: number;
-    const k = rg.indexOf(A.way);
-    if (k === 0) to = G.s;
-    else if (k > 0) to = plan.ways[rg[k - 1]].at;
-    else to = 0;
-    if (Math.abs(to - A.s) > 2.6) return along(plan, A.way, A.s, to, side);
-    if (k === 0) return [gx, gy];
-    // onto the lane that leaves here, or off this one's mouth onto the way it left
-    if (k > 0) return along(plan, rg[k - 1], 0, Math.min(8, wayLength(plan.ways[rg[k - 1]])), side);
-    if (w.from >= 0) {
-      const m = w.from, j = rg.indexOf(m), t2 = j === 0 ? G.s : j > 0 ? plan.ways[rg[j - 1]].at : 0;
-      if (Math.abs(t2 - w.at) < 2.6) return j === 0 ? [gx, gy] : j > 0 ? along(plan, rg[j - 1], 0, 8, side) : [plan.ways[m].pts[0], plan.ways[m].pts[1]];
-      return along(plan, m, w.at, t2, side);
+  const to = goalInPlace ? -1 : postAt(K, G.way, G.s);
+  const A = nearest(plan, ax, ay), at = A.d > 1.2 ? -1 : onPost(K, ax, ay, side);
+  if (at >= 0) return place(K, nextPost(K, plan, at, to), side) ?? [gx, gy];
+  if (inPlace) return place(K, K.first[K.roots[G.way][K.roots[G.way].length - 1]], side);
+  // far from every way, or the goal nearer than the way: straight to it
+  if (A.d > 40 || D < A.d + G.d) return [gx, gy];
+  // from the door to the way
+  const p = postAt(K, A.way, A.s), c = place(K, p, side)!;
+  return hyp(c[0] - ax, c[1] - ay) > 1.6 ? c : place(K, nextPost(K, plan, p, to), side) ?? [gx, gy];
+}
+
+// ───────────────────────────── the posts ─────────────────────────────
+
+/** metres between posts, and the longest a straight run is before the next corner */
+const POST = 6, RUN = 45;
+const _p = { x: 0, y: 0, h: 0 };
+/** the post last placed (-1: the last corner was none) */
+let _post = -1;
+
+/** the post nearest `s` metres along way i */
+function postAt(K: Known, i: number, s: number): number {
+  return K.first[i] + Math.min(K.first[i + 1] - K.first[i] - 1, Math.round(s / POST));
+}
+/** where a walker of `side` (-1..1) passes a post: a little to their own side of the middle */
+function place(K: Known, q: number, side: number): [number, number] | null {
+  if (q < 0) return null;
+  _post = q;
+  const P = K.posts, o = q * 4, h = P[o + 3] * 0.55 * side;
+  return [P[o] - Math.sin(P[o + 2]) * h, P[o + 1] + Math.cos(P[o + 2]) * h];
+}
+/** the post a walker of `side` stands on (to a few centimetres), or -1 */
+function onPost(K: Known, x: number, y: number, side: number): number {
+  const P = K.posts;
+  for (let i = 0; i < K.ways; i++) {
+    if (farther(K.box, i, x, y, 1.2)) continue;
+    for (let q = K.first[i]; q < K.first[i + 1]; q++) {
+      const o = q * 4, dx = P[o] - x, dy = P[o + 1] - y;
+      if (dx * dx + dy * dy > 1.44) continue;
+      const h = P[o + 3] * 0.55 * side, c = [P[o] - Math.sin(P[o + 2]) * h, P[o + 1] + Math.cos(P[o + 2]) * h];
+      if (Math.abs(c[0] - x) < 0.06 && Math.abs(c[1] - y) < 0.06) return q;
     }
   }
-  if (goalInPlace) return [gx, gy];
+  return -1;
+}
+/** (two posts on the same spot, where a lane leaves a way, are one: the first) */
+function same(K: Known, q: number): number {
+  const P = K.posts, x = P[q * 4], y = P[q * 4 + 1];
+  for (let i = 0; i < q; i++) if (Math.abs(P[i * 4] - x) < 0.13 && Math.abs(P[i * 4 + 1] - y) < 0.13) return i;
+  return q;
+}
+
+/** the post after `a` on the way to post `b` (-1: to the open place): -1 when the goal is next */
+function nextPost(K: Known, plan: TownPlan, a: number, b: number): number {
+  const n = K.posts.length / 4, k = a * (n + 1) + b + 1;
+  let v = K.next[k];
+  if (v === 0) K.next[k] = v = workNext(K, plan, a, b) + 2;
+  return v - 2;
+}
+function workNext(K: Known, plan: TownPlan, a: number, b: number): number {
+  if (a === b) return -1;
+  let w = 0;
+  while (K.first[w + 1] <= a) w++;
+  let wb = 0;
+  if (b >= 0) while (K.first[wb + 1] <= b) wb++;
+  const rg = b >= 0 ? K.roots[wb] : [], F = K.first;
+  const k = rg.indexOf(w);
+  // the post this way is left at
+  const to = k === 0 ? b : k > 0 ? postAt(K, w, plan.ways[rg[k - 1]].at) : F[w];
+  if (a !== to) {
+    // (the longest run first; the posts between must lie close by the straight line)
+    const P = K.posts, dir = to > a ? 1 : -1;
+    for (let q = Math.abs(to - a) * POST > RUN ? a + dir * Math.floor(RUN / POST) : to; q !== a + dir; q -= dir) {
+      const ax = P[a * 4], ay = P[a * 4 + 1], bx = P[q * 4] - ax, by = P[q * 4 + 1] - ay, L = hyp(bx, by) || 1;
+      let ok = true;
+      for (let m = a + dir; ok && m !== q; m += dir) ok = Math.abs((P[m * 4] - ax) * by - (P[m * 4 + 1] - ay) * bx) / L <= 1.2;
+      if (ok) return same(K, q);
+    }
+    return same(K, a + dir);
+  }
+  if (k === 0) return -1;
+  // onto the lane that leaves here
+  if (k > 0) { const f = F[rg[k - 1]]; return f + 1 < F[rg[k - 1] + 1] ? same(K, f + 1) : b === f ? -1 : f; }
+  // off a lane onto the way it left
+  const m = plan.ways[w].from;
+  if (m >= 0) { const q = postAt(K, m, plan.ways[w].at), d = hyp(K.posts[q * 4] - K.posts[a * 4], K.posts[q * 4 + 1] - K.posts[a * 4 + 1]); return d > 3.5 ? same(K, q) : nextPost(K, plan, q, b); }
   // over the open place to the mouth of the way the goal lies on
-  const m = plan.ways[rg[rg.length - 1]];
-  if (hyp(m.pts[0] - ax, m.pts[1] - ay) > 2.5) return [m.pts[0], m.pts[1]];
-  const last = rg.length > 1 ? plan.ways[rg[rg.length - 2]].at : G.s;
-  // (a door by the way's very mouth)
-  if (rg.length === 1 && last < 5) return [gx, gy];
-  return along(plan, rg[rg.length - 1], 0, Math.max(4, last), side);
+  return rg.length ? F[rg[rg.length - 1]] : -1;
 }
 
 /** outside the ring: the next corner round it when the straight line to (gx, gy) would cut through, else null */
 function around(H: number[], ax: number, ay: number, gx: number, gy: number): [number, number] | null {
+  // (both beyond the same side of the wall: nothing between them)
+  const m = H.length;
+  for (let i = 0; i < m; i += 2) {
+    const j = (i + 2) % m, bx = H[j] - H[i], by = H[j + 1] - H[i + 1];
+    if (bx * (ay - H[i + 1]) - by * (ax - H[i]) < 0 && bx * (gy - H[i + 1]) - by * (gx - H[i]) < 0) return null;
+  }
   let cuts = false;
   for (let k = 1; k < 16 && !cuts; k++) cuts = outsideOf(H, ax + ((gx - ax) * k) / 16, ay + ((gy - ay) * k) / 16) < 0;
   if (!cuts) return null;
@@ -212,9 +327,8 @@ export function inTown(x: PCtx, st: Settlement, u: ArrayLike<number>): boolean {
   if (!plan || st.band || !plan.ways.length) return false;
   const R = x.p.st.radius;
   if (Math.abs(u[0] - plan.at[0]) + Math.abs(u[1] - plan.at[1]) + Math.abs(u[2] - plan.at[2]) > (REACH * 1.7) / R) return false;
-  let f = frames.get(plan);
-  if (!f || f.R !== R) frames.set(plan, (f = frameAt(x.p, plan.at)));
-  toLocal(f, u, _g);
+  const f = (knownOf(plan).frame ??= frameAt(x.p, plan.at));
+  local(f, u, _g);
   if (hyp(_g[0], _g[1]) < plan.open + 25) return true;
   if (plan.rings.length) return outsideOf(plan.rings[plan.rings.length - 1].line, _g[0], _g[1]) < 4;
   return plan.ways.some((w) => wayDist(w, _g[0], _g[1], _t).d < 26);
@@ -223,11 +337,9 @@ export function inTown(x: PCtx, st: Settlement, u: ArrayLike<number>): boolean {
 /** the same for a cell's middle, remembered */
 export function cellInTown(x: PCtx, st: Settlement, c: number): boolean {
   if (!st.plan || st.band) return false;
-  now = x.tick;
-  const m = knownOf(st.plan).cells;
-  let v = m.get(c);
-  if (v === undefined) { const P = x.p.grid.pos; m.set(c, (v = inTown(x, st, [P[c * 3], P[c * 3 + 1], P[c * 3 + 2]]))); }
-  return v;
+  const K = knownOf(st.plan), m = (K.cells ??= new Uint8Array(x.p.grid.count));
+  if (m[c] === 0) { const P = x.p.grid.pos; m[c] = inTown(x, st, [P[c * 3], P[c * 3 + 1], P[c * 3 + 2]]) ? 2 : 1; }
+  return m[c] === 2;
 }
 
 const _a = [0, 0], _g = [0, 0];
@@ -243,14 +355,70 @@ export function townStep(x: PCtx, st: Settlement, a: ArrayLike<number>, goal: nu
   if (!plan || st.band || !plan.ways.length) return false;
   const R = x.p.st.radius;
   if (Math.abs(a[0] - plan.at[0]) + Math.abs(a[1] - plan.at[1]) + Math.abs(a[2] - plan.at[2]) > (REACH * 1.7) / R) return false;
-  let f = frames.get(plan);
-  if (!f || f.R !== R) frames.set(plan, (f = frameAt(x.p, plan.at)));
-  toLocal(f, a, _a); toLocal(f, goal, _g);
+  const f = (knownOf(plan).frame ??= frameAt(x.p, plan.at));
+  local(f, a, _a); local(f, goal, _g);
   if (hyp(_a[0], _a[1]) > REACH) return false;
+  _post = -1;
   const c = corner(plan, _a[0], _a[1], _g[0], _g[1], ((id % 7) - 3) / 3);
+  if (c && c[0] === _g[0] && c[1] === _g[1]) return false;
   if (!c) return false;
   const to = hyp(c[0] - _a[0], c[1] - _a[1]), left = hyp(c[0] - _g[0], c[1] - _g[1]);
   if (left < 1.2 || to < 1.5) return false;
-  toWorld(f, c[0], c[1], goal);
+  world(f, c[0], c[1], goal);
   return true;
+}
+
+// ───────────────────────────── reading it off ─────────────────────────────
+
+/** what a walker is on: a memory only of what `townStep` has just answered (used while plan, goal and place are the same) */
+interface Walk { known: Known | null; id: number; gx: number; gy: number; gz: number; x: number; y: number; z: number; /** the goal in the plan's frame, its post, and whether both it and the walker are well within the wall */ lx: number; ly: number; to: number; within: boolean; post: number; px: number; py: number }
+const walks: Walk[] = [];
+
+/** post q as walkers of side class k pass it: 1 when its table is filled */
+function fill(x: PCtx, K: Known, plan: TownPlan, q: number, k: number): number {
+  const i = q * 7 + k;
+  if (K.cell[i] < 0) {
+    const c = place(K, q, (k - 3) / 3)!;
+    world((K.frame ??= frameAt(x.p, plan.at)), c[0], c[1], _n);
+    K.vec[i * 3] = _n[0]; K.vec[i * 3 + 1] = _n[1]; K.vec[i * 3 + 2] = _n[2];
+    K.cell[i] = x.p.cellAt(_n);
+    K.well[i] = beyond(K, plan, c[0], c[1]) < -1.5 || !K.sides.length ? 1 : 0;
+  }
+  return i;
+}
+const _n = [0, 0, 0];
+
+/** the next corner from `a` toward `goal` for walker s: into `goal`, its cell returned; -1: straight on */
+export function routeStep(x: PCtx, st: Settlement, s: number, id: number, a: ArrayLike<number>, goal: number[]): number {
+  const plan = st.plan!, K = knownOf(plan), side = id % 7;
+  const r = (walks[s] ??= { known: null, id: 0, gx: 0, gy: 0, gz: 0, x: 0, y: 0, z: 0, lx: 0, ly: 0, to: 0, within: false, post: -1, px: 0, py: 0 });
+  let i = -1;
+  if (r.known === K && r.post >= 0 && r.within && r.id === id && r.x === a[0] && r.y === a[1] && r.z === a[2] && r.gx === goal[0] && r.gy === goal[1] && r.gz === goal[2]) {
+    // on a post, bound for one: the table
+    if (hyp(r.px - r.lx, r.py - r.ly) < 10) return -1;
+    const q = nextPost(K, plan, r.post, r.to);
+    if (q < 0) return -1;
+    i = fill(x, K, plan, q, side);
+    if (!K.well[i]) i = -1;
+    else {
+      r.post = q;
+      const c = place(K, q, (side - 3) / 3)!;
+      r.px = c[0]; r.py = c[1];
+      if (hyp(c[0] - r.lx, c[1] - r.ly) < 1.2) return -1;
+    }
+  }
+  if (i < 0) {
+    r.known = K; r.id = id; r.gx = goal[0]; r.gy = goal[1]; r.gz = goal[2]; r.post = -1;
+    if (!townStep(x, st, a, goal, id)) return -1;
+    const q = _post;
+    if (q < 0) return x.p.cellAt(goal);
+    i = fill(x, K, plan, q, side);
+    const e = endAt(plan, _g[0], _g[1]), c = place(K, q, (side - 3) / 3)!;
+    r.lx = _g[0]; r.ly = _g[1]; r.px = c[0]; r.py = c[1]; r.post = q; r.within = (!K.sides.length || e.out < -1.5) && K.well[i] === 1;
+    r.to = e.on && hyp(_g[0], _g[1]) >= plan.open + 1 ? postAt(K, e.on.way, e.on.s) : -1;
+  }
+  i *= 3;
+  goal[0] = K.vec[i]; goal[1] = K.vec[i + 1]; goal[2] = K.vec[i + 2];
+  r.x = Math.fround(goal[0]); r.y = Math.fround(goal[1]); r.z = Math.fround(goal[2]);
+  return K.cell[i / 3];
 }

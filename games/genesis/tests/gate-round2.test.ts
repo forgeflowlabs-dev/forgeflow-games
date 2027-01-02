@@ -30,8 +30,8 @@ test('round 2: a cast that changes nothing says so, costs nothing and wins nobod
     [{ k: 'fire.extinguish', pos }, 'There is no fire there.'],
     [{ k: 'weather.clear', pos }, null],
     [{ k: 'agent.heal', id }, null],
-    [{ k: 'life.breed', species: 'penguin', pos, radius: 300 }, null],
-    [{ k: 'life.cull', species: 'penguin', pos, radius: 300 }, null],
+    [{ k: 'life.breed', species: 'crocodile', pos, radius: 300 }, null],
+    [{ k: 'life.cull', species: 'crocodile', pos, radius: 300 }, null],
     [{ k: 'miracle.heal', pos }, 'Everyone here is well already.'],
   ] as [Cmd, string | null][]) {
     const r = w.cast(c);
@@ -123,4 +123,56 @@ test('round 2: things made in the Hand cost what they cost as a gift', () => {
   assert.equal(w.ps.worship[0], pool);
   must(w.s, { k: 'hand.place', pos: [...w.st.pos] });
   assert.ok(!w.cast({ k: 'hand.grab', item: 'bread', qty: 20 }).ok);
+});
+
+test('round 2: one default volcano takes a third at most in six days, thirst and hunger counted, also of a town that had to move', () => {
+  for (const seed of [20261008, 2, 4, 7, 8]) {
+    const w = bound(seed, 1e5);
+    w.s.u.god.reach!.tier = 4;
+    must(w.s, { k: 'disaster.spawn', kind: 'volcano', pos: [...w.st.pos] });
+    const n: number[] = [];
+    for (let d = 1; d <= 6; d++) { w.s.step(1440); if (d % 3 === 0) n.push(30 - w.live().length); }
+    // (one more may die of what people die of anyway)
+    assert.ok(n[0] <= 11 && n[1] <= 11, `seed ${seed}: ${n.join(' then ')} dead of 30 after three and six days`);
+  }
+});
+
+test('round 2: foretold and done in one breath, again and again, is believed once a day', () => {
+  const w = bound(undefined, 1e5);
+  w.s.u.god.reach!.tier = 4;
+  let called = -1;
+  for (const i of w.ids) if (w.cast({ k: 'prophet.call', agent: i }).ok) { called = i; break; }
+  assert.ok(called >= 0, 'a prophet is called');
+  const once = (): void => { must(w.s, { k: 'prophet.foretell', agent: called, what: 'rain' }); w.s.step(1); for (const k of Object.keys(w.s.u.god.cooldowns)) delete w.s.u.god.cooldowns[k]; must(w.s, { k: 'water.rain', pos: [...w.st.pos] }); w.s.step(1); };
+  once();
+  const t1 = heart(w).trust;
+  for (let i = 0; i < 6; i++) once();
+  assert.ok(heart(w).trust - t1 < 0.3, `seven in a quarter of an hour: ${t1.toFixed(2)} then ${heart(w).trust.toFixed(2)}`);
+});
+
+test('round 2: words that deny, warn, calm, hold back or hide from a harm never bring it', () => {
+  const { sim } = town();
+  must(sim, { k: 'meta.reach', bound: true });
+  sim.u.planets[0].people.worship[0] = 1000;
+  const bad = /^(disaster\.|fire\.(ignite|firestorm)|water\.(flood|tsunami|add|sea-level)|weather\.paint|weather\.global|miracle\.(fire|fireball|lightning|storm|meteor)|life\.(curse|kill)|agent\.kill|terrain\.paint-material)/;
+  for (const words of ['warn them about the flood', 'warn them about the volcano', 'let no plague come near them', 'I will not flood you', 'flood nothing', 'let no flood reach them', 'hold back the flood', 'keep the flood from the town', 'no volcano',
+    'turn off the volcano', 'calm the volcano', 'quiet the earthquake', 'burn nobody', 'burn no houses', 'burn nothing and hurt no one', 'strike no one with lightning', 'without lightning', 'send no storm', 'hide them from the storm',
+    'turn the storm away from the town', 'let no fire touch the town', 'make the fire smaller', 'cool the lava', 'flood them with joy', 'let love burn in their hearts', 'melt the ice', 'curse the thieves', 'tell them a flood is coming', 'raise a storm out of the sea']) {
+    const r = sim.parse(words);
+    assert.ok(!r.ok || !(r.resolved ?? []).some((c) => bad.test(c.k)), `"${words}" -> ${(r.resolved ?? []).map((c) => c.k).join(', ')}`);
+    if (!r.ok) assert.ok((r.msg ?? '').length > 10, `"${words}" is answered`);
+  }
+  // and a harm that is meant is still one
+  for (const [words, k] of [['burn the houses of Aru', 'fire.ignite'], ['strike Aru with lightning without warning', 'miracle.lightning'], ['flood Aru', 'disaster.spawn'], ['send a storm to Aru', 'weather.paint'], ['curse Aru', 'life.curse'], ['burn Aru and show no mercy', 'fire.ignite']]) {
+    const r = sim.parse(words);
+    assert.ok((r.resolved ?? []).some((c) => c.k === k), `"${words}" -> ${r.msg} ${(r.resolved ?? []).map((c) => c.k).join(', ')}`);
+  }
+});
+
+test('round 2: the made thing lies in the store of the nearest people', () => {
+  const w = bound(undefined, 1e5);
+  w.s.u.god.reach!.tier = 4;
+  const r = must(w.s, { k: 'content.item', name: 'starwood' });
+  assert.match(r.msg ?? '', /The first of it lies in the store of Aru/);
+  assert.ok(w.st.store[w.s.u.content.items.idx('starwood')] >= 1);
 });
