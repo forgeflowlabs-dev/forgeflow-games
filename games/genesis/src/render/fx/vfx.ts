@@ -701,7 +701,7 @@ ${RAIN_LOOK ? /* glsl */ `    // streaks gathered into folds (a dozen round the 
     vLight = sun * 0.24 + uMoonE * 0.15 * shade.x;
     vSkyL = sky * 0.3 + vec3(0.002, 0.003, 0.005);
 ${RAIN_LOOK ? /* glsl */ `    // (rain falls in the shade of its own cloud: hardly any sun, a grey veil darker than the sky behind it)
-    if (S == 40) { vLight *= 0.05; vSkyL *= 0.85; }` : ''}
+    if (S == 40) { vLight *= 0.05; vSkyL = mix(vec3(dot(vSkyL, vec3(0.2126, 0.7152, 0.0722))), vSkyL, 0.35) * 0.85; }` : ''}
     if (selfSh > 0.0) {
       // a column's far side from the sun lies in its own shadow
       vec3 sunH = uSunDirBody - up * dot(uSunDirBody, up);
@@ -724,7 +724,7 @@ ${RAIN_LOOK ? /* glsl */ `    // (rain falls in the shade of its own cloud: hard
     float dM = abs(dh) > 1.0 ? uHM * (exp(-hc / uHM) - exp(-hp / uHM)) / dh : exp(-hc / uHM);
     vAirT = exp(-(uBetaR * dR + uBetaMe * dM) * L);
     vAirIn = skyRadiance(normalize(uCamBody), dv / max(L, 1e-3), uSunDirBody) * (1.0 - vAirT);
-    ${RAIN_LOOK ? 'if (S == 40) vAirIn *= 0.55; // (the air in front lies under the same deck)' : ''}
+    ${RAIN_LOOK ? 'if (S == 40) vAirIn = mix(vec3(dot(vAirIn, vec3(0.2126, 0.7152, 0.0722))), vAirIn, 0.4) * 0.55; // (the air in front lies under the same deck)' : ''}
   }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vDir = vec2(0.0, 1.0);

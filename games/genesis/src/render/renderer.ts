@@ -29,6 +29,7 @@ import { PATCH_RES } from './planet/chunks.ts';
 import { capGap, shadowReach } from './planet/shadowreach.ts';
 import { CullPass, cascadePass, slabSlack } from './planet/shadowcull.ts';
 import { AtmospherePass, DUSK_SKY } from './sky/atmosphere.ts';
+import { BOLT_LIGHT, flashOnLand } from './fx/boltlight.ts';
 import { CloudPass, type CloudStorm } from './sky/clouds.ts';
 import { BASE_PACK } from '../data/index.ts';
 import { StarVisual } from './sky/star.ts';
@@ -190,6 +191,8 @@ const NIGHT_SKY_COL = new Vector3(0.0012, 0.0019, 0.0037);
 /** the moonlit sky's colour against the moonlight's: scattered by clean air it is silver-blue (it was the sun's own warm
  *  white, and the glow round the moon came out brown) */
 const MOON_SKY_TINT = new Vector3(0.74, 1.0, 1.42);
+/** light of a near flash on the land (added to the night ambient for that instant) */
+const BOLT_COL = new Vector3(0.3, 0.34, 0.42);
 const MOON_CAP = 0.028;
 /** the moonlit SKY and the clouds keep the earlier, dimmer level (0.012 of the sun): a night sky as bright as the
  * ground's moonlight read as twilight, and moonlit cloud decks crowded the night side seen from orbit. The ground,
@@ -1293,6 +1296,7 @@ export class Renderer {
     // space), a little more as the night side fills the view)
     else nf.set(0.92, 0.96, 1.1).multiplyScalar(E * (0.0006 + farK * (0.02 + 0.02 * lift)));
     (u.uNightAmbient.value as Vector3).add(nf);
+    if (BOLT_LIGHT && vis.atmo.has) (u.uNightAmbient.value as Vector3).addScaledVector(BOLT_COL, flashOnLand(this.godfx.cloudFlashes, vis.camBody));
     if (u.uNightRim) u.uNightRim.value = farK;
     // the thin starlit edge on the night limb (terrainmat FRAG_AMBIENT): while the view is mostly day (the exposure set
     // by the sunlit side, under which real starlight is black) the night half's silhouette keeps a faint grey outline

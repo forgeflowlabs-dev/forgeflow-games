@@ -69,6 +69,7 @@ import { ATMO_PARS, LOGDEPTH_DECODE, SKY_LOOKUP } from '../shaders/atmosphere.gl
 import { FullscreenQuad, passMaterial } from '../post/fsquad.ts';
 import type { AtmosphereModel } from './atmosphere.ts';
 import { blueNoiseTexture } from './bluenoise.ts';
+import { flashInCloud } from '../fx/boltlight.ts';
 import { perfSwitch } from '../perfswitch.ts';
 import { DUSK_SKY } from './atmosphere.ts';
 
@@ -1818,7 +1819,7 @@ export class CloudPass {
       const fl = i.flashes ?? [];
       const n = Math.min(4, fl.length);
       const F = u.uFlash.value as Vector4[], FR = u.uFlashR.value as number[];
-      for (let j = 0; j < n; j++) { F[j].set(fl[j].x, fl[j].y, fl[j].z, fl[j].w); FR[j] = fl[j].r; }
+      for (let j = 0; j < n; j++) { F[j].set(fl[j].x, fl[j].y, fl[j].z, fl[j].w * flashInCloud(fl[j], _sunB)); FR[j] = fl[j].r; }
       u.uFlashN.value = n;
     }
     fsq.render(renderer, this.material, this.raw);

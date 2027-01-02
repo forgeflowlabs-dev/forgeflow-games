@@ -1,9 +1,11 @@
 // Lane sky: the level seam over the horizon, the night's lights, rain seen from afar, the shaders that carry them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { AtmospherePass } from '../src/render/sky/atmosphere.ts';
 import { lightRank } from '../src/render/life/nightlights.ts';
 import { shaftPower } from '../src/render/fx/rainshafts.ts';
+import { flashInCloud, flashOnLand } from '../src/render/fx/boltlight.ts';
 import { EMIT } from '../src/render/gen/buildinggen.ts';
 
 const src = new AtmospherePass().material.fragmentShader;
@@ -46,4 +48,23 @@ test('rain shafts: none from inside the rain or for a drizzle, clear at a kilome
   assert.equal(shaftPower(1000, 1), 0);
   assert.ok(shaftPower(1000, 9) > 0.9);
   assert.equal(shaftPower(2400, 20), 0);
+});
+
+test('lightning lights the land under it, not the whole planet, and leaves the night cloud its shape', () => {
+  const f = { x: 0, y: 3300, z: 0, w: 26, r: 280 };
+  assert.ok(flashOnLand([f], { x: 700, y: 3000, z: 0 }) > 0.5, 'dark land under the flash');
+  assert.equal(flashOnLand([f], { x: 0, y: 9000, z: 0 }), 0, 'seen from orbit the land must not flare');
+  assert.equal(flashOnLand([], { x: 0, y: 3000, z: 0 }), 0);
+  assert.ok(flashInCloud(f, { x: 0, y: -1, z: 0 }) < 0.1);
+  assert.equal(flashInCloud(f, { x: 0, y: 1, z: 0 }), 1);
+});
+
+test('the far sea mirrors the clouds along its mean slope, near waves each their own', () => {
+  const ocean = readFileSync(new URL('../src/render/planet/oceanfast.ts', import.meta.url), 'utf8');
+  const m = ocean.match(/gradLong \* mix\(1\.0, ([\d.]+), smoothstep\(([\d.]+), ([\d.]+), viewD\)\)/);
+  assert.ok(m, 'the mirrored deck follows every wave to the horizon (hard streaks)');
+  // a crest of slope 0.06 seen from 330 m may throw the mirrored edge (2 x slope x distance to a deck 500 m up at 15
+  // degrees) less than the soft edge of a cloud, 60 m
+  assert.ok(2 * 0.06 * Number(m[1]) * (500 / Math.sin(0.26)) < 60);
+  assert.ok(Number(m[3]) < 330);
 });
