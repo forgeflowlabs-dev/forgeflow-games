@@ -76,6 +76,9 @@ function eveningAt(x: PCtx, st: Settlement, ahead: number): number {
   return t;
 }
 
+/** minutes before sunset that a funeral begins */
+const FUNERAL_BEFORE_DUSK = 120;
+
 /** add a gathering (or join one of the same kind that evening): `about` the people it is for, `kin` theirs */
 function schedule(x: PCtx, st: Settlement, kind: string, about: number[], at: number, kin: number[] = []): Gathering {
   const L = landOf(st);
@@ -107,7 +110,8 @@ export function weddingFor(x: PCtx, st: Settlement, a: number, b: number): void 
 /** a death at home (lifecycle.ts die, `kin` the dead's partner, parents and household): their funeral, the evening after */
 export function funeralFor(x: PCtx, st: Settlement, id: number, kin: number[]): void {
   if (st.band || st.fallen >= 0) return;
-  schedule(x, st, 'funeral', [id], eveningAt(x, st, 3 * 60), kin);
+  // (stage 1: at the grave, in the last of the daylight — begun at sunset it was a thing of the dark)
+  schedule(x, st, 'funeral', [id], eveningAt(x, st, 5 * 60) - FUNERAL_BEFORE_DUSK, kin);
 }
 
 // ───────────────────────────── the settlement's calendar ─────────────────────────────

@@ -93,7 +93,8 @@ export class Graves {
   private bucket(key: number, cap: number): Bucket {
     const old = this.buckets.get(key);
     if (old && old.cap >= cap) return old;
-    const geo = old ? old.mesh.geometry : graveMesh(key >> 2, (key & 2) !== 0, key & 1);
+    // (a bucket that grows gets its own geometry: the old one's buffers go with it)
+    const geo = old ? old.mesh.geometry.clone() : graveMesh(key >> 2, (key & 2) !== 0, key & 1);
     const n = Math.max(16, cap);
     const state = new InstancedBufferAttribute(new Float32Array(n * 4), 4), info = new InstancedBufferAttribute(new Float32Array(n * 4), 4);
     state.setUsage(DynamicDrawUsage); info.setUsage(DynamicDrawUsage);
@@ -102,7 +103,7 @@ export class Graves {
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     mesh.count = 0; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false;
     if (this.casting && !(key & 1)) mesh.layers.enable(1);
-    if (old) { this.group.remove(old.mesh); old.mesh.dispose(); }
+    if (old) { this.group.remove(old.mesh); old.mesh.geometry.dispose(); old.mesh.dispose(); }
     this.group.add(mesh);
     const b = { mesh, state, info, cap: n, n: 0 };
     this.buckets.set(key, b);
