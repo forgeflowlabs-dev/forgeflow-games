@@ -98,6 +98,7 @@ export function agentBlock(u: Universe, p: Planet): MoverBlock {
     if (lead !== undefined) {
       A.posAt(lead, t, _p);
       offsetPoint(_p, 2 * BIER_M, Math.PI / 2 - A.heading[lead] - Math.PI, p.st.radius, _p);
+      out.pos[i * 3] = _p[0]; out.pos[i * 3 + 1] = _p[1]; out.pos[i * 3 + 2] = _p[2];
       withBearer(out, i, A, lead, t);
       out.anim[i] = A.anim[lead]; out.heading[i] = A.heading[lead]; out.carry[i] = -1;
     }

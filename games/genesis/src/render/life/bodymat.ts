@@ -879,6 +879,10 @@ bool bodyVisible() {
   if (req != 0 && (st & req) == 0) return false;
   if ((st & forbid) != 0) return false;
   if (aSel.z > 30.5) return shielded();
+#if PLAN == 0
+  // (wrapped on a bier: the shroud is all there is to see)
+  if (abs(heldOf() - 23.0) < 0.5 && abs(aSel.z - 23.0) > 0.5) return false;
+#endif
   if (aSel.z > 0.5 && abs(aSel.z - heldOf()) > 0.5) return false;
   return true;
 }

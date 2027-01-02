@@ -16,11 +16,17 @@ test('river colour fades with the salt: no edge along the sim triangle beside a 
 });
 
 test('the sheet lifts over the bed only where a river runs (dry cells carry salinity 0 too)', () => {
-  assert.match(src('ocean.ts'), /float fresh = \(1\.0 - smoothstep\(0\.3, 0\.8, rF\.w\)\) \* smoothstep\(0\.3, 1\.2, length\(rF\.xyz\)\);/);
+  assert.match(src('ocean.ts'), /float fresh = \(1\.0 - smoothstep\(0\.3, 0\.8, F\.w\)\) \* smoothstep\(0\.3, 1\.2, length\(F\.xyz\)\);/);
 });
 
 test('beach sand over turf gets its wet band, dark and without a mirror sheen that would hide it', () => {
   const t = src('terrainmat.ts');
   assert.match(t, /vegTotal \* \(1\.0 - beachWet\)/);
   assert.match(t, /wet \* beachWet/);
+});
+
+test('values taken past a triangle rim cannot blow up the water light', () => {
+  const f = src('oceanfast.ts');
+  assert.match(f, /exp\(-max\(vF3Ext\.rgb, 0\.0\) \* pathLen\)/);
+  assert.match(f, /max\(vF3Sun\.rgb, 0\.0\)/);
 });

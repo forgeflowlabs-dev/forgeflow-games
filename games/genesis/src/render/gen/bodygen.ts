@@ -644,7 +644,8 @@ function bipedLow(lod: number, furred: boolean): BodyMesh {
     for (const [t, p] of [[HELD.sword, BPART.metal], [HELD.axe, BPART.wood], [HELD.club, BPART.wood]] as [number, number][]) b.tube([[-0.236, 0.85, 0.03], [-0.236, 0.15, 0.03]], [[0.02, 0.02], [0.03, 0.045]], 3, rigid(6), p, { tool: t });
     b.surface(6, 1, (u, w) => { const a = u * Math.PI * 2, r = 0.37 * (1 - w); return [[0.285 + 0.06 * w, 0.93 + Math.sin(a) * r, 0.02 + Math.cos(a) * r], [1, 0, 0]]; }, () => [4, 4, 1], BPART.shield, { tool: HELD.shield });
   }
-  b.tube([[0, -0.06, -0.02], [0, 0.9, -0.02], [0, 1.8, -0.02]], [[0.13, 0.13], [0.24, 0.18], [0.13, 0.13]], mid ? 6 : 3, rigid(0), BPART.linen, { tool: HELD.bier }, true, true);
+  if (mid) b.tube([[0, -0.06, -0.02], [0, 0.9, -0.02], [0, 1.8, -0.02]], [[0.13, 0.13], [0.24, 0.18], [0.13, 0.13]], 6, rigid(0), BPART.linen, { tool: HELD.bier }, true, true);
+  else b.tube([[0, -0.06, -0.02], [0, 1.8, -0.02]], [[0.2, 0.17], [0.2, 0.17]], 3, rigid(0), BPART.linen, { tool: HELD.bier }, false, false);
   // arms: the sleeve (or bare arm) to the elbow, the forearm (skin, or a coat's sleeve) to the wrist; the elbow ring is
   // shared exactly (same place, same blend of the two bones) so the two pieces bend as one
   // (far, ~15 px tall: one tube each from shoulder to wrist and hip to ankle — the elbow and knee bends are below a

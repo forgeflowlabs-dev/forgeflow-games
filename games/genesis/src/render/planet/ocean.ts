@@ -220,6 +220,7 @@ ${TERRAIN_VERT_CORE}
     vWet = wA * step(0.02, da) + wB * step(0.02, db) + wC * step(0.02, dc);
     vWetD = wA * da + wB * db + wC * dc;
   ${WET_ON ? '}' : '*/'}
+  vec4 F = tfInterp(uFieldF, aCells, aMisc.x);
   {
     float drape = smoothstep(0.1, 0.25, vSimD) * (1.0 - smoothstep(1.5, 3.0, vSimD));
 ${RIVERBED ? `    // (stage 1, \`?riverbed=0\` off) A RIVER IS NOT CUT BY ITS OWN BED. The ground between two cells is a curve through them,
@@ -229,8 +230,7 @@ ${RIVERBED ? `    // (stage 1, \`?riverbed=0\` off) A RIVER IS NOT CUT BY ITS OW
     float linD = tH - tA.x;
     // (only where a river truly runs: dry cells carry salinity 0 too, and by the salt alone the lift laid jagged sheets on
     // every sea bank)
-    vec4 rF = tfInterp(uFieldF, aCells, aMisc.x);
-    float fresh = (1.0 - smoothstep(0.3, 0.8, rF.w)) * smoothstep(0.3, 1.2, length(rF.xyz));
+    float fresh = (1.0 - smoothstep(0.3, 0.8, F.w)) * smoothstep(0.3, 1.2, length(F.xyz));
     drape = max(drape, smoothstep(0.1, 0.5, linD) * (1.0 - smoothstep(4.0, 7.0, linD)) * fresh);
     // (as deep as a third of the sim's water there: 18 cm alone is clear, and read as wet ground)
     float lift = min(max(0.0, tG + 0.18 + 0.32 * clamp(linD, 0.0, 2.5) * fresh - tH) * drape, 1.8);
@@ -239,7 +239,6 @@ ${RIVERBED ? `    // (stage 1, \`?riverbed=0\` off) A RIVER IS NOT CUT BY ITS OW
     depth += lift;
   }
   vec3 up = normalize(tPos);
-  vec4 F = tfInterp(uFieldF, aCells, aMisc.x);
   vec4 M1 = tfInterp(uFieldM1, aCells, aMisc.x);
   vec4 C = tfInterp(uFieldC, aCells, aMisc.x);
   vFlow = F.xyz;

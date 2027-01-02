@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import { Sim } from '../src/sim/sim.ts';
 import type { Command } from '../src/sim/types.ts';
 import { DEATH } from '../src/sim/people/defs.ts';
-import { distM } from '../src/sim/people/world.ts';
 import { die } from '../src/sim/people/lifecycle.ts';
 import { newMission, routeBetween, volunteers } from '../src/sim/people/missions.ts';
 import { contactsDaily } from '../src/sim/people/culture.ts';
@@ -69,8 +68,10 @@ test('the dead are carried level between two', () => {
     if (b.stage !== 1 || !b.by2) continue;
     const a = sim.snapshot({ full: true }).planets[0].agents!, at = (q: number): number[] => { const i = [...a.id].indexOf(q); return [a.pos[i * 3], a.pos[i * 3 + 1], a.pos[i * 3 + 2]]; };
     const u = at(b.by), v = at(b.by2), w = at(id);
-    assert.ok(Math.abs(distM(p, u, v) - 2.4) < 0.3, `a pole's length apart: ${distM(p, u, v).toFixed(2)} m`);
-    assert.ok(Math.abs(distM(p, u, w) - distM(p, v, w)) < 0.3, 'the body midway');
+    // (the chord: positions come in single precision)
+    const far = (e: number[], f: number[]): number => Math.hypot(e[0] - f[0], e[1] - f[1], e[2] - f[2]) * p.st.radius;
+    assert.ok(Math.abs(far(u, v) - 2.4) < 0.3, `a pole's length apart: ${far(u, v).toFixed(2)} m`);
+    assert.ok(Math.abs(far(u, w) - far(v, w)) < 0.3, 'the body midway');
     assert.ok(a.alt[[...a.id].indexOf(id)] > 0.5, 'at the height of their hands');
     // and the game can be saved here
     const back = Sim.load(sim.save()).u.planets[0].people.bodies!.find((q) => q.id === id)!;

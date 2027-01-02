@@ -641,8 +641,10 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   vec3 vB = normalize(transpose(uBodyToView) * normalize(-vViewPos));
   // ── light (the vertex's sun colour and sky irradiance; the cascades per pixel) ──
   float muS = dot(up, uSunDirBody);
-  vec3 sunCol = vF3Sun.rgb * f3SunShadow(vViewPos, nV);
-  vec3 skyE = vF3Sky.rgb;
+  // (stage 1: with MSAA a pixel on a thin triangle's rim takes its values from OUTSIDE the triangle: an extinction a little
+  // below 0 made exp() explode into a white-blue flare or a black disc on far shores. None of these is ever negative)
+  vec3 sunCol = max(vF3Sun.rgb, 0.0) * f3SunShadow(vViewPos, nV);
+  vec3 skyE = max(vF3Sky.rgb, 0.0);
   float silt = vF3Sky.w;
   // ── refraction + absorption ──
   vec2 suv = gl_FragCoord.xy / uResolution;
@@ -655,8 +657,8 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   float cosV = max(abs(normalize(vViewPos).z), 0.05);
   float pathLen = min(max(sceneZ - fragZ, 0.0) / cosV, 400.0);
   vec3 refr = ${f.refract ? 'texture(tSceneColor, ruv).rgb' : 'vec3(0.02, 0.05, 0.07)'};
-  vec3 Tw = exp(-vF3Ext.rgb * pathLen);
-  vec3 inscat = vF3Alb.rgb * (1.0 - Tw) * (sunCol * max(muS, 0.0) * 0.09 + skyE * 0.1);
+  vec3 Tw = exp(-max(vF3Ext.rgb, 0.0) * pathLen);
+  vec3 inscat = max(vF3Alb.rgb, 0.0) * (1.0 - Tw) * (sunCol * max(muS, 0.0) * 0.09 + skyE * 0.1);
   vec3 under = refr * Tw + inscat;
   // ── reflection (ocean.ts: a rough sea mirrors higher sky with less Fresnel; beyond ~30 m and at night the mirror
   // follows the long waves' normal, the ripples' slope variance folded into the roughness) ──
