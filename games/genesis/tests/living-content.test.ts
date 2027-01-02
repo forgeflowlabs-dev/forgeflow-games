@@ -4,6 +4,7 @@
 // with deposits, crafts, uses and demand; veins of ore laid where the god points; new plants and crops, fruit in season;
 // the ecology fixes (no false extinction notices, speciation after years in a new home, game near the peoples); and saves
 // made before the content grew load with every index where it belongs.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/sim.ts';
@@ -167,7 +168,7 @@ test('content: "a new crop / animal / ore" with no name never makes a placeholde
   // object captured above would never see an addition
   const weather0 = c.weather.ids().length;
   // (fix r3 #2, #14) with them, the round-3 junk sentences: a harm word describing the new thing, a vein, a rain sigil
-  for (const t of ['introduce a new crop to Aru', 'give Lune a new crop', 'invent a new animal', 'add a new ore', 'invent a new tree', 'give Aru a new crop that resists drought', 'give Aru a new animal to hunt', 'invent a new animal for the hunters', 'give Aru a new tree for fires', 'give Aru a new crop that survives frost', 'give Aru a vein of copper', 'add an iron deposit near Aru', 'put a copper vein near Aru', 'plant iron ore near Aru', 'cast the rain sigil on Aru', 'rain in 2 days on Aru']) sim.applyNow({ k: 'freeform', text: t });
+  for (const t of ['introduce a new crop to Aru', 'give Lune a new crop', 'invent a new animal', 'add a new ore', 'invent a new tree', 'give Aru a new crop that resists drought', 'give Aru a new animal to hunt', 'invent a new animal for the hunters', 'give Aru a new tree for fires', 'give Aru a new crop that survives frost', 'give Aru a vein of copper', 'add an iron deposit near Aru', 'put a copper vein near Aru', 'plant iron ore near Aru', 'cast the rain sigil on Aru', 'rain in 2 days on Aru']) sayTwice(sim, t);
   const c2 = sim.u.content;
   assert.ok(!c2.items.list.some((d) => /^(new|vein)-/.test(d.id)) && !c2.recipes.list.some((d) => /^(new|vein)-/.test(d.id)), c2.items.list.filter((d) => /^(new|vein)-/.test(d.id)).map((d) => d.id).join(','));
   assert.equal(c2.items.list.length, items0, c2.items.list.slice(items0).map((d) => d.id).join(','));
@@ -178,7 +179,7 @@ test('content: "a new crop / animal / ore" with no name never makes a placeholde
   for (const [t, want] of [['teach Aru to smelt iron', 'iron-smelting'], ['teach Aru to herd goats', 'animal-husbandry'], ['teach Aru to tan hides', 'tanning'], ['show Aru how to smelt copper', 'copper-smelting'], ['teach Aru to cut wood', 'woodcutting'], ['teach Aru to make rope', 'rope-making'], ['teach Aru to keep sheep', 'animal-husbandry'], ['teach Aru to milk goats', 'dairy']] as const) {
     const r = parse(t);
     assert.ok(r.c.some((x) => x.k === 'settlement.teach' && x.knowledge === want) && !r.c.some((x) => String(x.k).startsWith('content.')), `${t}: ${JSON.stringify(r.c)} ${r.msg}`);
-    sim.applyNow({ k: 'freeform', text: t });
+    sayTwice(sim, t);
   }
   const c3 = sim.u.content;
   assert.equal(c3.items.list.length, items0, c3.items.list.slice(items0).map((d) => d.id).join(','));
@@ -789,7 +790,7 @@ test('content (fix r4 #9, #5): a kind asked for by what it is for is a real one 
   assert.ok(parse('invent a crop called sunroot').c.some((x) => x.k === 'content.plant' && x.name === 'sunroot'));
   assert.ok(parse('add an iron deposit near Aru').c.some((x) => x.k === 'terrain.seed-ore' && x.ore === 'iron'));
   // applied: the registries gain nothing, and the town gets the real thing
-  for (const t of ['invent an animal to hunt', 'invent a tree for fires', 'introduce a crop that resists drought', 'invent a hardy crop', 'invent a crop for the dry season', 'create a new kind of tree', 'give Aru a better crop', 'invent a bird for eggs', 'invent a fish for the lake', 'give Aru a crop that grows in the cold', 'invent a fruit tree', 'invent a medicine plant', 'invent a dye plant', 'create a plant that heals', 'give Aru an animal they can ride', 'create a material harder than bronze', 'invent a beast of burden', 'send rain through the valley of Aru', 'add more ore near Aru', 'add a rich deposit near Aru', 'add a new deposit near Aru']) sim.applyNow({ k: 'freeform', text: t });
+  for (const t of ['invent an animal to hunt', 'invent a tree for fires', 'introduce a crop that resists drought', 'invent a hardy crop', 'invent a crop for the dry season', 'create a new kind of tree', 'give Aru a better crop', 'invent a bird for eggs', 'invent a fish for the lake', 'give Aru a crop that grows in the cold', 'invent a fruit tree', 'invent a medicine plant', 'invent a dye plant', 'create a plant that heals', 'give Aru an animal they can ride', 'create a material harder than bronze', 'invent a beast of burden', 'send rain through the valley of Aru', 'add more ore near Aru', 'add a rich deposit near Aru', 'add a new deposit near Aru']) sayTwice(sim, t);
   const c2 = sim.u.content;
   assert.equal(c2.items.list.length, items0, c2.items.list.slice(items0).map((d) => d.id).join(','));
   assert.equal(c2.recipes.list.length, recipes0, c2.recipes.list.slice(recipes0).map((d) => d.id).join(','));

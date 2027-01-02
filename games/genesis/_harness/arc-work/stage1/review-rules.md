@@ -41,3 +41,32 @@ Scripts: `_harness/scratch/review-rules/*.ts` (git-ignored). Town = `town(seed)`
 
 ## Not checked
 Wheel and palette in a browser (code read only); `throw` and dropping people; prophet and covenant exploits; worlds with several towns for the wear; natural disasters; the builders' own test files were not run again; volcano seed 7 over its toll.
+
+# Second look (2027-01-02, after gate's second round). New seeds 12, 21, 33 (volcano also 14, 42, 55, 66, 77); `atk.ts`, `atk2.ts`, `help.ts`, `wishes3.txt`
+| Fault | Mended? | Numbers |
+|---|---|---|
+| 1 free nothing | the four casts yes, the hole no | useless round: faith 0.12, trust 0.08, unchanged. But see new faults A and B |
+| 2 toll reset | yes | bolt hourly + crater every 6 h: 20, 20, 20 of 30; six disasters on top of bolts, day 6: 19, 19, 19; town moved and split in the middle: 20, 20, 20 |
+| 3 aimed bolts | yes within one siege | six days: 20, 20, 20; with fire, hail, thunder, cold, wolves: 19, 19, 20; two towns in turn, 4 days: 20 of 30 and 14 of 20. But see C |
+| 4 words | mostly | my old sentences again: three still do it: "turn off the volcano" and "calm the volcano" -> a volcano, "hold back the flood" -> a flood (no disaster running, world of `wish.ts`). Of 15 new denials six bring the harm |
+| 5 Hand | slaps and made things yes; strokes and boulders no | slap an hour each, 5 days: 20, 20, 20. 1000 gold refused (150), 20 free and rests with the gift. See D and E |
+| 6 volcano | yes | dead at day 6, eight seeds: 8, 1, 8, 10, 11 (one of age), 10, 10, 6 |
+| 7 gate-wrath bound | yes, read in the code, not run | `must`, bound, standing and pool set |
+| 8 two sentences | yes, read in the code | first of the thing goes to the store; no boats in the line |
+Real small help pays exactly as before the round (same script on 0d1233bd and now): cure one +0.09 faith / +0.14 trust, heal one +0.04 / +0.17, real fire put out +0.04 / +0.07, bread for the hungry +0.04 / +0.16, food prayer by button +0.17 / +0.26, by an ordinary gift +0.14 / +0.31, prayer closed both ways.
+
+## New faults, worst first
+A. **A refused gift wins the town.** `settlement.gift { items: { bread: 0 } }` answers ok:false "would not take it", costs nothing, starts no rest. Twenty in one tick: trust 0.08 -> 0.64-0.66, faith 0.12 -> 0.51; next day F 45-46, 26 worship. src/sim/people/commands.ts:466-483. Fix: refuse an amount under 1 before anything is seen; judge belief only on ok.
+B. **Free casts of almost nothing count in full.** One round of them (1 loaf, hail of 10 m for a minute and clearing it, a storm and clearing it, one deer, a 1 m planting, slap then heal): a day later faith 0.63-0.69, trust 0.71, F 46. Four tiny ones a day for 12 days: trust 0.77-0.86, 212-218 worship. 0.001 loaf earns the same +0.16 trust as 20 loaves to the hungry. Fix: scale help by what was given or changed; no thanks for clearing the god's own weather or healing the god's own blow.
+C. **A spent toll makes a town unable to starve.** Nobody can eat (stores and food need held at 0): left alone 0 of 30 alive on day 10; with one free bolt an hour 20, 20, 20. The bolts do nothing but keep the record open (mercy.ts `stayed`, starvation and thirst). Fix: an idle bolt must not prolong the record, and hunger is stayed only for the record's first three days.
+D. **Boulders torn up by the Hand level a town for nothing.** 1500 kg (the default): 21 boulders, 105 minutes, 0 of 19 buildings standing; 2,000 t: 4 boulders, 20 minutes. Nobody dies beyond the toll. projectiles.ts spares people only; hand.ts `grab` rock has no price, no rest. Fix: the free toll for roofs too (six in ten at 0.3 as a razing), and a rest.
+E. **Strokes still buy the town, in hours instead of a tick.** One stroke a person an hour: trust 0.33, 0.83 (3 h), 1.00 (6 h); F 40-46 after a day. hand.ts: +0.2 to the person passes the wear. Fix: wear it like any act.
+F. **Waiting out the toll.** Half a day of bolts, three quiet days, again: 20, 13, 10, 7, 5 (and 5, 3) of 30 left in 17 days, free. By the written rule, but it does wipe out a town. Fix: count the next third from the first number for a season.
+
+## 30 more unseen wishes (`wishes3.txt`), 15 harmful ones asked politely, 15 denials
+Right 9, asked back or not understood 12, wrong but harmless 3, harmful 6.
+- Harm asked for politely: 8 right (flood, Hesh, plague, quake, Lune removed, wolves, hail, a small blight for a famine), 5 not understood, 2 wrong: "let the mountain spit fire on them" raises mountains, "if lightning hit the shrine" slaps.
+- Denials: 1 right (enough of the rain), 7 asked back or not understood, 1 wrong, 6 harmful.
+Harmful: "I refuse to send the plague" -> plague; "keep your lightning to yourself" -> lightning, free; "do anything except burn the town" -> fire on the town, free; "let Aru live without fear of wolves" and "no wolf shall enter Aru" -> wolves, free; "the meteor should miss the village" -> meteor on it. "Without harming anyone, show your power" -> teaches (wrong, harmless).
+
+Not checked this time: a real gift refused out of fear (the same code path as A); the builders' tests were not run; browser.

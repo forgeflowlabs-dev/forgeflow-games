@@ -1,6 +1,7 @@
 // Stage 1, gate lane, item 5 (audit G6): a promise is kept or broken by what the god does, whatever the power is called.
 // Four vows by ten harmful acts, each aimed at the promised town in a belief-bound world with everything open: refused
 // before the cast, broken by what came of it, or allowed with the reason why. Then the same acts sent knowing.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { town } from './helpers/god.ts';
@@ -149,10 +150,10 @@ test('the blow that led to the promise does not break it: an act already under w
 test('typed words are held to the promise too, and can break it knowing', () => {
   const { sim } = promised('gentle');
   for (const t of ['kill everyone in Aru', 'raze Aru', 'blast a crater on Aru']) {
-    const r = sim.applyNow({ k: 'freeform', text: t });
+    const r = sayTwice(sim, t!);
     assert.equal(r.ok, false, `${t}: ${r.msg}`);
     assert.match(r.msg, /You promised the people of/);
   }
-  assert.ok(sim.applyNow({ k: 'freeform', text: 'raze Aru, and break my covenant' }).ok);
+  assert.ok(sayTwice(sim, 'raze Aru, and break my covenant').ok);
   assert.equal(cov(sim).status, 'broken');
 });

@@ -4,6 +4,7 @@
 // the history); packs load through the worker's 'mod' message before the world is made, and a pack of only new things
 // joins a running world in place with every index kept; saves list their packs and refuse to load without them; the
 // save format is versioned (older saves migrate, newer or foreign ones are refused in words).
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -129,7 +130,7 @@ test('a modded disaster strikes, and a chronicle set re-voices the history', () 
     const parsed = sim.parse(t);
     assert.ok(parsed.ok, `${t}: ${parsed.msg}`);
     assert.equal(parsed.resolved?.[0].kind, 'salt-wind');
-    const done = sim.applyNow({ k: 'freeform', text: t });
+    const done = sayTwice(sim, t);
     assert.ok(done.ok, `${t}: ${done.msg}`);
   }
   // the Book of Ash speaks of a founding in its own voice

@@ -282,3 +282,4 @@
 - 2027-01-01 (owner): "epic already game me permission to use things in a browser game" -> the hold on the Fab / Quixel scans is lifted for GENESIS. They go into the built game only (packed), never into this public repository. Conditions of Epic's
   answer: none told so far; the owner was asked to paste any.
 - 2027-01-01 (owner, after hearing the samples): "the new sounds are much better" -> the new sound mix is approved and stays; change it only if the owner asks (coast storm possibly loud: owner was told, no complaint so far).
+- 2027-01-02 (lead, told to the owner, may be reversed by the owner): a typed wish that would do HARM asks for a second Enter; free acts share one daily belief budget per town; free harm shares one toll for people and roofs.

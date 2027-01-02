@@ -411,8 +411,8 @@ export class SimClient {
     if (!this.backend) return Promise.resolve({ ok: false, msg: 'the sim is not running' });
     return this.backend.parse(text);
   }
-  freeform(text: string): Promise<CommandResult> {
-    return this.cmd({ k: 'freeform', text });
+  freeform(text: string, sure?: string): Promise<CommandResult> {
+    return this.cmd({ k: 'freeform', text, ...(sure ? { sure } : {}) });
   }
   query(q: string, args?: Record<string, unknown>): Promise<unknown> {
     const stubbed = arcStubQuery(q, args); // ARC §6.7 (undefined unless a story / covenants stub is set)

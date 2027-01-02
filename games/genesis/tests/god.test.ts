@@ -2,6 +2,7 @@
 // love, harm brings fear); by default nothing fails for want of worship (pillar 1), while restraint mode makes powers
 // cost worship and cool down, refusing readably; disciples carry the god's will; possession walks a person and makes
 // them act; rival gods act on their own through the same commands and win believers.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { town, must, meanFear } from './helpers/god.ts';
@@ -132,7 +133,7 @@ test('the god layer is deterministic: the same acts give the same world, chunked
     must(sim, { k: 'hand.grab', kind: 'rock', mass: 300, pos: at(3, 800) });
     must(sim, { k: 'hand.move', pos: st.pos, alt: 5 });
     must(sim, { k: 'hand.throw', toward: at(2, 200), speed: 60, angle: 50 });
-    must(sim, { k: 'freeform', text: 'rain frogs over Aru' });
+    assert.ok(sayTwice(sim, 'rain frogs over Aru').ok);
     must(sim, { k: 'disaster.spawn', kind: 'plague', pos: st.pos });
     for (let t = 0; t < 600; t += chunk) sim.step(chunk);
     return sim;

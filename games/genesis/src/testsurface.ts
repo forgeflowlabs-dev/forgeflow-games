@@ -100,7 +100,7 @@ export interface GenesisTestSurface {
   ready: Promise<void>;
   state(): Record<string, unknown>;
   cmd(c: Command): Promise<CommandResult>;
-  freeform(text: string): Promise<CommandResult>;
+  freeform(text: string, sure?: string): Promise<CommandResult>;
   parse(text: string): Promise<CommandResult>;
   setSpeed(x: number): void;
   step(ticks: number): Promise<number>;
@@ -242,7 +242,7 @@ export function installTestSurface(getApp: () => App | null, ready: Promise<void
     ready,
     state: () => need().state(),
     cmd: (c) => need().cmd(c, { quiet: false }),
-    freeform: (text) => need().sim.freeform(text),
+    freeform: (text, sure) => need().sim.freeform(text, sure),
     parse: (text) => need().sim.parse(text),
     setSpeed: (x) => need().setSpeed(x),
     step: (ticks) => need().step(ticks),

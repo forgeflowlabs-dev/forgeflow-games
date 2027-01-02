@@ -1,6 +1,7 @@
 // GENESIS — the free-form box's example lines are things this world can really do (release minor 3: "invent telepathy"
 // read as fantasy, and the sim refuses it: a real world has no telepathy). Every example that invents something must be a
 // real idea the sim accepts and turns into a new craft.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -25,7 +26,7 @@ test('every "invent ..." example is a real idea the sim carries out', () => {
     const sim = base.sim;
     must(sim, { k: 'focus', planet: 0, pos: base.st.pos });
     const n0 = sim.u.content.recipes.list.length;
-    const r = sim.applyNow({ k: 'freeform', text: text.replace('{town}', 'Aru') });
+    const r = sayTwice(sim, text.replace('{town}', 'Aru'));
     assert.ok(r.ok, `${text}: ${r.msg}`);
     assert.ok(sim.u.content.recipes.list.length > n0, `${text}: a new craft or idea exists`);
   }

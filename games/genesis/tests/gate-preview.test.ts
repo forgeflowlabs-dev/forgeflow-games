@@ -1,4 +1,5 @@
 // Stage 1, gate lane, item 2: the text box says what a sentence costs, or why not, before Enter, in the wheel's own words.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actCost, refusalParts, sentenceCost } from '../src/ui/freeform.ts';
@@ -30,7 +31,7 @@ test('a new god: each act of a typed sentence shows its price or its lock, the s
     }
     const before = c.pool();
     const open = r.gate.every((g: Any) => !actCost(g)?.no);
-    const done = sim.applyNow({ k: 'freeform', text });
+    const done = sayTwice(sim, text);
     assert.equal(done.ok, open, `${text}: the preview said ${open ? 'yes' : 'no'}, Enter said ${done.msg}`);
     if (!open) assert.equal(c.pool(), before, 'a refusal costs nothing');
     c.pool(40);

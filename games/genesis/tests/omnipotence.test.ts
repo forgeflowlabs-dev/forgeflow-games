@@ -3,6 +3,7 @@
 // person of Aru; the camera on Aru). Words that mean one thing never do another (the sea level never razes a town, a
 // prohibition is never the act, a withdrawal never creates); live things are acted on by name; what cannot be done says
 // so with what can; a question is answered; and the commands the words reach really change the world.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { twoTowns, must, standing, ruined } from './helpers/god.ts';
@@ -155,7 +156,7 @@ test('what the words cannot do (or lack a target for) is said plainly, with what
     assert.match(r.msg ?? '', re, text);
     assert.doesNotMatch(r.msg ?? '', /is required|must be|unknown param/i, `${text}: a question, not a schema error`);
     if (hint) assert.equal(r.resolved?.[0]?.k, hint, `${text}: the preview names the power it is about`);
-    const run = sim.applyNow({ k: 'freeform', text });
+    const run = sayTwice(sim, text);
     assert.equal(run.ok, false, text);
   }
   assert.equal(sim.hash(), h, 'nothing happened');
@@ -180,7 +181,7 @@ test('a plain question is answered from the world (and changes nothing)', () => 
 });
 
 function run(sim: Sim, text: string): CommandResult {
-  const r = sim.applyNow({ k: 'freeform', text });
+  const r = sayTwice(sim, text);
   assert.ok(r.ok, `${text}: ${r.msg}`);
   return r;
 }
@@ -262,7 +263,7 @@ test('a live disaster is acted on by words; with none, nothing is spawned in its
   const { sim, st, lune } = twoTowns();
   const g = sim.u.god;
   // none alive: "move the tornado" says so and makes none
-  const r0 = sim.applyNow({ k: 'freeform', text: 'move the tornado to Lune' });
+  const r0 = sayTwice(sim, 'move the tornado to Lune');
   assert.equal(r0.ok, false);
   assert.equal(g.disasters.length, 0);
   must(sim, { k: 'disaster.spawn', kind: 'tornado', pos: st.pos });

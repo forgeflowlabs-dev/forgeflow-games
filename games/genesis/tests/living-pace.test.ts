@@ -201,8 +201,9 @@ test('pace: a settled village lives a day at 1x walking a fraction of its waking
   let awake = 0, walking = 0, farAtNight = 0;
   const last = new Map<number, number>();
   const P = [0, 0, 0];
-  for (let k = 0; k < 1440; k += 5) {
-    sim.step(5);
+  // (every tick, not every fifth: looked at five ticks late, a trip begun in the last light read as one begun in the dark)
+  for (let k = 0; k < 1440; k++) {
+    sim.step(1);
     for (const s of p.people.members.get(st.id) ?? []) {
       if (A.flags[s] & 1) continue;
       const task = A.task[s];

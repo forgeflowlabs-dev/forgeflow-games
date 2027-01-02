@@ -1199,7 +1199,8 @@ export class App implements UiHost {
       if (ctl.save || ctl.load) void this.ui.saves.control(ctl);
       if (typeof ctl.speed === 'number') this.sim.view.speedChanged(ctl.speed);
     }
-    if (!opts.quiet && c.k !== 'focus' && !c.k.startsWith('hand.move')) {
+    // (words that ask first — r.ask — are answered in the box itself: no toast, no error sound)
+    if (!opts.quiet && !r.ask && c.k !== 'focus' && !c.k.startsWith('hand.move')) {
       const quietOk = (c.k.startsWith('time.') && c.k !== 'time.rewind' && c.k !== 'time.edit-past')
         // (an answered choice: the Chronicle's own line is its news; only silence has none)
         || (c.k === 'moment.answer' && c.answer !== 'silence');

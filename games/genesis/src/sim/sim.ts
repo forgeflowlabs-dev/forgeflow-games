@@ -55,6 +55,7 @@ import { Hasher, type TypedArray } from './core/hash.ts';
 import { unpackArray, type PackedArray } from './core/kfcodec.ts';
 import { packKeyframe } from './perf/kfpack.ts';
 import { SaveWriter, readSave } from './core/serialize.ts';
+import { askFirst, oldWords } from './god/freeform-ask.ts';
 import { readHistory, trimHistory, writeHistory, type SavedFrame } from './history.ts';
 import { IdAllocator } from './core/ids.ts';
 import type { RngState } from './core/rng.ts';
@@ -175,9 +176,12 @@ export class Sim {
       const r = parseFreeform(u, this.registry, String(a.text ?? ''));
       // (ok with nothing to do: a question answered from the world — the reply is the answer)
       if (!r.ok || !r.resolved?.length) return { ok: r.ok && !!r.msg, msg: r.msg ?? 'Nothing to do.', resolved: r.resolved, ...(r.look ? { look: r.look } : {}) };
+      // (what can hurt is never done on the first asking: the answer says what it would do — god/freeform-ask.ts)
+      const ask = a.sure === 'yes' ? null : askFirst(u, r.resolved);
+      if (ask && a.sure !== ask) return { ok: false, msg: ask, ask, resolved: r.resolved };
       // every act of the sentence passes the gate and pays its own way (god/powers.ts)
       return runWords(u, this.registry, r.resolved);
-    }, { desc: 'Do what the words say', category: 'Meta', params: { text: { type: 'string', required: true } } });
+    }, { desc: 'Do what the words say', category: 'Meta', params: { text: { type: 'string', required: true }, sure: { type: 'string', desc: 'the sentence it answered with (`ask`), to carry out words that can hurt' } } });
     // the god layer: time controls act on this Sim; every power in the content must have a handler
     installSimControls(this);
     const badPowers = validatePowers(this.registry, this.content);
@@ -252,6 +256,8 @@ export class Sim {
     const r = parseFreeform(this.u, this.registry, text);
     // (in a bound world the preview says what each act costs, or why it is out of reach: god/powers.ts gatePreview)
     if (this.u.god.bound && r.resolved?.length) r.gate = gatePreview(this.u, r.resolved);
+    const ask = r.ok ? askFirst(this.u, r.resolved) : null;
+    if (ask) r.ask = ask;
     return r;
   }
 
@@ -380,7 +386,7 @@ export class Sim {
       // commands accepted by apply() but not yet run: they are part of the future (save, hash), not of the past (log)
       queue: this.queue,
     };
-    if (withLog) h.log = u.log;
+    if (withLog) { h.log = u.log; h.words = 1; } // (words: harmful ones in this log carry their `sure` — god/freeform-ask.ts)
     return h;
   }
 
@@ -470,7 +476,7 @@ export class Sim {
     const u = universeFromHeader(c, file.header, file.blobs, true);
     const sim = new Sim({ seed: u.seed, scenario: u.scenario }, { universe: u, content: c });
     const q = file.header.queue;
-    if (Array.isArray(q)) sim.queue = (q as Command[]).map((cmd) => JSON.parse(JSON.stringify(cmd)) as Command);
+    if (Array.isArray(q)) sim.queue = (q as Command[]).map((cmd) => JSON.parse(JSON.stringify(file.header.words ? cmd : oldWords(cmd))) as Command);
     const hist = readHistory(file.header.history, file.blobs);
     if (hist) sim.restoreHistory(hist);
     // packs of new things the save did not have are laid on top the way a running world takes them (appended; the
@@ -762,7 +768,7 @@ function universeFromHeader(content: Content, h: Record<string, unknown>, blobs:
   u.ids = IdAllocator.load(h.ids as Record<string, number>);
   u.rng.load(h.rng as RngState);
   u.chronicle = ((h.chronicle as Universe['chronicle']) ?? []).map((e) => ({ ...e }));
-  if (withLog) u.log = ((h.log as Universe['log']) ?? []).map((e) => ({ tick: e.tick, cmd: e.cmd }));
+  if (withLog) u.log = ((h.log as Universe['log']) ?? []).map((e) => ({ tick: e.tick, cmd: h.words ? e.cmd : oldWords(e.cmd) }));
   u.setStamp((h.stamp as number) ?? 0);
   for (const pj of h.planets as PlanetJson[]) {
     const prefixed = new Map<string, TypedArray>();

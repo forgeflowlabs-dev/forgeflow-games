@@ -13,7 +13,7 @@ const P = (...h: string[]): RGB[] => h.map(lin);
 const SKIN = P('#3b2c24', '#584133', '#775846', '#967357', '#b39076', '#caab91');
 const HAIR = P('#120f0e', '#1d1613', '#2c201a', '#42301f', '#654a2e', '#6e3c22', '#8d7248');
 const HIDE = P('#95886f', '#6a5f50', '#4b4239', '#837d72', '#aca18a', '#39322c', '#776a55');
-const WOOL = P('#cdbd9b', '#b09b7a', '#8b7e6b', '#6a5846', '#473c33', '#bfae8c', '#998870', '#d8ccb1');
+const WOOL = P('#cdbd9b', '#b09b7a', '#8b7e6b', '#6a5846', '#473c33', '#bfae8c', '#8d8a7c', '#d8ccb1');
 /** by the town's dye (STYLE dye bits): madder, indigo, weld, walnut and bleached linen */
 const DYED: RGB[][] = [P('#85443b', '#9a5d52', '#6d3632'), P('#4c5a69', '#3b4753', '#74808a'), P('#a8965c', '#83794a', '#67704c'), P('#54463a', '#d9cfba', '#6b5b46')];
 const TAILORED = P('#303338', '#3a424d', '#473f3a', '#59564f', '#414a40', '#563834', '#77726a', '#2b2b2d');

@@ -3,6 +3,7 @@
 // several commands with the place carried over; places, durations, quantities, sizes and intensities land in the
 // parameters; unknown nouns become new content when the command runs ("introduce chocolate", "invent soap",
 // "rain frogs", "unicorns"); and nonsense never throws — it says what can be done.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { town, must } from './helpers/god.ts';
@@ -113,7 +114,7 @@ test('compound sentences: several commands, the place carried to the next clause
   const r3 = sim.parse('volcano here and then a flood');
   assert.deepEqual(r3.resolved!.map((c) => c.kind), ['volcano', 'flood']);
   // run it: both happen
-  const done = sim.applyNow({ k: 'freeform', text: 'make it rain blood over Aru for three days and send wolves' });
+  const done = sayTwice(sim, 'make it rain blood over Aru for three days and send wolves');
   assert.ok(done.ok, done.msg);
   assert.ok(sim.u.planets[0].weather.some((w) => sim.u.content.weather.list[w.kind].id === 'blood-rain'), 'blood rain falls');
 });
@@ -147,7 +148,7 @@ test('unknown nouns become new content when the words are carried out', () => {
   const run = (text: string): Sim => {
     const sim = Sim.load(save);
     must(sim, { k: 'focus', planet: 0, pos: base.st.pos });
-    const r = sim.applyNow({ k: 'freeform', text });
+    const r = sayTwice(sim, text);
     assert.ok(r.ok, `${text}: ${r.msg}`);
     return sim;
   };
@@ -229,7 +230,7 @@ test('war and peace in words: one side named (or none) finds the nearest other p
   const other = p.people.settlements.find((s) => s.id !== st.id)!;
   const war = sim.parse('start a war');
   assert.deepEqual(war.resolved, [{ k: 'settlement.start-war', settlement: st.id, other: other.id }]);
-  assert.ok(sim.applyNow({ k: 'freeform', text: 'start a war' }).ok);
+  assert.ok(sayTwice(sim, 'start a war').ok);
   for (const t of ['make peace between everyone', 'end all wars', 'stop the war', 'peace']) {
     const r = sim.parse(t);
     assert.equal(r.resolved?.[0].k, 'settlement.make-peace', `"${t}": ${JSON.stringify(r.resolved)}`);
@@ -250,7 +251,7 @@ test('fantasy powers (telepathy, magic, ...) are refused plainly, and nothing is
     const r = sim.parse(text);
     assert.equal(r.ok, false, `${text}: ${JSON.stringify(r)}`);
     assert.match(r.msg ?? '', /no (telepathy|magic|sorcery|teleportation|mind reading) in this world.*real/i, text);
-    const run = sim.applyNow({ k: 'freeform', text });
+    const run = sayTwice(sim, text);
     assert.equal(run.ok, false, `${text} is not carried out`);
   }
   for (const id of ['telepathy', 'magic', 'sorcery', 'teleportation', 'mind-reading']) assert.equal(sim.u.content.recipes.idx(id), -1, `no recipe ${id}`);

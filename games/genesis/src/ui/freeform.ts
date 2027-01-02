@@ -128,6 +128,9 @@ export class Freeform {
   /** the last preview resolved to nothing: Enter does not send it */
   private unresolved = false;
   private showAll = false;
+  /** words that can hurt wait here after the first Enter: the same text, sent again with the sentence the sim gave, is
+   *  carried out (sim god/freeform-ask.ts). Any edit, Escape or closing the box drops it. */
+  private armed: { text: string; ask: string; at: number } | null = null;
   onClose: (() => void) | null = null;
 
   constructor(parent: HTMLElement, worldLayer: HTMLElement, host: UiHost, deps: FreeformDeps) {
@@ -147,7 +150,7 @@ export class Freeform {
     this.pin = h('div', { class: 'gn-herepin' }, h('div', { class: 'gn-herepin-l', text: 'here' }), h('div', { class: 'gn-herepin-p' }));
     this.pin.hidden = true;
     worldLayer.appendChild(this.pin);
-    this.input.addEventListener('input', () => { this.hi = -1; this.schedule(); this.renderExamples(); });
+    this.input.addEventListener('input', () => { this.hi = -1; this.disarm(); this.schedule(); this.renderExamples(); });
     this.input.addEventListener('keydown', (e) => this.onKey(e));
     this.root.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   }
@@ -156,6 +159,7 @@ export class Freeform {
 
   open(text = '', here: GroundHit | null = null): void {
     this.here = here;
+    this.armed = null;
     this.root.hidden = false;
     this.input.value = text;
     this.hi = -1;
@@ -177,6 +181,7 @@ export class Freeform {
     if (this.root.hidden) return;
     this.root.hidden = true;
     this.pin.hidden = true;
+    this.disarm();
     this.input.blur();
     if (this.timer) clearTimeout(this.timer);
     this.gen++;
@@ -195,6 +200,14 @@ export class Freeform {
   private schedule(ms = 140): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.parse(), ms);
+  }
+
+  /** the harmful words said before are let go: the next Enter asks anew */
+  private disarm(): void {
+    if (!this.armed) return;
+    this.armed = null;
+    this.status.textContent = '';
+    this.status.classList.remove('gn-warn');
   }
 
   private async parse(): Promise<void> {
@@ -436,7 +449,7 @@ export class Freeform {
 
   private exampleChip(text: string, past: boolean): HTMLButtonElement {
     const b = h('button', { class: `gn-ff-ex${past ? ' gn-past' : ''}`, text });
-    b.addEventListener('click', () => { this.input.value = text; this.input.focus(); this.renderExamples(); this.schedule(0); });
+    b.addEventListener('click', () => { this.disarm(); this.input.value = text; this.input.focus(); this.renderExamples(); this.schedule(0); });
     return b;
   }
 
@@ -444,6 +457,10 @@ export class Freeform {
   async execute(): Promise<CommandResult | null> {
     const text = this.input.value.trim();
     if (!text || this.busy) return null;
+    if (this.armed && this.armed.text !== text) this.disarm();
+    // (a double click or a bouncing key is not a second thought)
+    if (this.armed && performance.now() - this.armed.at < 250) return null;
+    const sure = this.armed ? { sure: this.armed.ask } : {};
     // ARC §6.5 UI intent `open-book`: "tell me our story", "read the story of Aru", "what kind of god am I" open the Book
     // (a town named after "of" narrows it); the sim answers in words too (the two character lines and the epithet)
     const book = openBookIntent(text);
@@ -469,8 +486,16 @@ export class Freeform {
     store.set(HISTORY_KEY, this.history);
     try {
       if (this.here) await this.host.cmd({ k: 'focus', planet: this.here.planet, pos: this.here.dir }, { quiet: true });
-      const r = await this.host.cmd({ k: 'freeform', text });
-      if (r.ok) {
+      const r = await this.host.cmd({ k: 'freeform', text, ...sure });
+      this.armed = null;
+      if (r.ask) {
+        // (the words changed while it answered: nothing waits)
+        if (this.input.value.trim() === text && this.isOpen) {
+          this.armed = { text, ask: r.ask, at: performance.now() };
+          this.status.textContent = r.ask;
+          this.status.classList.add('gn-warn');
+        }
+      } else if (r.ok) {
         // what it made can be looked at: the first disaster, settlement or ship it created
         const made = r.created?.find((e) => e.kind === 'disaster' || e.kind === 'settlement' || e.kind === 'ship');
         if (made) this.host.select({ ...made, planet: made.planet ?? this.host.primary() });
@@ -491,20 +516,21 @@ export class Freeform {
 
   private onKey(e: KeyboardEvent): void {
     e.stopPropagation();
-    if (e.key === 'Enter') { e.preventDefault(); void this.execute(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) void this.execute(); return; }
     if (e.key === 'Escape') { e.preventDefault(); this.close(); return; }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       if (!this.history.length) return;
       e.preventDefault();
       if (this.hi < 0) this.draft = this.input.value;
       this.hi = Math.max(-1, Math.min(this.history.length - 1, this.hi + (e.key === 'ArrowUp' ? 1 : -1)));
+      this.disarm();
       this.input.value = this.hi < 0 ? this.draft : this.history[this.hi];
       this.renderExamples();
       this.schedule(0);
     }
   }
 
-  setText(t: string): void { this.input.value = t; this.renderExamples(); this.schedule(0); }
+  setText(t: string): void { this.disarm(); this.input.value = t; this.renderExamples(); this.schedule(0); }
   get text(): string { return this.input.value; }
   /** test surface: the preview as text lines */
   previewText(): string[] {

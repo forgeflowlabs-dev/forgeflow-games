@@ -4,6 +4,7 @@
 // world named ("launch a rocket to Rust" leaves from the people who can, bound for Rust), called back and struck down by
 // name, or — with none named — the one flying; and a pack's disaster is reached by its own name even when a base
 // keyword (wind) sits inside it.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -38,13 +39,13 @@ test('a world named is the world acted on: crack, erase, unmake, move, a moon fo
   assert.deepEqual(one(sim, 'create a planet called Eden'), { k: 'world.birth', name: 'Eden', kind: 'terran' });
   assert.deepEqual(one(sim, 'birth a world'), { k: 'world.birth', kind: 'terran' });
   // and they do what they say, on the world named
-  const r = sim.applyNow({ k: 'freeform', text: 'crack Rust' });
+  const r = sayTwice(sim, 'crack Rust');
   assert.ok(r.ok, r.msg);
   assert.ok(sim.u.planet(rust)!.firsts.cracked !== undefined, 'Rust cracked');
   assert.equal(sim.u.planet(gaia)!.firsts.cracked, undefined, 'Gaia did not');
   const e = sim.applyNow({ k: 'freeform', text: 'create a planet called Eden' });
   assert.ok(e.ok && sim.u.planets.some((p) => p.name === 'Eden' && p.alive), e.msg);
-  const x = sim.applyNow({ k: 'freeform', text: 'unmake Rust' });
+  const x = sayTwice(sim, 'unmake Rust');
   assert.ok(x.ok, x.msg);
   assert.equal(sim.u.planet(rust)!.alive, false);
   assert.ok(sim.u.planet(gaia)!.alive);
@@ -78,11 +79,11 @@ test('ships in words: sent TO the world named, called back and struck down by na
   assert.ok(back.ok, back.msg);
   assert.match(back.msg ?? '', /turns back for home/);
   assert.equal(ship(sim, sh.id).to, gaia.id);
-  const down = sim.applyNow({ k: 'freeform', text: `strike ${sh.name} from the sky` });
+  const down = sayTwice(sim, `strike ${sh.name} from the sky`);
   assert.ok(down.ok, down.msg);
   assert.equal(ship(sim, sh.id).phase, 'lost');
   // nothing in the sky: said so
-  const none = sim.applyNow({ k: 'freeform', text: 'destroy the rocket' });
+  const none = sayTwice(sim, 'destroy the rocket');
   assert.equal(none.ok, false);
   void town;
 });
@@ -94,7 +95,7 @@ test('a pack\'s disaster by its own name: "salt wind" is the salt wind, not the 
     const p = sim.parse(t);
     assert.ok(p.ok, `${t}: ${p.msg}`);
     assert.equal(p.resolved?.[0].kind, 'salt-wind', t);
-    const r = sim.applyNow({ k: 'freeform', text: t });
+    const r = sayTwice(sim, t);
     assert.ok(r.ok, `${t}: ${r.msg}`);
   }
   // the plain wind still asks where it should blow from
@@ -134,7 +135,7 @@ test('worlds named in the words of any act: the act lands there (a place on it w
   assert.deepEqual(one(sim, 'make the sun blue'), { k: 'star.set', kind: 'B' });
   assert.equal(one(sim, 'make the sky red').k, 'planet.atmosphere', 'a red sky is not a red star');
   // and they do it, on the world named
-  const r = sim.applyNow({ k: 'freeform', text: 'drop Selene' });
+  const r = sayTwice(sim, 'drop Selene');
   assert.ok(r.ok, r.msg);
   assert.ok(u.god.disasters.some((d) => d.kind === 'moon-fall' && d.planet === gaia.id));
   const k = sim.applyNow({ k: 'freeform', text: 'rain on Rust' });

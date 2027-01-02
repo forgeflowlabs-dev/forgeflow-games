@@ -79,6 +79,8 @@ export interface CommandResult {
   gate?: (ActGate | null)[];
   /** additive (stage 1): words that ask to be shown something ("show me the village"): what the camera should go to */
   look?: EntityRef;
+  /** additive (stage 1, round 3): words that can hurt say what they would do and wait; the same words sent with this sentence as `sure` are carried out */
+  ask?: string;
 }
 
 /** what one act of a sentence would cost now (the same fields as a power's row in query 'powers'), or why it is refused */

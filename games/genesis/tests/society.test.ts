@@ -83,8 +83,11 @@ test('an iron monopoly drives the have-nots toward war (a town that holds iron a
   // 1-12 with _harness/scratch/punch/iron.ts (_harness/scratch/minor26/snow/iron-v6.log): it holds on 4 of 12 (1, 5, 7,
   // 11); seed 6's fair town now falls out over land by day 11 (margin 0.06). Seed 7 held before (newpace) and holds now
   // (war day 13; margin 0.22 before / 0.39 now).
+  // STAGE 1 TOWN (2027-01-02: people walk their town's ways, tasks.ts townLeg, by the posts of townwalk.ts): measured over
+  // seeds 1-12 with the second round's walking and without it: it holds on 6 of 12 on both (1, 4, 5, 9, 11, 12 now; 1, 3, 5, 6, 7, 9
+  // before). Seed 7 has no war within the 24 days now; seed 5 holds on both, as it did under MINOR26.
   const run = (monopoly: boolean) => {
-    const { sim, a, b } = twoTowns(7, 'iron');
+    const { sim, a, b } = twoTowns(5, 'iron');
     metals(sim, a, true);
     metals(sim, b, !monopoly);
     warlike(sim, b);

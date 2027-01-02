@@ -172,7 +172,8 @@ const setPool = (sim: Sim, v: number): void => { for (const p of sim.u.planets) 
 const pool = (sim: Sim): number => Math.round(sim.u.planets.reduce((a, p) => a + (p.people?.worship[0] ?? 0), 0) * 100) / 100;
 const spent = (sim: Sim, cmds: Command[]): { ok: boolean; idle: boolean; msgs: string[]; cost: number } => {
   const was = pool(sim);
-  const rs = cmds.map((c) => sim.applyNow(c));
+  // (typed words that can hurt are said twice: god/freeform-ask.ts)
+  const rs = cmds.map((c) => { const r = sim.applyNow(c); return r.ask ? sim.applyNow({ ...c, sure: r.ask } as Command) : r; });
   return { ok: rs.every((r) => r.ok), idle: rs.every((r) => r.idle), msgs: rs.map((r) => r.msg ?? ''), cost: Math.round((was - pool(sim)) * 100) / 100 };
 };
 type Said = CommandResult & { gate?: (ActGate | null)[]; resolved?: Command[] };
