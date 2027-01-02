@@ -31,3 +31,5 @@
   Medium never looked at, new water on Ultra seen only at the shore, comparisons of lake / river / coast repeated with all ground loaded. Risk: each new ground page takes 1.9 MB fresh GPU memory: hitches in a pan. Changed test render-pagenormal: review.
 - Mac round wanted: default, then each switch off in turn (seapix, seahorizon, bedhide, aowater, shcull, treecull, shstep, scans), Safari's Auto pick.
 - 2027-01-02: surfaces round 2 DONE (ground near the eye, litter, fields, cliff, sand, BC1). Mac round also: ?scnear=0. Roads are now the softest thing: graphics round (cobbles picture is packed).
+- 2027-01-02: spells DONE (spells.md, spells-words.txt: 109 descriptions, 116 Chronicle lines). Open: breed / cull without animals still charged; "No one there is sick with sickness."; hourly cost of consequences not timed; 34 of 181 fade within 6 days.
+- independent review of gate + spells + play started (report review-rules.md).

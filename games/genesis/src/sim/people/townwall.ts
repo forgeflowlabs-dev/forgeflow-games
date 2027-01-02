@@ -11,7 +11,7 @@ import type { PCtx } from './ctx.ts';
 import type { Building, Settlement } from './state.ts';
 import { BuildingFlag } from '../types.ts';
 import { standingWater, STANDING_WATER_MAX } from './world.ts';
-import { frameAt, toLocal, toWorld, wayDist, wayLength, wayPoint, yawOf, type TownPlan, type TownRing, type TownWay } from './townplan.ts';
+import { frameAt, toLocal, toWorld, wayDist, wetAt, wayLength, wayPoint, yawOf, type TownPlan, type TownRing, type TownWay } from './townplan.ts';
 
 /** the length (m) of a piece of wall between two gates, about; and of a gate */
 export const PIECE_M = 16, GATE_M = 9;
@@ -195,7 +195,16 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
     return true;
   };
   for (const w of plan.ways) {
-    const c = crossing(w);
+    let c = crossing(w);
+    if (!c && w.from < 0) {
+      // (a main way that gives out right at the wall is led on through a gate, or, with water beyond, ends well before it)
+      const L = wayLength(w), e = wayPoint(w, L), o = outsideOf(line, e.x, e.y);
+      if (o > -8 && o <= 0) {
+        const r = 9 - o, q = [r1(e.x + Math.cos(e.h) * r), r1(e.y + Math.sin(e.h) * r)];
+        if (wetAt(x.p, f, q[0], q[1]) <= 0.12 && wetAt(x.p, f, (q[0] + e.x) / 2, (q[1] + e.y) / 2) <= 0.12 && clearOf([e.x, e.y, ...q])) { w.pts.push(...q); c = crossing(w); }
+        if (!c) cutWay(w, Math.max(6, L - 10 - o));
+      }
+    }
     if (!c) continue;
     if (far(c.s) && (w.from < 0 || doorsOut(w, c.along))) {
       gates.push(c.s);
@@ -228,15 +237,15 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
   }
   gates.sort((a, b) => a - b);
   // gates and the pieces between them, from the first way's gate on round
-  const slots: number[] = [];
+  const row: (number[] | null)[] = [];
   const u: number[] = [0, 0, 0];
   const put = (a: number, b: number, gate: number) => {
     const p = at(a), q = at(b);
     const cx = (p[0] + q[0]) / 2, cy = (p[1] + q[1]) / 2, L = Math.hypot(q[0] - p[0], q[1] - p[1]);
     toWorld(f, cx, cy, u);
     // only real water leaves a gap
-    if (standingWater(x.p, u, 4) > STANDING_WATER_MAX || x.p.f.lava[x.p.cellAt(u)] > 0) return;
-    slots.push(Math.round(cx * 100) / 100, Math.round(cy * 100) / 100, Math.round(yawOf(Math.atan2(q[1] - p[1], q[0] - p[0])) * 1000) / 1000, Math.round((gate ? L : L + OVERLAP) * 10) / 10, gate);
+    if (standingWater(x.p, u, 4) > STANDING_WATER_MAX || x.p.f.lava[x.p.cellAt(u)] > 0) { row.push(null); return; }
+    row.push([Math.round(cx * 100) / 100, Math.round(cy * 100) / 100, Math.round(yawOf(Math.atan2(q[1] - p[1], q[0] - p[0])) * 1000) / 1000, Math.round((gate ? L : L + OVERLAP) * 10) / 10, gate]);
   };
   const w0 = plan.ways.find((w) => w.from < 0);
   const c0 = w0 ? crossing(w0) : null;
@@ -251,6 +260,8 @@ export function drawRing(x: PCtx, st: Settlement, plan: TownPlan): TownRing {
     const m = Math.max(1, Math.ceil(len / (PIECE_M + 2)));
     for (let i = 0; i < m; i++) put(a + (len * i) / m, a + (len * (i + 1)) / m, 0);
   }
+  // (one piece alone between two stretches of water is no wall)
+  const N = row.length, slots = row.flatMap((r, i) => (!r || (!r[4] && N > 2 && !row[(i + N - 1) % N] && !row[(i + 1) % N]) ? [] : r));
   plan.rev++;
   return { line, slots };
 }

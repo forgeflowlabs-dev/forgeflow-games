@@ -16,7 +16,7 @@
 reach.ts, state.ts, mercy.ts, relationship.ts, content.ts, planet.ts, index.ts, events.json, styles.css.
 
 ## Proof and open points
-- Final joined run: 344 pass, 0 fail (spells, gate, reach, determinism, content, living, play, god, omnipotence, ui-reach, ui-arc-wheel); ui-arc-* passed before the last numbers changed. detban and tsc clean.
+- Final joined run on the final data: 355 pass, 0 fail (spells, gate, reach, determinism, content, god, omnipotence, living, ui-reach, ui-arc). play-* passed in the run before (344). detban and tsc clean.
 - The ruler was first too kind: food pieces in the store drop 0.9 a head for ANY cast, so empty spells passed. That measure is gone and a test guards it; spells that failed or barely passed were made stronger.
 - living-integration 'has its vein' failed once mid-way (passes now): it hangs on chance, 3 of 8 seeds with the consequences, 4 of 8 without.
 - All sentences: spells-words.txt beside this file.

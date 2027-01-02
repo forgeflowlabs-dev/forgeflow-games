@@ -229,7 +229,8 @@ ${RIVERBED ? `    // (stage 1, \`?riverbed=0\` off) A RIVER IS NOT CUT BY ITS OW
     float linD = tH - tA.x;
     float fresh = 1.0 - smoothstep(0.3, 0.8, tfInterp(uFieldF, aCells, aMisc.x).w);
     drape = max(drape, smoothstep(0.1, 0.5, linD) * (1.0 - smoothstep(4.0, 7.0, linD)) * fresh);
-    float lift = min(max(0.0, tG + 0.18 - tH) * drape, 1.5);
+    // (as deep as a third of the sim's water there: 18 cm alone is clear, and read as wet ground)
+    float lift = min(max(0.0, tG + 0.18 + 0.32 * clamp(linD, 0.0, 2.5) * fresh - tH) * drape, 1.8);
 ` : `    float lift = max(0.0, tG + 0.18 - tH) * drape;
 `}    tPos += normalize(position) * lift;
     depth += lift;
