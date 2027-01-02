@@ -33,3 +33,4 @@
 - 2027-01-02: surfaces round 2 DONE (ground near the eye, litter, fields, cliff, sand, BC1). Mac round also: ?scnear=0. Roads are now the softest thing: graphics round (cobbles picture is packed).
 - 2027-01-02: spells DONE (spells.md, spells-words.txt: 109 descriptions, 116 Chronicle lines). Open: breed / cull without animals still charged; "No one there is sick with sickness."; hourly cost of consequences not timed; 34 of 181 fade within 6 days.
 - independent review of gate + spells + play started (report review-rules.md).
+- 2027-01-02 03:40 UTC: review-rules.md DONE: 8 confirmed faults (empty casts win a town, toll reset, aimed free bolts, opposite wishes 8 of 84, the Hand, volcano day 3, gate-wrath unbound, two untrue texts). gate resumed for round 2 to mend all eight; afterwards the reviewer runs its own scripts again.

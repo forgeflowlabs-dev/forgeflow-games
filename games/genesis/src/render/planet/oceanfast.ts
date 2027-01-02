@@ -54,6 +54,8 @@ const CUT = perfList('wshade3');
 const SEAMOLD = CUT.has('seamold');
 /** (s25b) `wshade3=foamold`: s25's surf octaves and 48 m whitecap tile */
 const FOAMOLD = CUT.has('foamold');
+/** (stage 1) the waves run up the beach and back (`?swash=0` = a still edge) */
+const SWASH = perfSwitch('swash');
 /** (stage 1, item 6) whitecaps on the wave tops, in patches, in any wind (`?stormcaps=0` = a gale's sea white all over) */
 const STORMCAPS = SEA_PIX && perfSwitch('stormcaps');
 /** (s25b) `wshade3=ssrold`: s25's SSR loop (texture() taps, hit handling inside the loop), for A/B */
@@ -762,6 +764,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   bool surgeOn = ${f.foam ? 'true' : 'false'} && vSurge.x > 0.0;
   if (edgeOn || shoreOn || surgeOn) nE = f3N(P, 64.0, vec2(0.0));
   float shore = 0.0;
+  float swash = 0.0;   // (m) the water's edge drawn back between two waves
   if (shoreOn) {
     // the surf's streaks run up and down the beach (tile 32 m: 8 / 4 / 2 / 1 m), the band's edge drifts slowly
     // (s25b: one octave finer than s25 — 2 m streaks, a 1 m band edge: a Perlin cell reads ~2x a simplex one of the same
@@ -773,6 +776,18 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
     shore = smoothstep(0.02, 0.15, tN) * (1.0 - smoothstep(band * 0.5, band, tN)) * level * waveE;
     shore *= 1.0 - smoothstep(0.35, 2.0, fw);
     shore *= mix(0.15, 1.0, smoothstep(-0.2, 0.6, nS.${FOAMOLD ? 'y' : 'z'}));
+    ${SWASH ? `// (stage 1, item 3) THE WAVES RUN UP. Every ~9 s, a few metres apart in time along the beach (the 16 m noise), the sheet's
+    // last decimetre slides up the sand and back, a thin broken line of foam on its lip; the sand it leaves is wet (the
+    // film of the shore blend below). By the local sea state: a pond and a calm bay lie still
+    float surf = waveE * smoothstep(0.35, 1.3, uWind * seaState(vWind)) * (1.0 - riverK) * (1.0 - smoothstep(0.25, 1.0, fw));
+    if (surf > 0.0) {
+      float run = 0.5 + 0.5 * sin(uTime * 0.7 + nE.x * 4.0 + nE.y * 1.2);
+      run *= run * (3.0 - 2.0 * run);
+      swash = surf * (0.13 * (1.0 - run) + 0.03 * nS.w);
+      float lip = vertThick - swash;
+      float line = smoothstep(0.0, 0.015, lip) * (1.0 - smoothstep(0.03, 0.03 + 0.05 * surf, lip));
+      shore = max(shore, line * surf * mix(0.45, 1.0, run) * smoothstep(-0.35, 0.25, nS.z + 0.5 * nS.w));
+    }` : ''}
   }
   float crest = smoothstep(0.75, 1.15, ${STORMCAPS ? 'crestP' : 'vCrest'}) * calm;
   float rapids = max(smoothstep(3.5, 5.0, flowSpd) * smoothstep(0.4, 1.2, vDepth), smoothstep(0.06, 0.25, lean) * smoothstep(0.15, 0.8, vDepth) * smoothstep(0.3, 1.0, flowSpd));
@@ -877,7 +892,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   {
     float edgeN = edgeOn ? nE.x * 0.3 + nE.w * 0.08 : 0.0;
     float thickE = mix(vertThick, max(vertThick, vDepth), smoothstep(0.25, 1.5, fw));
-    float edge = smoothstep(0.012, 0.18, thickE + min(edgeN, 0.12) * smoothstep(1.6, 0.2, thickE) * (1.0 - smoothstep(0.1, 0.25, vSimD)));
+    float edge = smoothstep(0.012, 0.18, thickE - swash + min(edgeN, 0.12) * smoothstep(1.6, 0.2, thickE) * (1.0 - smoothstep(0.1, 0.25, vSimD)));
     float film = smoothstep(0.03, 0.3, thickE);
     vec3 wetGround = mix(refr, refr * 0.8 + skyR * F * 0.3, film);
     ${f.landCut ? 'edge *= smoothstep(landCut, min(landCut + 0.06, 0.0), vDepth);' : ''}

@@ -184,13 +184,23 @@ export function gatheringFor(x: PCtx, s: number, st: Settlement): Gathering | nu
   const A = x.A, id = A.id[s];
   let best: Gathering | null = null, bv = 0;
   for (const g of L.gatherings) {
-    if (x.tick > g.until - 20 || x.tick < g.from - 45) continue;
+    if (x.tick > g.until - 20 || x.tick < calledAt(x, s, g)) continue;
     if (g.came.includes(id)) continue;
     if (!invited(x, s, st, g)) continue;
     const v = g.about.includes(id) ? 3 : g.kin?.includes(id) ? 2 : 1;
     if (v > bv) { bv = v; best = g; }
   }
   return best;
+}
+
+/** when agent s sets out for it: three quarters of an hour before; for a funeral early enough to be there when it begins */
+function calledAt(x: PCtx, s: number, g: Gathering): number {
+  return g.from - (g.kind === 'funeral' ? Math.max(45, Math.min(200, walkTicks(x, s, g))) : 45);
+}
+/** about how long agent s walks to where it is held */
+function walkTicks(x: PCtx, s: number, g: Gathering): number {
+  x.A.posAt(s, x.tick, _p);
+  return Math.round(distM(x.p, _p, g.pos) * 0.65);
 }
 
 /**
@@ -203,7 +213,7 @@ export function nextGathering(x: PCtx, s: number, st: Settlement): number {
   if (!L || !L.gatherings.length) return Infinity;
   const id = x.A.id[s];
   for (const g of L.gatherings) {
-    const open = g.from - 45;
+    const open = calledAt(x, s, g);
     if (open <= x.tick || g.came.includes(id)) continue;
     if (invited(x, s, st, g)) return open - x.tick;
   }
@@ -235,7 +245,7 @@ export function gatherTask(x: PCtx, s: number, st: Settlement, g: Gathering): Ta
     : offsetPoint(g.pos, r, hashFloat(A.id[s], g.from, 0x9a9) * Math.PI * 2, x.p.st.radius, [0, 0, 0]);
   const start = Math.max(x.tick, g.from);
   const kind = g.kind === 'wedding' ? GATHER_KIND.wedding : g.kind === 'funeral' ? GATHER_KIND.funeral : GATHER_KIND.festival;
-  return { kind: TASK.gather, goal, goalCell: x.p.cellAt(goal), work: Math.max(30, g.until - start), data: kind, target: g.from };
+  return { kind: TASK.gather, goal, goalCell: x.p.cellAt(goal), work: Math.max(30, g.until - (g.kind === 'funeral' ? Math.max(start, x.tick + walkTicks(x, s, g)) : start)), data: kind, target: g.from };
 }
 
 /** the animation of a gathering task (tasks.ts beginWork): dancing, or mourning */

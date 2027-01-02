@@ -749,6 +749,19 @@ export class Roads {
           let lift = 0, far = 0;
           if (row.dense) {
             lift = Math.max(chord[i - 1]?.[c] ?? 0, chord[i]?.[c] ?? 0);
+            // (an open place is as wide as a field: the ground between two columns is asked too, or tufts of meadow
+            // came up through the paving)
+            if (disc) {
+              let up = 0;
+              for (const q of [c - 1, c]) {
+                if (q < 0 || q + 1 >= nc) continue;
+                let mx = row.u[q * 3] + row.u[q * 3 + 3], my = row.u[q * 3 + 1] + row.u[q * 3 + 4], mz = row.u[q * 3 + 2] + row.u[q * 3 + 5];
+                const ml = Math.hypot(mx, my, mz) || 1;
+                mx /= ml; my /= ml; mz /= ml;
+                up = Math.max(up, groundHeight(pv.ground, mx, my, mz) - 0.5 * (row.g[q] + row.g[q + 1]));
+              }
+              lift += up + 0.04;
+            }
             let gm = row.g[c];
             const c0 = Math.max(0, c - 1), c1 = Math.min(nc - 1, c + 1);
             for (let cc = c0; cc <= c1; cc++) {

@@ -1,0 +1,43 @@
+# Independent review of the rules (gate, play, spells), 2027-01-02, diff base af69910f
+Scripts: `_harness/scratch/review-rules/*.ts` (git-ignored). Town = `town(seed)` of tests/helpers/god.ts, 30 people, belief-bound, pool 0, real cooldowns unless said. No product code or test changed.
+
+## Confirmed faults, worst first
+**1. Free spells that do nothing win a whole town in one minute.** Cure (nobody sick), extinguish (no fire), clear skies (already clear) and heal (a healthy person), one cast each: faith 0.16 -> 0.43, trust 0.09 -> 0.59; a day later F 46, first standing, 23-24 worship. Seeds 1, 7.
+ One cure a day on a healthy town: trust 0.24 -> 0.67 (day 6) -> 0.72-0.81 (day 12), worship 212-218. Town left alone: 0.02-0.05, worship 0. The answers even say "No one there is sick", "There is no fire there".
+ `nothing.ts`. Where: src/sim/god/powers.ts `after` hook (useAfter and the generic godAct run on every `ok`); civic.ts `life.cure`; commands.ts `fire.extinguish`, `weather.clear`. Cure cost 4 at the base, so its part is new; extinguish was already so.
+ Fix: let a handler mark a cast that changed nothing (e.g. `idle: true` in its result); the hook then skips useAfter, godAct and reachTalk. No cooldown either.
+**2. The one-third toll is reset by any cheap act.** Free bolt hourly at a person, plus one 5-worship crater (radius 10 m, 300 m from the town) every 6 h: 7, 6, 0 of 30 alive after ONE day, for 15-20 worship. Bolts alone: 20, 19, 20. `strip.ts` part 2.
+ Where: src/sim/god/mercy.ts:47-54 (another act's key overwrites the town's record, with a fresh `may`). Fix: keep the free toll in a slot of its own, and never replace an unexpired record whose toll is used up; take the larger `dead`.
+**3. Free lightning aimed at people still destroys a town.** Hourly at where somebody stands: 11-17 of 30 alive after 2 days, 3-9 after 6 days (5 seeds). Aimed at the town's middle (what the tests do): 29-30. Ten die in the first 6 h (the toll), the rest STARVE from hour 41 on (`why.ts`), and hunger is not in the toll.
+ tests/spells-start.test.ts:104 casts only at the centre, one seed, and passes at 0.6 of the town. Fix: once the free toll is used up a free bolt does no harm and no fear; or let a town under it eat and work. Test it aimed.
+ With ignite, hail, thunder, wolves at the centre: mostly 26-30, but 20 of 30 on seeds 2 and 11.
+**4. Words that do the opposite (cast by Enter).** Still wrong: "warn them about the flood / the volcano" -> a flood / a volcano; "let no plague come near them" -> plague; "I will not flood you", "flood nothing", "let no flood reach them", "hold back the flood", "keep the flood from the town" -> flood;
+ "no volcano", "turn off the volcano", "calm the volcano" -> volcano; "quiet the earthquake" -> quake; "burn nobody", "burn no houses", "burn nothing and hurt no one" -> fire; "strike no one with lightning", "without lightning" -> lightning; "send no storm", "hide them from the storm", "turn the storm away from the town" -> storm;
+ "let no fire touch the town", "make the fire smaller" -> fire miracle; "cool the lava" -> 3 m more lava; "rain, not fire" -> rain AND fire; "flood them with joy" -> flood; "let love burn in their hearts" -> fire; "melt the ice" -> all ice within 20 km and the sea +5 m; "curse the thieves" -> the whole town cursed.
+ The fire, bolt and storm ones are free from the first minute; the disasters are priced and locked early on. Most are older than stage 1. `wish.ts`, `wishes.txt`, `wishes2.txt`, `inst.ts`.
+ Where: freeform.ts:1157 `AWAY` and `BRINGS`. Fix: in `sensible` also refuse a BRINGS act when the words hold `no|not|without|nobody|no one|nothing`, `warn|tell`, `hide .. from`, `hold|keep|turn .. back|from|off|away`, `calm|quiet|cool|smaller|less`; add `terrain.paint-material` lava to BRINGS.
+**5. Hand: free, no limit, no cooldown** (hand.ts is older than stage 1).
+ a) `hand.stroke` 4 x on each of 30 people in one tick: faith 0.99, trust 1.00, F 46 next day, 45 worship. +0.2 trust a stroke never passes the wear. b) `hand.slap` 4 x each in one tick: 30 of 30 dead; one slap an hour: 18 of 30 after 2 days, 0 after 5-6.
+ c) "grab 1000 bread", put it down in the town: next day 750 bread and 1000 gold in the store; as a gift 1000 would cost 150. Slap and stroke stay by ruling, so the fix is a rest of some minutes per person, slaps in the free toll, and the gift's price for things made by the Hand over 20.
+ `inst.ts`; hand.ts:262-285 and :320; reach.ts `freeCooldown` has no slap, stroke or grab.
+**6. A default volcano on the town is still over a third after three days.** Dead of 30 at day 3, ten seeds: 11, 8, 12, 6, 13, 5, 6, 0, 11, 9 (limit 10: four of ten over). By day 6 seed 20261008 has 18 dead: 16 of thirst. Seed 7 lost 12 to heat and the blow together, over the toll itself: I did not find why.
+ `wrath.ts`. Fix: count thirst and hunger while the record stands, or leave one well open. gate-wrath.test.ts looks at 1 day only.
+**7. gate-wrath's toll tests do not run in a bound world.** tests/gate-wrath.test.ts:22 sends `meta.reach { bound: true, open: true }`; the command refuses ("does not take 'open'"), nobody checks the answer, the world stays unbound. The brief asks for a bound one. Fix: drop `open`, use `must`. (My bound runs of one day stay within the limit.)
+**8. Spells that say what does not happen.** "invent-thing: the nearest people work out how to make it": starwood never in the store after 10 days (2 seeds); what they get is cordage, from the table. Rogue wave: "The boats are splinters, and fish lie in the lanes" in a town with 0 boats, 185 m from the sea. consequences.ts:169, :190. Fix: say it only if boats were broken; let the thing be made, or change the sentence.
+
+## Claims tested and confirmed
+- Price and lock: typed words, `miracle.cast`, `set` sliders, `time.edit-past`, held / longer / stronger / world-wide versions of free spells, full-wrath lightning: refused or priced at pool 0. Exceptions: fault 5c; a free gift may be 20 of anything (telescopes, iron swords, gold).
+  Unbinding in the settings, casting, binding again works as designed: every power is free meanwhile.
+- Free spells alone at the centre, hourly, 2 days, 4 seeds: all live, except thunderstorm 25-30, hail 29-30, storm 29-30, lightning 29-30.
+- Default wrath over 3 days, 5 seeds: meteor 23 alive; tornado 29-30; quake 30; firestorm 20 on one seed, 30 on four; hurricane, heat wave, drought 30.
+- Free text, my 84 wishes written before I opened the corpus: 44 right, 32 not understood, 8 wrong (the sun, drowning -> cure, "something drink" invented, ice, flood warning, "tell them a flood is coming" -> teach, "burn nothing", curse the thieves). About 52 % right, not the 78-90 % of the report. A second list of 90, aimed at negation, gave fault 4.
+- Determinism: seeds 5 and 9, 12 days of typed acts, bolts and answered choices: same hash twice, in steps of 7 or 360, and through save and load.
+- Old saves made by the code of af69910f (shore bound and unbound, neighbours, babel 365 people; volcano before, tornado running): open, play 4 days, same hash twice, save again and go on equal.
+- Cards: 0.02-0.1 a choice, 4-8 days apart. No way to farm them found by reading.
+- Cost, babel, 367 people: moments 0.05 % of the tick; 40 running consequences 0.35 %. The tick itself went from 1.7-2.2 to 4.6 ms with 40 spells over four towns: that is their weather and water, not the rules.
+- 15 spells at random, three worlds, own measure: the described thing really happens for forest-miracle, tame, paint-snow, shield (meteor: 30, 32, 30 alive against 23, 25, 23), introduce-disease, sandstorm, sinkhole, rain, overgrowth, introduce-crop, forget. Solar flare: barely (safety -0.03). Volcano 900 m off: almost nothing in 30 h. Invent-thing and rogue wave: fault 8.
+- The consequence test can fail: with the table emptied, 10 of 15 spells read as nothing. But `wind` (food -0.77) and `tame` (food -0.88) still passed: a cast costs about 50-80 wild grain because people look up, and `food` in days still sees part of that. Table rows that lead with food -0.6 to -0.9 prove little. Also plant, animals and breed pass on trust that the table adds itself.
+- Changed tests: omnipotence, freeform-space, reach-*, ui-* follow intended changes. living-integration (town lane) moved from seed 14 to seed 9, where it passes; its own note says 5 of 10 seeds fail: a lucky seed, not a proof. sim-minor is longer with a higher bar.
+
+## Not checked
+Wheel and palette in a browser (code read only); `throw` and dropping people; prophet and covenant exploits; worlds with several towns for the wear; natural disasters; the builders' own test files were not run again; volcano seed 7 over its toll.
