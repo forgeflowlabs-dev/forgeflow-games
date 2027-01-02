@@ -538,6 +538,8 @@ try { (globalThis as Record<string, unknown>).__GENESIS_FRESH__ = FRESH_STATS; }
 const IDLE_FRAMES = 900;
 /** idle pages always kept */
 const IDLE_RESERVE = 6;
+/** idle pages kept for the next IDLE_FRAMES frames (at most ~60 MB; `?pagekeep=0` = IDLE_RESERVE, as before) */
+const PAGE_KEEP = perfSwitch('pagekeep') ? 32 : IDLE_RESERVE;
 /** frames a pool's slack (>= 2 pages free) must persist before its patches are moved to give pages back */
 const SLACK_FRAMES = 600;
 
@@ -573,7 +575,9 @@ export class PagePool {
    * memory bound after a tour through the LOD depths: in use + 12 %, about the one reserve page per pool F17 kept); the most recently idle are kept
    */
   trim(inUse: number): void {
-    const cap = Math.max(IDLE_RESERVE, Math.ceil(inUse / 8));
+    // (stage 1, FPS-WATER: a zoom in gives back dozens of pages and the rest after it needs them again a second later:
+    // deleting them at once made 41 new pages (1.9 MB each) there, 15 with these kept. They still go after IDLE_FRAMES)
+    const cap = Math.max(PAGE_KEEP, Math.ceil(inUse / 8));
     while (this.idle.length > cap || (this.idle.length > IDLE_RESERVE && this.frame - this.idle[0].since > IDLE_FRAMES)) this.idle.shift()!.p.dispose();
   }
   get count(): number { return this.idle.length; }

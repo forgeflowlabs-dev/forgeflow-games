@@ -1,5 +1,5 @@
 // GENESIS — the dead (stage 1, lane life). A dead person used to vanish in the tick they died. Now the body lies where it
-// fell until the people of the nearest town carry it, one by one and by daylight, to a burying ground at the edge of
+// fell until the people of the nearest town carry it, two to a bier and by daylight, to a burying ground at the edge of
 // their houses and lay it in the earth: a low mound or a cairn by era and custom, in rows that grow over the years. The
 // kin stand by the body, and at the grave for an hour; the funeral of the evening after (people/gatherings.ts) is held
 // there. Where nobody is left the body returns to the ground in a few days; old graves sink and are grown over.
@@ -15,6 +15,7 @@ import { DEATH, MEMK, TASK } from './defs.ts';
 import { cellPos, distM, offsetPoint } from './world.ts';
 import { bearing, startTask, type TaskSpec } from './tasks.ts';
 import { fireDanger } from './danger.ts';
+import { interrupt } from './people.ts';
 
 export interface Body {
   /** the dead person's id */
@@ -26,6 +27,10 @@ export interface Body {
   st: number;
   /** who carries them or is on the way to them (agent id, 0 nobody) */
   by: number;
+  /** who takes the other end of the bier (agent id; absent: nobody, and one alone drags it) */
+  by2?: number;
+  /** times the first has waited beside the body for a second */
+  w?: number;
   /** 0 lies, 1 carried, 2 laid beside the open grave */
   stage: number;
   species: number;
@@ -57,6 +62,10 @@ export const SINK_YEARS = 10;
 const PER_ROW = 8, GAP_M = 2.1, ROW_M = 3.3;
 /** the parts of TASK.bury (tData): going to the body, carrying it, digging and filling the grave */
 export const BURY = { fetch: 1, carry: 2, dig: 3 } as const;
+/** how far off a second bearer is called from */
+const HELP_M = 220;
+/** metres from a bearer to the middle of the bier */
+export const BIER_M = 1.2;
 const _p = [0, 0, 0], _q = [0, 0, 0];
 const r7 = (v: number): number => Math.round(v * 1e7) / 1e7;
 
@@ -97,6 +106,7 @@ export function burialStep(x: PCtx): void {
   const ps = x.ps, A = x.A;
   if (ps.bodies?.length && x.tick % 10 === 3) {
     for (const b of ps.bodies) {
+      if (b.by2) { const h = A.slotOf(b.by2); if (!b.by || h < 0 || A.task[h] !== TASK.bury || A.tTarget[h] !== b.id) b.by2 = undefined; }
       if (!b.by) continue;
       const s = A.slotOf(b.by);
       // the bearer was called away, or died: the body lies where they put it down
@@ -126,15 +136,17 @@ export function buryUtility(x: PCtx, s: number, st: Settlement): number {
 
 function nextBody(x: PCtx, s: number, st: Settlement): Body | null {
   const A = x.A, bodies = x.ps.bodies ?? [];
-  let busy = 0, best: Body | null = null, bd = Infinity;
+  let busy = 0, best: Body | null = null, bd = Infinity, help: Body | null = null, hd = Infinity;
   A.posAt(s, x.tick, _p);
   for (const b of bodies) {
     if (b.st !== st.id) continue;
-    if (b.by) { busy++; continue; }
+    // (someone is with them already: a second goes along, for a bier has two ends)
+    if (b.by) { busy++; if (b.stage !== 0 || b.by2 || distM(x.p, _p, b.pos) > HELP_M) continue; const d = distM(x.p, _p, b.pos); if (d < hd) { hd = d; help = b; } continue; }
     if (fireDanger(x.p, x.p.cellAt(b.pos)) > 0) continue;
     const d = distM(x.p, _p, b.pos);
     if (d < bd) { bd = d; best = b; }
   }
+  if (help) return help;
   return busy >= Math.max(1, Math.floor((x.ps.members.get(st.id)?.length ?? 0) * 0.15)) ? null : best;
 }
 
@@ -142,19 +154,30 @@ function nextBody(x: PCtx, s: number, st: Settlement): Body | null {
 export function buryTask(x: PCtx, s: number, st: Settlement): TaskSpec | null {
   const b = nextBody(x, s, st);
   if (!b) return null;
-  b.by = x.A.id[s];
+  if (b.by) b.by2 = x.A.id[s]; else { b.by = x.A.id[s]; b.w = undefined; }
   return { kind: TASK.bury, goal: [b.pos[0], b.pos[1], b.pos[2]], goalCell: x.p.cellAt(b.pos), work: 6, target: b.id, data: BURY.fetch };
 }
 
 /** work.ts: a part of the burial is done; true when the next follows at once */
 export function buryDone(x: PCtx, s: number, st: Settlement | undefined): boolean {
   const A = x.A, ps = x.ps;
-  const i = ps.bodies?.findIndex((q) => q.id === A.tTarget[s] && q.by === A.id[s]) ?? -1;
+  const i = ps.bodies?.findIndex((q) => q.id === A.tTarget[s] && (q.by === A.id[s] || q.by2 === A.id[s])) ?? -1;
   if (i < 0 || !st) return false;
   const b = ps.bodies![i];
+  const stay = (work: number, data: number): true => { startTask(x, s, { kind: TASK.bury, goal: null, goalCell: A.cell[s], work, target: b.id, data }); return true; };
+  // the second bearer does as the first: waits by the body, walks behind, digs on the other side, and is done with them
+  if (b.by2 === A.id[s]) return A.tData[s] === BURY.dig ? false : stay(8, A.tData[s]);
+  const h = b.by2 ? A.slotOf(b.by2) : -1;
+  if (A.tData[s] === BURY.fetch) {
+    // (the second is on the way, or may still come: a short wait beside the body)
+    const here = h >= 0 && (A.posAt(h, x.tick, _p), distM(x.p, _p, b.pos) < 12);
+    if (!here && (b.w ?? 0) < (h >= 0 ? 6 : 2)) { b.w = (b.w ?? 0) + 1; return stay(8, BURY.fetch); }
+    if (!here) b.by2 = undefined;
+  }
   const g = plotFor(x, st, b);
   if (A.tData[s] === BURY.fetch) {
     b.stage = 1;
+    if (b.by2) { interrupt(x, h); startTask(x, h, { kind: TASK.bury, goal: side(x, g, 1), goalCell: x.p.cellAt(g.pos), work: 2, target: b.id, data: BURY.carry }); }
     startTask(x, s, { kind: TASK.bury, goal: side(x, g, 1), goalCell: x.p.cellAt(g.pos), work: 2, target: b.id, data: BURY.carry });
     return true;
   }
@@ -162,6 +185,13 @@ export function buryDone(x: PCtx, s: number, st: Settlement | undefined): boolea
     b.stage = 2;
     b.pos = side(x, g, -0.75);
     b.heading = g.dir;
+    if (b.by2 && h >= 0) {
+      // (they stand where they were seen to walk, at the other end of the bier; then a spade each)
+      interrupt(x, h);
+      const q = side(x, g, -1.9);
+      A.place(h, q[0], q[1], q[2], x.tick);
+      startTask(x, h, { kind: TASK.bury, goal: null, goalCell: A.cell[s], work: 44, target: b.id, data: BURY.dig });
+    }
     startTask(x, s, { kind: TASK.bury, goal: null, goalCell: A.cell[s], work: 45, target: b.id, data: BURY.dig });
     return true;
   }

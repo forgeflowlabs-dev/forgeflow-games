@@ -61,8 +61,9 @@ export function townChains(pv: PlanetView, x: number, y: number, z: number, reac
   const R = pv.params.radius, out: WayChain[] = [];
   for (const t of near(pv, x, y, z, reach)) {
     if (t.use > 0.05) {
-      // the open place: one row every metre and a half across a circle, a little larger than where the ways set out
-      const r = t.open + 1.2, c = t.at;
+      // the open place: one row every metre and a half across a circle, a little larger than where the ways set out (its rim wears out into the
+      // meadow over the last couple of metres)
+      const r = t.open + 2.4, c = t.at;
       let ex = c[2], ez = -c[0];
       const el = Math.hypot(ex, ez) || 1;
       ex /= el; ez /= el;

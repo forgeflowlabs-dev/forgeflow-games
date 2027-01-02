@@ -1357,6 +1357,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
   // (stage 1, water item 3: the beach lies OVER the turf — the grass under it kept its sand bone dry to the water's very
   // edge: lakes in a meadow had a flat cream rim. On sand the last decimetres are wet, dark and smooth, drying upward)
   float beachWet = ${WETSAND ? 'beachK' : '0.0'};
+  shoreWet = max(shoreWet, beachWet * smoothstep(wLo - 0.45, -0.1, uw) * (1.0 - smoothstep(0.1 + uwPx, 0.5 + uwPx * 2.0, uw)));
   shoreWet *= (1.0 - smoothstep(0.2, 0.45, vegTotal * (1.0 - beachWet))) * mix(1.0, 0.6, smoothstep(0.04, 0.4, uwPx));
   // (snow lying on wet ground is white: the darkening follows what the snow leaves uncovered, not its depth alone)
   float wet = clamp(max(wetF * 0.85, shoreWet), 0.0, 1.0) * (1.0 - smoothstep(0.1, 0.4, snow)) * (1.0 - snowW);

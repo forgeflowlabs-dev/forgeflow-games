@@ -26,6 +26,7 @@ import { BodyBuckets, bodyMatrix, unpackLinear } from './bodies.ts';
 import type { Buildings } from './buildings.ts';
 import { Boats, vesselOf } from './boats.ts';
 import { moveWay } from './bodymat.ts';
+import { SIDE_LIN, bodyColours, clothColour } from './wardrobe.ts';
 import { CAMP_CELL_M, Camps } from './camps.ts';
 import { Graves } from './graves.ts';
 import { AVATAR_STATE } from '../camera/avatar.ts';
@@ -95,6 +96,13 @@ const _a = new Float32Array(3), _b = new Float32Array(3), _c = new Float32Array(
 const RANIM = { evacuate: 31, herdStill: 32, huntStill: 33, gameStill: 34, playStill: 35, ringDance: 36 } as const;
 /** render-only clips (gen/moves.ts): a spear's thrust, a prayer with joined hands */
 const SPEAR_FIGHT = 55, HANDS_TOGETHER = 56;
+/** the weapons a shield goes with */
+const SHIELD_WITH = new Set<number>([HELD.spear, HELD.sword, HELD.axe, HELD.club]);
+/** what a fighter takes up by era: clubs and spears, then axes, then blades (spears stay the line's weapon), then firearms */
+function fightWith(era: number, id: number): number {
+  const h = hashFloat(id, 0x3a1);
+  return era >= 8 ? HELD.rifle : era >= 4 ? (h < 0.45 ? HELD.sword : h < 0.6 ? HELD.axe : HELD.spear) : era >= 2 ? (h < 0.3 ? HELD.axe : h < 0.4 ? HELD.club : HELD.spear) : h < 0.4 ? HELD.club : HELD.spear;
+}
 /** metres per tick under which a person counts as standing */
 const STILL_M = 0.15;
 /** of the dancers at a festival or wedding (AgentFlag2.festive), the share in the ring dance (the rest dance freely) */
@@ -280,11 +288,12 @@ export class Crowds {
     // a fighter has a weapon in hand, whatever else they carry (at the line, running, after the fight)
     if (anim === AnimState.fight || (flags & AgentFlag.armed && (anim === AnimState.idle || anim === AnimState.run || anim === AnimState.walk || anim === AnimState.cheer || anim === HEART_ANIM.fist))) {
       if (held === HELD.spear || held === HELD.sword || held === HELD.axe || held === HELD.rifle || (held === HELD.bow && anim !== AnimState.fight)) return held;
-      return era >= 8 ? HELD.rifle : era >= 4 ? HELD.sword : hashFloat(id, 0x3a1) < 0.25 ? HELD.axe : HELD.spear;
+      return fightWith(era, id);
     }
     // what the work needs is in the hands, whatever else they own (a basket was held out before a man with a hoe to use)
     switch (anim) {
-      case AnimState.bear: case AnimState.heal: case AnimState.laid: case AnimState.dead: case AnimState.pray: case HANDS_TOGETHER: case AnimState.mourn: case AnimState.sleep: return HELD.none;
+      case AnimState.laid: return HELD.bier;
+      case AnimState.bear: case AnimState.heal: case AnimState.dead: case AnimState.pray: case HANDS_TOGETHER: case AnimState.mourn: case AnimState.sleep: return HELD.none;
       case AnimState.chop: return HELD.axe;
       case AnimState.dig: return era >= 4 && hashFloat(id, 3) < 0.4 ? HELD.pick : HELD.hoe;
       case AnimState.farm: return HELD.hoe;
@@ -301,7 +310,7 @@ export class Crowds {
       case AnimState.teach: return flags & AgentFlag.priest ? HELD.staff : HELD.none;
       case AnimState.carry: return HELD.basket;
     }
-    if (flags & AgentFlag.soldier) return era >= 8 ? HELD.rifle : era >= 4 ? HELD.sword : HELD.spear;
+    if (flags & AgentFlag.soldier) return fightWith(era, id);
     return HELD.none;
   }
 
@@ -540,17 +549,21 @@ export class Crowds {
         } else {
           // asleep at a camp: a bedroll under them (laid along the sleeping body), and their camp's fire (end of frame)
           if (!afloat && tr.anim === AnimState.sleep && (f2 & AgentFlag2.camp)) this.campSleeper(id, ux, uy, uz, tr.ground, tr.hd, R);
-          bodyMatrix(_mat, ux, uy, uz, r, tr.hd, scale, !afloat && (tr.anim === AnimState.dead || tr.anim === AnimState.sleep) ? tr.tilt : 0);
+          bodyMatrix(_mat, ux, uy, uz, r, tr.hd, scale, afloat ? 0 : tr.anim === AnimState.dead || tr.anim === AnimState.sleep ? tr.tilt : tr.anim === AnimState.laid ? A.phase[i] : 0);
         }
         const blend = Math.min(1, (realTime - tr.at) / BLEND_S);
-        this.colours(id, sp, A.tint[i], flags, era, A.species[i], farP);
+        const cult = cultOf.get(A.group[i]) ?? cultureOf(A.group[i]);
+        // (who goes out to war wears the band's colour; who defends a town, their own clothes: the shields tell)
+        const side = ((A.group[i] % SIDE_LIN.length) + SIDE_LIN.length) % SIDE_LIN.length;
+        const shield = sp.plan === 'biped' && !pin && !afloat && (flags & (AgentFlag.armed | AgentFlag.soldier)) !== 0 && (flags & AgentFlag.child) === 0 && era >= 1 && era <= 6 && SHIELD_WITH.has(tool) && hashFloat(id, 0x5b1d) < 0.65;
+        this.colours(id, sp, A.tint[i], flags, era, cult, (flags & AgentFlag.soldier) !== 0 ? side : -1);
         const walks = !pin && !afloat && sp.plan === 'biped' && strideOf(anim) < 9;
         const cadence = walks ? -1 : 0.9 + 0.2 * hashFloat(id, 41);
-        const style = this.styleFor(id, flags, era, cultOf.get(A.group[i]) ?? cultureOf(A.group[i]));
+        const style = this.styleFor(id, flags, era, cult);
         for (let q = 0; q < nl; q++) {
           const b = this.bucketFor(A.species[i], _lf[q][0], era);
           const k = this.bodies.push(b);
-          this.bodies.set(b, k, _mat, [anim, prevAnim, blend, walks ? tr.gait : A.phase[i] + hashFloat(id, 43)], _a, _b, _c, [style, afloat ? HELD.none : tool, cadence, flags], _lf[q][1]);
+          this.bodies.set(b, k, _mat, [anim, prevAnim, blend, walks ? tr.gait : A.phase[i] + hashFloat(id, 43)], _a, _b, _c, [style, afloat ? HELD.none : tool + (shield ? 32 : 0) + 64 * side, cadence, flags], _lf[q][1]);
         }
         if (tr.anim !== AnimState.dead && tr.anim !== AnimState.laid) this.addPick(id, ux * r, uy * r, uz * r, scale * (sp.plan === 'hexapod' ? 1.3 : 1.72));
         if (tr.anim === HEART_ANIM.hurl) this.hurlers.push(id, ux * r, uy * r, uz * r, scale * 1.72);
@@ -589,7 +602,7 @@ export class Crowds {
       const era = eraOf.get(a.settlement) ?? 2;
       const child = (a.flags & AgentFlag.child) !== 0;
       bodyMatrix(_mat, ux, uy, uz, g, heading, (sp.height / 1.72) * (child ? 0.62 : 0.92 + 0.16 * hashFloat(a.id, 15)));
-      this.colours(a.id, sp, a.tint, a.flags, era, a.species);
+      this.colours(a.id, sp, a.tint, a.flags, era, cultOf.get(a.settlement) ?? cultureOf(a.settlement));
       const style = this.styleFor(a.id, a.flags, era, cultOf.get(a.settlement) ?? cultureOf(a.settlement));
       for (let q = 0; q < nl; q++) {
         const b = this.bucketFor(a.species, _lf[q][0], era);
@@ -651,28 +664,15 @@ export class Crowds {
   }
 
   /** cloth (snapshot tint), skin and hair (species palettes by id; elders grey) into _a, _b, _c */
-  private colours(id: number, sp: ReturnType<typeof speciesAt>, tint: number, flags: number, era: number, species: number, far = 0): void {
-    unpackLinear(tint || CLOTH_FALLBACK[id % CLOTH_FALLBACK.length], _a);
-    // early peoples' clothes are undyed whatever the tint says
-    if (era <= 1) { const l = 0.3 * _a[0] + 0.55 * _a[1] + 0.15 * _a[2]; _a[0] = l * 1.15; _a[1] = l * 0.95; _a[2] = l * 0.7; }
-    // seen from the god's height, the cloth reads off the land: its dye a little stronger and its value pushed away
-    // from the mid-tones of adobe, dirt and grass (pale cloth paler, dark cloth darker; ~0.15 linear is the split)
-    if (far > 0) {
-      const l = 0.2126 * _a[0] + 0.7152 * _a[1] + 0.0722 * _a[2];
-      const sat = 1 + 0.55 * far * (era <= 1 ? 0.4 : 1);
-      const v = l > 0.15 ? 1 + 0.4 * far : 1 - 0.3 * far;
-      for (let c = 0; c < 3; c++) _a[c] = Math.min(1, Math.max(0, (l + (_a[c] - l) * sat) * v));
-    }
+  private colours(id: number, sp: ReturnType<typeof speciesAt>, tint: number, flags: number, era: number, cult: number, side = -1): void {
+    bodyColours(id, sp, (flags & AgentFlag.elder) !== 0, _b, _c);
+    // (the sim's tint is the species' palette, and the SKIN's for whoever carries no clothes of their own: drawn in the
+    // robes of their era they stood in skin-coloured cloth. What two-legged people wear is render/life/wardrobe.ts)
+    if (sp.plan === 'biped') clothColour(id, era, (cult >> 2) & 3, flags, side, _a);
+    else unpackLinear(tint || CLOTH_FALLBACK[id % CLOTH_FALLBACK.length], _a);
     // no cloth is black: the darkest wool is charcoal (~0.045), so a coat still shows its form in the sun
     const cl = 0.2126 * _a[0] + 0.7152 * _a[1] + 0.0722 * _a[2];
     if (cl < 0.045) { const k = 0.045 / Math.max(1e-3, cl); _a[0] = Math.min(1, _a[0] * k + 0.004); _a[1] = Math.min(1, _a[1] * k + 0.004); _a[2] = Math.min(1, _a[2] * k + 0.004); }
-    const skin = sp.skins[Math.floor(hashFloat(id, 51) * sp.skins.length)] ?? sp.skin;
-    const k = 0.92 + 0.16 * hashFloat(id, 53);
-    _b[0] = skin[0] * k; _b[1] = skin[1] * k; _b[2] = skin[2] * k;
-    const hair = sp.hairs[Math.floor(hashFloat(id, 55) * sp.hairs.length)] ?? sp.hair;
-    const grey = flags & AgentFlag.elder ? 0.7 : 0;
-    _c[0] = hair[0] + (0.42 - hair[0]) * grey; _c[1] = hair[1] + (0.4 - hair[1]) * grey; _c[2] = hair[2] + (0.38 - hair[2]) * grey;
-    void species;
   }
 
   setShadowCasting(on: boolean): void { this.bodies.setShadowCasting(on); this.boats.setShadowCasting(on); this.camps.setShadowCasting(on); this.graves.setShadowCasting(on); }

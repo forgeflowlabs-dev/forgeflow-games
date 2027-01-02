@@ -587,6 +587,8 @@ export const HELD = {
   bundle: 12, stone: 13, scroll: 14, sickle: 15, pick: 16, rifle: 17, child: 18,
   // the living land: a hunting bow, a shepherd's crook, game (a carcass) carried across the shoulders
   bow: 19, crook: 20, game: 21,
+  // a war club; the dead wrapped on their bier; a shield on the other arm (shown with any weapon: crowds.ts SHIELD)
+  club: 22, bier: 23, shield: 31,
 } as const;
 
 const DEFAULT_ITEMS = ['stone', 'wood', 'berries', 'meat', 'fish', 'grain', 'clay', 'pot', 'water', 'hide', 'flint', 'tool', 'ore', 'bread', 'cloth', 'book'];

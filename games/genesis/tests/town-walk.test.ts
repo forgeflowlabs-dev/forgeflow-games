@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/sim.ts';
 import { makeCtx } from '../src/sim/people/ctx.ts';
-import { corner } from '../src/sim/people/townwalk.ts';
-import { frameAt, planOf, standingOf, toLocal } from '../src/sim/people/townplan.ts';
+import { corner, routeStep, townStep } from '../src/sim/people/townwalk.ts';
+import { frameAt, planOf, standingOf, toLocal, toWorld } from '../src/sim/people/townplan.ts';
 import { outsideOf, SLOT } from '../src/sim/people/townwall.ts';
 
 /** does the run from a to b pass the line of a ring elsewhere than at a gate? */
@@ -92,4 +92,32 @@ test('people of a town are seen on its ways at play speed, and the day goes on a
   }
   assert.ok(walking > 300, `${walking} seen walking`);
   assert.ok(houses < walking * 0.3, `${houses} of ${walking} inside a house wall on the move (their own door counted)`);
+});
+
+test('the table of posts says what the ways themselves say, to the last figure: a world read from a save walks on the same', () => {
+  const sim = new Sim({ seed: 7, scenario: 'babel' });
+  const p = sim.u.planets[0], x = makeCtx(sim.u, p);
+  let steps = 0;
+  for (const st of x.ps.settlements) {
+    const f = frameAt(p, planOf(x, st).at);
+    let r = 7;
+    const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    const spot = () => { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 170; return toWorld(f, Math.cos(a) * d, Math.sin(a) * d).map(Math.fround); };
+    for (let w = 0; w < 400; w++) {
+      let a = spot();
+      const g = spot();
+      for (let i = 0; i < 40; i++) {
+        // (routeStep remembers the walker's last post; townStep is asked afresh each time)
+        const quick = [...g], slow = [...g];
+        const c = routeStep(x, st, w % 50, w, a, quick), ok = townStep(x, st, a, slow, w);
+        steps++;
+        assert.equal(c >= 0, ok);
+        if (!ok) break;
+        assert.deepEqual(quick, slow);
+        assert.equal(c, p.cellAt(slow));
+        a = quick.map(Math.fround);
+      }
+    }
+  }
+  assert.ok(steps > 3000, `${steps}`);
 });

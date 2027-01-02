@@ -20,7 +20,7 @@ import { musicOf, styleVariant } from './culture.ts';
 import { atWar, enemiesOf, polityName } from './war.ts';
 import { hasMarket } from './economy.ts';
 import { TASK } from './defs.ts';
-import { SINK_YEARS } from './burial.ts';
+import { BIER_M, SINK_YEARS } from './burial.ts';
 import { landFlags2 } from './land.ts';
 import { livelihoodOf } from './ledger.ts';
 import { historyView } from './eras.ts';
@@ -34,6 +34,11 @@ function emptyMovers(n: number): MoverBlock {
 }
 
 const _p = [0, 0, 0];
+/** mover i goes at the pace of the bearer in slot c */
+function withBearer(out: MoverBlock, i: number, A: Planet['people']['agents'], c: number, t: number): void {
+  const dt = A.t1[c] - A.t0[c], on = dt > 0 && t < A.t1[c];
+  out.vel[i * 3] = on ? (A.tx[c] - A.fx[c]) / dt : 0; out.vel[i * 3 + 1] = on ? (A.ty[c] - A.fy[c]) / dt : 0; out.vel[i * 3 + 2] = on ? (A.tz[c] - A.fz[c]) / dt : 0;
+}
 
 export function agentBlock(u: Universe, p: Planet): MoverBlock {
   const ps = p.people;
@@ -45,6 +50,9 @@ export function agentBlock(u: Universe, p: Planet): MoverBlock {
   const t = u.tick;
   // (LIVING.md §6.5: more agent flags — AgentFlag2; LAND sets festive, camp, hunter, herder: people/land.ts)
   const flags2 = (out.flags2 = new Uint8Array(out.count));
+  // (who walks at the back of a bier is drawn there, a pole's length behind the first: people/burial.ts)
+  let behind: Map<number, number> | null = null;
+  for (const b of dead) if (b.stage === 1 && b.by2 && A.slotOf(b.by) >= 0) (behind ??= new Map()).set(b.by2, A.slotOf(b.by));
   let i = 0;
   for (let s = 0; s < A.hi && i < A.count; s++) {
     if (!A.alive[s]) continue;
@@ -86,21 +94,29 @@ export function agentBlock(u: Universe, p: Planet): MoverBlock {
       out.tint[i] = pal[hash32(A.id[s], 0x7171) % pal.length];
     }
     out.scale[i] = scale * (0.94 + 0.12 * hashFloat(A.id[s], 0x5ca1e));
+    const lead = behind?.get(A.id[s]);
+    if (lead !== undefined) {
+      A.posAt(lead, t, _p);
+      offsetPoint(_p, 2 * BIER_M, Math.PI / 2 - A.heading[lead] - Math.PI, p.st.radius, _p);
+      withBearer(out, i, A, lead, t);
+      out.anim[i] = A.anim[lead]; out.heading[i] = A.heading[lead]; out.carry[i] = -1;
+    }
     i++;
   }
   // the dead not yet buried lie where they fell, in their bearer's arms, or beside the open grave (people/burial.ts)
   for (const b of dead) {
     if (i >= out.count) break;
     out.id[i] = b.id; out.species[i] = b.species; out.group[i] = b.group; out.flags[i] = b.flags; out.scale[i] = b.scale; out.tint[i] = b.tint;
-    out.carry[i] = -1; out.heading[i] = b.heading; out.anim[i] = b.stage ? AnimState.laid : AnimState.dead;
+    out.carry[i] = -1; out.heading[i] = b.heading; out.anim[i] = b.stage ? AnimState.laid : AnimState.dead; if (b.stage === 2) out.alt[i] = 0.05;
     const c = b.stage === 1 ? A.slotOf(b.by) : -1;
     if (c >= 0) {
       A.posAt(c, t, _p);
-      offsetPoint(_p, 0.42, Math.PI / 2 - A.heading[c], p.st.radius, _p);
-      const dt = A.t1[c] - A.t0[c];
-      if (dt > 0 && t < A.t1[c]) { out.vel[i * 3] = (A.tx[c] - A.fx[c]) / dt; out.vel[i * 3 + 1] = (A.ty[c] - A.fy[c]) / dt; out.vel[i * 3 + 2] = (A.tz[c] - A.fz[c]) / dt; }
-      out.alt[i] = 0.95;
-      out.heading[i] = A.heading[c] + Math.PI / 2;
+      // (level between the two who carry; alone, one draws it along with its far end on the ground)
+      offsetPoint(_p, BIER_M, Math.PI / 2 - A.heading[c] - Math.PI, p.st.radius, _p);
+      withBearer(out, i, A, c, t);
+      out.alt[i] = b.by2 ? 0.74 : 0.34;
+      out.heading[i] = A.heading[c];
+      if (!b.by2) out.phase[i] = 0.3;
     } else { _p[0] = b.pos[0]; _p[1] = b.pos[1]; _p[2] = b.pos[2]; }
     out.pos[i * 3] = _p[0]; out.pos[i * 3 + 1] = _p[1]; out.pos[i * 3 + 2] = _p[2];
     i++;

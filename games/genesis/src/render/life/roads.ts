@@ -23,7 +23,7 @@ import {
 import type { PlanetView } from '../../client/worldview.ts';
 import { groundHeight } from '../../sim/grid/surface.ts';
 import { eraIndex, lightKindForEra, paveTier } from './catalog.ts';
-import { SCANS } from '../planet/scanground.ts';
+import { SCANS, SCAN_GROUND_UNIFORMS } from '../planet/scanground.ts';
 import { SCAN_WALL_UNIFORMS, WALL_LAYERS } from './scanwall.ts';
 import { lampPostMesh } from '../gen/buildinggen.ts';
 import { makeBuildingDepthMaterial, makeBuildingMaterial } from './buildingmat.ts';
@@ -48,8 +48,9 @@ const TRAIL_HOLD = 0.08;
 const NEAR_DENSE = 160;
 const DENSE_STEP = 0.75;
 /** across-road columns (−1..1): a footpath or lane, and a wide street near the camera */
-const ACROSS_NARROW = [-1, -0.45, 0, 0.45, 1];
-const ACROSS_WIDE = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+// (1 is the road's own edge; the ground beside it is trodden and strewn a little farther out)
+const ACROSS_NARROW = [-1.4, -0.9, -0.45, 0, 0.45, 0.9, 1.4];
+const ACROSS_WIDE = [-1.4, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.4];
 /** across-road columns of an open place of radius r: about a metre and a half apart (near the camera), three farther out */
 const columns = (r: number, dense: boolean): number[] => { const n = Math.max(4, 2 * Math.ceil(r / (dense ? 1.5 : 3))); return Array.from({ length: n + 1 }, (_, k) => (2 * k) / n - 1); };
 /** a footpath's width (m) for a wear value — must match the trail branch of halfW in FRAG_SURFACE / FRAG_LAMPS */
@@ -105,7 +106,28 @@ ${SCANS ? `#define SCANS
 #define COBBLES ${WALL_LAYERS.indexOf('cobbles')}
 uniform mediump sampler2DArray uScanWall;
 uniform float uScanWallOn;
-uniform vec4 uScanWallK[${WALL_LAYERS.length}];` : ''}
+uniform vec4 uScanWallK[${WALL_LAYERS.length}];
+uniform mediump sampler2DArray uScan;
+uniform float uScanOn;
+uniform vec4 uScanK[10];
+#define SETTS ${WALL_LAYERS.indexOf('ashlar')}
+#define FLAGS ${WALL_LAYERS.indexOf('fieldstone')}
+// the packed pictures laid flat (each is 1 on average): the tile is shifted from patch to patch, read twice only between two
+vec3 paving(int l, vec2 uv, vec2 dx, vec2 dy, float band) {
+  vec2 k = uScanWallK[l].xy;
+  uv *= k; dx *= k; dy *= k;
+  float i = floor(band), w = smoothstep(0.42, 0.58, band - i);
+  vec3 c = vec3(0.0);
+  if (w < 1.0) c = textureGrad(uScanWall, vec3(uv + fract(i * vec2(0.75488, 0.56984)), float(l)), dx, dy).rgb * (1.0 - w);
+  if (w > 0.0) c += textureGrad(uScanWall, vec3(uv + fract((i + 1.0) * vec2(0.75488, 0.56984)), float(l)), dx, dy).rgb * w;
+  return c * 4.0;
+}
+vec3 soilPic(float l, vec2 uv, vec2 dx, vec2 dy, float band) {
+  vec2 k = uScanK[int(l)].xy;
+  float i = floor(band + 0.5);
+  return textureGrad(uScan, vec3(uv * k + fract(i * vec2(0.75488, 0.56984)), l), dx * k, dy * k).rgb * 4.0;
+}` : ''}
+float rLum(vec3 c) { return dot(c, vec3(0.25, 0.65, 0.1)); }
 float rAA(float fw, float f) { return 1.0 - smoothstep(0.15, 0.6, fw / f); }
 `;
 
@@ -120,7 +142,40 @@ const FRAG_SURFACE = /* glsl */ `
   vec3 alb;
   float h = 0.0, rgh = 0.9, alpha = 1.0;
   float edge = abs(across);
-  float n1 = snoise(vec3(ruv * 0.5, 3.0));
+  float n1 = snoise(vec3(ruv * 0.5, 3.0)), n2 = snoise(vec3(ruv * 1.7, 5.0));
+  // metres to the road's own edge (an open place: to its round rim; the chord's half width and the metres along it give the circle)
+  float rim = (1.0 - edge) * halfW;
+  if (place) { float a0 = max(along, 0.6), r0 = 0.5 * (halfW * halfW / a0 + a0); rim = min(r0 - length(vec2(along - r0, ruv.y)), vEnd); }
+  vec2 rdx = dFdx(ruv), rdy = dFdy(ruv);
+  float band = 2.6 * snoise(vec3(ruv * 0.13, 17.0));
+  // the trodden earth, seen close: crumbs and grit from the packed pictures (1 on average), and its brightness as the relief
+  vec3 soil = vec3(1.0);
+  float sl = 1.0;
+#ifdef SCANS
+  if (uScanOn > 0.5) {
+    float gv = smoothstep(0.0, 0.7, n1 * 0.6 + n2 * 0.4) * 0.55;
+    soil = soilPic(4.0, ruv, rdx, rdy, band);
+    if (gv > 0.01) soil = mix(soil, soilPic(5.0, ruv, rdx, rdy, band), gv);
+    sl = min(rLum(soil), 2.2);
+  }
+#endif
+  // how much grass holds out here, in the low spots between the clods
+  float tuft = smoothstep(0.25, 0.75, 0.5 + 0.35 * n2 + 0.3 * snoise(vec3(ruv * 5.0, 29.0)) * rAA(fw, 0.2) + 0.4 * (1.0 - sl));
+#ifdef ROAD_BED
+  if (tier >= 1.5) {
+    // the bed a paved way or square lies in: where its stones thin out the earth shows, and it runs out into the meadow
+    float e = rim + 0.45 * n1 + 0.3 * n2;
+    alb = mix(vec3(0.2, 0.163, 0.116), vec3(0.15, 0.118, 0.08), 0.5 + 0.4 * n2) * soil;
+    alb = mix(alb, vec3(0.07, 0.085, 0.035) * (0.7 + 0.3 * sl), tuft * (1.0 - smoothstep(-0.2, 0.9, e)) * 0.7);
+    float reach = place ? 1.5 : 0.35 * halfW;
+    alpha = smoothstep(-reach, -reach * 0.1 + 0.15, e + (sl - 1.0) * 0.35) * smoothstep(0.0, 1.6, vEnd + 0.6 * n2);
+    // (beyond the ribbon's last column there is nothing: it is gone before)
+    if (!place) alpha *= 1.0 - smoothstep(1.2, 1.38, edge);
+    else alpha *= smoothstep(0.0, 0.5, rim);
+    h = (sl - 1.0) * 0.5 * rAA(fw, 0.08);
+    rgh = 0.95;
+  } else
+#endif
   if (tier < 1.5) {
     // dirt: trodden earth, two wheel ruts (not on a footpath: no wheels yet), grass creeping in from the verges, soft
     // edges; a footpath is fainter where fewer feet have passed
@@ -128,16 +183,16 @@ const FRAG_SURFACE = /* glsl */ `
     float ruts = (1.0 - smoothstep(0.0, 0.18, abs(abs(ruv.y) - halfW * 0.45))) * rAA(fw, 0.2) * step(0.5, tier) * (place ? 0.0 : 1.0);
     float grit = snoise(vec3(ruv * 4.0, 7.0)) * rAA(fw, 0.12);
     alb = earth * (0.9 + 0.1 * grit) * (1.0 - 0.18 * ruts);
-    float verge = smoothstep(0.55, 1.0, edge + 0.15 * snoise(vec3(ruv * 1.3, 1.0)));
-    alb = mix(alb, vec3(0.07, 0.085, 0.035) * (0.9 + 0.2 * n1), verge * 0.6);
-    h = -ruts * 0.4 + grit * 0.05;
-    alpha = 1.0 - smoothstep(0.7, 1.0, edge + 0.12 * snoise(vec3(ruv * 0.9, 5.0)));
+    float verge = smoothstep(0.5, 1.15, edge + 0.15 * snoise(vec3(ruv * 1.3, 1.0)));
+    h = -ruts * 0.4 + grit * 0.05 + (sl - 1.0) * 0.45 * rAA(fw, 0.08);
+    // (the edge: feet stray, so it thins out over half a stride, clod by clod, and tufts stand into it)
+    alpha = 1.0 - smoothstep(0.62, 1.3, edge + 0.14 * snoise(vec3(ruv * 0.9, 5.0)) + 0.07 * n2);
     // a dead end fades into the ground over its last couple of metres
     alpha *= smoothstep(0.0, 2.2, vEnd + 0.7 * snoise(vec3(ruv * 0.8, 11.0)));
     if (place) {
       // many feet, no one line: packed in the middle, grass holding out in patches toward the rim
-      float rim = (1.0 - edge) * halfW;
-      alpha = smoothstep(0.0, 3.2, min(rim, vEnd) + 1.1 * snoise(vec3(ruv * 0.45, 5.0)) + 0.4 * n1);
+      verge = 1.0 - smoothstep(0.6, 4.0, rim + 1.2 * n1 + 0.5 * n2);
+      alpha = smoothstep(0.1, 4.0, rim + 1.1 * snoise(vec3(ruv * 0.45, 5.0)) + 0.4 * n1);
       alb = mix(earth * (0.95 + 0.12 * grit), vec3(0.235, 0.195, 0.143) * (0.92 + 0.12 * n1 + 0.06 * grit), 0.55);
       alpha *= 0.55 + 0.4 * wear;
     }
@@ -147,86 +202,68 @@ const FRAG_SURFACE = /* glsl */ `
       alb = mix(alb, vec3(0.25, 0.205, 0.15) * (0.9 + 0.14 * n1), 0.65);
       alpha *= smoothstep(0.2, 0.42, wear + 0.08 * snoise(vec3(ruv * 0.35, 9.0))) * 0.7;
     }
+    alb = mix(alb * soil, vec3(0.07, 0.085, 0.035) * (0.9 + 0.2 * n1) * (0.6 + 0.4 * sl), verge * mix(0.35, 0.85, tuft));
+    // (half worn through: the crumbs hold on longest, the meadow shows between them)
+    alpha = clamp(alpha + (sl - 1.0) * 1.1 * alpha * (1.0 - alpha) * rAA(fw, 0.15) * 2.0, 0.0, 1.0);
     rgh = 0.95;
-  } else if (tier < 2.5) {
-    // cobbles: rounded setts in staggered rows, sand in the joints, a kerb at each edge
-#ifdef SCANS
-    vec2 rdx = dFdx(ruv), rdy = dFdy(ruv); // (outside the branch below: derivatives)
-    if (uScanWallOn > 0.5) {
-      // the photographed setts (gen/scans.ts, pack 'walls'), as dark and grimy as the drawn ones
-      vec2 ck = uScanWallK[COBBLES].xy;
-      vec3 pic = textureGrad(uScanWall, vec3(ruv * ck, float(COBBLES)), rdx * ck, rdy * ck).rgb * 4.0;
-      float lum = min(dot(pic, vec3(0.25, 0.65, 0.1)), 2.0);
-      alb = vec3(0.15, 0.142, 0.128) * pic * (0.94 + 0.1 * n1);
-      h = (lum - 1.0) * 0.55 * rAA(fw, 0.08);
-    } else {
-#endif
-    vec2 cuv = ruv / vec2(0.22, 0.18);
-    float row = floor(cuv.y);
-    cuv.x += fract(row * 0.5);
-    vec3 vv = voronoi3(vec3(cuv * 1.1, row * 0.37));
-    float stone = smoothstep(0.03, 0.16, vv.y - vv.x);
-    float k = rAA(fw, 0.1);
-    // (worn, grimy setts: ~0.12–0.18 linear; at 0.3 the street read near-white by day and glowed at night)
-    alb = mix(vec3(0.1, 0.09, 0.075), vec3(0.175, 0.165, 0.15) * (0.75 + 0.45 * vv.z), mix(0.85, stone, k));
-    h = stone * (1.0 - vv.x) * k;
-#ifdef SCANS
-    }
-#endif
-    alb *= mix(1.0, 0.72, smoothstep(0.5, 0.86, edge) * (0.6 + 0.4 * n1));
-    float kerb = place ? 0.0 : smoothstep(0.86, 0.9, edge);
-    alb = mix(alb, vec3(0.2, 0.195, 0.185) * (0.9 + 0.15 * n1), kerb);
-    rgh = 0.7;
-  } else {
-    // (a town's open place is laid with slabs in every later age: no square is a disc of tarmac)
-    if (tier < 3.5 || place) {
-      // flagstones: slabs of uneven size (rows 0.45–0.8 m across the street, slabs 0.6–1.2 m along it), each its own
-      // tone (±15 %), grime packed into the joints (wider where the street is busiest), the middle lanes worn smooth
-      // and a little polished, dirt and mud toward the kerbs — not a clean tiled floor
-      float ry = ruv.y / 0.62;
-      float r0 = floor(ry);
-      // (row boundaries jittered ±0.25 of a row: the row is one of r0 − 1, r0, r0 + 1)
-      float b0 = r0 + (gn_hash12(vec2(r0, 7.1)) - 0.5) * 0.5, b1 = r0 + 1.0 + (gn_hash12(vec2(r0 + 1.0, 7.1)) - 0.5) * 0.5;
-      float row = ry < b0 ? r0 - 1.0 : (ry >= b1 ? r0 + 1.0 : r0);
-      float rLo = row + (gn_hash12(vec2(row, 7.1)) - 0.5) * 0.5, rHi = row + 1.0 + (gn_hash12(vec2(row + 1.0, 7.1)) - 0.5) * 0.5;
-      float ax = ruv.x / 0.9 + gn_hash12(vec2(row, 3.3)) * 3.0;
-      float c0 = floor(ax);
-      float cLo = c0 + (gn_hash12(vec2(c0, row * 1.37)) - 0.5) * 0.6, cHi = c0 + 1.0 + (gn_hash12(vec2(c0 + 1.0, row * 1.37)) - 0.5) * 0.6;
-      float col = ax < cLo ? c0 - 1.0 : ax > cHi ? c0 + 1.0 : c0;
-      cLo = col + (gn_hash12(vec2(col, row * 1.37)) - 0.5) * 0.6; cHi = col + 1.0 + (gn_hash12(vec2(col + 1.0, row * 1.37)) - 0.5) * 0.6;
-      float id = gn_hash12(vec2(col, row) + 17.0);
-      float ex2 = min(ax - cLo, cHi - ax) * 0.9, ey2 = min(ry - rLo, rHi - ry) * 0.62;
-      float jw = 0.008 + 0.02 * smoothstep(0.55, 1.0, wear);
-      float joint = smoothstep(0.0, jw, min(ex2, ey2));
-      float k = rAA(fw, 0.08);
-      float lane = 1.0 - smoothstep(0.15, 0.6, edge);
-      vec3 slab = vec3(0.13, 0.124, 0.113) * (0.85 + 0.3 * id) * (0.9 + 0.12 * n1);
-      slab *= 1.0 + 0.06 * lane * smoothstep(0.6, 1.0, wear);
-      // the joints: dark grime; seen from afar their mean darkening
-      alb = slab * mix(mix(0.78, 1.0, smoothstep(0.0, 0.25, fw)), mix(0.32, 1.0, joint), k);
-      // dirt and mud toward the kerbs and in the low spots
-      float dirt = smoothstep(0.5, 0.9, edge + 0.25 * snoise(vec3(ruv * 0.7, 21.0))) * (0.6 + 0.4 * n1);
-      alb = mix(alb, vec3(0.085, 0.07, 0.052), dirt * 0.65);
-      h = joint * 0.4 * k;
-      rgh = mix(0.8, 0.55, lane * smoothstep(0.6, 1.0, wear));
-    } else {
-      // macadam: dark fine grain, oil stains, a painted centre line
-      float grain = snoise(vec3(ruv * 9.0, 1.0)) * rAA(fw, 0.05);
-      alb = vec3(0.055, 0.055, 0.058) * (0.92 + 0.12 * grain + 0.1 * n1);
-      float line = (1.0 - smoothstep(0.05, 0.08, abs(ruv.y))) * step(0.4, fract(along / 6.0)) * smoothstep(2.3, 2.6, halfW); // (not on a lane)
-      alb = mix(alb, vec3(0.62, 0.58, 0.45), line * 0.8);
-      h = grain * 0.03;
-      rgh = 0.82;
-    }
-    float kerb = place ? 0.0 : smoothstep(0.9, 0.93, edge);
-    alb = mix(alb, vec3(0.19, 0.185, 0.175), kerb);
+  } else if (tier >= 3.5 && !place && halfW > 2.3) {
+    // macadam: a broad road of the late ages: rolled chippings in tar, oil stains, a painted centre line, a kerb
+    float grain = snoise(vec3(ruv * 9.0, 1.0)) * rAA(fw, 0.05);
+    alb = vec3(0.07, 0.068, 0.067) * (0.92 + 0.12 * grain + 0.1 * n1) * mix(vec3(1.0), soil, 0.6);
+    float line = (1.0 - smoothstep(0.05, 0.08, abs(ruv.y))) * step(0.4, fract(along / 6.0)) * smoothstep(2.3, 2.6, halfW);
+    alb = mix(alb, vec3(0.62, 0.58, 0.45), line * 0.8 * (0.75 + 0.25 * n2));
+    h = grain * 0.03 + (sl - 1.0) * 0.15 * rAA(fw, 0.06);
+    rgh = 0.82;
+    float kerb = smoothstep(0.9, 0.93, edge);
+    alb = mix(alb, vec3(0.19, 0.185, 0.175) * (0.9 + 0.1 * n2), kerb);
     h += kerb * 0.6;
+    alpha = 1.0 - smoothstep(0.995, 1.005 + fwidth(edge), edge);
+    alpha *= smoothstep(-0.1, 0.1, vEnd - 1.2 + 0.9 * n2);
+  } else {
+    // stone underfoot: cobbles in the older towns; later flags on the squares and squared setts in the streets
+    bool old = tier < 2.5, flags = !old && place;
+    vec3 tone = old ? vec3(0.17, 0.157, 0.137) : flags ? vec3(0.235, 0.212, 0.178) : vec3(0.185, 0.168, 0.148);
+    vec3 pic = vec3(1.0);
+    float lum = 1.0;
+#ifdef SCANS
+    if (uScanWallOn > 0.5) {
+      // (the photographed stones, gen/scans.ts, pack 'walls'; flags at one and a half times their size in a wall, the
+      // setts' rows across the street)
+      if (old) pic = paving(COBBLES, ruv, rdx, rdy, band);
+      else if (flags) pic = paving(FLAGS, ruv * 0.62, rdx * 0.62, rdy * 0.62, band);
+      else pic = paving(SETTS, ruv.yx, rdx.yx, rdy.yx, band);
+      lum = min(rLum(pic), 2.0);
+      // (a wall's stones are weathered evenly, a street's are polished: a little more of their own colour)
+      pic = max(mix(vec3(lum), pic, 1.25), 0.0);
+    } else
+#endif
+    {
+      vec2 cuv = ruv / (old ? vec2(0.22, 0.18) : flags ? vec2(0.8, 0.7) : vec2(0.24, 0.4));
+      float row = floor(cuv.y);
+      cuv.x += fract(row * 0.5);
+      vec3 vv = voronoi3(vec3(cuv * 1.1, row * 0.37));
+      float stone = smoothstep(0.03, 0.16, vv.y - vv.x);
+      pic = vec3(mix(0.95, mix(0.5, 0.85 + 0.35 * vv.z, stone), rAA(fw, 0.1)));
+      lum = pic.r;
+    }
+    alb = tone * pic * (0.94 + 0.1 * n1);
+    h = (lum - 1.0) * (flags ? 0.5 : 0.6) * rAA(fw, 0.08);
+    // dirt: trodden into the joints everywhere, over the stones in patches, more of it toward the edge
+    float e = (place ? 0.55 * (rim - 0.9) : rim) + 0.3 * n1 + 0.22 * n2;
+    float low = 1.0 - smoothstep(0.45, 1.05, lum);
+    float silt = clamp(low * 0.55 + smoothstep(0.35, 0.95, 0.5 * n1 + 0.35 * n2 + 0.45 * (1.0 - lum)) * 0.55 + (1.0 - smoothstep(0.0, 1.3, e)) * 0.5, 0.0, 1.0);
+    alb = mix(alb, vec3(0.16, 0.128, 0.09) * mix(vec3(1.0), soil, 0.8), silt * 0.72);
+    // grass in the joints where few feet go
+    alb = mix(alb, vec3(0.06, 0.078, 0.03) * (0.7 + 0.3 * sl), low * tuft * (1.0 - smoothstep(0.2, 2.0, e)) * 0.8);
+    // the worn edge: stones thin out one by one into the bed (the dirt ribbon beneath)
+    float keep = smoothstep(-0.35, 0.95, min(e, vEnd - 0.9 + 0.7 * n2));
+    alpha = smoothstep(-0.16, 0.16, (lum - 0.95) * 0.8 + mix(-1.15, 1.0, keep) + 0.45 * snoise(vec3(ruv * 2.6, 23.0)) * (1.0 - keep));
+    rgh = mix(0.86, old ? 0.7 : 0.62, (1.0 - silt) * smoothstep(0.5, 1.0, wear));
   }
   // wear: the busiest roads are darker and polished in the middle
-  alb *= mix(1.0, 0.85, smoothstep(0.85, 1.0, wear) * (1.0 - edge));
+  alb *= mix(1.0, 0.85, smoothstep(0.85, 1.0, wear) * max(0.0, 1.0 - edge));
   diffuseColor.rgb = alb;
-  // paving stops at a dead end in a broken, crumbling edge (not a cut rectangle)
-  if (tier >= 1.5 && vEnd < 2.5 && 0.5 + 0.5 * snoise(vec3(ruv * 1.6, 13.0)) > vEnd / 2.5) discard;
+  if (alpha < 0.004) discard;
   diffuseColor.a = alpha;
 `;
 
@@ -273,11 +310,12 @@ const FRAG_AMBIENT = /* glsl */ `
   }
 `;
 
-function makeRoadMaterial(shared: Record<string, IUniform>, transparent: boolean): MeshStandardMaterial {
-  const mat = new MeshStandardMaterial({ roughness: 0.9, metalness: 0, transparent, depthWrite: !transparent, side: DoubleSide });
+/** `bed`: the earth ribbon — dirt roads, and the soil every paved one lies in; else the stones, thinning out over it */
+function makeRoadMaterial(shared: Record<string, IUniform>, bed: boolean): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ roughness: 0.9, metalness: 0, transparent: true, depthWrite: false, side: DoubleSide });
   mat.onBeforeCompile = (shader) => {
     for (const k of Object.keys(shared)) shader.uniforms[k] = shared[k];
-    Object.assign(shader.uniforms, SCAN_WALL_UNIFORMS);
+    Object.assign(shader.uniforms, SCAN_WALL_UNIFORMS, SCAN_GROUND_UNIFORMS);
     shader.vertexShader = shader.vertexShader
       .replace('#include <clipping_planes_pars_vertex>', `#include <clipping_planes_pars_vertex>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -293,7 +331,7 @@ function makeRoadMaterial(shared: Record<string, IUniform>, transparent: boolean
   vEnd = aEnd;
   vBodyPos = position;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${FRAG_PARS}`)
+      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${bed ? '#define ROAD_BED\n' : ''}${FRAG_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_SURFACE}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;')
       .replace('#include <normal_fragment_maps>', `{
@@ -309,7 +347,7 @@ function makeRoadMaterial(shared: Record<string, IUniform>, transparent: boolean
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${FRAG_LIGHT}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FRAG_AMBIENT}`);
   };
-  mat.customProgramCacheKey = () => `genesis-road-v8${SCANS ? '-scan' : ''}-${transparent ? 't' : 'o'}`;
+  mat.customProgramCacheKey = () => `genesis-road-v9${SCANS ? '-scan' : ''}-${bed ? 'bed' : 'top'}`;
   return mat;
 }
 
@@ -437,6 +475,7 @@ export class Roads {
     this.paved = new Mesh(emptyRibbon(), makeRoadMaterial(shared, false));
     for (const m of [this.dirt, this.paved]) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; this.group.add(m); }
     this.dirt.renderOrder = 1;
+    this.paved.renderOrder = 1.1; // (over its own bed)
     this.lampMat = makeBuildingMaterial(shared);
     this.lampDepth = makeBuildingDepthMaterial(shared);
     for (let kind = 2; kind <= 4; kind++) {
@@ -643,7 +682,8 @@ export class Roads {
       const kept = Roads.keepChains ? this.chainCache.get(key) : undefined;
       if (kept) {
         nextCache.set(key, kept);
-        (kept.paved ? chainsPaved : chainsDirt).push(kept);
+        chainsDirt.push(kept);
+        if (kept.paved) chainsPaved.push(kept);
         for (const l of kept.lamps) lamps.push(l);
         continue;
       }
@@ -772,7 +812,7 @@ export class Roads {
             far = Math.max(0, gm - row.g[c] - lift);
           }
           // a cambered road: the crown a few cm higher than the shoulders
-          const g = row.g[c] + lift + 0.04 + (1 - a * a) * (row.tier >= 2 ? 0.06 : 0.02);
+          const g = row.g[c] + lift + 0.04 + Math.max(0, 1 - a * a) * (row.tier >= 2 ? 0.06 : 0.02);
           out.p.push(row.u[c * 3] * g, row.u[c * 3 + 1] * g, row.u[c * 3 + 2] * g);
           out.a.push(row.along, a, row.tier, row.wear);
           out.l.push(row.lamp);
@@ -789,7 +829,8 @@ export class Roads {
       }
       const co = chainGeometry(out, tier >= 2, lamps.slice(lampsAt));
       nextCache.set(key, co);
-      (co.paved ? chainsPaved : chainsDirt).push(co);
+      chainsDirt.push(co); // (a paved chain's bed is drawn there)
+      if (co.paved) chainsPaved.push(co);
     }
     this.chainCache = nextCache;
     this.stats.rebuiltChains = rebuilt;

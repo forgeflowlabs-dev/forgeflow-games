@@ -22,6 +22,7 @@ import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
 import { SHADOW_GLSL } from '../planet/lights.ts';
 import { MOON_PARS, moonDirect } from '../shaders/moon.glsl.ts';
 import type { Rig } from '../gen/bodygen.ts';
+import { SIDE_LIN } from './wardrobe.ts';
 import { MOVES, MOVE_DATA, MOVE_FRAMES } from '../gen/moves.ts';
 import { orthoDepth } from '../shaders/zcons.ts';
 
@@ -48,6 +49,7 @@ function moveSheet(): DataTexture {
 export function moveWay(a: number): number { return MOVES.find((m) => m.a === a)?.way ?? 0; }
 const MOVE_ROW = Array.from({ length: 64 }, (_, a) => { const i = MOVES.findIndex((m) => m.a === a); return i < 0 ? -1 : i * (MOVE_FRAMES + 1); });
 const MOVE_HZ = Array.from({ length: 64 }, (_, a) => (MOVES.find((m) => m.a === a)?.hz ?? 0).toFixed(3));
+const SIDE_GLSL = `vec3 sideDye(int i) { return ${SIDE_LIN.map((c, i) => (i < SIDE_LIN.length - 1 ? `i == ${i} ? ` : '') + `vec3(${c.map((v) => v.toFixed(4)).join(', ')})`).join(' : ')}; }`;
 const MOVE_GLSL = /* glsl */ `
 #if PLAN == 0
 uniform highp sampler2D uMoves;
@@ -298,10 +300,10 @@ vec3 livingRot(int a, float t, int b, float tool) {
     return r;
   }
   if (a == 46) {
-    // carrying the dead: both forearms level before the body, the back held against the weight, a slow short step
+    // carrying the dead on a bier, one before and one behind: a pole in each hand, the arms straight, a slow short step
     r = gaitLegs(b, t, 0.3, 0.5, 0.05);
-    if (b == 3) r = vec3(-0.5, 0.0, 0.12); if (b == 5) r = vec3(-0.5, 0.0, -0.12);
-    if (b == 4 || b == 6) r = vec3(-1.05, 0.0, 0.0);
+    if (b == 3) r = vec3(0.02, 0.0, 0.12); if (b == 5) r = vec3(0.02, 0.0, -0.12);
+    if (b == 4 || b == 6) r = vec3(-0.12, 0.0, 0.0);
     if (b == 1) r = vec3(-0.07, 0.03 * s, 0.0);
     if (b == 2) r = vec3(0.34, 0.0, 0.0);
     return r;
@@ -817,6 +819,10 @@ void rootPose(int a, float t, out vec3 off, out vec3 rot) { off = vec3(0.0, 0.1 
 // pose one point / normal through bone b's chain, the two states' joint angles blended per bone (and the root's
 // offset and rotation lerped) before posing once. (Mixing two fully posed positions collapsed a body changing between
 // upright and lying or sitting: mid-blend a person lay flat a metre above the ground.)
+// iStyle.y: the tool (0-31), + 32 with a shield on the other arm, + 64 x the side's colour (crowds.ts)
+${SIDE_GLSL}
+float heldOf() { return mod(floor(iStyle.y + 0.5), 32.0); }
+bool shielded() { return mod(floor(iStyle.y / 32.0 + 0.01), 2.0) > 0.5; }
 vec3 poseChain(int b, vec3 p, inout vec3 n, int aA, float tA, int aB, float tB, float w, float tool, float childHead) {
   bool both = w < 0.999;
   for (int k = 0; k < 6; k++) {
@@ -830,6 +836,10 @@ vec3 poseChain(int b, vec3 p, inout vec3 n, int aA, float tA, int aB, float tB, 
 #endif
     vec3 e = jointRot(aA, tA, b, tool);
     if (both) e = mix(jointRot(aB, tB, b, tool), e, w);
+#if PLAN == 0
+    // the shield arm in a fight: held up before the body, whatever the other does
+    if ((b == 3 || b == 4) && (aA == 8 || aA == 55) && shielded()) e = b == 3 ? vec3(-0.62 + 0.1 * sin(tA), 0.0, 0.12) : vec3(-1.05, -1.15, 0.0);
+#endif
     p = rotE(p - piv, e) + piv;
     n = rotE(n, e);
     b = uParent[b];
@@ -857,7 +867,7 @@ vec3 posed(int b, vec3 p, inout vec3 n) {
   // (a walker: the phase is the ground covered over the stride, crowds.ts, so the feet hold where they are set down)
   if (iStyle.z < 0.0) tA = iAnim.w * 6.2831853;
   float child = mod(floor(iStyle.x / 512.0), 2.0);
-  vec3 q = poseChain(b, p, n, aA, tA, aB, tB, iAnim.z, iStyle.y, child);
+  vec3 q = poseChain(b, p, n, aA, tA, aB, tB, iAnim.z, heldOf(), child);
   n = normalize(n);
   return q;
 }
@@ -868,7 +878,8 @@ bool bodyVisible() {
   int req = int(aSel.x + 0.5), forbid = int(aSel.y + 0.5);
   if (req != 0 && (st & req) == 0) return false;
   if ((st & forbid) != 0) return false;
-  if (aSel.z > 0.5 && abs(aSel.z - iStyle.y) > 0.5) return false;
+  if (aSel.z > 30.5) return shielded();
+  if (aSel.z > 0.5 && abs(aSel.z - heldOf()) > 0.5) return false;
   return true;
 }
 `;
@@ -880,10 +891,22 @@ const VERT_BEGIN = /* glsl */ `
   if (bodyVisible()) {
     int b0 = int(aRig.x + 0.5), b1 = int(aRig.y + 0.5);
     vec3 n0 = objectNormal;
-    vec3 p0 = posed(b0, position, n0);
+    vec3 pr = position;
+#if PLAN == 0
+    // (a spear is levelled at a run and in the thrust: its point past the hand)
+    int sa = int(iAnim.x + 0.5);
+    if (abs(aSel.z - 3.0) < 0.5 && (sa == 55 || sa == 8 || sa == 2 || sa == 7)) { pr.yz = vec2(1.57, 0.06) - pr.yz; n0.yz = -n0.yz; }
+    // (a robe is caught up at a run)
+    if (b0 == 0 && b1 >= 7 && (sa == 2 || sa == 7 || sa == 55 || sa == 8) && pr.y < 0.5) pr = vec3(pr.x * 0.9, 0.5 - (0.5 - pr.y) * 0.45, pr.z * 0.9);
+#endif
+    vec3 p0 = posed(b0, pr, n0);
     if (aRig.z < 0.999 && b1 != b0) {
       vec3 n1 = objectNormal;
-      vec3 p1 = posed(b1, position, n1);
+      vec3 p1 = posed(b1, pr, n1);
+#if PLAN == 0
+      // (the hem follows the thighs, but cloth hangs: the further a leg would pull it, the less it goes along)
+      if (b0 == 0 && b1 >= 7) { vec3 dl = p1 - p0; p1 = p0 + dl / (1.0 + 2.2 * max(0.0, length(dl) - 0.2)); }
+#endif
       transformed = mix(p1, p0, aRig.z);
       bodyN = normalize(mix(n1, n0, aRig.z));
     } else { transformed = p0; bodyN = n0; }
@@ -991,7 +1014,7 @@ const FRAG_SURFACE = /* glsl */ `
     // skin: a little less saturated than the palette (with the grade's saturation it read as flat orange plasticine),
     // matte with a soft sheen, and alive — blood under the cheeks, nose, ears, knuckles and knees, paler palms
     float sl = dot(vColB, vec3(0.2126, 0.7152, 0.0722));
-    alb = mix(vec3(sl), vColB, 0.72) * (0.95 + 0.08 * fbm3(vLocal * 45.0) * detail);
+    alb = mix(vec3(sl), vColB, 0.85) * (0.95 + 0.08 * fbm3(vLocal * 45.0) * detail);
 #if PLAN == 0
     float face = smoothstep(0.07, 0.0, abs(vLocal.y - 1.6)) * smoothstep(0.03, 0.065, abs(vLocal.x)) * smoothstep(0.04, 0.08, vLocal.z);
     float nose = smoothstep(0.03, 0.0, length(vLocal - vec3(0.0, 1.6, 0.115)));
@@ -1024,7 +1047,7 @@ const FRAG_SURFACE = /* glsl */ `
     alb = base * (0.9 + 0.08 * weave * fineD + 0.12 * mott);
     bRough = 0.9; clothK = 1.0;
 #if PLAN == 0
-    if ((st & 4) != 0 && (st & (8 | 16 | 32)) == 0) alb = vec3(0.3, 0.2, 0.12) * (0.75 + 0.4 * mott);
+    if ((st & 4) != 0 && (st & (8 | 16 | 32)) == 0) alb = vColA * (0.72 + 0.45 * mott);
     // folds: below the waist the cloth hangs in pleats that deepen toward the hem; above the belt it bunches in
     // horizontal creases; on the chest and back it drapes in long soft folds
     float fa = atan(vLocal.x, vLocal.z);
@@ -1078,7 +1101,7 @@ const FRAG_SURFACE = /* glsl */ `
   else if (part == 9) {
 #if PLAN == 0
     // fur: a hide cape (people) or the cold folk's own pelt
-    vec3 fc = (st & 4) != 0 ? vec3(0.32, 0.23, 0.14) : vColC;
+    vec3 fc = (st & 4) != 0 ? mix(vColA, vec3(0.16, 0.13, 0.1), 0.4) : vColC;
 #else
     vec3 fc = vColB;
 #endif
@@ -1100,11 +1123,11 @@ const FRAG_SURFACE = /* glsl */ `
     // instance's tier — garment (hide / tunic / coat), legwear (bare / trousers), sleeves, forearms, a hair cap
     bool t0 = (st & 4) != 0, t2 = (st & 16) != 0, t3 = (st & 32) != 0;
     float sl = dot(vColB, vec3(0.2126, 0.7152, 0.0722));
-    vec3 skinC = mix(vec3(sl), vColB, 0.8);
+    vec3 skinC = mix(vec3(sl), vColB, 0.85) * 0.94;
     float cl = dot(vColA, vec3(0.3, 0.55, 0.15));
     vec3 trouserC = mix(vColA * 0.45, vec3(cl) * 0.5, 0.45);
     vec3 coatC = coatOf(vColA);
-    if (part == 20) alb = t0 ? vec3(0.3, 0.2, 0.12) : t3 ? coatC : vColA;
+    if (part == 20) alb = t3 ? coatC : vColA;
     else if (part == 21) alb = (t2 || t3) ? trouserC : skinC;
     else if (part == 22) alb = t0 ? skinC : t3 ? coatC : vColA;
     else if (part == 23) alb = t3 ? coatC : skinC;
@@ -1124,6 +1147,13 @@ const FRAG_SURFACE = /* glsl */ `
     // the settlement's motif in its accent dye — stripes, zigzag, checks or lozenges (STYLE pat bits 16-17)
     alb = trimOf(vColA, st, vLocal, detail) * (0.92 + 0.1 * fbm3(vLocal * 30.0));
     bRough = 0.88; clothK = 1.0;
+  }
+  else if (part == 29) {
+    // a shield's face: its side's colour over boards or hide, a dark ring and rim, scuffed
+    float q = length(vLocal.yz - vec2(0.93, 0.02)) / 0.36;
+    alb = mix(vColA, vec3(0.5, 0.46, 0.38), smoothstep(0.5, 0.47, q) * smoothstep(0.36, 0.39, q));
+    alb = mix(alb, vec3(0.09, 0.065, 0.045), smoothstep(0.88, 0.92, q));
+    alb *= 0.78 + 0.3 * fbm3(vLocal * 14.0); bRough = 0.75;
   }
   else if (part == 28) {
     // a headscarf: the culture's accent dye a little sun-faded (or linen), soft folds gathered toward the knot
@@ -1226,6 +1256,9 @@ export function makeBodyMaterial(shared: Record<string, IUniform>, animTime: IUn
       .replace('#include <project_vertex>', `#include <project_vertex>
   vBodyPos = (instanceMatrix * vec4(transformed, 1.0)).xyz;
   vColA = iColA; vColB = iColB; vColC = iColC;
+#if PLAN == 0
+  if (aRig.w > 28.5 && aRig.w < 29.5) vColA = sideDye(int(iStyle.y / 64.0 + 0.01));
+#endif
   vPart = aRig.w; vAO = aSel.w; vLocal = position; vStyle = iStyle.x; vFade = 1.0 - iFade;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${FRAG_PARS}`)

@@ -37,6 +37,8 @@ export const BPART = {
   game: 26,
   // the culture's woven trim (hem bands, necklines, sashes: the settlement's motif in its accent dye) and a headscarf
   trim: 27, scarf: 28,
+  // the painted face of a shield, in its side's colour
+  shield: 29,
 } as const;
 /** instance style bits (render/life/crowds.ts sets them per person) */
 export const STYLE = {
@@ -411,6 +413,8 @@ export function bipedMesh(lod: number, o: BipedOpts): BodyMesh {
     }
     // under a long dress only the ankles show above the feet
     if (!far) b.tube([[sx * 0.1, 0.2, -0.01], an], [[0.04, 0.039], [0.032, 0.031]], seg(8), rigid(sh), BPART.skin, { req: STYLE.dress, forbid: STYLE.tier2 | STYLE.tier3 }, false, false);
+    // (and the calves: a robe no longer trails behind a runner, so the leg shows below its hem)
+    if (!far) b.tube([[sx * 0.1, 0.44, -0.004], [sx * 0.1, 0.3, -0.012], [sx * 0.1, 0.2, -0.01]], [[0.052, 0.05], [0.046, 0.044], [0.04, 0.039]], seg(6), rigid(sh), BPART.skin, { req: STYLE.dress, forbid: STYLE.tier2 | STYLE.tier3 }, false, false);
     // foot (bare skin; boots over it for the later tiers)
     const fc: V3 = [sx * 0.1, 0.038, 0.05];
     if (lod <= 1) {
@@ -634,6 +638,13 @@ function bipedLow(lod: number, furred: boolean): BodyMesh {
   skirt(0.93, 0.14, 0.18, 0.3, BPART.cloth, { req: STYLE.dress }, 0.6);
   skirt(0.93, 0.58, 0.18, 0.24, BPART.garment, { forbid: STYLE.dress }, 0.45);
   if (mid) linenPieces(b, 1);
+  // what a fighter holds, and the dead on their bier, as plain shapes
+  if (mid) {
+    b.tube([[-0.236, 0.25, 0.03], [-0.236, 2.3, 0.03]], [[0.024, 0.024], [0.014, 0.014]], 3, rigid(6), BPART.wood, { tool: HELD.spear });
+    for (const [t, p] of [[HELD.sword, BPART.metal], [HELD.axe, BPART.wood], [HELD.club, BPART.wood]] as [number, number][]) b.tube([[-0.236, 0.85, 0.03], [-0.236, 0.15, 0.03]], [[0.02, 0.02], [0.03, 0.045]], 3, rigid(6), p, { tool: t });
+    b.surface(6, 1, (u, w) => { const a = u * Math.PI * 2, r = 0.37 * (1 - w); return [[0.285 + 0.06 * w, 0.93 + Math.sin(a) * r, 0.02 + Math.cos(a) * r], [1, 0, 0]]; }, () => [4, 4, 1], BPART.shield, { tool: HELD.shield });
+  }
+  b.tube([[0, -0.06, -0.02], [0, 0.9, -0.02], [0, 1.8, -0.02]], [[0.13, 0.13], [0.24, 0.18], [0.13, 0.13]], mid ? 6 : 3, rigid(0), BPART.linen, { tool: HELD.bier }, true, true);
   // arms: the sleeve (or bare arm) to the elbow, the forearm (skin, or a coat's sleeve) to the wrist; the elbow ring is
   // shared exactly (same place, same blend of the two bones) so the two pieces bend as one
   // (far, ~15 px tall: one tube each from shoulder to wrist and hip to ankle — the elbow and knee bends are below a
@@ -724,13 +735,31 @@ function tools(b: RigBuilder, lod: number): void {
     return e;
   };
   // (the mid LOD keeps only what reads at 30-95 m: long hafts, loads, the torch's flame)
-  const near = lod === 0;
+  const near = lod === 0, war = lod <= 1;
   // axe: a handle down along the arm, the head at its end
-  if (near) { const e = handle(HELD.axe, 0.62, false); b.box([e[0], e[1] + 0.07, e[2] + 0.05], [0.012, 0.06, 0.07], 6, BPART.metal, { tool: HELD.axe }); }
+  if (war) { const e = handle(HELD.axe, 0.66, false, 0.02); b.box([e[0], e[1] + 0.07, e[2] + 0.06], [0.014, 0.075, 0.085], 6, BPART.metal, { tool: HELD.axe }); }
+  // a war club: a root-stock, thick at its end
+  if (war) { b.tube([[G[0], G[1] + 0.1, G[2]], [G[0], G[1] - 0.3, G[2]], [G[0], G[1] - 0.52, G[2] + 0.02], [G[0], G[1] - 0.64, G[2] + 0.02]], [[0.018, 0.018], [0.026, 0.026], [0.055, 0.052], [0.02, 0.02]], sides, rigid(6), BPART.wood, { tool: HELD.club }); }
+  // a round shield on the left forearm, its face outward: hide or boards over a rim, a boss in the middle
+  if (war) {
+    const sd = lod === 0 ? 14 : 8, c: V3 = [0.285, 0.93, 0.02], R = 0.36;
+    b.surface(sd, 2, (u, w) => { const a = u * Math.PI * 2, r = R * (1 - w); return [[c[0] + 0.07 * (1 - (1 - w) * (1 - w)), c[1] + Math.sin(a) * r, c[2] + Math.cos(a) * r], [1, 0.25 * Math.sin(a) * (1 - w), 0.25 * Math.cos(a) * (1 - w)]]; }, () => [4, 4, 1], BPART.shield, { tool: HELD.shield });
+    b.surface(sd, 1, (u, w) => { const a = -u * Math.PI * 2, r = R * (1 - w); return [[c[0] - 0.012 + 0.05 * w, c[1] + Math.sin(a) * r, c[2] + Math.cos(a) * r], [-1, 0, 0]]; }, () => [4, 4, 1], BPART.wood, { tool: HELD.shield });
+    if (near) b.ellipsoid([c[0] + 0.075, c[1], c[2]], [0.035, 0.075, 0.075], 8, 4, rigid(4), BPART.metal, { tool: HELD.shield });
+  }
+  // the dead on their bier: two poles and slats under the back, the body wrapped in a pale cloth tied at knees and breast
+  {
+    const g = { tool: HELD.bier };
+    for (const x of [-0.27, 0.27]) b.tube([[x, -0.45, -0.15], [x, 2.4, -0.15]], [[0.024, 0.024], [0.022, 0.022]], sides, rigid(0), BPART.wood, g);
+    if (near) for (let i = 0; i < 6; i++) b.box([0, 0.1 + i * 0.33, -0.15], [0.27, 0.02, 0.012], 0, BPART.wood, g);
+    const sh: [number, number, number][] = [[-0.06, 0.05, 0.06], [0.03, 0.13, 0.16], [0.4, 0.15, 0.13], [0.75, 0.19, 0.145], [1.0, 0.215, 0.165], [1.28, 0.265, 0.185], [1.45, 0.2, 0.15], [1.66, 0.14, 0.155], [1.8, 0.05, 0.06]];
+    b.tube(sh.map(([y]) => [0, y, 0.01] as V3), sh.map(([, x, z]) => [x, z] as [number, number]), near ? 12 : 7, rigid(0), BPART.linen, g, true, true);
+    if (near) for (const [y, x, z] of [[0.45, 0.157, 0.138], [1.1, 0.238, 0.178]] as [number, number, number][]) b.tube([[0, y - 0.02, 0.01], [0, y + 0.02, 0.01]], [[x + 0.01, z + 0.01], [x + 0.01, z + 0.01]], 12, rigid(0), BPART.leather, g, false, false);
+  }
   // hoe: a long handle held near its middle, the blade turned forward just off the ground
   { const a: V3 = [G[0], G[1] + 0.5, G[2]], e: V3 = [G[0], G[1] - 0.6, G[2]]; b.tube([a, e], [[0.015, 0.015], [0.014, 0.014]], sides, rigid(6), BPART.wood, { tool: HELD.hoe }); b.box([e[0], e[1] + 0.02, e[2] + 0.1], [0.06, 0.012, 0.1], 6, BPART.metal, { tool: HELD.hoe }); }
   // spear and staff: upright
-  { const e = handle(HELD.spear, 1.95, true, 0.014); b.tube([e, [e[0], e[1] + 0.22, e[2]]], [[0.025, 0.012], [0.001, 0.001]], sides, rigid(6), BPART.stone, { tool: HELD.spear }); }
+  { const e = handle(HELD.spear, 1.95, true, 0.017); b.tube([e, [e[0], e[1] + 0.1, e[2]], [e[0], e[1] + 0.3, e[2]]], [[0.014, 0.014], [0.036, 0.014], [0.001, 0.001]], sides, rigid(6), BPART.stone, { tool: HELD.spear }); }
   handle(HELD.staff, 1.75, true, 0.02);
   // a shepherd's crook: a long staff, its head bent forward into a hook
   {
@@ -753,7 +782,7 @@ function tools(b: RigBuilder, lod: number): void {
   // fishing rod: up and forward
   b.tube([[G[0], G[1] - 0.1, G[2] - 0.05], [G[0], G[1] + 0.6, G[2] + 0.5], [G[0], G[1] + 1.4, G[2] + 1.3]], [[0.014, 0.014], [0.009, 0.009], [0.004, 0.004]], 4, rigid(6), BPART.wood, { tool: HELD.rod });
   // sword
-  if (near) { b.box([G[0], G[1] + 0.05, G[2]], [0.014, 0.05, 0.014], 6, BPART.leather, { tool: HELD.sword }); b.box([G[0], G[1] - 0.38, G[2]], [0.006, 0.38, 0.024], 6, BPART.metal, { tool: HELD.sword }); b.box([G[0], G[1] - 0.005, G[2]], [0.012, 0.012, 0.07], 6, BPART.metal, { tool: HELD.sword }); }
+  if (war) { b.box([G[0], G[1] + 0.05, G[2]], [0.014, 0.05, 0.014], 6, BPART.leather, { tool: HELD.sword }); b.box([G[0], G[1] - 0.38, G[2]], [0.008, 0.38, 0.03], 6, BPART.metal, { tool: HELD.sword }); b.box([G[0], G[1] - 0.005, G[2]], [0.012, 0.012, 0.07], 6, BPART.metal, { tool: HELD.sword }); }
   // sickle: a short handle and a curved blade
   if (near) { const e = handle(HELD.sickle, 0.16, false, 0.018); b.tube([e, [e[0], e[1] - 0.12, e[2] + 0.1], [e[0], e[1] - 0.06, e[2] + 0.24], [e[0], e[1] + 0.06, e[2] + 0.25]], [[0.008, 0.004], [0.008, 0.004], [0.007, 0.003], [0.003, 0.002]], 4, rigid(6), BPART.metal, { tool: HELD.sickle }); }
   // pick
