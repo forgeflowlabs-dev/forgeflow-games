@@ -75,7 +75,7 @@ const THESAURUS: Record<string, string[]> = {
 /** what one act of a sentence costs, or why it is out of reach, in the words of the palette's card (null: not a power, or
  *  a world where powers have no price) */
 export function actCost(g: ActGate | null | undefined): { text: string; no: boolean } | null {
-  if (!g) return null;
+  if (!g || g.nothing) return null; // (nothing to act on: no price stands before it)
   const wait = readyLine(g as unknown as Power, g as SimPrice);
   if (g.locked || !g.affordable) return { text: g.reason ?? 'Beyond your reach.', no: true };
   if (wait) return { text: wait, no: true };

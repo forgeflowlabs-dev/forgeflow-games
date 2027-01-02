@@ -3,7 +3,8 @@
 // that knows it) makes far fewer of the sick die.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Sim } from '../src/sim/sim.ts';
+import { Sim } from '../src/sim/sim.ts';
+import { LAND_REACH, SEA_REACH } from '../src/sim/people/missions.ts';
 import type { Settlement } from '../src/sim/people/state.ts';
 import { offsetPoint, distM } from '../src/sim/people/world.ts';
 import { learn } from '../src/sim/people/knowledge.ts';
@@ -42,13 +43,15 @@ function day(sim: Sim, d: number, ever: Set<number>, dead: { n: number }): void 
 }
 
 test('a plague spreads by contact: through a town, to its neighbour, not to a town nobody reaches', () => {
-  const sim = world(32, 21);
+  // (since stage 1 people walk 9 km to another people and sail 12, missions.ts LAND_REACH and SEA_REACH: on a world of
+  // 3 km radius nobody is out of reach, and the plague rightly walked the 5.2 km to the far town. So: a world twice as wide)
+  const sim = new Sim({ seed: 21, scenario: 'sandbox', overrides: { n: 64, radius: 6000, vegetation: 1 } });
   const a = town(sim, 60);
   const b = town(sim, 40, spotFrom(sim, a, 450, 0.3));
   const p = sim.u.planets[0];
-  // beyond the reach of any caravan or boat (traders and voyages go no further than ~4.5 km)
-  const c = town(sim, 30, spotFrom(sim, a, 5200, 2.1));
-  assert.ok(distM(p, a.pos, c.pos) > 4600 && distM(p, b.pos, c.pos) > 4600, 'the far town is out of reach');
+  // beyond the reach of any caravan or boat
+  const c = town(sim, 30, spotFrom(sim, a, 14000, 2.1));
+  assert.ok(Math.min(distM(p, a.pos, c.pos), distM(p, b.pos, c.pos)) > Math.max(LAND_REACH, SEA_REACH), 'the far town is out of reach');
   const x = ctx(sim);
   const plague = x.c.diseases.idx('plague');
   must(sim, { k: 'settlement.introduce', settlement: a.id, disease: 'plague', qty: 1 });

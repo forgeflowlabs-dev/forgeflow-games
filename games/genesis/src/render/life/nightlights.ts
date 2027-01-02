@@ -12,6 +12,21 @@
 import { Group, PointLight } from 'three';
 import { EMIT } from '../gen/buildinggen.ts';
 import type { LifeEmitter } from './buildings.ts';
+import { perfSwitch } from '../perfswitch.ts';
+
+/**
+ * `?hearthpool=0`: the pool goes to the sources nearest the camera again, whatever they are. Then, over a town at night, a
+ * dozen dim windows beside the camera took every light and the hearth in the middle of the view lit nothing round it. Now
+ * a source is ranked by how much ground it lights as seen from here: its candela times its reach squared, over the distance
+ * squared; and the last places in the pool fade, so a light never pops as the order changes.
+ */
+const HEARTH_POOL = perfSwitch('hearthpool');
+
+/** rank of a source (smaller = first): distance squared over what it lights; fires that burn people's houses first */
+export function lightRank(kind: number, power: number, d2: number): number {
+  const [, , , cd, reach] = lightOf(kind);
+  return (d2 + 36) / Math.max(1e-3, cd * power * reach * reach) * (kind === EMIT.blaze || kind === 10 ? 0.15 : 1);
+}
 
 export interface LightSource { x: number; y: number; z: number; kind: number; power: number; seed: number }
 
@@ -95,7 +110,7 @@ export class NightLights {
       if (d2[i] < 160 * 160) this.order.push(i);
     }
     // fires first: a burning house or the wildfire front lights the facades around it before any window or lamp does
-    const pri = (i: number) => (S[i].kind === EMIT.blaze || S[i].kind === 10 ? d2[i] * 0.15 : d2[i]);
+    const pri = HEARTH_POOL ? (i: number) => lightRank(S[i].kind, S[i].power, d2[i]) : (i: number) => (S[i].kind === EMIT.blaze || S[i].kind === 10 ? d2[i] * 0.15 : d2[i]);
     this.order.sort((a, b) => pri(a) - pri(b));
     // the pool is in the scene only while something near is lit: every lit material evaluates every visible point
     // light, and a change in their number recompiles those materials, so switch the whole pool, with hysteresis
@@ -106,6 +121,8 @@ export class NightLights {
       for (const l of this.pool) l.visible = want;
     }
     if (!this.on) return;
+    // (the first source left out: a light about as strong as that one is on its way in or out)
+    const cut = HEARTH_POOL && this.order.length > n ? pri(this.order[n]) : Infinity;
     for (let k = 0; k < n; k++) {
       const l = this.pool[k];
       if (k >= this.order.length) { l.intensity = 0; continue; }
@@ -114,9 +131,9 @@ export class NightLights {
       const flame = s.kind !== EMIT.beacon && s.kind !== 11 && s.kind !== 12;
       const fl = flame ? 0.78 + 0.22 * Math.sin(time * 9.1 + s.seed * 40) * Math.sin(time * 3.7 + s.seed * 17) : 1;
       l.color.setRGB(r, g, b);
-      l.intensity = cd * s.power * fl * (s.kind === 11 || s.kind === 12 ? night : 1);
+      l.intensity = cd * s.power * fl * (s.kind === 11 || s.kind === 12 ? night : 1) * (cut === Infinity ? 1 : Math.min(1, Math.max(0, (cut / pri(this.order[k]) - 1) * 4)));
       l.distance = dist;
-      l.position.set(s.x, s.y + (flame ? 0.6 : 0), s.z);
+      l.position.set(s.x, s.y + (flame ? (HEARTH_POOL ? 1.1 : 0.6) : 0), s.z);
     }
   }
 

@@ -87,6 +87,8 @@ export interface CommandResult {
 export interface ActGate {
   id: string; name: string; priceNow: number; basePrice?: number; locked: boolean; affordable: boolean; reason: string | null;
   beyond?: boolean; clay?: boolean; freeDeed?: boolean; cooldownText?: string | null; readyIn?: number;
+  /** it would find nothing to act on, and so cost nothing (god/powers.ts nothingToActOn) */
+  nothing?: boolean;
 }
 
 // ─────────────────────────────── events ─────────────────────────────────

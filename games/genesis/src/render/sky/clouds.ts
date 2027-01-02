@@ -71,6 +71,15 @@ import type { AtmosphereModel } from './atmosphere.ts';
 import { blueNoiseTexture } from './bluenoise.ts';
 import { perfSwitch } from '../perfswitch.ts';
 
+// (lane sky) each with its own off switch: `cloudsave` the same clouds for fewer texture reads (no march toward a moon
+// that adds under 2 % to sunlit cloud, none toward a sun that has set for the cloud, heights no cloud of this type
+// reaches are skipped before the noise is read, clear sky leaves the resolve after 4 reads instead of 42);
+// `cirrus2` soft veils with fibres in them instead of cut-out streaks, moonlit at night;
+// `cloudnight` clouds seen from a night-side valley stop glowing with a sun that has long set for the viewer.
+const SAVE = perfSwitch('cloudsave'), CIRRUS2 = perfSwitch('cirrus2'), CLNIGHT = perfSwitch('cloudnight');
+// (probe) `?cloudcount=1`: the march's 3D noise reads per marched pixel in the aux buffer's z
+const COUNT = perfSwitch('cloudcount', false);
+
 // ───────────────────────────── tiling 3D noise generation ─────────────────────────────
 
 const TILE_NOISE = /* glsl */ `
@@ -277,7 +286,9 @@ float cl_fp = -1.0;
 // 0..1: how far away (orbit, the limb seen from space) the current ray's clouds are seen — their margins soften into
 // translucent, fractal edges instead of hard-edged heaps (set per ray by the march; 0 in the bakes)
 float cl_far = 0.0;
+${COUNT ? 'float cl_reads = 0.0;' : ''}
 vec4 cl_tex(highp sampler3D s, vec3 q, float texPerM) {
+  ${COUNT ? 'cl_reads += 1.0;' : ''}
   if (cl_fp < 0.0) return texture(s, q);
   return textureLod(s, q, log2(max(cl_fp * texPerM, 1.0)));
 }
@@ -453,9 +464,11 @@ void cloudOrganise(vec3 pb, inout float cov, inout float storm, out float ctype,
 // the local cloud's own profile (0 base .. 1 top).
 float cloudField(vec3 pb, float hf, float cov, float storm, float ctype, float anvil, out float hn, out float lo, out float an) {
   hn = 0.0; lo = 2.0; an = 0.0;
+  float colm = smoothstep(0.45, 0.8, storm);
+${SAVE ? /* glsl */ `  // (the highest top and the lowest base this type can have, whatever the noise says)
+  if (anvil <= 0.0 && (hf > mix(mix(0.2, 0.62, ctype) * 1.3, 0.94, colm) + 1e-4 || hf < mix(0.05, 0.1, ctype) - 0.6 * mix(0.09, 0.03, ctype))) return 0.0;` : ''}
   vec3 q = (pb + uCloudWind) * uCloudScale.x;
   vec4 n = cl_tex(uCloudBase, q, 128.0 * uCloudScale.x);
-  float colm = smoothstep(0.45, 0.8, storm);
   // FLAT bases (one condensation level, barely undulating), tops from thin decks to towers
   // (stratiform decks undulate more and hang ragged scud: a dead-flat grey ceiling read as a painted plane)
   float base = mix(0.05, 0.1, ctype) + (n.b - 0.6) * mix(0.09, 0.03, ctype);
@@ -749,7 +762,7 @@ vec3 cloudSun(float r, float muC) {
   // this small world's deck stands a tenth of a radius high, so its cloud tops keep the sun ~25° past the terminator —
   // over the night side the scattered cumulus in that band were lone sunlit puffs on a black disc, clipped by the
   // night exposure into white dots along the limb. From inside the air (sunsets, afterglow) nothing changes.
-  dip *= mix(0.3, 1.0, uInsideAir);
+  dip *= ${CLNIGHT ? /* glsl */ `mix(0.3, mix(1.0, 0.3, smoothstep(0.12, 0.42, -uCamMuS)), uInsideAir)` : 'mix(0.3, 1.0, uInsideAir)'};
   float h = muC + dip;
   // in daylight at the camera, distant clouds (several km round this small world: near their own sunset at noon) are
   // not shown much redder than the sky overhead — salmon clouds on a noon horizon read as a grading error
@@ -819,7 +832,37 @@ float cirrusFib(vec3 p) {
   fib *= fib * fib;
   return f1 * 0.72 + fib * 0.38 * smoothstep(0.35, 0.7, f1);
 }
-vec4 cirrusAt(vec3 o, vec3 d, float tC, vec3 sun, float nu) {
+${CIRRUS2 ? /* glsl */ `// (cirrus2) where the sheet is: veils and banks a kilometre or two across with wide soft margins; what it is made of:
+// two octaves of long fibres, bent by the curl field into hooks, that thin the veil rather than cut it out
+float cz_uni(float a, float sig) { return 1.0 / (1.0 + exp(-1.702 * (a - 0.5) / sig)); }
+vec4 cirrusAt(vec3 o, vec3 d, float tC, vec3 sun, vec3 moon, bool moonOn, float nu) {
+  vec3 p = o + d * tC;
+  float r = length(p);
+  vec3 up = p / r;
+  float mu = abs(dot(up, d));
+  float limb = smoothstep(0.06, 0.34, mu);
+  if (limb <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+  cl_fp = tC * uPixelAngle * 1.5 / max(mu, 0.2);
+  vec3 cw = cl_tex(uCloudCurl, p * (1.0 / 2600.0) + vec3(0.11, 0.53, 0.29), 32.0 / 2600.0).xyz * 2.0 - 1.0;
+  float big = cz_uni(cl_tex(uCloudDetail, p * vec3(1.0 / 5200.0, 1.0 / 3400.0, 1.0 / 5200.0) + cw * 0.06 + vec3(0.6, 0.2, 0.9), 64.0 / 3400.0).a, 0.062);
+  float cov = clamp(uCirrus * 0.95, 0.0, 0.9);
+  float veil = smoothstep(1.0 - cov, 1.0 - cov + 0.55, big);
+  if (veil <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+  vec3 q = vec3(p.x * (1.0 / 1700.0), p.y * (1.0 / 520.0), p.z * (1.0 / 1700.0)) + cw * 0.16;
+  float f1 = cl_tex(uCloudDetail, q, 64.0 / 520.0).a;
+  float f2 = cl_tex(uCloudDetail, q * vec3(2.3, 3.4, 2.3) + cw * 0.12 + vec3(0.37, 0.19, 0.71), 64.0 * 3.4 / 520.0).a;
+  float f = cz_uni(f1 * 0.62 + f2 * 0.38, 0.046);
+  float m = veil * mix(smoothstep(0.35, 1.0, f), 0.25 + 0.75 * f, veil * veil);
+  float tau = m * 0.5 / max(mu, 0.22) * limb;
+  float Tci = exp(-tau);
+  float ph = mix(hg(nu, 0.7), hg(nu, -0.2), 0.3);
+  vec3 S = cloudSun(r, dot(up, sun)) * ph * 1.6 * uCloudBright + skyIrradiance(up, up, sun) / PI * 0.9;
+  float nightG = smoothstep(0.1, -0.15, dot(up, sun));
+  S += uNightAmb * (0.5 / PI) * nightG;
+  if (moonOn) S += uMoonE * smoothstep(-0.3, 0.1, dot(up, moon)) * mix(hg(dot(d, moon), 0.7), 0.08, 0.5) * 1.6 * uCloudBright;
+  return vec4(S * (1.0 - Tci), Tci);
+}
+` : /* glsl */ `vec4 cirrusAt(vec3 o, vec3 d, float tC, vec3 sun, float nu) {
   vec3 pc = o + d * tC;
   float r = length(pc);
   vec3 up = pc / r;
@@ -846,6 +889,7 @@ vec4 cirrusAt(vec3 o, vec3 d, float tC, vec3 sun, float nu) {
   return vec4(S * (1.0 - Tci), Tci);
 }
 
+`}
 void main() {
   // the full-resolution pixel this march texel samples this frame
   vec2 pix = floor(gl_FragCoord.xy) * uK + uOffset + 0.5;
@@ -898,7 +942,7 @@ void main() {
     if (sc.x <= sc.y && sc.y > 0.0) {
       tCi = r0 < uCirrusR ? sc.y : (sc.x > 0.0 ? sc.x : -1.0);
       if (tCi > 0.0 && tCi < tEnd) {
-        ci = cirrusAt(o, d, tCi, sun, nu);
+        ci = ${CIRRUS2 ? 'cirrusAt(o, d, tCi, sun, moon, moonOn, nu)' : 'cirrusAt(o, d, tCi, sun, nu)'};
         ci = mix(vec4(0.0, 0.0, 0.0, 1.0), ci, ciNear);
       } else tCi = -1.0;
     }
@@ -1041,17 +1085,19 @@ void main() {
       float fp0 = cl_fp;
       vec3 S = vec3(0.0);
       vec3 sunCol = cloudSun(r, dot(up, sun));
-      if (dot(sunCol, sunCol) > 1e-10) {
+      if (${SAVE ? 'dot(sunCol, vec3(1.0)) > 5e-5 * dot(uSunE, vec3(1.0))' : 'dot(sunCol, sunCol) > 1e-10'}) {
         float od = lightOD(p, sun, wx, fp0, thick);
         float ms = msScatter(od, phS);
         ms *= mix(1.0, 1.0 - exp(-dens * 40.0), powderK);
         S += sunCol * ms * uCloudBright;
       }
-      if (moonOn) {
+      ${SAVE ? /* glsl */ `// (beside direct sun the moon's half a percent is not worth a second march: it fades in as the sun leaves the cloud)
+      float moonK = moonOn ? smoothstep(0.02, 0.06, dot(uMoonE, vec3(1.0)) / max(dot(sunCol, vec3(1.0)), 1e-9)) : 0.0;
+      if (moonK > 0.0) {` : 'const float moonK = 1.0;\n      if (moonOn) {'}
         float muM = dot(up, moon);
         float dipM = sqrt(max(0.0, 1.0 - (uRg / r) * (uRg / r)));
         float vis = smoothstep(-0.02, 0.04, muM + dipM);
-        if (vis > 0.0) S += uMoonE * vis * msScatter(lightOD(p, moon, wx, fp0, thick), phM) * uCloudBright;
+        if (vis > 0.0) S += uMoonE * vis * moonK * msScatter(lightOD(p, moon, wx, fp0, thick), phM) * uCloudBright;
       }
       // ambient: the cloud hides half of the sky from its own surface and more toward the base; storm cores darker still
       float ambOcc = mix(0.25, 0.75, smoothstep(0.0, 0.9, hn)) * (1.0 - 0.45 * smoothstep(0.3, 1.0, wx.y));
@@ -1092,7 +1138,7 @@ void main() {
   }
   float tCloud = wW > 1e-4 ? tW / wW : -1.0;
   oCol = vec4(L, T);
-  oAux = vec4(tCloud > 0.0 ? log2(tCloud + 1.0) : -1.0, firstHit, nSamp, zLog);
+  oAux = vec4(tCloud > 0.0 ? log2(tCloud + 1.0) : -1.0, firstHit, ${COUNT ? 'cl_reads' : 'nSamp'}, zLog);
   if (uDebugView > 0.5) {
     // debug views: first-hit distance (blue near → red far, log scale), transmittance, samples taken (heat)
     vec3 dc = vec3(0.0);
@@ -1224,6 +1270,15 @@ void main() {
   vec2 cw3 = f * f * (-0.5 + 0.5 * f);
   float wxs[4] = float[4](cw0.x, cw1.x, cw2.x, cw3.x);
   float wys[4] = float[4](cw0.y, cw1.y, cw2.y, cw3.y);
+${SAVE ? /* glsl */ `  // clear sky: the sixteen samples round this pixel read as four bilinear averages; with no cloud in any of them the
+  // clip box below would empty the history too (32 current reads and 10 history reads saved)
+  {
+    vec2 bc = vec2(clamp(ivec2(qb) + ivec2(0), ivec2(0), rmax)) + 0.5;
+    vec2 tx = 1.0 / uRawRes;
+    float clr = min(min(texture(tCur, (bc + vec2(-0.5, -0.5)) * tx).a, texture(tCur, (bc + vec2(1.5, -0.5)) * tx).a),
+                    min(texture(tCur, (bc + vec2(-0.5, 1.5)) * tx).a, texture(tCur, (bc + vec2(1.5, 1.5)) * tx).a));
+    if (clr > 0.9999) { oCol = vec4(0.0, 0.0, 0.0, 1.0); oAux = vec4(-1.0, 6.0, 0.0, 0.0); return; }
+  }` : ''}
   vec4 acc = vec4(0.0);
   float wsum = 0.0;
   vec4 m1 = vec4(0.0), m2 = vec4(0.0);
@@ -1498,6 +1553,7 @@ export class CloudPass {
   constructor() {
     this.noise = new CloudNoise();
     this.raw = mrt(4, 4, NearestFilter);
+    if (SAVE) this.raw.textures[0].minFilter = this.raw.textures[0].magFilter = LinearFilter; // (the clear-sky test reads averages of 2 x 2)
     this.hist = [mrt(4, 4, LinearFilter), mrt(4, 4, LinearFilter)];
     // (PERF s14 memory cut #1) the history's aux holds (log2 distance, sample count) only — .zw are written 0 and read
     // by nobody (resolve reads .xy, the atmosphere composite .x): RG16F instead of RGBA16F, bit-identical values

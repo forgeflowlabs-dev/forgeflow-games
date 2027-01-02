@@ -28,11 +28,11 @@ import { makeWaterSceneUniforms } from './planet/ocean.ts';
 import { PATCH_RES } from './planet/chunks.ts';
 import { capGap, shadowReach } from './planet/shadowreach.ts';
 import { CullPass, cascadePass, slabSlack } from './planet/shadowcull.ts';
-import { AtmospherePass } from './sky/atmosphere.ts';
+import { AtmospherePass, DUSK_SKY } from './sky/atmosphere.ts';
 import { CloudPass, type CloudStorm } from './sky/clouds.ts';
 import { BASE_PACK } from '../data/index.ts';
 import { StarVisual } from './sky/star.ts';
-import { Starfield } from './sky/starfield.ts';
+import { NIGHT_SKY, Starfield } from './sky/starfield.ts';
 import { OrbitLines } from './orbitlines.ts';
 import { FullscreenQuad, PASS_MATERIALS } from './post/fsquad.ts';
 import { PostPipeline, type PostSettings, type SunScreen } from './post/pipeline.ts';
@@ -184,6 +184,8 @@ const WX_RES = (steps: number): number => (steps <= 24 ? 96 : steps <= 32 ? 128 
  * moonlight is ~10⁻⁶ of the sun; a game night must stay readable.
  */
 const MOON_BOOST = 6000;
+/** the moonless night sky's own radiance overhead (airglow, unresolved starlight): under the starlit ground's */
+const NIGHT_SKY_COL = new Vector3(0.0006, 0.00095, 0.0021);
 const MOON_CAP = 0.028;
 /** the moonlit SKY and the clouds keep the earlier, dimmer level (0.012 of the sun): a night sky as bright as the
  * ground's moonlight read as twilight, and moonlit cloud decks crowded the night side seen from orbit. The ground,
@@ -595,6 +597,13 @@ export class Renderer {
     this.orbits.update(view, pose, orbitVis);
     this.ships.overlayVis = orbitVis;
 
+    // (lane sky) the stars and the band: baked once, not drawn by day, lifted for a dark-adapted eye at night
+    {
+      const air = primaryVis && primaryVis.atmo.has ? 1 - smoothstepN(primaryVis.atmo.thickness * 0.5, primaryVis.atmo.thickness, primaryVis.altitude) : 0;
+      if (primaryVis) _v3.copy(primaryVis.camBody).normalize().applyQuaternion(primaryVis.group.quaternion);
+      this.starfield.update(r, this.fsq, time, _v3, air, camSunEl, this.godfx.exposureEV > -0.05);
+    }
+
     // ── shadows near the surface of the primary planet ──
     const alt = primaryVis ? primaryVis.altitude : 1e9;
     this.stats.altitude = alt;
@@ -829,6 +838,7 @@ export class Renderer {
         const se = vis.atmo.uniforms.uSunE.value;
         (u.uMoonK.value as Vector3).set(_moonE.x / Math.max(se.x, 1e-6), _moonE.y / Math.max(se.y, 1e-6), _moonE.z / Math.max(se.z, 1e-6)).multiplyScalar(MOON_SKY_SHARE);
       } else (u.uMoonK.value as Vector3).set(0, 0, 0);
+      if (NIGHT_SKY && vis === primaryVis) (u.uNightSky.value as Vector3).copy(NIGHT_SKY_COL).multiplyScalar(1 - smoothstepN(-0.3, -0.06, camSunEl)); else (u.uNightSky.value as Vector3).set(0, 0, 0);
       u.uCloudRes.value.set(this.clouds.target.width, this.clouds.target.height);
       u.uCloudShell.value.set(vis.cloudInner, vis.cloudOuter);
       u.uInvProj.value.copy(_invProj);
@@ -953,9 +963,15 @@ export class Renderer {
     }
     // (additive, god layer: an eclipse darkens the land — the auto-exposure must not simply lift it back to day)
     const evGod = this.godfx.exposureEV;
-    this.settings.exposureBias += evGod;
+    // (lane sky) looking into a low sun the picture is exposed for the sky, as a photographer would: half a stop down
+    let evDusk = 0;
+    if (DUSK_SKY && primaryVis && primaryVis.atmo.has) {
+      const el = this.sunElevation, f = cam.getWorldDirection(_v3).dot(_sunDir.set(primaryVis.pv.sunDir[0], primaryVis.pv.sunDir[1], primaryVis.pv.sunDir[2]));
+      evDusk = -0.6 * (1 - smoothstepN(0.1, 0.34, el)) * smoothstepN(-0.2, -0.02, el) * smoothstepN(0.35, 0.92, f);
+    }
+    this.settings.exposureBias += evGod + evDusk;
     post.finish(r, this.fsq, full, this.photoPost.settings(this.settings, this.photoSettings), sun, dt, time, null);
-    this.settings.exposureBias -= evGod;
+    this.settings.exposureBias -= evGod + evDusk;
     this.up?.restore(cam);
     if (this.cutFrames > 0) this.cutFrames--;
     perfmon.end('post');

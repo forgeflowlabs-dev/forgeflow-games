@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/sim.ts';
 import { USE } from '../src/sim/god/consequences.ts';
-import { NOT_SPELLS, ENDERS, QUIET, base, castOf, ready, control, live, grain, felt, wound } from './helpers/spells.ts';
+import { bare, NOT_SPELLS, ENDERS, QUIET, base, castOf, ready, control, live, grain, felt, wound } from './helpers/spells.ts';
 
 const DAY = 1440;
 
@@ -97,15 +97,15 @@ test('use: ground put below the sea is told as what it is, not as a kindness', (
 test('use: the ruler is not fooled: the same casts with their consequences taken out read as nothing', () => {
   // (a measure that every cast moves, because people look up from their work, would let an empty spell pass: pieces of food
   // in the store was such a one, 0.9 a head for any cast at all)
-  const kept = { ...USE }, q = control('rain', [DAY]), fooled: string[] = [];
-  try {
-    for (const k of Object.keys(USE)) delete USE[k];
-    for (const id of ['paint-soil', 'plant', 'animals', 'breed', 'weather-overcast', 'teach', 'sacred-place', 'give-law', 'introduce-animal', 'weather-clear']) {
+  // (and curiosity was the next: 0.02 less for any cast. Three empty casts are in the noise now; these are ten others)
+  const q = control('rain', [DAY]), fooled: string[] = [];
+  bare(() => {
+    for (const id of ['paint-soil', 'plant', 'animals', 'breed', 'weather-overcast', 'inspire', 'introduce-idea', 'forbid', 'introduce-animal', 'weather-clear']) {
       const s = ready(id), r = s.applyNow(castOf(s.u.content.powers.find(id)!, s) as never);
       assert.ok(r.ok, r.msg);
       const f = felt(q.c[0], live(s, DAY), q.n[0]).filter((e) => e.k !== 'faith');
       if (f.length) fooled.push(`${id}: ${f[0].k}`);
     }
-  } finally { Object.assign(USE, kept); }
-  assert.ok(fooled.length <= 1, `felt without a consequence: ${fooled.join(', ')}`);
+  });
+  assert.deepEqual(fooled, [], 'felt without a consequence');
 });

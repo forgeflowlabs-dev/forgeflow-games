@@ -56,7 +56,12 @@ class Mesh {
     this.v.push({ p, n: [n[0] / l, n[1] / l, n[2] / l], b0, b1, w, part, belly: o.belly ?? 0, points: o.points ?? 0, z: o.z ?? 0, ao: o.ao ?? 1, req: o.req ?? 0 });
     return this.v.length - 1;
   }
-  tri(a, b, c) { this.idx.push(a, b, c); }
+  tri(a, b, c) {
+    // (wound so that the side its normals point to is the front, whichever way the caller went round: a wrong one is culled, or lit from behind)
+    const A = this.v[a], B = this.v[b], C = this.v[c], u = [0, 1, 2].map((k) => B.p[k] - A.p[k]), w = [0, 1, 2].map((k) => C.p[k] - A.p[k]);
+    const g = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    if (g.reduce((t, x, k) => t + x * (A.n[k] + B.n[k] + C.n[k]), 0) < 0) this.idx.push(a, c, b); else this.idx.push(a, b, c);
+  }
   /** a tube of elliptical rings along points; radii [across, other]; side: the "across" axis */
   tube(pts, rad, sides, bone, part, o = {}, cap0 = false, cap1 = true, side = [1, 0, 0]) {
     const rings = [], n = pts.length;
@@ -105,11 +110,13 @@ class Mesh {
   get tris() { return this.idx.length / 3; }
 }
 
+/** how far a joint's bend spreads over the skin, by the two bones it joins */
+const WIDE = (a, b) => (Math.min(a, b) === 0 && Math.max(a, b) >= 4 ? 0.1 : Math.min(a, b) === 1 ? 0.08 : Math.min(a, b) === 0 ? 0.16 : 0.055);
 /** the skin: the field polygonised, painted, and brought down to `budget` triangles */
 function skin(m, S, spec, h, budget, opt = {}) {
   const r = meshSdf(S.f, spec.min, spec.max, h);
   const n = r.vertexCount, verts = [];
-  const wide = spec.wide ?? ((a, b) => (Math.min(a, b) === 0 && Math.max(a, b) >= 4 ? 0.1 : Math.min(a, b) === 1 ? 0.08 : Math.min(a, b) === 0 ? 0.16 : 0.055));
+  const wide = spec.wide ?? WIDE;
   const mir = spec.bird ? mirrorBird : mirrorBone;
   const attr = new Float32Array(n * 7);
   for (let i = 0; i < n; i++) {
@@ -274,7 +281,7 @@ SPEC.horse = (lod) => {
   for (const back of [0, 1]) {
     const g = []; for (let i = 0; i <= N; i++) { const t = i / N, c = cr(t), thick = 0.062 + 0.02 * t, hang = (0.2 - 0.12 * Math.abs(t - 0.45)) * (0.88 + 0.12 * Math.sin(i * 2.4)); const row = [];
       for (let j = 0; j <= rows; j++) { const u = j / rows; const py = c[1] + 0.03 - hang * u, pz = c[2] + 0.03 * u, x = back ? 0.018 + surfX(S, py, pz) * 0.9 * (j ? 0 : 1) - (j ? surfX(S, py, pz) : 0) : -(surfX(S, py, pz) + (j ? 0.016 : 0.004) - 0.008 * (u === 1 ? 1 : 0)); void thick;
-        row.push(m.add([x, py + (back && !j ? -0.045 : 0), pz], back ? [1, 0.2, 0] : [-1 + 0.8 * (1 - u), 0.3 + 0.9 * (1 - u), 0], ...(t < 0.08 ? [2, 1, 0.5] : t < 0.8 ? [1, 1, 1] : [1, 0, 0.6]), P.hair, { ao: 1 - 0.25 * u, points: 1 })); } g.push(row); }
+        row.push(m.add([x, py + (back && !j ? -0.045 : 0), pz], back ? [1, 0.2, 0] : [-1 + 0.8 * (1 - u), 0.3 + 0.9 * (1 - u), 0], ...S.bones(x, py, pz, PAR, WIDE), P.hair, { ao: 1 - 0.25 * u, points: 1 })); } g.push(row); }
     for (let i = 0; i < N; i++) for (let j = 0; j < rows; j++) { const q = [g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]]; back ? (m.tri(q[0], q[1], q[2]), m.tri(q[0], q[2], q[3])) : (m.tri(q[0], q[2], q[1]), m.tri(q[0], q[3], q[2])); }
   }
   if (lod === 0) m.tube([[0, hy + 0.075, hz - 0.005], [0, hy + 0.035, hz + 0.085], [0, hy - 0.07, hz + 0.145]], [[0.03, 0.02], [0.03, 0.012], [0.006, 0.006]], 5, 2, P.hair, { points: 1 }, false, false);

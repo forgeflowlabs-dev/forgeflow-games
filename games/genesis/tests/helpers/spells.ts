@@ -8,6 +8,7 @@ import { BuildingFlag } from '../../src/sim/types.ts';
 import { foodDays } from '../../src/sim/people/store.ts';
 import { makeCtx } from '../../src/sim/people/ctx.ts';
 import { interrupt } from '../../src/sim/people/people.ts';
+import { USE } from '../../src/sim/god/consequences.ts';
 import type { Command } from '../../src/sim/types.ts';
 
 /** not spells over the world: the clock, the saves, the settings, names, the god's own body and Hand, rivals, the answers to a story */
@@ -119,12 +120,14 @@ export function people(s: Sim): Record<string, number> {
   o.food = food / Math.max(1, n); o.wood = wood / Math.max(1, n); o.goods = other / Math.max(1, n); o.crop = crop; o.ground = w ? wet / w : 0;
   return o;
 }
-/** live `ticks` on, and say how the people were over the last six hours of it */
+/**
+ * live `ticks` on, and say how the people were over the last whole day of it, hour by hour. (Six hours fell on the morning,
+ * when curiosity climbs: a world a few minutes ahead of the other then read as changed, whatever was cast.)
+ */
 export function live(s: Sim, ticks: number): Record<string, number> {
-  s.step(ticks - 300);
-  const sum = people(s);
-  for (let i = 0; i < 5; i++) { s.step(60); const q = people(s); for (const k of Object.keys(sum)) sum[k] += q[k]; }
-  for (const k of Object.keys(sum)) sum[k] /= 6;
+  if (ticks > 1440) s.step(ticks - 1440);
+  const sum: Record<string, number> = {};
+  for (let i = 0; i < 24; i++) { s.step(60); const q = people(s); for (const k of Object.keys(q)) sum[k] = (sum[k] ?? 0) + q[k] / 24; }
   return sum;
 }
 /** the same world with a grain of chance in it (a few people pause for a moment): what a difference is worth nothing below */
@@ -143,13 +146,23 @@ export function noiseOf(ctl: Record<string, number>, nulls: Record<string, numbe
  * chance for the common start, four more for a start of its own. (Three were too few: 7 of 15 worlds where nothing had been
  * cast passed for changed.)
  */
+/** `fn` in a game whose spells have lost their consequences (god/consequences.ts USE) */
+export function bare<T>(fn: () => T): T {
+  const kept = { ...USE };
+  for (const k of Object.keys(USE)) delete USE[k];
+  try { return fn(); } finally { Object.assign(USE, kept); }
+}
+/** empty casts: what people do at the sight of ANY act (they look up, and are a little less curious for a day) proves no
+ *  use, so it is noise too. An act on the whole world is seen by everyone, and a day's work stands still. */
+const LOOK = ['teach', 'give-law', 'sacred-place'], STARE = ['seed-species'];
 const known = new Map<string, { c: Record<string, number>[]; n: Record<string, number>[] }>();
 export function control(id: string, stops: number[]): { c: Record<string, number>[]; n: Record<string, number>[] } {
-  const key = preKey(id) + stops.join();
+  const world = Sim.load(base().bytes).u.content.powers.find(id)?.target === 'planet', key = preKey(id) + stops.join() + world;
   let q = known.get(key);
   if (!q) {
     const run = (s: Sim) => { let t = 0; return stops.map((d) => { const r = live(s, d - t); t = d; return r; }); };
-    const plain = preKey(id) === '[]', c = run(ready(id)), g = Array.from({ length: plain ? 12 : 4 }, (_, i) => run(grain(id, i + 1)));
+    const plain = preKey(id) === '[]' && !world, c = run(ready(id)), g = Array.from({ length: plain ? 12 : 4 }, (_, i) => run(grain(id, i + 1)));
+    if (plain || world) for (const e of world ? STARE : LOOK) g.push(bare(() => { const s = ready(e), r = s.applyNow(castOf(s.u.content.powers.find(e)!, s) as never); if (!r.ok) throw new Error(r.msg); return run(s); }));
     const common = plain ? null : control('rain', stops).n;
     q = { c, n: stops.map((_, i) => { const n = noiseOf(c[i], g.map((w) => w[i])); if (common) for (const k of Object.keys(n)) n[k] = Math.max(n[k], common[i][k]); return n; }) };
     known.set(key, q);

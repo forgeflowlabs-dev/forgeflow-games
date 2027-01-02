@@ -36,11 +36,11 @@ test('no wish of the three lists harms on one Enter, and the answer says what it
   let s = Sim.load(bytes); s.applyNow({ k: 'meta.reach', bound: false } as Command);
   const open = s.save();
   let was = harm(s);
-  // (fear: a sky that answers awes a little, up to 0.04 each, and a sign asked for is meant to; a wish for fear is 0.17 each)
+  // (fear: a sky that answers awes a little, up to 0.04 each, and a sign asked for is meant to, the lightning of one strikes a single tree; a wish for fear is 0.17 each)
   for (const text of WISHES) {
     const r = s.applyNow({ k: 'freeform', text } as Command);
     const now = harm(s);
-    for (const k of Object.keys(was)) if (k !== 'fear' || !r.resolved?.some((c) => c.k === 'god.omen')) assert.ok(now[k] <= was[k] + (k === 'fear' ? 2 : 0), `"${text}" harms (${k} ${was[k]} -> ${now[k]}): ${r.msg}`);
+    for (const k of Object.keys(was)) if (k !== 'fear' || !r.resolved?.some((c) => c.k === 'god.omen')) assert.ok(now[k] <= was[k] + (k === 'fear' ? 2 : k === 'fires' && r.resolved?.some((c) => c.k === 'god.omen') ? 1 : 0), `"${text}" harms (${k} ${was[k]} -> ${now[k]}): ${r.msg}`);
     if (r.ask) { asked++; assert.equal(r.ok, false); assert.match(r.ask, /^This will .+\. Press Enter again to do it\.$/, text); } else if (r.ok && r.resolved?.length) { s = Sim.load(open); was = harm(s); }
   }
   assert.ok(asked >= 15, `${asked} of them asked first`);

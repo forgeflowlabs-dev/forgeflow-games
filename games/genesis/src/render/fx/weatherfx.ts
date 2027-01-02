@@ -22,6 +22,7 @@ import { SYS } from './vfx.ts';
 import type { FxCtx } from './disasters.ts';
 import { clamp01, smooth } from './fxcommon.ts';
 import { CAMERA_NOW } from '../camera/common.ts';
+import { RainShafts } from './rainshafts.ts';
 
 interface WDef { particles: string; fog: number; lightning: number; tint: [number, number, number] | null; airless: boolean; wind: number; cloud: number }
 const DEFS = new Map<string, WDef>(
@@ -70,7 +71,11 @@ export class WeatherFx {
   readonly overcast = { k: 0, c: new Vector3(0, 1, 0), cosR: 1, cam: 0 };
   private ovWant = { k: 0, c: new Vector3(0, 1, 0), cosR: 1 };
 
+  /** rain over there (fx/rainshafts.ts) */
+  readonly shafts = new RainShafts();
+
   update(ctx: FxCtx): void {
+    this.shafts.update(ctx);
     const pv = ctx.pv;
     const cam = ctx.camBody;
     const R = pv.params.radius;

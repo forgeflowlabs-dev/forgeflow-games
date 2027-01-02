@@ -23,6 +23,17 @@ import { ATMO_PARS, LOGDEPTH_DECODE, SKY_LOOKUP } from '../shaders/atmosphere.gl
 import { NOISE_GLSL } from '../shaders/noise.glsl.ts';
 import { FullscreenQuad, passMaterial } from '../post/fsquad.ts';
 import { AO_APPLY_GLSL } from '../post/gtao.ts';
+import { perfSwitch } from '../perfswitch.ts';
+import { NIGHT_SKY } from './starfield.ts';
+
+/** `?skyseam=0`: the forest haze and the moonlit sky cut off along a level line again */
+const SKY_SEAM = perfSwitch('skyseam');
+/**
+ * `?atmoadapt=0`: every pixel of ground marches the preset's full step count again. The air over a surface 50 m away was
+ * integrated in as many steps as the whole sky's path; for an eye in the lower third of the air the steps now follow the
+ * path's length (the preset's count from 2.4 km on, never longer steps than it had there).
+ */
+export const ATMO_ADAPT = perfSwitch('atmoadapt');
 
 /**
  * "drama" factor on Earth's vertical optical depths. A 3 km world has a horizon airmass of only ~7 (Earth: ~38), so
@@ -36,6 +47,27 @@ const RAYLEIGH_H = 0.16;
 const SKY_FILL = 0.66;
 const EARTH_TAU_R = [0.0464, 0.108, 0.265];
 const EARTH_TAU_O3 = [0.0098, 0.028, 0.0013];
+
+/**
+ * `?dusksky=0`: sunsets as before — one yellow from edge to edge. This world's air is a few hundred metres thick, so the
+ * long path that separates the colours of a real twilight (gold low toward the sun, rose above it, blue overhead, the
+ * dusky rose belt over the far horizon) is missing from its single scattering. The low sun's sky gets that order from
+ * this tint, in the picture AND in the sky LUT, so water, ground and ambient light follow. From 20 degrees of sun up it is 1.
+ */
+export const DUSK_SKY = perfSwitch('dusksky');
+const DUSK_GLSL = /* glsl */ `
+// mu: elevation over the horizon line (sine), nu: cosine to the sun, muS: sine of the sun's elevation
+vec3 duskTint(float mu, float nu, float muS) {
+  float k = (1.0 - smoothstep(0.1, 0.34, muS)) * smoothstep(-0.3, -0.1, muS);
+  if (k <= 0.0) return vec3(1.0);
+  float s = 0.5 + 0.5 * nu;
+  float h = clamp(mu, 0.0, 1.0);
+  vec3 lowC = mix(vec3(1.02, 0.86, 1.04), vec3(1.14, 0.9, 0.58), s * s);
+  vec3 midC = mix(vec3(1.05, 0.86, 1.1), vec3(1.16, 0.78, 0.94), s);
+  vec3 c = mix(mix(lowC, midC, smoothstep(0.03, 0.24, h)), vec3(0.76, 0.93, 1.24), smoothstep(0.2, 0.62, h));
+  return mix(vec3(1.0), c, k);
+}
+`;
 
 export interface AtmoUniforms {
   uRg: IUniform<number>;
@@ -155,6 +187,7 @@ void main() {
 // sky radiance seen from sea level: 16 azimuth slices × 32 view zenith (horizon-dense) × 32 sun zenith
 const SKY_FRAG = /* glsl */ `
 ${ATMO_PARS}
+${DUSK_GLSL}
 uniform vec3 uGroundAlbedo;
 void main() {
   float x = gl_FragCoord.x - 0.5;
@@ -175,6 +208,7 @@ void main() {
   float tEnd = hitsGround ? tg.x : raySphere(o, d, uRt).y;
   vec3 L, T, Lm, Tm;
   atmoIntegrate(o, d, sunDir, 0.0, tEnd, 40, 0.5, 1.0, 1e30, L, T, Lm, Tm);
+  ${DUSK_SKY ? 'L *= duskTint(mu, dot(d, sunDir), muS);' : ''}
   if (hitsGround) {
     vec3 gn = normalize(o + d * tEnd);
     float ndl = max(dot(gn, sunDir), 0.0);
@@ -339,6 +373,7 @@ ${SKY_LOOKUP}
 ${LOGDEPTH_DECODE}
 ${NOISE_GLSL}
 ${AO_APPLY_GLSL}
+${DUSK_GLSL}
 varying vec2 vUv;
 uniform sampler2D tScene;
 uniform sampler2D tDepth;
@@ -346,6 +381,7 @@ uniform sampler2D tCloud;
 uniform sampler2D tCloudAux;  // per pixel: log2(cloud distance + 1) (< 0: none) — where the cloud's light sits
 uniform vec3 uMoonDir;         // moonlit sky at night (world frame); uMoonK = moon / sun illuminance per channel
 uniform vec3 uMoonK;
+uniform vec3 uNightSky;       // the moonless night sky's own radiance at the camera (0 by day)
 uniform float uHasCloud;
 uniform sampler2D tExposure;  // the adapted exposure (1x1; post): the airglow band shows only to a night-adapted frame
 uniform float uHasExposure;
@@ -439,22 +475,56 @@ void main() {
   float jitter = ign(gl_FragCoord.xy);
   vec3 L, T, Lm, Tm;
   float apS = mix(uApRamp.x, uApScale, smoothstep(uApRamp.y, uApRamp.z, t1 - t0));
-  atmoIntegrate(o, d, uSunDir, t0, t1, uSteps, jitter, geo ? apS : 1.0, tc, L, T, Lm, Tm);
-  // the moonlit sky (night, from inside the air: the sky LUT seen from the surface, lit from the moon's direction)
+${ATMO_ADAPT ? /* glsl */ `  int steps = uSteps;
+  if (geo && length(o) < mix(uRg, uRt, 0.35)) steps = clamp(int(ceil(float(uSteps) * sqrt((t1 - t0) / 2400.0))), 4, uSteps);
+  atmoIntegrate(o, d, uSunDir, t0, t1, steps, jitter, geo ? apS : 1.0, tc, L, T, Lm, Tm);` : '  atmoIntegrate(o, d, uSunDir, t0, t1, uSteps, jitter, geo ? apS : 1.0, tc, L, T, Lm, Tm);'}
+${DUSK_SKY ? /* glsl */ `  if (!geo && length(o) < uRt) {
+    vec3 upD = normalize(o);
+    float muG0 = -sqrt(max(0.0, 1.0 - (uRg * uRg) / dot(o, o)));
+    vec3 dt = mix(duskTint((dot(upD, d) - muG0) / (1.0 - muG0), dot(d, uSunDir), dot(upD, uSunDir)), vec3(1.0), smoothstep(0.4, 1.0, (length(o) - uRg) / (uRt - uRg)));
+    L *= dt; Lm *= dt;
+  }
+` : ''}  // the moonlit sky (night, from inside the air: the sky LUT seen from the surface, lit from the moon's direction)
   if (!geo && dot(uMoonK, uMoonK) > 0.0) {
     float r0 = length(o);
-    if (r0 < uRt) L += skyRadiance(o / r0, d, normalize(uMoonDir)) * uMoonK;
+${SKY_SEAM ? /* glsl */ `    // (the sky LUT is an observer's at sea level: its horizon lies at mu = 0, and below that it holds ground. On a
+    // 3 km world the horizon of an eye 20 m up already dips 6.6 degrees, of one at 300 m 24: that strip of sky got no
+    // moonlight, a black band over the sea. The dip is taken out of the lookup's elevation.)
+    if (r0 < uRt) {
+      vec3 upM = o / r0;
+      float muG = -sqrt(max(0.0, 1.0 - (uRg * uRg) / (r0 * r0)));
+      float muV = dot(upM, d);
+      float muL = clamp((muV - muG) / (1.0 - muG), 0.0, 1.0);
+      vec3 tang = d - upM * muV;
+      vec3 dL = upM * muL + tang * sqrt(max(0.0, 1.0 - muL * muL) / max(dot(tang, tang), 1e-8));
+      L += skyRadiance(upM, dL, normalize(uMoonDir)) * uMoonK * (1.0 - smoothstep(0.35, 1.0, (r0 - uRg) / (uRt - uRg)));
+    }` : `    if (r0 < uRt) L += skyRadiance(o / r0, d, normalize(uMoonDir)) * uMoonK;`}
   }
-  // stars drown in a bright sky (contrast): sky pixels fainter than the in-scattered light fade out (the sun stays)
+${NIGHT_SKY ? /* glsl */ `  // the night sky's own light (airglow, unresolved stars): a deep blue a little brighter toward the horizon, so that
+  // hills and roofs stand against it; a moonless sky was the same black as the ground
+  if (!geo && dot(uNightSky, uNightSky) > 0.0) {
+    float r1 = length(o);
+    if (r1 < uRt) {
+      float muN = dot(o / r1, d);
+      float dip = sqrt(max(0.0, 1.0 - (uRg * uRg) / (r1 * r1)));
+      L += uNightSky * (0.55 + 0.9 * exp(-max(muN + dip, 0.0) * 3.2)) * (1.0 - smoothstep(0.3, 1.0, (r1 - uRg) / (uRt - uRg)));
+    }
+  }
+` : ''}  // stars drown in a bright sky (contrast): sky pixels fainter than the in-scattered light fade out (the sun stays)
   // (additive, world-events lane: only where nothing was drawn — a moon or a neighbour world beyond the air has depth
   // and stays, seen through the sky's in-scatter like a daytime moon; it was erased with the stars, leaving only a
   // falling moon's glowing fractures hanging in a blue sky)
   if (!geo && tScene > 1e29) {
     float ls = dot(scene, vec3(0.2126, 0.7152, 0.0722));
     float lsky = dot(L, vec3(0.2126, 0.7152, 0.0722));
-    if (ls < 40.0) scene *= clamp(1.0 - lsky / 0.008, 0.0, 1.0);
+    ${NIGHT_SKY ? `// (by contrast with the sky behind them: near the moon and its horizon glow the faint ones go, overhead they stay)
+    if (ls < 40.0) scene *= clamp(1.0 - lsky / 0.05, 0.0, 1.0) / (1.0 + (lsky * lsky) / (0.006 * 0.006));` : 'if (ls < 40.0) scene *= clamp(1.0 - lsky / 0.008, 0.0, 1.0);'}
   }
-  vec3 col;
+${DUSK_SKY ? /* glsl */ `  // a low sun's disc: seen through the whole air it is a red-gold disc the eye can look at; at the overhead sun's radiance
+  // its bloom burnt a wide white blot into every sunset
+  if (!geo && dot(scene, vec3(0.2126, 0.7152, 0.0722)) >= 40.0 && length(o) < uRt)
+    scene *= mix(1.0, 0.006, (1.0 - smoothstep(0.1, 0.34, dot(normalize(o), uSunDir))) * (1.0 - smoothstep(0.5, 1.0, (length(o) - uRg) / (uRt - uRg))));
+` : ''}  vec3 col;
   // The cloud shell sits 2–4 Rayleigh scale heights up this small world's air, so seen from inside it nearly the
   // whole sky's in-scatter lies in front of a cloud (on Earth a cumulus deck is a tenth of a scale height up): the
   // clouds came out milky blue-grey. Only uCloudHaze of that haze is kept in front of cloud (clear sky keeps all of it).
@@ -466,8 +536,15 @@ void main() {
   if (uForest.x > 0.001) {
     vec3 upC = normalize(o);
     float muV = dot(d, upC);
-    float tLayer = muV > 0.02 ? max(0.0, uForest.z - uForest.y) / muV : 1e9;
-    float path = min(min(geo ? t1 - t0 : 1e9, tLayer), 260.0);
+${SKY_SEAM ? /* glsl */ `    // (the chord of the ray inside the canopy's shell, a sphere at the crowns' height: it was 1e9 under an elevation of
+    // 1.15 degrees and 0 above it for an eye over the crowns, a level line across the whole sky)
+    vec2 sF = raySphere(o, d, length(o) - uForest.y + uForest.z);
+    float path = sF.x <= sF.y ? max(0.0, min(sF.y, geo ? t1 : 1e9) - max(sF.x, t0)) : 0.0;
+    // (the crowns are ragged: seen from above, the haze comes in over the first 9 m of depth under their height)
+    float rN = sqrt(max(dot(o, o) - pow(min(dot(o, d), 0.0), 2.0), 0.0));
+    if (uForest.y > uForest.z) path *= smoothstep(0.0, 9.0, length(o) - uForest.y + uForest.z - rN);
+    path = 260.0 * (1.0 - exp(-path / 260.0));` : /* glsl */ `    float tLayer = muV > 0.02 ? max(0.0, uForest.z - uForest.y) / muV : 1e9;
+    float path = min(min(geo ? t1 - t0 : 1e9, tLayer), 260.0);`}
     float haze = (1.0 - exp(-path * 0.0095 * uForest.x)) * 0.85;
     vec3 Ein = skyIrradiance(upC, upC, uSunDir);
     vec3 Esun = uSunE * sunTransmittance(length(o), dot(upC, uSunDir)) * max(dot(upC, uSunDir), 0.0);
@@ -511,7 +588,7 @@ export class AtmospherePass {
       tScene: { value: null }, tDepth: { value: null }, tCloud: { value: null }, tCloudAux: { value: null }, uHasCloud: { value: 0 },
       tExposure: { value: null }, uHasExposure: { value: 0 },
       tAO: { value: null }, uAoRes: { value: new Vector2(1, 1) }, uAoStrength: { value: 0 }, uAoOn: { value: 0 },
-      uMoonDir: { value: new Vector3(0, 1, 0) }, uMoonK: { value: new Vector3() },
+      uMoonDir: { value: new Vector3(0, 1, 0) }, uMoonK: { value: new Vector3() }, uNightSky: { value: new Vector3() },
       uCloudRes: { value: new Vector2(1, 1) }, uCloudShell: { value: new Vector2(3180, 3420) },
       uInvProj: { value: new Matrix4() }, uCamRot: { value: new Matrix3() }, uFar: { value: 2e7 },
       uPlanetPos: { value: new Vector3() }, uSunDir: { value: new Vector3(1, 0, 0) }, uSteps: { value: 16 },

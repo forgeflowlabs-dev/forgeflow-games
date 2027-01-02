@@ -737,7 +737,7 @@ vec3 footPath(int a, float t, int k) {
   float f = fract(u + o);
   if (f < duty) return vec3(reach * (0.5 - f / duty), 0.0, 0.35 * smoothstep(0.8, 1.0, f / duty));
   float s = (f - duty) / (1.0 - duty);
-  float up = (a == 1 ? 0.085 : a == 4 ? 0.13 : 0.2) * (k < 2 ? 1.0 : 0.85);
+  float up = (a == 1 ? 0.055 : a == 4 ? 0.1 : 0.2) * (k < 2 ? 1.0 : 0.85);
   return vec3(reach * (s * s * (3.0 - 2.0 * s) - 0.5), up * sin(BPI * s), 0.35 * (1.0 - s) + 0.75 * sin(BPI * s) * (1.0 - s));
 }
 // the shoulder blade (and a little the hip) goes with the foot
@@ -804,6 +804,7 @@ vec3 jointRot(int a, float t, int b, float tool) {
     if (b == 8 || b == 10) r.x = 1.25; if (b == 9 || b == 11) r.x = -2.2;
     if (b == 1) r.x = a == 6 ? (uPose.z > 0.0 ? 0.35 : 0.6) : 0.2;
     if (b == 2) r = vec3(a == 6 ? 0.25 : 0.0, a == 6 ? 0.5 : 0.0, 0.0);
+    if (b == 3 && uPose.z > 0.0) r = vec3(a == 6 ? 0.75 : 0.5, a == 6 ? 0.5 : 0.0, 0.0); // the tail laid out on the ground
     return r;
   }
   if (a == 8) {
@@ -1077,7 +1078,7 @@ void animalCoat(int part, vec4 z, float vp, vec3 p, float detail, inout vec3 alb
     if (pat == 1) { float m = smoothstep(-0.03, 0.03, snoise(vec3(p.x * 1.2 * sign(p.x + 0.01), p.y * 1.5, p.z * 1.8) + sd + step(0.0, p.x) * 3.7) + 0.25 * mid * 0.5 + 0.12); c = mix(vColA, c, m); bw *= 0.3; }          // pied
     else if (pat == 2) c = mix(c, vColA, smoothstep(0.35, 0.6, z.y));                                                                       // a white face or blaze
     else if (pat == 3) { vec3 q = p * vec3(9.0, 10.0, 9.0) + sd; c = mix(c, vColA, smoothstep(0.34, 0.24, length(fract(q + 0.25 * vec3(snoise(q * 0.5), snoise(q * 0.5 + 5.0), 0.0)) - 0.5)) * smoothstep(0.62, 0.72, p.y) * (1.0 - bw)); } // a fawn's spots
-    else if (pat == 4) c *= mix(1.0, 0.55 + 0.75 * smoothstep(-0.5, 0.7, strand + 0.8 * mid), 0.8);                                          // grizzled
+    else if (pat == 4) c *= mix(1.0, 0.62 + 0.55 * smoothstep(-0.7, 0.9, strand + 0.45 * mid), 0.8);                                          // grizzled
     else if (pat == 5) c = mix(c, vColA, smoothstep(0.1, 0.5, sin(p.z * 42.0 + 5.0 * mid + p.y * 9.0)) * (1.0 - bw) * 0.75);               // brindled
     else if (pat == 6) { float s = smoothstep(0.6, 0.74, p.y + 0.05 * mid) * smoothstep(0.66, 0.42, p.z); c = mix(c, vColA, s); bw *= 1.0 - s; } // a dark saddle
     else if (pat == 7) c = mix(c, vColA, smoothstep(0.03, -0.01, abs(p.z - 0.3 + 0.03 * big) - 0.1));                                      // belted
@@ -1104,7 +1105,7 @@ void animalCoat(int part, vec4 z, float vp, vec3 p, float detail, inout vec3 alb
     // rows of feathers, darker at their edges on the wings and the back
     float fe = detail > 0.01 ? smoothstep(0.55, 1.0, sin(p.z * 75.0 + 2.0 * sin(p.y * 60.0 + p.x * 50.0))) : 0.0;
     vec3 c = vColB * (1.0 + 0.1 * mid);
-    if (pat == 8) c = mix(c, vColA, smoothstep(-0.05, 0.25, snoise(p * 26.0 + sd)));
+    if (pat == 8) c = mix(c, vColA, smoothstep(-0.05, 0.25, snoise(p * 48.0 + sd)));
     c = mix(c, vColC, smoothstep(0.1, 0.9, bw));
     c = mix(c, pc, clamp(z.x, 0.0, 1.0));
     alb = c * (1.0 - 0.28 * fe * detail * (1.0 - 0.5 * bw));

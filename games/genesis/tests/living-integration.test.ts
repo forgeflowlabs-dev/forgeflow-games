@@ -441,6 +441,9 @@ test('integration: a prophet whose three prophecies the god makes true wins the 
       if (ph.silenced > sim.u.tick) { const pt = [0, 0, 0]; A.posAt(A.slotOf(who), sim.u.tick, pt); sim.applyNow({ k: 'miracle.shield', pos: pt, radius: 60 }); }
       sim.applyNow({ k: 'prophet.foretell', agent: who, what: acts[day / 2][0] as 'rain', days: 2 });
     }
+    // (a healing needs someone to heal: since 2027-01-02 the mending of a town where all are well does nothing, and no
+    // prophecy of it comes true; so a third of the town is hurt before the last act)
+    if (day === 5) (p.people.members.get(st.id) ?? []).forEach((s, i) => { if (i % 3 === 0 && A.alive[s]) A.health[s] = Math.min(A.health[s], 0.5); });
     if (day % 2 === 1) must(sim, acts[(day - 1) / 2][1] as never);
     sim.step(1440);
   }

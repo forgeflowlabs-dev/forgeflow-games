@@ -25,6 +25,15 @@ test('the common animals have a body at every distance, within the triangle limi
         assert.ok(a < body.rig.pivots.length && b < body.rig.pivots.length && rig.getZ(i) >= 0.5 - 0.01, `${f} bones`);
         assert.ok(a === b || P[a] === b || P[b] === a, `${f} lod ${lod}: bones ${a} and ${b} are not joined`);
       }
+      // a face wound against its normals is culled (a mane that is not there) or lit from behind (a wing)
+      let back = 0;
+      const p = g.getAttribute('position'), m = g.getAttribute('normal'), at = (x: typeof p, i: number) => [x.getX(i), x.getY(i), x.getZ(i)];
+      for (let i = 0; i < g.index!.count; i += 3) {
+        const q = [0, 1, 2].map((k) => g.index!.getX(i + k)), [A, B, C] = q.map((k) => at(p as never, k)), N = q.map((k) => at(m as never, k));
+        const u = B.map((x, k) => x - A[k]), w = C.map((x, k) => x - A[k]), f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        if (f[0] * (N[0][0] + N[1][0] + N[2][0]) + f[1] * (N[0][1] + N[1][1] + N[2][1]) + f[2] * (N[0][2] + N[1][2] + N[2][2]) < 0) back++;
+      }
+      assert.ok(back <= tris * 0.03, `${f} lod ${lod}: ${back} of ${tris} faces inside out`);
     }
   }
 });
@@ -51,7 +60,7 @@ function foot(f: string, k: number, u: number): { z: number; y: number; stance: 
   const P = animalBody(f, 0)!.body.rig.pivots, H0 = P[4 + 2 * k], K = P[5 + 2 * k], F = P[12 + k], t = u * 2 * Math.PI;
   const o = [0.75, 0.25, 0, 0.5][k], duty = 0.63, reach = wayOf(f)[0] * duty, q = fract(u + o);
   const stance = q < duty, s = (q - duty) / (1 - duty);
-  const pz = stance ? reach * (0.5 - q / duty) : reach * (s * s * (3 - 2 * s) - 0.5), py = stance ? 0 : 0.085 * (k < 2 ? 1 : 0.85) * Math.sin(Math.PI * s);
+  const pz = stance ? reach * (0.5 - q / duty) : reach * (s * s * (3 - 2 * s) - 0.5), py = stance ? 0 : 0.055 * (k < 2 ? 1 : 0.85) * Math.sin(Math.PI * s);
   const offY = -0.016 + 0.007 * Math.cos(2 * t), g = k < 2 ? 0.32 : 0.14;
   const Ty = F[1] + py - offY, Tz = F[2] + pz, Hy = H0[1] - 0.09 * Math.abs(pz) * g / 0.32, Hz = H0[2] + cl(pz, -0.4, 0.4) * g;
   const la = Math.hypot(K[1] - H0[1], K[2] - H0[2]), lb = Math.hypot(F[1] - K[1], F[2] - K[2]);

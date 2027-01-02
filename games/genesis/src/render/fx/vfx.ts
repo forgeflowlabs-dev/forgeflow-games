@@ -26,6 +26,10 @@ import { NOISE_GLSL } from '../shaders/noise.glsl.ts';
 import { texUpload } from '../uploadsched.ts';
 import { FX_DEPTH_GLSL, FX_LAYER } from './fxcommon.ts';
 import { DEPTH_DECODE } from '../shaders/revz.ts';
+import { perfSwitch } from '../perfswitch.ts';
+
+/** `?rainlook=0`: rain shafts as before, pillars lit as if they stood in the open sun instead of under their own cloud */
+const RAIN_LOOK = perfSwitch('rainlook');
 
 /** particle systems (vertex shader branches). 0–19 and 40–59: the lit pass; 20–39: the emissive pass */
 /** the display luminance additive emission (sparks, embers, lava, flashes) rolls off toward (punch P03) */
@@ -532,12 +536,18 @@ void main() {
     float hh = fract(r3 - tS * 0.08);
     p += side * sqrt(r2) * R0 + up * (H * hh) + axis * (1.0 - hh) * H * 0.15;
     vel = -up * H + axis * H * 0.15;
-    sz = size * (0.7 + 0.6 * r4);
+    ${RAIN_LOOK ? 'sz = size * (0.45 + 0.9 * r4 * r4);' : 'sz = size * (0.7 + 0.6 * r4);'}
     // (feathered: thinning toward the ground and out from the core, some streaks denser than others — a hard-edged
     // pillar of bright haze read as fog, not rain)
     a = smoothstep(0.0, 0.5, hh) * (1.0 - smoothstep(0.88, 1.0, hh)) * (1.0 - smoothstep(0.35, 1.0, sqrt(r2))) * (0.45 + 0.9 * r1 * r1) * 0.3;
     kind = 10.0;
     stretchCap = 4.5;
+${RAIN_LOOK ? /* glsl */ `    // streaks gathered into folds (a dozen round the cell), thin and long, reaching the cloud: a curtain, not a pillar
+    {
+      float fold = 0.5 + 0.5 * sin(r1 * 6.2831853 * 5.0 + p2 + 3.0 * r2);
+      a = smoothstep(0.0, 0.28, hh) * (1.0 - smoothstep(0.93, 1.0, hh)) * (1.0 - smoothstep(0.55, 1.0, sqrt(r2))) * (0.3 + 0.9 * fold * fold) * 0.26;
+      stretchCap = 7.0;
+    }` : ''}
     soft = 2.0 * sz;
   } else if (S == 41) {
     // an impact's fireball: puffs filling a swelling hemisphere that rises on its own heat; each white-hot at first,
@@ -690,6 +700,8 @@ void main() {
     // direct light (the sun, the moon) and the sky's apart: a puff's sunlit side warm, its shade blue-grey
     vLight = sun * 0.24 + uMoonE * 0.15 * shade.x;
     vSkyL = sky * 0.3 + vec3(0.002, 0.003, 0.005);
+${RAIN_LOOK ? /* glsl */ `    // (rain falls in the shade of its own cloud: a tenth of the sun, a grey veil darker than the sky behind it)
+    if (S == 40) { vLight *= 0.1; vSkyL *= 0.85; }` : ''}
     if (selfSh > 0.0) {
       // a column's far side from the sun lies in its own shadow
       vec3 sunH = uSunDirBody - up * dot(uSunDirBody, up);
@@ -712,6 +724,7 @@ void main() {
     float dM = abs(dh) > 1.0 ? uHM * (exp(-hc / uHM) - exp(-hp / uHM)) / dh : exp(-hc / uHM);
     vAirT = exp(-(uBetaR * dR + uBetaMe * dM) * L);
     vAirIn = skyRadiance(normalize(uCamBody), dv / max(L, 1e-3), uSunDirBody) * (1.0 - vAirT);
+    ${RAIN_LOOK ? 'if (S == 40) vAirIn *= 0.55; // (the air in front lies under the same deck)' : ''}
   }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vDir = vec2(0.0, 1.0);

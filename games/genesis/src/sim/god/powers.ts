@@ -14,7 +14,7 @@ import type { Content, PowerDef } from '../content.ts';
 import type { CommandRegistry, Args } from './commands.ts';
 import { witnessCounter } from '../people/culture.ts';
 import { godAct, restraintCheck } from './belief.ts';
-import { actor } from './util.ts';
+import { actor, unwell } from './util.ts';
 import { useAfter } from './consequences.ts';
 import { chargeCheck, chargeCommit, reachPowerView, type Charge } from './reach.ts';
 
@@ -148,6 +148,25 @@ const PLUMBING = new Set(['focus', 'hand.move', 'hand.pose', 'freeform', 'set', 
 // ───────────────────────────── words: what a sentence costs, and what came of it ─────────────────────────────
 
 /**
+ * Is it certain that this command will find nothing to act on? Looks at the whole world, reads only, and says yes only
+ * when no place on it could give another answer (the handlers look again, and charge nothing for an idle act either).
+ */
+export function nothingToActOn(u: Universe, p: Planet, c: Command): boolean {
+  const ps = p.people, A = ps?.agents, q = c as unknown as Record<string, unknown>;
+  if (c.k === 'weather.clear') return !p.weather.length && !p.st.globalWeather;
+  if (c.k === 'fire.extinguish') return !p.f.fire.some((v) => v > 0);
+  if (!ps || !A) return false;
+  if (c.k === 'agent.heal') { const s = typeof q.id === 'number' ? A.slotOf(q.id) : -1; return s >= 0 && !!A.alive[s] && !unwell(A, s); }
+  if (c.k === 'life.cull' || c.k === 'life.breed') {
+    const sp = q.species ? u.content.animals.idx(String(q.species)) : -1;
+    return q.species && sp < 0 ? false : !ps.herds.some((h) => sp < 0 || h.species === sp);
+  }
+  if (c.k !== 'miracle.heal' && c.k !== 'life.heal' && c.k !== 'life.cure') return false;
+  for (let s = 0; s < A.hi; s++) if (A.alive[s] && (c.k === 'life.cure' ? A.disease[s] >= 0 : unwell(A, s))) return false;
+  return !ps.herds.some((h) => (h.sick ?? -1) >= 0 || h.hunger > 0.5) && !ps.settlements.some((t) => t.cohort.sick) && (c.k !== 'life.heal' || !p.f.blight.some((v) => v > 0.05));
+}
+
+/**
  * The gate of every act a sentence makes, in order, each against what the acts before it leave in the pool (null: not a
  * power, or the world is not bound). Changes nothing.
  */
@@ -162,6 +181,8 @@ export function gatePreview(u: Universe, cmds: readonly Command[]): (ActGate | n
     const v = reachPowerView(u, pw, { ...c, ...(p ? { planet: p.id } : {}) }) as unknown as Omit<ActGate, 'id' | 'name'>;
     const g: ActGate = { id: pw.id, name: pw.name, priceNow: v.priceNow, basePrice: v.basePrice, locked: v.locked, affordable: v.affordable, reason: v.reason,
       beyond: v.beyond, clay: v.clay, freeDeed: v.freeDeed, cooldownText: v.cooldownText, readyIn: v.readyIn };
+    // (one act alone: in a longer sentence an earlier one may make what a later one acts on)
+    if (cmds.length === 1 && p && !g.locked && g.affordable && nothingToActOn(u, p, c)) return { ...g, priceNow: 0, nothing: true };
     if (!g.locked && g.affordable) {
       if (left + 1e-9 < g.priceNow) { g.affordable = false; g.reason = `${pw.name} needs ${g.priceNow} worship; ${Math.round(left * 100) / 100} would be left after the rest.`; }
       else left -= g.priceNow;

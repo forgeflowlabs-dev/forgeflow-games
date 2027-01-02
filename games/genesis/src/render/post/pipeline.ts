@@ -22,6 +22,7 @@ import {
 import { FullscreenQuad, passMaterial } from './fsquad.ts';
 import { perfmon } from '../perfmon.ts';
 import { perfSwitch } from '../perfswitch.ts';
+import { DUSK_SKY } from '../sky/atmosphere.ts';
 
 // PERF s12 bisection (diagnostics only, default on): `?bloom=0`, `?godrays=0` skip those passes
 const SW_BLOOM = perfSwitch('bloom');
@@ -405,7 +406,8 @@ void main() {
   if (uSunOn > 0.5) c += lensFlare(vUv, sunVisibility()) * uFlare;
   c *= uWhite;
   // golden hour: warm the light before the tone curve (so highlights roll off to gold, not white)
-  c *= mix(vec3(1.0), vec3(1.28, 0.95, 0.68), uGolden);
+${DUSK_SKY ? /* glsl */ `  // (only what the low sun lights: the same warm filter over the blue and rose half of a sunset sky made it all one yellow)
+  c *= mix(vec3(1.0), vec3(1.25, 0.95, 0.72), uGolden * smoothstep(0.85, 1.35, c.r / max(c.b, 1e-5)));` : '  c *= mix(vec3(1.0), vec3(1.28, 0.95, 0.68), uGolden);'}
   c = agx(c);
   c = vibrance(c, uSat);
   // toe: c²(1+t)/(c+t) takes the very deepest shadows to true black (space) and leaves the rest alone; lifted at golden

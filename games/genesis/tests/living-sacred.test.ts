@@ -157,6 +157,9 @@ test('sacred animals: the god culling a town\'s sacred species costs trust and r
     const { sim, st } = town();
     if (sacred) must(sim, { k: 'settlement.sacred', settlement: st.id, animal: 'deer' });
     const at = dryNear(sim, st, 700);
+    // (there must be deer to strike down: since 2027-01-02 a cull that finds none does nothing and moves nobody)
+    must(sim, { k: 'life.spawn-animal', species: 'deer', pos: at, count: 6 });
+    const had = stat(sim, 'sacred.spared');
     // a town that trusts its god somewhat and fears it a little (room for trust to fall and fear to rise)
     const ps = sim.u.planets[0].people;
     for (const s of ps.members.get(st.id) ?? []) { ps.agents.love[s * GODS] = 0.5; ps.agents.fear[s * GODS] = 0.2; }
@@ -164,7 +167,7 @@ test('sacred animals: the god culling a town\'s sacred species costs trust and r
     const res = sim.applyNow(k === 'life.cull' ? { k, species: 'deer', pos: at, radius: 800 } : { k, species: 'deer', pos: at, count: 6 });
     assert.ok(res.ok, res.msg);
     const m1 = means(sim, st.id);
-    return { sim, dTrust: m1.trust - m0.trust, dFear: m1.fear - m0.fear };
+    return { sim, spared: stat(sim, 'sacred.spared') - had, dTrust: m1.trust - m0.trust, dFear: m1.fear - m0.fear };
   };
   const cull = run(true, 'life.cull'), cullCtl = run(false, 'life.cull');
   assert.equal(stat(cull.sim, 'sacred.culled'), 1, 'the cull touched the sacred species');
@@ -172,7 +175,7 @@ test('sacred animals: the god culling a town\'s sacred species costs trust and r
   assert.ok(cull.dTrust < cullCtl.dTrust - 0.1, `trust falls more when the deer are sacred: ${cull.dTrust.toFixed(3)} vs ${cullCtl.dTrust.toFixed(3)}`);
   assert.ok(cull.dFear > cullCtl.dFear + 0.1, `fear rises more: ${cull.dFear.toFixed(3)} vs ${cullCtl.dFear.toFixed(3)}`);
   const spare = run(true, 'life.spawn-animal'), spareCtl = run(false, 'life.spawn-animal');
-  assert.equal(stat(spare.sim, 'sacred.spared'), 1, 'more of the sacred deer');
+  assert.equal(spare.spared, 1, 'more of the sacred deer');
   assert.ok(spare.dTrust > spareCtl.dTrust + 0.05, `trust rises: ${spare.dTrust.toFixed(3)} vs ${spareCtl.dTrust.toFixed(3)}`);
 });
 
