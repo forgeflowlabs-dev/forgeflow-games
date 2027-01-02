@@ -1,6 +1,7 @@
 // GATE (stage 1, audit G1): a power obeys the same rules however it is asked for. In a belief-bound world every power a
 // sentence can reach is refused in the same words, or costs the same worship, typed or cast straight; a sentence that makes
 // several acts pays for each and says which it could not do; what an answer sends of itself stays free.
+import { sayTwice } from './helpers/words.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { twoTowns } from './helpers/god.ts';
@@ -242,7 +243,7 @@ test('a sentence that makes several acts pays for each, and says which it could 
   assert.deepEqual(r.gate!.map((g) => g!.id), ['raise', 'bless', 'disaster-comet']);
   const want = r.gate![0]!.priceNow + r.gate![1]!.priceNow;
   assert.ok(want > 0 && !r.gate![2]!.affordable, JSON.stringify(r.gate));
-  const res = sim.applyNow({ k: 'freeform', text } as Command);
+  const res = sayTwice(sim, text);
   assert.equal(res.ok, false);
   assert.equal(pool(sim), Math.round((100 - want) * 100) / 100);
   assert.match(res.msg!, /Not done: .*needs 400 worship/);

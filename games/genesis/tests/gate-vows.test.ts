@@ -152,7 +152,7 @@ test('typed words are held to the promise too, and can break it knowing', () => 
   for (const t of ['kill everyone in Aru', 'raze Aru', 'blast a crater on Aru']) {
     const r = sayTwice(sim, t!);
     assert.equal(r.ok, false, `${t}: ${r.msg}`);
-    assert.match(r.msg, /You promised the people of/);
+    assert.match(r.msg!, /You promised the people of/);
   }
   assert.ok(sayTwice(sim, 'raze Aru, and break my covenant').ok);
   assert.equal(cov(sim).status, 'broken');

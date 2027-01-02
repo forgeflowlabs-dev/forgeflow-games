@@ -6,6 +6,7 @@
 // the settlement KNOWS how to build with and has enough of in its store; if none is affordable, the known material
 // whose items are most available — and gatherers are asked for it. The renderer draws the material actually chosen.
 
+import { godHooks } from './hooks.ts';
 import type { PCtx } from './ctx.ts';
 import type { Building, Settlement } from './state.ts';
 import type { Planet } from '../world/planet.ts';
@@ -701,9 +702,10 @@ export function floodSweep(x: PCtx, st: Settlement): number {
   return lost;
 }
 
-/** a building becomes a ruin (fire, decay, a quake...) */
-export function ruin(x: PCtx, st: Settlement | undefined, b: Building, why: string): void {
-  if (b.flags & BuildingFlag.ruined) return;
+/** a building becomes a ruin (fire, decay, a quake...); false: it was one already, or it is held up (godHooks.stayRuin) */
+export function ruin(x: PCtx, st: Settlement | undefined, b: Building, why: string): boolean {
+  if (b.flags & BuildingFlag.ruined) return false;
+  if (godHooks.stayRuin?.(x, b.settlement, why)) { b.damage = 0.85; return false; }
   b.flags |= BuildingFlag.ruined;
   b.flags &= ~(BuildingFlag.burning | BuildingFlag.occupied | BuildingFlag.working | BuildingFlag.lit);
   b.damage = 1;
@@ -719,6 +721,7 @@ export function ruin(x: PCtx, st: Settlement | undefined, b: Building, why: stri
     recomputeWritten(x, st);
     for (const k of lost) if (!st.written.includes(k)) checkLoss(x, st, k, -1, why === 'fire' ? 'burned' : 'death');
   }
+  return true;
 }
 
 // ───────────────────────────── fire ─────────────────────────────
@@ -761,7 +764,7 @@ export function burnBuildings(x: PCtx): number {
     b.damage = Math.min(1, Math.round((b.damage + fi * flam * 0.05) * 10000) / 10000);
     if (b.damage >= 1) {
       const st = x.ps.settlement(b.settlement);
-      ruin(x, st, b, 'fire');
+      if (!ruin(x, st, b, 'fire')) continue;
       ruined++;
       bySt.set(b.settlement, (bySt.get(b.settlement) ?? 0) + 1);
     }

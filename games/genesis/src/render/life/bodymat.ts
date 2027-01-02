@@ -15,7 +15,7 @@
 // Fragment: per-part albedo (skin / cloth / dyed trim / hair / leather / fur / carapace / coats / bellies / horn /
 // wood / metal / loads), woven or hide texture up close, skin wrap-lighting, the planet's sun, shadows and sky.
 
-import { DataTexture, DoubleSide, FloatType, FrontSide, MeshStandardMaterial, NearestFilter, RGBAFormat, ShaderMaterial, Vector3, type IUniform } from 'three';
+import { DataTexture, DoubleSide, FloatType, FrontSide, MeshStandardMaterial, NearestFilter, RGBAFormat, ShaderMaterial, Vector3, Vector4, type IUniform } from 'three';
 import { NOISE_GLSL } from '../shaders/noise.glsl.ts';
 import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
@@ -70,6 +70,10 @@ uniform int uParent[16];
 uniform float uAnimTime;
 uniform float uFreqK;
 uniform float uPitchSwim;
+#if PLAN == 3 || PLAN == 4
+uniform vec4 uPose;
+uniform vec3 uWay;
+#endif
 attribute vec4 aRig;
 attribute vec4 aSel;
 attribute vec4 iAnim;
@@ -702,68 +706,128 @@ void rootPose(int a, float t, out vec3 off, out vec3 rot) { off = vec3(0.0, 0.12
 #endif
 
 #if PLAN == 3
-// ── quadruped: 0 body 1 neck 2 head 3 tail 4/5 FL 6/7 FR 8/9 BL 10/11 BR ──
+// ── quadruped: 0 body 1 neck 2 head 3 tail 4/5 FL 6/7 FR 8/9 BL 10/11 BR, 12-15 the hooves or paws FL FR BL BR ──
+// A leg is set by where its foot is: while it stands the foot goes back under the body by exactly the ground covered (t is the distance over the
+// stride: animals.ts), so it holds its place; the shoulder glides along with it and the two joints follow. uPose: the neck's and head's turn that
+// bring the muzzle to the grass, how far the body sinks lying down (0: the older bodies); uWay: metres a stride, walk / trot / gallop.
+void rootPose(int a, float t, out vec3 off, out vec3 rot) {
+  off = vec3(0.0); rot = vec3(0.0);
+  if (a == 1) off.y = -0.016 + 0.007 * cos(2.0 * t);
+  if (a == 4) off.y = -0.02 + 0.022 * cos(2.0 * t);
+  if (a == 2 || a == 7) { off.y = 0.045 * sin(t - 2.4); rot.x = 0.085 * sin(t + 0.3); }
+  if (a == 6) off.y = uPose.z > 0.0 ? -uPose.z : -0.42;
+  if (a == 11) { rot.z = 1.45; off = vec3(0.0, uPose.z > 0.0 ? 0.22 - uPivot[0].y : -0.28, 0.0); }
+}
+bool gaited(int a) { return a == 1 || a == 2 || a == 4 || a == 7; }
+// where a foot is against its standing place: ahead (z), up (y), and how far the toe points down
+vec3 footPath(int a, float t, int k) {
+  float u = t / (2.0 * BPI);
+  if (!gaited(a)) {
+    // (nobody stands on four posts: each foot a little before or behind, and grazing with a foreleg stepped out)
+    float h = fract(float(k) * 0.37 + iAnim.w * 5.3);
+    float g = (a == 22 || a == 14) && k < 2 ? ((k == 0) == (fract(iAnim.w * 3.1) < 0.5) ? 0.1 : -0.06) : 0.0;
+    return vec3((h - 0.5) * 0.09 + g, 0.0, 0.0);
+  }
+  bool run = a == 2 || a == 7;
+  // a walk: hind left, fore left, hind right, fore right; a trot: the diagonal pairs; a gallop: the hind feet, then the fore feet
+  float o = a == 1 ? (k == 0 ? 0.75 : k == 1 ? 0.25 : k == 2 ? 0.0 : 0.5) : a == 4 ? (k == 0 || k == 3 ? 0.5 : 0.0) : (k == 0 ? 0.58 : k == 1 ? 0.44 : k == 2 ? 0.0 : 0.88);
+  float duty = a == 1 ? 0.63 : a == 4 ? 0.45 : 0.22;
+  float reach = (a == 1 ? uWay.x : a == 4 ? uWay.y : uWay.z) * duty;
+  float f = fract(u + o);
+  if (f < duty) return vec3(reach * (0.5 - f / duty), 0.0, 0.35 * smoothstep(0.8, 1.0, f / duty));
+  float s = (f - duty) / (1.0 - duty);
+  float up = (a == 1 ? 0.085 : a == 4 ? 0.13 : 0.2) * (k < 2 ? 1.0 : 0.85);
+  return vec3(reach * (s * s * (3.0 - 2.0 * s) - 0.5), up * sin(BPI * s), 0.35 * (1.0 - s) + 0.75 * sin(BPI * s) * (1.0 - s));
+}
+// the shoulder blade (and a little the hip) goes with the foot
+vec3 legShift(int a, float t, int b) {
+  int k = (b - 4) / 2;
+  if (b < 4 || b > 10 || b != 4 + 2 * k || a == 6 || a == 11) return vec3(0.0);
+  vec3 f = footPath(a, t, k);
+  float g = k < 2 ? 0.32 : 0.14;
+  return vec3(0.0, -0.09 * abs(f.x) * g / 0.32, clamp(f.x, -0.4, 0.4) * g);
+}
+float hang(vec2 v) { return atan(v.y, -v.x); } // the angle ahead of straight down of a (y, z) line; a turn x takes it back by x
+vec3 legTurn(int a, float t, int k) {
+  vec2 H = uPivot[4 + 2 * k].yz, K = uPivot[5 + 2 * k].yz, F = uPivot[12 + k].yz;
+  float la = length(K - H), lb = length(F - K), pk = hang(K - H), pf = hang(F - K);
+  if (a == 6) {
+    // folded: the fore knees ahead on the ground with the shins back under the chest, the hind shins forward beside the belly
+    float w = acos(clamp((H.x - uPose.z - 0.05) / la, 0.1, 0.98)), x = pk - w;
+    return vec3(x, pf - (k < 2 ? -1.5 : 1.45) - x, 0.0);
+  }
+  if (a == 11) return vec3(k < 2 ? -0.25 : 0.2, k < 2 ? 0.35 : -0.25, 0.0);
+  vec3 path = footPath(a, t, k), off, rot;
+  rootPose(a, t, off, rot);
+  // the foot's place as the (moved, pitched) body sees it
+  vec2 T = F + path.yx - uPivot[0].yz - off.yz;
+  float c = cos(rot.x), s = sin(rot.x);
+  T = vec2(c * T.x + s * T.y, -s * T.x + c * T.y) + uPivot[0].yz;
+  H += legShift(a, t, 4 + 2 * k).yz;
+  vec2 r0 = F - uPivot[4 + 2 * k].yz, r1 = T - H;
+  float d0 = length(r0), d1 = clamp(length(r1), abs(la - lb) + 0.02, la + lb - 0.001);
+  float q0 = acos(clamp((la * la + d0 * d0 - lb * lb) / (2.0 * la * d0), -1.0, 1.0)), q1 = acos(clamp((la * la + d1 * d1 - lb * lb) / (2.0 * la * d1), -1.0, 1.0));
+  // (a fore knee bends forward, a hock back)
+  float bend = pk - hang(r0) >= 0.0 ? q0 : -q0;
+  float nk = hang(r1) + bend + (k < 2 ? 1.0 : -1.0) * (q1 - q0);
+  vec2 K1 = H + la * vec2(-cos(nk), sin(nk));
+  float x = pk - nk, y = pf - hang(T - K1) - x;
+  return vec3(x, y, path.z - x - y - rot.x);
+}
 vec3 jointRot(int a, float t, int b, float tool) {
   vec3 r = vec3(0.0);
-  float s = sin(t);
-  bool walk = a == 1 || a == 4;
-  bool run = a == 2 || a == 7;
-  if (walk || run) {
-    float amp = run ? 0.65 : 0.36;
-    // walk: lateral sequence (diagonal pairs offset); run: a gallop with the front and hind pairs out of phase
-    float ph = 0.0;
-    if (b == 4 || b == 5) ph = 0.0;
-    if (b == 6 || b == 7) ph = run ? 0.35 : BPI;
-    if (b == 8 || b == 9) ph = run ? BPI : BPI * 1.5;
-    if (b == 10 || b == 11) ph = run ? BPI + 0.35 : BPI * 0.5;
-    float u = t + ph;
-    if (b == 4 || b == 6) r.x = -amp * sin(u);
-    if (b == 8 || b == 10) r.x = -amp * sin(u) * 0.9;
-    if (b == 5 || b == 7) r.x = (run ? 1.1 : 0.7) * max(0.0, cos(u));
-    if (b == 9 || b == 11) r.x = -(run ? 0.9 : 0.55) * max(0.0, cos(u));
-    if (b == 1) r.x = 0.06 * sin(2.0 * t) - (run ? 0.25 : 0.0);
-    if (b == 3) r = vec3(-0.2, 0.25 * sin(t), 0.0);
+  bool lie = a == 6 || a == 11;
+  if (b >= 4 && (uPose.z > 0.0 || !lie)) {
+    vec3 l = legTurn(a, t, b >= 12 ? b - 12 : (b - 4) / 2);
+    r.x = b >= 12 ? l.z : ((b & 1) == 0 ? l.x : l.y);
+    return r;
+  }
+  if (gaited(a)) {
+    bool run = a == 2 || a == 7;
+    if (b == 1) r.x = (a == 1 ? 0.045 * sin(2.0 * t + 0.6) + 0.05 : a == 4 ? -0.04 + 0.02 * sin(2.0 * t) : 0.16 - 0.1 * sin(t + 0.3));
+    if (b == 2) r.x = run ? -0.1 : -0.03 * sin(2.0 * t + 0.2);
+    if (b == 3) r = vec3(run ? 0.55 : 0.08, 0.14 * sin(t), 0.0);
     return r;
   }
   if (a == 22 || a == 14) {
-    // grazing: the head down at the grass, a chewing nod, the tail swishing, now and then a step
-    if (b == 1) r.x = 1.05 + 0.05 * sin(t * 2.0);
-    if (b == 2) r.x = 0.45 + 0.1 * sin(t * 3.1);
-    if (b == 3) r = vec3(-0.1, 0.35 * sin(t * 0.7), 0.0);
-    if (b == 4) r.x = -0.12 * max(0.0, sin(t * 0.2));
+    // grazing: the muzzle at the grass, cropping along to one side and the other, now and then up to look and chew, the tail at the flies
+    float up = smoothstep(0.86, 0.97, sin(t * 0.13 + iAnim.w * 40.0)) * (uPose.x > 0.0 ? 1.0 : 0.0);
+    if (b == 1) r = vec3((uPose.x > 0.0 ? uPose.x : 1.05) * (1.0 - 0.85 * up) + 0.025 * sin(t * 2.0), 0.3 * sin(t * 0.21 + iAnim.w * 9.0) * (1.0 - 0.5 * up), 0.0);
+    if (b == 2) r.x = (uPose.x > 0.0 ? uPose.y : 0.45) * (1.0 - up) + 0.05 * sin(t * 3.1);
+    if (b == 3) r = vec3(0.05, 0.0, 0.3 * sin(t * 1.1) * smoothstep(0.1, 0.7, sin(t * 0.23 + iAnim.w * 20.0)));
     return r;
   }
-  if (a == 6 || a == 11) {
-    // lying down, legs folded under (asleep) / on its side (dead: the root rolls it over)
+  if (lie) {
+    // (the older bodies) lying down, legs folded under (asleep) / on its side (dead: the root rolls it over)
     if (b == 4 || b == 6) r.x = -1.3; if (b == 5 || b == 7) r.x = 2.2;
     if (b == 8 || b == 10) r.x = 1.25; if (b == 9 || b == 11) r.x = -2.2;
-    if (b == 1) r.x = a == 6 ? 0.6 : 0.2;
-    if (b == 2) r = vec3(a == 6 ? 0.4 : 0.0, a == 6 ? 0.9 : 0.0, 0.0);
+    if (b == 1) r.x = a == 6 ? (uPose.z > 0.0 ? 0.35 : 0.6) : 0.2;
+    if (b == 2) r = vec3(a == 6 ? 0.25 : 0.0, a == 6 ? 0.5 : 0.0, 0.0);
     return r;
   }
   if (a == 8) {
     float k = strike(t);
     if (b == 1) r.x = 0.4 + 0.5 * k; if (b == 2) r.x = 0.3;
-    if (b == 4 || b == 6) r.x = -0.4 * k;
     return r;
   }
-  // idle: head up, looking around; tail swish; ears
-  if (b == 1) r = vec3(-0.12 + 0.05 * sin(t * 0.5), 0.35 * sin(t * 0.23), 0.0);
+  // idle: head up, looking around; the tail swishes at times
+  if (b == 1) r = vec3(-0.04 + 0.05 * sin(t * 0.5), 0.35 * sin(t * 0.23), 0.0);
   if (b == 2) r = vec3(0.1 * sin(t * 0.7), 0.15 * sin(t * 0.4), 0.0);
-  if (b == 3) r = vec3(-0.05, 0.3 * sin(t * 0.9), 0.0);
+  if (b == 3) r = vec3(0.02, 0.0, 0.28 * sin(t * 1.3) * smoothstep(0.0, 0.7, sin(t * 0.31)));
   return r;
-}
-void rootPose(int a, float t, out vec3 off, out vec3 rot) {
-  off = vec3(0.0); rot = vec3(0.0);
-  if (a == 1 || a == 4) off.y = 0.015 * cos(2.0 * t);
-  if (a == 2 || a == 7) { off.y = 0.06 * abs(sin(t)); rot.x = 0.07 * sin(t); }
-  if (a == 6) off.y = -0.42;
-  if (a == 11) { rot.z = 1.45; off = vec3(0.0, -0.28, 0.0); }
 }
 #endif
 
 #if PLAN == 4
-// ── bird: 0 body 1 head 2/3 wing L 4/5 wing R 6 tail ──
+// ── bird: 0 body 1 head 2/3 wing L 4/5 wing R 6 tail 7/8 legs (baked birds) ──
+// uPose.x: 1 for a baked bird (spread wings and folded ones are parts of their own), uPose.y how high the back must tip to peck, uPose.z its leg
+bool gaited(int a) { return a == 1 || a == 2 || a == 4 || a == 7; }
+vec2 birdFoot(float t, int b) { float f = fract(t / (2.0 * BPI) + (b == 7 ? 0.0 : 0.5)), w = uWay.x * 0.6; if (f < 0.6) return vec2(w * (0.5 - f / 0.6), 0.0); float s = (f - 0.6) / 0.4; return vec2(w * (s - 0.5), sin(BPI * s)); }
+vec3 legShift(int a, float t, int b) {
+  // a walking hen holds its head still in the air, then thrusts it on
+  if (b == 1 && uPose.x > 0.0 && gaited(a)) { float f = fract(t / BPI); return vec3(0.0, 0.0, 0.06 * (f < 0.65 ? 0.5 - f / 0.65 : (f - 0.65) / 0.35 - 0.5)); }
+  return vec3(0.0);
+}
 vec3 jointRot(int a, float t, int b, float tool) {
   vec3 r = vec3(0.0);
   if (a == 23) {
@@ -777,17 +841,29 @@ vec3 jointRot(int a, float t, int b, float tool) {
     if (b == 6) r.x = 0.08 * sin(t * 0.3);
     return r;
   }
+  bool peck = a == 22 || a == 14;
+  if (uPose.x > 0.0) {
+    // down to peck, twice or three times, then up to look about
+    float dn = peck ? smoothstep(-0.2, 0.3, sin(t * 0.55)) : 0.0;
+    if (b == 1) r = vec3(dn * (1.15 + 0.3 * sin(t * 4.0)) + (peck ? 0.0 : 0.08 * sin(t * 0.6)), (1.0 - dn) * 0.5 * (floor(3.0 * fract(t * 0.11)) - 1.0) * 0.8, 0.0);
+    if (b == 0) r.x = dn * uPose.y;
+    if (b == 7 || b == 8) r.x = gaited(a) ? -asin(clamp(birdFoot(t, b).x / uPose.z, -0.9, 0.9)) : -dn * uPose.y;
+    return r;
+  }
   // perched / walking: wings folded back along the body, the head bobbing and pecking
   if (b == 2) r = vec3(0.0, 1.45, -1.2); if (b == 4) r = vec3(0.0, -1.45, 1.2);
   if (b == 3) r = vec3(0.0, 1.3, 0.0); if (b == 5) r = vec3(0.0, -1.3, 0.0);
-  if (b == 1) r.x = (a == 22 || a == 14) ? 0.9 * max(0.0, sin(t * 2.0)) : 0.1 * sin(t * 0.6);
+  if (b == 1) r.x = peck ? 0.9 * max(0.0, sin(t * 2.0)) : 0.1 * sin(t * 0.6);
   if (b == 0) r.x = (a == 1) ? 0.1 * sin(t * 2.0) : 0.0;
   return r;
 }
 void rootPose(int a, float t, out vec3 off, out vec3 rot) {
   off = vec3(0.0); rot = vec3(0.0);
   if (a == 23) { off.y = 0.04 * sin(t); rot.z = 0.15 * sin(t * 0.13); }
-  else off.y = -0.0;
+  else if (uPose.x > 0.0 && gaited(a)) off.y = -0.018 + 0.012 * cos(2.0 * t);
+  // (roosting or dead)
+  else if (uPose.x > 0.0 && a == 6) off.y = -uPose.z * 0.85;
+  else if (uPose.x > 0.0 && a == 11) { rot.z = 1.45; off.y = 0.14 - uPivot[0].y; }
 }
 #endif
 
@@ -842,6 +918,14 @@ vec3 poseChain(int b, vec3 p, inout vec3 n, int aA, float tA, int aB, float tB, 
 #endif
     p = rotE(p - piv, e) + piv;
     n = rotE(n, e);
+#if PLAN == 3
+    if (b == 2 && childHead > 0.5) p = piv + (p - piv) * 1.16;
+#endif
+#if PLAN == 3 || PLAN == 4
+    vec3 sh = legShift(aA, tA, b);
+    if (both) sh = mix(legShift(aB, tB, b), sh, w);
+    p += sh;
+#endif
     b = uParent[b];
   }
   vec3 off, rot;
@@ -866,6 +950,11 @@ vec3 posed(int b, vec3 p, inout vec3 n) {
   float tB = uAnimTime * animFreq(aB) * speed * 6.2831853 + iAnim.w * 6.2831853;
   // (a walker: the phase is the ground covered over the stride, crowds.ts, so the feet hold where they are set down)
   if (iStyle.z < 0.0) tA = iAnim.w * 6.2831853;
+#if PLAN == 3 || PLAN == 4
+  // (an animal's legs go by the ground it has covered over its stride: animals.ts)
+  if (gaited(aA)) tA = iStyle.w * 6.2831853;
+  if (gaited(aB)) tB = iStyle.w * 6.2831853;
+#endif
   float child = mod(floor(iStyle.x / 512.0), 2.0);
   vec3 q = poseChain(b, p, n, aA, tA, aB, tB, iAnim.z, heldOf(), child);
   n = normalize(n);
@@ -877,6 +966,13 @@ bool bodyVisible() {
   int st = int(iStyle.x + 0.5);
   int req = int(aSel.x + 0.5), forbid = int(aSel.y + 0.5);
   if (req != 0 && (st & req) == 0) return false;
+#if PLAN == 3
+  return true; // (y and z carry the coat's zones)
+#endif
+#if PLAN == 4
+  // (baked birds: z 1 is the spread wing, 2 the folded one and the legs)
+  { bool fl = (iAnim.z > 0.5 ? iAnim.x : iAnim.y) > 22.5; if (aSel.z > 0.5 && aSel.z < 2.5 && (aSel.z < 1.5) != fl) return false; return true; }
+#endif
   if ((st & forbid) != 0) return false;
   if (aSel.z > 30.5) return shielded();
 #if PLAN == 0
@@ -897,9 +993,9 @@ const VERT_BEGIN = /* glsl */ `
     vec3 n0 = objectNormal;
     vec3 pr = position;
 #if PLAN == 0
-    // (a spear is levelled at a run and in the thrust: its point past the hand)
+    // (a spear is levelled in the thrust: its point past the hand)
     int sa = int(iAnim.x + 0.5);
-    if (abs(aSel.z - 3.0) < 0.5 && (sa == 55 || sa == 8 || sa == 2 || sa == 7)) { pr.yz = vec2(1.57, 0.06) - pr.yz; n0.yz = -n0.yz; }
+    if (abs(aSel.z - 3.0) < 0.5 && (sa == 55 || sa == 8)) { pr.yz = vec2(1.57, 0.06) - pr.yz; n0.yz = -n0.yz; }
     // (a robe is caught up at a run)
     if (b0 == 0 && b1 >= 7 && (sa == 2 || sa == 7 || sa == 55 || sa == 8) && pr.y < 0.5) pr = vec3(pr.x * 0.9, 0.5 - (0.5 - pr.y) * 0.45, pr.z * 0.9);
 #endif
@@ -932,6 +1028,9 @@ varying float vPart;
 varying float vAO;
 varying vec3 vLocal;
 varying float vStyle;
+#if PLAN == 3 || PLAN == 4
+varying vec4 vZone;
+#endif
 `;
 
 // the culture's accent dye (STYLE dye bits 18-19: crowds.ts cultureBits): madder red, indigo, weld yellow, undyed linen
@@ -956,6 +1055,66 @@ vec3 trimOf(vec3 colA, int st, vec3 p, float detail) {
 }
 `;
 
+// the coats of the animals. z.x points (legs, muzzle, tips), z.y wool or face, z.z the coat (animals.ts COAT): pattern + 16 x the points' colour
+// (0 black-brown, 1 white, 2 the coat itself, 3 the coat darker) + 256 x a seed; vColB the coat, vColA the second colour, vColC the belly
+const COAT_FUNCS = /* glsl */ `
+#if PLAN == 3 || PLAN == 4
+void animalCoat(int part, vec4 z, float vp, vec3 p, float detail, inout vec3 alb, inout float rough, inout float bh, inout float bk) {
+  int code = int(z.z + 0.5);
+  if (code == 0) return; // (the older bodies)
+  int pat = code & 15, tone = (code >> 4) & 15;
+  vec3 sd = vec3(float((code >> 8) & 255) * 1.37);
+  vec3 pc = tone == 0 ? vec3(0.018, 0.014, 0.011) : tone == 1 ? vec3(0.62, 0.58, 0.5) : tone == 3 ? vColB * 0.4 : vColB;
+  float big = snoise(p * 2.3 + sd), mid = snoise(p * 7.0 + sd);
+#if PLAN == 3
+  // hair lies back along the body and down the legs
+  float strand = detail > 0.01 ? snoise(vec3(p.x * 70.0, p.y * 60.0 + p.z * 14.0, p.z * 16.0) + sd) : 0.0;
+  if (part == 13) {
+    float wool = 0.0;
+    vec3 c = vColB * (1.0 + 0.1 * big + 0.07 * mid);
+    float bw = clamp((vp - 13.0) / 0.4 + mid * 0.1, 0.0, 1.0);
+    if (pat == 1) { float m = smoothstep(-0.03, 0.03, snoise(vec3(p.x * 1.2 * sign(p.x + 0.01), p.y * 1.5, p.z * 1.8) + sd + step(0.0, p.x) * 3.7) + 0.25 * mid * 0.5 + 0.12); c = mix(vColA, c, m); bw *= 0.3; }          // pied
+    else if (pat == 2) c = mix(c, vColA, smoothstep(0.35, 0.6, z.y));                                                                       // a white face or blaze
+    else if (pat == 3) { vec3 q = p * vec3(9.0, 10.0, 9.0) + sd; c = mix(c, vColA, smoothstep(0.34, 0.24, length(fract(q + 0.25 * vec3(snoise(q * 0.5), snoise(q * 0.5 + 5.0), 0.0)) - 0.5)) * smoothstep(0.62, 0.72, p.y) * (1.0 - bw)); } // a fawn's spots
+    else if (pat == 4) c *= mix(1.0, 0.55 + 0.75 * smoothstep(-0.5, 0.7, strand + 0.8 * mid), 0.8);                                          // grizzled
+    else if (pat == 5) c = mix(c, vColA, smoothstep(0.1, 0.5, sin(p.z * 42.0 + 5.0 * mid + p.y * 9.0)) * (1.0 - bw) * 0.75);               // brindled
+    else if (pat == 6) { float s = smoothstep(0.6, 0.74, p.y + 0.05 * mid) * smoothstep(0.66, 0.42, p.z); c = mix(c, vColA, s); bw *= 1.0 - s; } // a dark saddle
+    else if (pat == 7) c = mix(c, vColA, smoothstep(0.03, -0.01, abs(p.z - 0.3 + 0.03 * big) - 0.1));                                      // belted
+    else if (pat == 8) c = mix(c, vColA, smoothstep(0.1, 0.55, snoise(p * 16.0 + sd) + 0.4 * mid));                                        // speckled, dappled
+    else if (pat == 9) c = mix(c, vColA, smoothstep(0.2, 0.6, sin(p.y * 48.0 + 2.0 * p.z + mid)) * smoothstep(0.45, 0.55, p.y));            // a piglet's stripes
+    c = mix(c, vColC * (1.0 + 0.08 * mid), smoothstep(0.1, 0.9, bw));
+    c = mix(c, pc, clamp(z.x, 0.0, 1.0) * (tone == 2 ? 0.0 : 0.95));
+    if (pat == 10) {
+      // a fleece: locks with shade between them; the face and legs are hair
+      wool = smoothstep(0.35, 0.65, z.y);
+      float lock = snoise(p * 21.0 + sd) * 0.6 + 0.4 * snoise(p * 47.0);
+      vec3 f = vColB * (0.84 + 0.2 * lock) * mix(vec3(1.0), vec3(0.8, 0.74, 0.64), smoothstep(0.75, 0.45, p.y) * 0.8);
+      c = mix(mix(c, vColA, clamp(z.x, 0.0, 1.0)), f, wool);
+      bh = 0.006 * lock * wool;
+    }
+    alb = c * (1.0 + 0.16 * strand * (1.0 - wool) * detail);
+    bh += 0.0012 * strand * (1.0 - wool); bk = detail; rough = mix(0.72, 0.95, wool);
+  } else if (part == 3) { alb = mix(vColB * 0.5, tone == 2 ? vColB * 0.6 : pc, clamp(z.x, 0.0, 1.0)) * (0.85 + 0.3 * strand); rough = 0.65; bh = 0.002 * strand; bk = detail; }
+  else if (part == 15) { float ring = 0.9 + 0.12 * sin(length(p.xy) * 160.0); alb = mix(vec3(0.36, 0.3, 0.21) * ring, vec3(0.04, 0.034, 0.03), z.x); rough = 0.45; }
+  else alb = z.y > 0.5 ? vec3(0.6, 0.55, 0.45) : vec3(0.48, 0.3, 0.25);
+#else
+  if (part == 13) {
+    float bw = clamp((vp - 13.0) / 0.4, 0.0, 1.0);
+    // rows of feathers, darker at their edges on the wings and the back
+    float fe = detail > 0.01 ? smoothstep(0.55, 1.0, sin(p.z * 75.0 + 2.0 * sin(p.y * 60.0 + p.x * 50.0))) : 0.0;
+    vec3 c = vColB * (1.0 + 0.1 * mid);
+    if (pat == 8) c = mix(c, vColA, smoothstep(-0.05, 0.25, snoise(p * 26.0 + sd)));
+    c = mix(c, vColC, smoothstep(0.1, 0.9, bw));
+    c = mix(c, pc, clamp(z.x, 0.0, 1.0));
+    alb = c * (1.0 - 0.28 * fe * detail * (1.0 - 0.5 * bw));
+    if (z.y > 2.5) alb = vec3(0.42, 0.022, 0.016);
+    rough = 0.7;
+  } else if (part == 15) { alb = z.x > 0.1 ? vec3(0.3, 0.21, 0.09) : vec3(0.6, 0.36, 0.05); rough = 0.5; }
+#endif
+}
+#endif
+`;
+
 const FRAG_PARS = /* glsl */ `
 ${NOISE_GLSL}
 ${ATMO_PARS}
@@ -978,10 +1137,14 @@ varying float vPart;
 varying float vAO;
 varying vec3 vLocal;
 varying float vStyle;
+#if PLAN == 3 || PLAN == 4
+varying vec4 vZone;
+#endif
 varying float vFade;
 // a tailored coat: the clothing colour as heavier wool, a little darker (at × 0.55 a steam-age crowd went black)
 vec3 coatOf(vec3 c) { return c * 0.8 + 0.006; }
 ${FRAG_FUNCS}
+${COAT_FUNCS}
 float bodyCloudShadow(vec3 P, vec3 sunB) {
   if (uCloudOn < 0.5) return 1.0;
   float mid = 0.5 * (uCloudShell.x + uCloudShell.y);
@@ -1178,6 +1341,9 @@ const FRAG_SURFACE = /* glsl */ `
   if (part == 9) { alb = mix(vColB, vec3(0.75, 0.72, 0.66), 0.55) * (0.75 + 0.35 * fbm3(vLocal * 30.0)); }
   if (part == 3) alb = vColB * 0.45;
 #endif
+#if PLAN == 3 || PLAN == 4
+  if (part == 13 || part == 3 || part == 15 || part == 11) animalCoat(part, vZone, vPart, vLocal, detail, alb, bRough, bumpH, bumpK);
+#endif
   alb *= vAO;
   diffuseColor.rgb = alb;
 `;
@@ -1231,7 +1397,9 @@ const FRAG_AMBIENT = /* glsl */ `
 /** the body shader's own chunks, for a plain-lit preview (the life lane's dev pages): pose + varyings, the surface */
 export const BODY_CHUNKS = { VERT_PARS, VERT_BEGIN, FRAG_SURFACE, FRAG_FUNCS, FRAG_NORMAL } as const;
 
-export interface BodyMaterialOpts { plan: number; rig: Rig; freqK?: number; pitchSwim?: boolean }
+export interface BodyMaterialOpts { plan: number; rig: Rig; freqK?: number; pitchSwim?: boolean;
+  /** animals: quadrupeds' graze turns (neck, head), sinking when lying, 0; baked birds' 1, peck tip, leg length, 0; and the metres a stride covers */
+  pose?: [number, number, number, number]; way?: [number, number, number] }
 
 function rigUniforms(rig: Rig, opts: BodyMaterialOpts): Record<string, IUniform> {
   const piv: Vector3[] = [];
@@ -1241,7 +1409,8 @@ function rigUniforms(rig: Rig, opts: BodyMaterialOpts): Record<string, IUniform>
     piv.push(new Vector3(p[0], p[1], p[2]));
     par.push(i < rig.parents.length ? rig.parents[i] : -1);
   }
-  return { uPivot: { value: piv }, uParent: { value: par }, uFreqK: { value: opts.freqK ?? 1 }, uPitchSwim: { value: opts.pitchSwim ? 1 : 0 }, ...(opts.plan === 0 ? { uMoves: { value: moveSheet() } } : {}) };
+  return { uPivot: { value: piv }, uParent: { value: par }, uFreqK: { value: opts.freqK ?? 1 }, uPitchSwim: { value: opts.pitchSwim ? 1 : 0 }, ...(opts.plan === 0 ? { uMoves: { value: moveSheet() } } : {}),
+    ...(opts.plan === 3 || opts.plan === 4 ? { uPose: { value: new Vector4(...(opts.pose ?? [0, 0, 0, 0])) }, uWay: { value: new Vector3(...(opts.way ?? [1.1, 1.8, 2.8])) } } : {}) };
 }
 
 /** the body material for one mesh (rig uniforms are per mesh; programs are shared per plan) */
@@ -1263,7 +1432,10 @@ export function makeBodyMaterial(shared: Record<string, IUniform>, animTime: IUn
 #if PLAN == 0
   if (aRig.w > 28.5 && aRig.w < 29.5) vColA = sideDye(int(iStyle.y / 64.0 + 0.01));
 #endif
-  vPart = aRig.w; vAO = aSel.w; vLocal = position; vStyle = iStyle.x; vFade = 1.0 - iFade;`);
+  vPart = aRig.w; vAO = aSel.w; vLocal = position; vStyle = iStyle.x; vFade = 1.0 - iFade;
+#if PLAN == 3 || PLAN == 4
+  vZone = vec4(aSel.y, aSel.z, iStyle.y, fract(iAnim.w * 7.31));
+#endif`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${FRAG_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_SURFACE}`)
@@ -1276,7 +1448,7 @@ export function makeBodyMaterial(shared: Record<string, IUniform>, animTime: IUn
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${FRAG_LIGHT}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FRAG_AMBIENT}`);
   };
-  mat.customProgramCacheKey = () => `genesis-body-v4-${opts.plan}`;
+  mat.customProgramCacheKey = () => `genesis-body-v5-${opts.plan}`;
   return mat;
 }
 

@@ -463,6 +463,7 @@ export function registerPeopleCommands(r: CommandRegistry): void {
       if (it < 0) return fail(`There is no such thing as '${key}'.`);
       const q = Math.max(0, Math.min(1e6, Number(items[key]) || 0));
       if (q <= 0) continue;
+      if (q < 1) return fail('A gift is at least one of a thing.'); // (stage 1, gate)
       // a gift tied to a taboo, or from a feared god, is refused: left to rot outside the village
       const taboo = (x.rt.producers[it] ?? []).some((k) => st.culture.taboos.includes(k));
       if (taboo || fearful) {
@@ -475,6 +476,7 @@ export function registerPeopleCommands(r: CommandRegistry): void {
       storeAdd(x, st, it, q);
       given.push(`${q} ${x.c.items.list[it].name.toLowerCase()}`);
     }
+    if (!given.length && !refused.length) return fail('A gift is at least one of a thing.');
     st.gifts++;
     witness(p, st.pos, st.territory + 100, 'help', refused.length ? 0.05 : Math.min(0.7, 0.2 + given.length * 0.1));
     for (const m of members) x.A.remember(m, MEMK.gift, u.tick, 0);

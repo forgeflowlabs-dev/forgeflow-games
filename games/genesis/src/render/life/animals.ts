@@ -12,7 +12,7 @@
 import type { IUniform, Vector3 } from 'three';
 import type { PlanetView } from '../../client/worldview.ts';
 import type { MoverBlock } from '../../sim/types.ts';
-import { AnimState } from '../../sim/types.ts';
+import { AnimState, AnimalFlag } from '../../sim/types.ts';
 import { groundHeight } from '../../sim/grid/surface.ts';
 import { hashFloat } from '../../sim/core/rng.ts';
 import { animalAt, type AnimalLook } from './catalog.ts';
@@ -20,6 +20,8 @@ import {
   BIRD_RIG, DUCK_RIG, FISH_RIG, HEX_RIG, INSECT_RIG, PLAN, RAY_RIG, SEAL_RIG, STILL_RIG, birdMesh, fishMesh, hexMesh, insectMesh, quadMesh, quadRig,
   quadSpecFor, rayMesh, sealMesh, shellMesh, skepMesh, type BodyMesh, type Rig,
 } from '../gen/bodygen.ts';
+import { animalBody, hasAnimal, loadAnimalPack, wayOf } from '../gen/animalmesh.ts';
+import { coatOf } from './animalcoats.ts';
 import type { BodyMaterialOpts } from './bodymat.ts';
 import { BodyBuckets, bodyMatrix, type BodyBucket } from './bodies.ts';
 
@@ -27,10 +29,22 @@ const _mat = new Float32Array(16);
 const _a = new Float32Array(3), _b = new Float32Array(3), _c = new Float32Array(3);
 
 /** per animal: animation blend, cached ground / water, and the same decaying-offset motion smoothing as crowds.ts */
-interface Track { anim: number; prev: number; at: number; gx: number; gy: number; gz: number; ground: number; water: number; sx: number; sy: number; sz: number; ox: number; oy: number; oz: number }
+interface Track { anim: number; prev: number; at: number; gx: number; gy: number; gz: number; ground: number; water: number; sx: number; sy: number; sz: number; ox: number; oy: number; oz: number;
+  /** strides gone, speed (m per real second), and the gait it has: 1 walk, 4 trot, 2 gallop */
+  gait: number; v: number; step: number }
 
+/** a hen's stride (two steps) over its size */
+const BIRD_WAY: [number, number, number] = [0.55, 0.55, 0.55];
 /** what to build for an animal look (exported for the body lineup page and tests) */
 export function bodyFor(look: AnimalLook, lod: number): { body: BodyMesh; opts: BodyMaterialOpts; shadows: boolean } {
+  // the common animals: baked bodies (gen/animalmesh.ts), once they are there
+  const baked = animalBody(look.form, lod);
+  if (baked) {
+    const { body, pose } = baked, P = body.rig.pivots;
+    return pose
+      ? { body, opts: { plan: PLAN.quad, rig: body.rig, pose: [pose.graze[0], pose.graze[1], pose.drop, 0], way: pose.way }, shadows: lod === 0 }
+      : { body, opts: { plan: PLAN.bird, rig: body.rig, pose: [1, look.form === 'chicken' ? 0.62 : 0.5, P[7][1], 0], way: BIRD_WAY }, shadows: lod === 0 };
+  }
   switch (look.form) {
     case 'bird': case 'gull': case 'chicken': case 'vulture':
       return { body: birdMesh(lod, look.form === 'gull' || look.form === 'vulture'), opts: { plan: PLAN.bird, rig: BIRD_RIG }, shadows: lod === 0 };
@@ -94,13 +108,14 @@ export class Animals {
 
   constructor(shared: Record<string, IUniform>) {
     this.bodies = new BodyBuckets(shared, 'animals');
+    loadAnimalPack();
   }
 
   get group() { return this.bodies.group; }
 
   private bucket(look: AnimalLook, lod: number) {
     const l = look.form === 'locust' || look.form === 'bees' || look.form === 'shells' ? 0 : lod;
-    return this.bodies.get(`${look.form}|${l}`, () => bodyFor(look, l));
+    return this.bodies.get(`${look.form}|${l}${hasAnimal(look.form) ? '|b' : ''}`, () => bodyFor(look, l));
   }
 
   /** the straw skep kept bees live in (one mesh for every kept colony) */
@@ -152,8 +167,7 @@ export class Animals {
         const range = look.form === 'whale' ? 2500 : look.form === 'locust' ? 900 : look.form === 'bird' || look.form === 'gull' || look.form === 'vulture' ? 500 : 700;
         if (Math.hypot(ux * R - cx, uy * R - cy, uz * R - cz) > range + 150) continue;
         let tr = this.tracks.get(id);
-        if (!tr) { tr = { anim: M.anim[i], prev: M.anim[i], at: -1e9, gx: 0, gy: 0, gz: 0, ground: 0, water: 0, sx: -2, sy: 0, sz: 0, ox: 0, oy: 0, oz: 0 }; this.tracks.set(id, tr); }
-        if (fresh && M.anim[i] !== tr.anim) { tr.prev = tr.anim; tr.anim = M.anim[i]; tr.at = realTime; }
+        if (!tr) { tr = { anim: M.anim[i], prev: M.anim[i], at: -1e9, gx: 0, gy: 0, gz: 0, ground: 0, water: 0, sx: -2, sy: 0, sz: 0, ox: 0, oy: 0, oz: 0, gait: hashFloat(id, 17), v: 0, step: 1 }; this.tracks.set(id, tr); }
         if (fresh && tr.sx > -1.5) {
           tr.ox = tr.sx - ux; tr.oy = tr.sy - uy; tr.oz = tr.sz - uz;
           if ((tr.ox * tr.ox + tr.oy * tr.oy + tr.oz * tr.oz) * R * R > 400) tr.ox = tr.oy = tr.oz = 0;
@@ -165,6 +179,20 @@ export class Animals {
           const sl = Math.hypot(ux, uy, uz) || 1;
           ux /= sl; uy /= sl; uz /= sl;
         }
+        // the legs go by the ground covered, in the gait that goes with the speed: a walk, a trot, a gallop (no foot slides, and in a pause none moves)
+        const own = look.size * (M.scale[i] || 1), moves = M.anim[i] === AnimState.walk || M.anim[i] === AnimState.run || M.anim[i] === AnimState.flee;
+        if (tr.sx > -1.5 && dtR > 0) {
+          const m = Math.hypot(ux - tr.sx, uy - tr.sy, uz - tr.sz) * R;
+          if (m < 20) {
+            tr.v += (m / dtR - tr.v) * Math.min(1, dtR * 6);
+            const q = tr.v / Math.sqrt(9.8 * Math.max(0.1, own));
+            tr.step = tr.step === 1 ? (q > 0.8 ? 4 : 1) : tr.step === 4 ? (q > 1.7 ? 2 : q < 0.62 ? 1 : 4) : q < 1.4 ? 4 : 2;
+            const way = look.form === 'chicken' ? BIRD_WAY : wayOf(look.form);
+            tr.gait = (tr.gait + m / (way[tr.step === 1 ? 0 : tr.step === 4 ? 1 : 2] * own)) % 64;
+          }
+        }
+        const show = moves ? tr.step : M.anim[i];
+        if (show !== tr.anim) { tr.prev = tr.anim; tr.anim = show; tr.at = realTime; }
         tr.sx = ux; tr.sy = uy; tr.sz = uz;
         if (Math.abs(ux - tr.gx) + Math.abs(uy - tr.gy) + Math.abs(uz - tr.gz) > 0.3 / R || tr.ground === 0) {
           tr.ground = groundHeight(pv.ground, ux, uy, uz);
@@ -200,8 +228,10 @@ export class Animals {
         const cadence = Math.max(0.35, Math.min(2.5, Math.pow(1.0 / Math.max(0.05, look.size), 0.45))) * (0.9 + 0.2 * hashFloat(id, 7));
         const blend = Math.min(1, (realTime - tr.at) / 0.35);
         // (antlers, a bull moose's palms and a lion's mane are drawn on males only)
-        const male = (look.form === 'deer' || look.form === 'moose') && hashFloat(id, 9) < 0.4 || look.form === 'lion' && hashFloat(id, 9) < 0.3 ? 1 : 0;
-        this.colours(look, id);
+        let male = (look.form === 'deer' || look.form === 'moose') && hashFloat(id, 9) < 0.4 || look.form === 'lion' && hashFloat(id, 9) < 0.3 ? 1 : 0;
+        let code = 0;
+        if (hasAnimal(look.form)) { const c = coatOf(look.id, look.form, id, id >> 6, (M.flags[i] & AnimalFlag.young) !== 0, _a, _b, _c); male = c.bits; code = c.code; }
+        else this.colours(look, id);
         if (look.form === 'fish') {
           // a shoal: fish circling the school's centre, all heading round together, at depths
           const n = 26;
@@ -297,7 +327,7 @@ export class Animals {
         for (const [l, fade] of pair) {
           const b = this.bucket(look, l);
           const j = this.bodies.push(b);
-          this.bodies.set(b, j, _mat, [tr.anim, tr.prev, blend, M.phase[i] + hashFloat(id, 13)], _a, _b, _c, [male, 0, cadence, 0], fade);
+          this.bodies.set(b, j, _mat, [tr.anim, tr.prev, blend, M.phase[i] + hashFloat(id, 13)], _a, _b, _c, [male, code, cadence, tr.gait], fade);
         }
         this.addPick(M.group[i], ux * r, uy * r, uz * r, Math.max(0.4, look.size * (M.scale[i] || 1)));
       }
@@ -369,7 +399,8 @@ export class Animals {
       const ce = Math.cos(drift) * 25, cn = Math.sin(drift) * 25;
       const size = look.size / unitSize(look);
       const b = this.bucket(look, dist < 60 ? 0 : 1);
-      this.colours(look, c);
+      let code = 0;
+      if (hasAnimal(look.form)) code = coatOf(look.id, look.form, c, c, false, _a, _b, _c).code; else this.colours(look, c);
       this.stats.flocks++;
       this.stats.birds += n;
       this.place(ux, uy, uz, ce, cn, R);
@@ -390,7 +421,7 @@ export class Animals {
           const off = (h2 - 0.5) * 3.2;
           bodyMatrix(_mat, px / pl + (ex * off) / R, py / pl, pz / pl + (ez * off) / R, pl + 0.02, h3 > 0.5 ? 0 : Math.PI, size * (0.85 + 0.3 * h3), 0);
           const j = this.bodies.push(b);
-          this.bodies.set(b, j, _mat, [AnimState.idle, AnimState.idle, 1, h1], _a, _b, _c, [0, 0, 1.1 + 0.3 * h2, 0]);
+          this.bodies.set(b, j, _mat, [AnimState.idle, AnimState.idle, 1, h1], _a, _b, _c, [0, code, 1.1 + 0.3 * h2, 0]);
           continue;
         }
         if (!down) {
@@ -414,7 +445,7 @@ export class Animals {
         const gr = down ? groundHeight(pv.ground, _pu[0], _pu[1], _pu[2]) : g;
         bodyMatrix(_mat, _pu[0], _pu[1], _pu[2], gr + y, hd, size * (0.85 + 0.3 * h3), anim === AnimState.fly ? 0.05 : 0);
         const j = this.bodies.push(b);
-        this.bodies.set(b, j, _mat, [anim, anim, 1, h1], _a, _b, _c, [0, 0, 1.1 + 0.3 * h2, 0]);
+        this.bodies.set(b, j, _mat, [anim, anim, 1, h1], _a, _b, _c, [0, code, 1.1 + 0.3 * h2, 0]);
       }
     }
   }

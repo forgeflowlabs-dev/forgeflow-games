@@ -32,10 +32,11 @@ import { beginAct, currentAct, endAct, noteDeath } from './regard.ts';
 import { harmScale, popWrath, pushWrath, wrathLaw } from './wrath.ts';
 import { godAct } from './belief.ts';
 import { giveTo } from './gifts.ts';
-import { freeBlow } from './mercy.ts';
+import { freeBlow, roofBack } from './mercy.ts';
 import { rested, touch } from './hand.ts';
 import { nearestSettlement, norm, r3 } from './util.ts';
 import { agentName } from '../people/util.ts';
+import { freely } from './favour.ts';
 
 /** seconds per tick (1 tick = 1 game minute) and the integration step */
 const TICK_S = 60;
@@ -107,7 +108,7 @@ export function projectilesStep(u: Universe): void {
       const act = beginAct(u, { key: d ? pr.src! : `pr${pr.id}`, god: Math.max(0, d ? d.god : pr.god), natural, store: d?.st, what: 'thrown' });
       // (a thing the god hurled lands under its wrath law — LIVING §3.7; nature's (a storm's) under none)
       pushWrath(d ? (natural ? null : d.st.Wr ?? 1) : pr.god >= 0 ? wrathLaw(u) : null);
-      try { land(u, p, pr, Math.hypot(vx, vy, vz)); } finally { popWrath(); endAct(u, act); }
+      try { const fall = (): void => land(u, p, pr, Math.hypot(vx, vy, vz)); if (pr.god === 0 && !pr.src) freely(u, p, fall); else fall(); } finally { popWrath(); endAct(u, act); }
     } else if (rr > R * ESCAPE_RADII && g > 0) {
       // far out and still faster than the world's pull can bring back: thrown off the world for good
       const v2 = vx * vx + vy * vy + vz * vz;
@@ -234,7 +235,7 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
     case 'building': {
       if (!p.people) break;
       const x = makeCtx(u, p);
-      const b = pl.b;
+      const b = pl.b, home = b.settlement;
       b.pos = [pos[0], pos[1], pos[2]];
       b.cell = c;
       // it belongs to whoever's land it stands on now
@@ -243,6 +244,7 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
       b.occupants = 0;
       b.household = -1;
       x.ps.addBuilding(b);
+      if (pr.god === 0 && !pr.src) roofBack(u, p, home); // (it was counted when it was lifted)
       if (hit >= 6 || wet) {
         ruin(x, x.ps.settlement(b.settlement), b, 'thrown');
         wreckBuildings(u, p, pos, 15, Math.min(2, hit / 20), 'thrown');

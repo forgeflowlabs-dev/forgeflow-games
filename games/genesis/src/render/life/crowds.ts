@@ -477,7 +477,7 @@ export class Crowds {
           // (on a market square: its paving, raised over the ground's dimples)
           tr.ground += buildings.surfaceLift(ux, uy, uz, tr.ground);
           // (who lies down lies along the slope)
-          if (tr.anim === AnimState.dead || tr.anim === AnimState.sleep) tr.tilt = slopeAlong(pv.ground, ux, uy, uz, A.heading[i], R);
+          if (tr.anim === AnimState.dead || tr.anim === AnimState.sleep || tr.anim === AnimState.laid) tr.tilt = slopeAlong(pv.ground, ux, uy, uz, A.heading[i], R);
         }
         const flags = A.flags[i];
         const afloat = (flags & AgentFlag.boat) !== 0;
@@ -549,7 +549,7 @@ export class Crowds {
         } else {
           // asleep at a camp: a bedroll under them (laid along the sleeping body), and their camp's fire (end of frame)
           if (!afloat && tr.anim === AnimState.sleep && (f2 & AgentFlag2.camp)) this.campSleeper(id, ux, uy, uz, tr.ground, tr.hd, R);
-          bodyMatrix(_mat, ux, uy, uz, r, tr.hd, scale, afloat ? 0 : tr.anim === AnimState.dead || tr.anim === AnimState.sleep ? tr.tilt : tr.anim === AnimState.laid ? A.phase[i] : 0);
+          bodyMatrix(_mat, ux, uy, uz, r, tr.hd, scale, afloat ? 0 : tr.anim === AnimState.dead || tr.anim === AnimState.sleep ? tr.tilt : tr.anim === AnimState.laid ? tr.tilt + A.phase[i] : 0);
         }
         const blend = Math.min(1, (realTime - tr.at) / BLEND_S);
         const cult = cultOf.get(A.group[i]) ?? cultureOf(A.group[i]);

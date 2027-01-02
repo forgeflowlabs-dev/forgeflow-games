@@ -157,7 +157,7 @@ export function wreckBuildings(u: Universe, p: Planet, pos: ArrayLike<number>, r
     if (k <= 0.002) continue;
     b.damage = Math.min(1, Math.round((b.damage + k) * 10000) / 10000);
     x.ps.version++;
-    if (b.damage >= 1) { ruin(x, x.ps.settlement(b.settlement), b, why); noteRuined(p, b.settlement); n++; }
+    if (b.damage >= 1 && ruin(x, x.ps.settlement(b.settlement), b, why)) { noteRuined(p, b.settlement); n++; }
   }
   return n;
 }

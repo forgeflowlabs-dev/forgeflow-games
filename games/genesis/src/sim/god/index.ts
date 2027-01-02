@@ -33,6 +33,7 @@ import { registerSpaceCommands } from '../space/index.ts';
 import { registerSeenCommands } from './seen.ts';
 import { disastersStep, disastersHourly, disasterViews, naturalDisasters } from './disasters.ts';
 import { projectilesStep, projectileViews } from './projectiles.ts';
+import { installFavour } from './favour.ts';
 import { installPowerHooks, powersQuery, gesturePowers } from './powers.ts';
 import { usesHourly } from './consequences.ts';
 import { worshipOf } from './belief.ts';
@@ -67,6 +68,7 @@ export function registerGodCommands(r: CommandRegistry): void {
   // (LIVING RELATIONSHIP, last: its commands, the wrath on the casts registered above, the acts around every command)
   registerRelationship(r);
   registerMoments(r); // (stage 1: the choices the world puts to the god — god/moments.ts)
+  installFavour(r); // (stage 1, last of all: what free acts may win — god/favour.ts)
 }
 
 /** the god layer's share of a tick (after the worlds have run) */

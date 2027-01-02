@@ -14,12 +14,12 @@
 
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
-import { DEATH } from '../people/defs.ts';
-import { AgentFlag } from '../types.ts';
+import { DEATH, NEED } from '../people/defs.ts';
+import { AgentFlag, BuildingFlag } from '../types.ts';
 import { distM } from '../people/world.ts';
 import type { RelState } from './state.ts';
 import { relOf, relKey, currentAct } from './regard.ts';
-import { deathShare, wrathLaw } from './wrath.ts';
+import { currentWrath, deathShare } from './wrath.ts';
 import { REACH } from './reach.ts';
 import type { Settlement } from '../people/state.ts';
 
@@ -31,11 +31,18 @@ export const WORLD_ENDERS: ReadonlySet<string> = new Set(['moon-fall', 'supervol
 const OF_THE_BLOW: ReadonlySet<number> = new Set([DEATH.disaster, DEATH.fire, DEATH.cold, DEATH.heat, DEATH.injury, DEATH.suffocation, DEATH.drowning,
   DEATH.starvation, DEATH.thirst]);
 
-/** nothing free may wipe out a town (owner 2026-12-22): the free strokes (lightning, a rebuke of the Hand, what it hurls)
- *  are acts like any other here, and once the toll is used up they do no more harm at all. */
-export const FREE_KEY = 'free';
 /** the free acts that are the death themselves (DEATH.god): counted, where a strike that is paid for at one named person is not */
 const FREE_BLOWS: ReadonlySet<string> = new Set(['miracle.lightning', 'hand.slap', 'thrown']);
+/** the free acts that break walls themselves (a fire that follows them is counted by the days, see tolled) */
+const FREE_BREAKS: ReadonlySet<string> = new Set([...FREE_BLOWS, 'hand.grab', 'fire.ignite', 'weather.paint']);
+
+/**
+ * Nothing free may wipe out a town (owner 2026-12-22): what the player's free acts take, people and roofs, is one toll per
+ * town (god.rel.toll, optional in the save): at most a third of each. Once it is full they do no more harm at all. It
+ * empties slowly: nothing in the first three quiet days, then a third of it a week, and never more than `most` of the town
+ * in `days` days, however the sieges are spread. Only a blow that falls counts as unrest: one that is turned aside does not.
+ */
+export const TOLL = { share: 1 / 3, quiet: 3, week: 1 / 3, most: 0.4, days: 30 };
 
 /** how near a town must lie to an act to be under it (m beyond the act's own reach and the town's land) */
 const NEAR = 300;
@@ -81,7 +88,9 @@ function hold(u: Universe, p: Planet, st: Settlement, w: number, key: string, si
   }
   for (const q of Object.keys(all)) if (all[q].until <= u.tick) delete all[q];
   const n = p.people!.members.get(st.id)?.length ?? 0;
-  all[k] = { act: key, n, may: Math.max(1, Math.floor(n * deathShare(w))), dead: 0, until, at: u.tick, ...(sick ? { sick: true as const } : {}) };
+  // (what free blows took of it in these days is part of the same misfortune, as a second act's toll is)
+  const t = tollOf(u, p, st.id, false), lately = tolled(u, p, t) ? t! : null, of = lately ? Math.max(n, lately.n) : n;
+  all[k] = { act: key, n: of, may: Math.max(1, Math.floor(of * deathShare(w))), dead: lately ? Math.round(lately.dead) : 0, until, at: u.tick, ...(sick ? { sick: true as const } : {}) };
 }
 
 /** whose people are there, however far from home (a herdsman, a caravan): a blow on them is a blow on their town */
@@ -108,40 +117,130 @@ export function holdTowns(u: Universe, p: Planet, pos: ArrayLike<number>, reach:
   }
 }
 
-/** has this town borne all that may be taken from it for now? */
-export function borne(u: Universe, p: Planet, sid: number): boolean {
-  const r = recordOf(u, p, sid);
-  return !!r && r.dead >= r.may;
+type Toll = NonNullable<RelState['toll']>[string];
+const dayOf = (p: Planet): number => Math.max(60, p.st.dayHours * 60);
+const roofsOf = (p: Planet, sid: number): number => p.people!.of(sid).filter((b) => b.progress >= 1 && !(b.flags & BuildingFlag.ruined)).length;
+const may = (n: number): number => Math.max(1, Math.floor(n * TOLL.share));
+const most = (n: number): number => Math.max(1, Math.floor(n * TOLL.most));
+
+/** the free toll of a town as it stands now (made when `make`). Who leaves a town takes the share of its toll along. */
+function tollOf(u: Universe, p: Planet, sid: number, make: boolean): Toll | undefined {
+  const all = u.god.rel?.toll, st = sid >= 0 ? p.people?.settlement(sid) : undefined;
+  if (!st || (!all && !make)) return undefined;
+  const k = relKey(p.id, sid), day = dayOf(p), n = Math.max(1, p.people!.members.get(sid)?.length ?? 0);
+  let t = all?.[k];
+  if (!t && all) for (const o of p.people!.settlements) {
+    const q = o.id !== sid && (o.fallen >= 0 || o.id === st.parent) ? all[relKey(p.id, o.id)] : undefined;
+    if (!q || u.tick - q.from > TOLL.days * day || (st.founded >= 0 ? st.founded < q.from : st.id < o.id)) continue; // (founded −1: still on the road)
+    const bn = Math.max(1, roofsOf(p, sid));
+    t = all[k] = { ...q, n, dead: (may(n) * q.dead) / may(q.n), all: (most(n) * q.all) / most(q.n), bn, down: (may(bn) * q.down) / may(q.bn), downAll: (most(bn) * q.downAll) / most(q.bn) };
+    break;
+  }
+  if (t) {
+    // what has been forgiven since the last look: the quiet days beyond the first three
+    const calm = t.hit + TOLL.quiet * day, since = Math.max(t.at, calm);
+    if (u.tick > since) {
+      const k2 = ((u.tick - since) / day / 7) * TOLL.week;
+      t.dead = Math.max(0, t.dead - may(t.n) * k2);
+      t.down = Math.max(0, t.down - may(t.bn) * k2);
+    }
+    t.at = u.tick;
+    if (u.tick - t.from <= TOLL.days * day) return t;
+    // a new month: counted from how many they are now, with what is still borne
+    Object.assign(t, { dead: Math.min(t.dead, may(n)), all: 0, n, bn: Math.max(1, roofsOf(p, sid)), downAll: 0, from: u.tick });
+    return t;
+  }
+  if (!make) return undefined;
+  const made = (relOf(u).toll ??= {});
+  for (const q of Object.keys(made)) if (u.tick - made[q].from > 2 * TOLL.days * day) delete made[q];
+  return (made[k] = { n, dead: 0, all: 0, bn: Math.max(1, roofsOf(p, sid)), down: 0, downAll: 0, hit: -1e9, at: u.tick, from: u.tick });
 }
 
+const roomFor = (t: Toll): boolean => t.dead + 1 <= may(t.n) + 1e-6 && t.all + 1 <= most(t.n) + 1e-6;
+const roomForRoof = (t: Toll): boolean => t.down + 1 <= may(t.bn) + 1e-6 && t.downAll + 1 <= most(t.bn) + 1e-6;
+/** does what a free blow set going still lie over this town (its fire, its wounds)? */
+const tolled = (u: Universe, p: Planet, t: Toll | undefined): boolean => !!t && u.tick - t.hit <= AFTER_DAYS * dayOf(p);
+
 /**
- * A free blow falls on this person, or (sid −1) on this place, in a bound world: the towns it concerns are held to the free
- * toll. Returns the name of a town that has borne all it can, null when the blow may fall.
+ * A free blow falls on this person, or (sid −1) on this place, in a bound world: it joins the free toll of the towns it
+ * concerns. Returns the name of a town that has borne all it can (nothing is counted then), null when the blow may fall.
  */
 export function freeBlow(u: Universe, p: Planet, sid: number, pos: ArrayLike<number> | null, reach = 60): string | null {
   const ps = p.people;
   if (!u.god.bound || !ps) return null;
-  const w = Math.min(wrathLaw(u), REACH.wrathFree);
-  let name: string | null = null;
+  const under: Settlement[] = [];
   const abroad = pos ? homesOf(u, p, pos, reach) : null;
   for (const st of ps.settlements) {
     if (st.fallen >= 0 || !(st.id === sid || abroad?.has(st.id) || (pos && distM(p, st.pos, pos) <= reach + st.territory + NEAR))) continue;
-    hold(u, p, st, w, FREE_KEY, false);
-    if (borne(u, p, st.id)) name ??= st.name;
+    const t = tollOf(u, p, st.id, true)!, r = recordOf(u, p, st.id);
+    if (!roomFor(t) || (r && r.dead >= r.may)) return st.name;
+    under.push(st);
   }
-  return name;
+  for (const st of under) {
+    const t = tollOf(u, p, st.id, true)!;
+    if (!tolled(u, p, t)) { if (hungry(p, st.id)) t.lean = true; else delete t.lean; }
+    t.hit = u.tick;
+  }
+  return null;
+}
+
+/** did this town go hungry or thirsty before the blows came? Then hunger is its own, and no toll holds it off. */
+function hungry(p: Planet, sid: number): boolean {
+  const A = p.people!.agents, m = p.people!.members.get(sid) ?? [], N = A.needs.length / A.alive.length;
+  let f = 0, w = 0;
+  for (const s of m) { f += A.needs[s * N + NEED.food]; w += A.needs[s * N + NEED.water]; }
+  return m.length > 0 && Math.min(f, w) / m.length < 0.35;
+}
+
+/** may the Hand lift one more house of this town? (it is counted as gone until it is set down whole: roofBack) */
+export function roofTaken(u: Universe, p: Planet, sid: number): string | null {
+  if (!u.god.bound || !p.people || sid < 0) return null;
+  const t = tollOf(u, p, sid, true);
+  if (!t) return null;
+  if (!roomForRoof(t)) return p.people.settlement(sid)!.name;
+  t.down++; t.downAll++; t.hit = u.tick;
+  return null;
+}
+export function roofBack(u: Universe, p: Planet, sid: number): void {
+  const t = u.god.bound ? tollOf(u, p, sid, false) : undefined;
+  if (t) { t.down = Math.max(0, t.down - 1); t.downAll = Math.max(0, t.downAll - 1); }
+}
+
+/** would this wall be one more than free acts may bring down? Then it stands, cracked. */
+export function roofStayed(u: Universe, p: Planet, sid: number, why: string): boolean {
+  if (!u.god.bound || sid < 0) return false;
+  const act = currentAct();
+  let free = false;
+  if (act) {
+    const w = currentWrath();
+    free = act.god === 0 && !act.natural && FREE_BREAKS.has(act.what) && (act.key.charCodeAt(0) === 112 /* pr: thrown by the Hand */ || w === null || w <= REACH.wrathFree);
+    if (act.what === 'thrown' && act.key.charCodeAt(0) !== 112) free = false; // (a storm threw it)
+    if (!free) return false;
+  } else if (why !== 'fire') return false;
+  const t = tollOf(u, p, sid, free);
+  if (!t || (!free && (!tolled(u, p, t) || recordOf(u, p, sid)))) return false; // (a fire a paid act set is that act's own)
+  if (!roomForRoof(t)) return true;
+  t.down++; t.downAll++;
+  return false;
 }
 
 /** would this death be one more than the act over the town may take? Then it is stayed: hurt to the edge, alive. */
 export function stayed(u: Universe, p: Planet, s: number, cause: number): boolean {
-  const all = u.god.rel?.mercy;
+  if (!p.people || (!u.god.rel?.mercy && !u.god.rel?.toll)) return false;
   const blow = cause === DEATH.god && FREE_BLOWS.has(currentAct()?.what ?? '');
-  if (!all || !p.people || !(OF_THE_BLOW.has(cause) || cause === DEATH.disease || blow)) return false;
-  const A = p.people.agents;
-  const r = recordOf(u, p, A.settlement[s]);
-  if (blow && r?.act !== FREE_KEY) return false;
-  if (!r || (cause === DEATH.disease && !r.sick)) return false;
-  if (r.dead < r.may) { r.dead++; return false; }
+  if (!(OF_THE_BLOW.has(cause) || cause === DEATH.disease || blow)) return false;
+  const A = p.people.agents, sid = A.settlement[s];
+  const r = recordOf(u, p, sid), t = tollOf(u, p, sid, false);
+  // the free toll: its own blows, and for three days after the last that fell what came of them. Never sickness, nor the
+  // hunger of a town that could not feed itself before: nobody is kept alive by lightning. Under a paid act what follows is that act's.
+  const mine = tolled(u, p, t) && (blow || (!r && cause !== DEATH.disease && !(t!.lean && (cause === DEATH.starvation || cause === DEATH.thirst))));
+  const its = !!r && (blow || cause !== DEATH.disease || !!r.sick);
+  if (!mine && !its) return false;
+  if ((!mine || roomFor(t!)) && (!its || r!.dead < r!.may)) {
+    if (mine) { t!.dead++; t!.all++; }
+    if (its) r!.dead++;
+    return false;
+  }
   A.health[s] = Math.max(A.health[s], 0.06);
   A.flags[s] &= ~AgentFlag.onFire;
   return true;

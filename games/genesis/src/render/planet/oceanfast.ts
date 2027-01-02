@@ -798,11 +798,12 @@ ${GLITTER ? `  // (stage 1, item 4: THE PATH OF THE LOW SUN AND OF THE MOON brea
     ${SWASH ? `// (stage 1, item 3) THE WAVES RUN UP. Every ~9 s, a few metres apart in time along the beach (the 16 m noise), the sheet's
     // last decimetre slides up the sand and back, a thin broken line of foam on its lip; the sand it leaves is wet (the
     // film of the shore blend below). By the local sea state: a pond and a calm bay lie still
-    float surf = waveE * smoothstep(0.35, 1.3, uWind * seaState(vWind)) * (1.0 - riverK) * (1.0 - smoothstep(0.25, 1.0, fw));
+    // (its own sea test: dry cells carry salinity 0, so at the very beach vSalt is small, and waveE a tenth)
+    float surf = smoothstep(0.03, 0.15, vSalt) * smoothstep(0.35, 1.0, uWind * seaState(vWind)) * (1.0 - riverK) * (1.0 - smoothstep(0.25, 1.0, fw));
     if (surf > 0.0) {
       float run = 0.5 + 0.5 * sin(uTime * 0.7 + nE.x * 4.0 + nE.y * 1.2);
       run *= run * (3.0 - 2.0 * run);
-      swash = surf * (0.13 * (1.0 - run) + 0.03 * nS.w);
+      swash = surf * (0.22 * (1.0 - run) + 0.03 * nS.w);
       float lip = vertThick - swash;
       float line = smoothstep(0.0, 0.015, lip) * (1.0 - smoothstep(0.03, 0.03 + 0.05 * surf, lip));
       shore = max(shore, line * surf * mix(0.45, 1.0, run) * smoothstep(-0.35, 0.25, nS.z + 0.5 * nS.w));

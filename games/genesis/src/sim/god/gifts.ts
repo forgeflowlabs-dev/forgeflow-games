@@ -13,6 +13,7 @@ import { spotInCell } from '../people/world.ts';
 import { tell } from '../people/story.ts';
 import { settlementRef, vars } from '../people/util.ts';
 import { godAct } from './belief.ts';
+import { giftSize } from './favour.ts';
 
 export interface GiftResult {
   accepted: boolean;
@@ -56,14 +57,14 @@ export function giveTo(u: Universe, p: Planet, st: Settlement, item: number, qty
     dropItem(x, item, qty, [spot[0], spot[1], spot[2]], p.cellAt(spot), false);
     tell(u, p, 'refusal.gift', vars(x, st, -1, { item: name }), st, [settlementRef(x, st)]);
     for (const m of members) x.A.remember(m, MEMK.refused, u.tick, item);
-    godAct(u, p, at ?? st.pos, st.territory + 100, { wonder: 0.05 }, god);
+    if (!u.god.bound || god !== 0) godAct(u, p, at ?? st.pos, st.territory + 100, { wonder: 0.05 }, god); // (stage 1: what is refused wins nobody)
     u.emit({ t: 'gift', planet: p.id, pos: [st.pos[0], st.pos[1], st.pos[2]], a: item, b: 0, text: `refused: ${why}`, ref: settlementRef(x, st), data: { item: x.c.items.list[item]?.id, qty, refused: why } });
     return { accepted: false, why };
   }
   storeAdd(x, st, item, qty);
   for (const m of members) x.A.remember(m, MEMK.gift, u.tick, item);
   tell(u, p, 'gift.accepted', vars(x, st, -1, { item: `${Math.round(qty * 10) / 10} ${name}` }), st, [settlementRef(x, st)], 1);
-  godAct(u, p, at ?? st.pos, st.territory + 100, { help: Math.min(0.7, 0.15 + Math.sqrt(qty) * 0.05) }, god);
+  godAct(u, p, at ?? st.pos, st.territory + 100, { help: Math.min(0.7, 0.15 + Math.sqrt(qty) * 0.05) * (u.god.bound && god === 0 ? giftSize(qty) : 1) }, god);
   u.emit({ t: 'gift', planet: p.id, pos: [st.pos[0], st.pos[1], st.pos[2]], a: item, b: qty, text: 'accepted', ref: settlementRef(x, st), data: { item: x.c.items.list[item]?.id, qty } });
   return { accepted: true, why: '' };
 }

@@ -955,8 +955,10 @@ export function quadRig(q: QuadSpec): Rig {
     plan: PLAN.quad,
     pivots: [[0, bodyY, 0], neckBase, head, [0, bodyY + q.depth * 0.2, back - 0.05],
       [sw, legTop, front], [sw * (1 + q.sprawl), knee, front + 0.02], [-sw, legTop, front], [-sw * (1 + q.sprawl), knee, front + 0.02],
-      [sw, legTop, back + 0.06], [sw * (1 + q.sprawl), knee, back], [-sw, legTop, back + 0.06], [-sw * (1 + q.sprawl), knee, back]],
-    parents: [-1, 0, 1, 0, 0, 4, 0, 6, 0, 8, 0, 10],
+      [sw, legTop, back + 0.06], [sw * (1 + q.sprawl), knee, back], [-sw, legTop, back + 0.06], [-sw * (1 + q.sprawl), knee, back],
+      // (where the feet stand: the gait in bodymat.ts sets the legs by them)
+      ...([[1, front + 0.02], [-1, front + 0.02], [1, back - 0.02], [-1, back - 0.02]] as const).map(([s, z]) => [s * sw * (1 + q.sprawl), 0.03, z] as V3)],
+    parents: [-1, 0, 1, 0, 0, 4, 0, 6, 0, 8, 0, 10, 5, 7, 9, 11],
   };
 }
 

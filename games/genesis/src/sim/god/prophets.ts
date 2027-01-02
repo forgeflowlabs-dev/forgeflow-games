@@ -54,6 +54,7 @@ import { addSacredPlace, foundShrine, PILGRIM_REACH, sacredNear } from './sacred
 import { towerStands } from './tower.ts';
 import { answerByWord } from './defiance.ts';
 import { REACH, reachTalk } from './reach.ts';
+import { freely } from './favour.ts';
 
 /** prophets a world may have at once */
 export const MAX_PROPHETS = 6;
@@ -251,7 +252,8 @@ function fulfilled(x: PCtx, pr: Prophecy, st: Settlement): void {
   }
   relStat(u, 'prophecies.fulfilled');
   reachTalk(u, x.p.id, st.id, REACH.talk.kept);
-  moveSettlement(x, st, { faith: 0.15, trust: 0.1, loyalty: 0.1 });
+  // (a word that comes true is won for nothing: out of the town's store of free favour — god/favour.ts)
+  freely(u, x.p, () => moveSettlement(x, st, { faith: 0.15, trust: 0.1, loyalty: 0.1 }));
   for (const m of x.ps.members.get(st.id) ?? []) x.A.remember(m, MEMK.prophecy, x.tick, pr.agent);
   const what = WORDS[pr.kind] ?? pr.kind;
   if (s >= 0) tell(u, x.p, 'prophet.fulfilled', vars(x, st, s, { what }), st, [agentRef(x, s), settlementRef(x, st)], 2);

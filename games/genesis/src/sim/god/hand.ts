@@ -18,7 +18,7 @@ import { MEMK, DEATH } from '../people/defs.ts';
 import { interrupt } from '../people/people.ts';
 import { schedule } from '../people/sched.ts';
 import { leaveShelter } from '../people/tasks.ts';
-import { removeBuilding } from '../people/buildings.ts';
+import { removeBuilding, ruin } from '../people/buildings.ts';
 import { die } from '../people/lifecycle.ts';
 import { agentName } from '../people/util.ts';
 import { distM } from '../people/world.ts';
@@ -26,7 +26,7 @@ import { herdPos, reindexHerds, animalDef } from '../life/herds.ts';
 import { launch } from './projectiles.ts';
 import { godAct } from './belief.ts';
 import { regardOf, relOf } from './regard.ts';
-import { freeBlow } from './mercy.ts';
+import { freeBlow, roofTaken } from './mercy.ts';
 import { actor, cellPos3, fail, frame, herePos, norm, ok, r3, tangent } from './util.ts';
 
 /** the hand of a god on a planet (made on first use) */
@@ -133,6 +133,10 @@ function grab(u: Universe, p: Planet, h: HandState, a: Args): { ok: boolean; msg
   }
   const kindAsked = typeof a.kind === 'string' ? a.kind : null;
   if (kindAsked === 'rock') {
+    // (stage 1: a boulder is no pebble to be rained on a town: one an hour)
+    const wait = rested(u, h.god, `r${p.id}`);
+    if (wait > 0) return { ok: false, msg: `The ground still shakes from the last boulder. Tear out another in ${Math.ceil(wait)} minute${Math.ceil(wait) === 1 ? '' : 's'}.` };
+    touch(u, h.god, `r${p.id}`);
     const mass = Math.max(10, Math.min(2e6, Number(a.mass ?? 1500)));
     const c = p.cellAt(at);
     p.f.rock[c] -= Math.min(0.5, mass / 2.6e6);
@@ -203,6 +207,8 @@ function grab(u: Universe, p: Planet, h: HandState, a: Args): { ok: boolean; msg
       if (!b) return { ok: false, msg: 'That building is gone.' };
       const def = u.content.buildings.list[b.type];
       if ((def?.footprint ?? 99) > SMALL_BUILDING) return { ok: false, msg: `The ${def?.name.toLowerCase() ?? 'building'} is too big to lift.` };
+      const full = h.god === 0 ? roofTaken(u, p, b.settlement) : null;
+      if (full) return { ok: false, msg: `The walls hold fast. ${full} has borne enough for now.` };
       const x = makeCtx(u, p);
       // whoever was inside tumbles out
       for (let s = 0; s < x.A.hi; s++) if (x.A.alive[s] && x.A.inside[s] === b.id) leaveShelter(x, s);
@@ -317,6 +323,8 @@ function slapOrStroke(u: Universe, p: Planet, h: HandState, a: Args, slap: boole
       touch(u, h.god, `b${p.id}:${b.id}`);
       b.damage = Math.min(1, b.damage + 0.35);
       p.people.version++;
+      // (stage 1: walls beaten down fall now, and count toward what free acts may take)
+      if (b.damage >= 1 && u.god.bound && h.god === 0) ruin(makeCtx(u, p), p.people.settlement(b.settlement), b, 'god');
       seenHand(u, p, h.god, b.settlement, b.pos, { harm: 0.3 }, 150);
       return { ok: true, msg: `The walls crack under your Touch.` };
     }

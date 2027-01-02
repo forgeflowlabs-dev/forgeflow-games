@@ -16,7 +16,7 @@
 //                called), Snapshot.regard / wrath; queries regard, prayers, prophets, sacred, omens, sigils
 
 import { circleSpot, freeSpot, doorSpot, seatAt } from '../people/places.ts';
-import { REACH, credit, fearTown, offersToday, reachPrice, reachView, townReach } from './reach.ts';
+import { REACH, credit, fearTown, offersToday, priceOf, reachPrice, reachView, townReach } from './reach.ts';
 import type { CommandRegistry, Args, ParamSchema } from './commands.ts';
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
@@ -55,7 +55,8 @@ import { SIGILS } from './miracles.ts';
 import { animalDef } from '../life/herds.ts';
 import { duskKeep, heartsDaily, heartSigns, heartsQuery, heartView, personHeart, registerArcCommands } from './arc.ts';
 import { DEFY, carryMemory, defianceHourly, defianceQuery, defiantView, noteGodStorm, registerDefianceCommands } from './defiance.ts';
-import { freeBlow, holdTowns, stayed } from './mercy.ts';
+import { gatePower } from './powers.ts';
+import { freeBlow, holdTowns, roofStayed, stayed } from './mercy.ts';
 import { actClosed, breakByCast, covenantDaily, covenantHourly, covenantPrecheck, covenantRefusal, covenantSnap, covenantsQuery, covenantTownView, PROMISED, registerCovenantCommands, underKept } from './covenant.ts';
 import { storyHooks, agesQuery, noteGodAct, noteWandering, registerStoryCommands, storyDaily, storyQuery, storySnap } from './story.ts';
 import { legendsDaily, toldLine, wordFor } from './legends.ts';
@@ -147,6 +148,21 @@ export function registerRelationship(r: CommandRegistry): void {
       return res;
     }, { ...sc, params: { ...sc.params, covenant: { type: 'enum', values: ['keep', 'break'], default: 'keep', desc: 'keep (refused if it would break the covenant) | break' } } });
   }
+  // stage 1: a fire set or a hard sky sent for nothing belongs to the free toll of the town under it (mercy.ts), as a bolt does
+  for (const k of ['fire.ignite', 'weather.paint']) {
+    const h = r.handlerOf(k), sc = r.schema(k), key = `${k} toll`;
+    if (!h || !sc || wrapped.get(r)?.has(key)) continue;
+    (wrapped.get(r) ?? wrapped.set(r, new Set()).get(r)!).add(key);
+    r.register(k, (ctx, a) => {
+      const { u, p, cmd } = ctx;
+      if (u.god.bound && actor(cmd) === 0 && Array.isArray(a.pos) && (k === 'fire.ignite' || FREE_SKIES.has(String(a.kind)))) {
+        const pw = gatePower(u.content, cmd);
+        const town = pw?.free && priceOf(u, pw, cmd) <= 0 ? freeBlow(u, p, -1, a.pos as number[], Number(a.radius ?? 60)) : null;
+        if (town) return idle(k === 'fire.ignite' ? `The fire does not take. ${town} has borne enough for now.` : `The sky holds back. ${town} has borne enough for now.`);
+      }
+      return h(ctx, a);
+    }, sc);
+  }
   if (installedOn.has(r)) return;
   installedOn.add(r);
   // every god command is one act
@@ -168,6 +184,7 @@ export function registerRelationship(r: CommandRegistry): void {
   godHooks.noteDeath = noteDeath;
   godHooks.noteRuined = noteRuined;
   godHooks.stay = (x, s, cause) => stayed(x.u, x.p, s, cause);
+  godHooks.stayRuin = (x, sid, why) => roofStayed(x.u, x.p, sid, why);
   actHooks.harm = delayedHarm;
   actHooks.closed = actClosed;
   storyHooks.told = toldLine;
@@ -187,6 +204,8 @@ function delayedHarm(u: Universe, pl: number, sid: number, god: number): void {
   answerPrayers(u, p, list);
   prophetsAct(u, p, list);
 }
+
+const FREE_SKIES = new Set(['hail', 'thunderstorm', 'storm', 'cold-snap']);
 
 /** what the act was, and what it does to prayers, prophecies, omens and sacred animals */
 function afterAct(u: Universe, p: Planet, cmd: Command, res: CommandResult, a: Args, ctx: ActCtx): void {

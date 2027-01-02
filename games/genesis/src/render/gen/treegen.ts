@@ -315,7 +315,7 @@ function card(m: MeshBuilder, tile: number, base: Vector3, along: Vector3, roll:
 }
 
 /** a cluster of `n` crossed sprays at a twig tip */
-function cluster(m: MeshBuilder, rng: Rng, tile: number, at: Vector3, dir: Vector3, n: number, size: number, crown: Vector3, crownR: number, wind: number, outward = 0.55, flat = 0): void {
+function cluster(m: MeshBuilder, rng: Rng, tile: number, at: Vector3, dir: Vector3, n: number, size: number, crown: Vector3, crownR: number, wind: number, outward = 0.55, flat = 0, from?: (k: number) => Vector3): void {
   const out = at.clone().sub(crown);
   out.y *= 0.6;
   out.normalize();
@@ -331,7 +331,7 @@ function cluster(m: MeshBuilder, rng: Rng, tile: number, at: Vector3, dir: Vecto
     along.normalize();
     const roll = (k / n) * Math.PI + rng.float() * 0.6 + (flat > 0 ? Math.PI / 2 : 0);
     const s = size * (0.75 + rng.float() * 0.5);
-    const base = at.clone().addScaledVector(along, -s * 0.12);
+    const base = (from ? from(k) : at.clone()).addScaledVector(along, -s * 0.12);
     card(m, tile, base, along, roll, s * 0.85, s, crown, crownR, bright, wind, hue);
   }
 }
@@ -356,12 +356,12 @@ function broadSpec(kind: TreeKind): BroadSpec {
     case 'birch':
       return {
         grow: { forkH: 0.42, trunkR: 0.018, limbs: [3, 4], limbAngle: [16, 30], limbLen: 0.36, childCount: [2, 3], childAngle: [22, 40], lenRatio: 0.66, radiusRatio: 0.6, tropism: 0.5, maxDepth: 3, lateral: 0.6, lean: 0.07, leader: 0.9 },
-        bark: [0.62, 0.6, 0.56], tile: LEAF_TILE.smallSpray, size: [0.11, 0.25, 0.36], per: [7, 4, 4], flat: 0,
+        bark: [0.62, 0.6, 0.56], tile: LEAF_TILE.smallSpray, size: [0.108, 0.23, 0.33], per: [7, 4, 4], flat: 0,
       };
     case 'tropical':
       return {
         grow: { forkH: 0.58, trunkR: 0.022, limbs: [3, 5], limbAngle: [48, 66], limbLen: 0.34, childCount: [2, 3], childAngle: [25, 45], lenRatio: 0.7, radiusRatio: 0.62, tropism: 0.18, maxDepth: 3, lateral: 0.5, lean: 0.06, leader: 0.1 },
-        bark: [0.13, 0.11, 0.085], tile: LEAF_TILE.smallSpray, size: [0.12, 0.28, 0.4], per: [7, 4, 4], flat: 0.65,
+        bark: [0.13, 0.11, 0.085], tile: LEAF_TILE.smallSpray, size: [0.115, 0.26, 0.36], per: [7, 4, 4], flat: 0.65,
       };
     case 'burnt':
       return {
@@ -371,12 +371,12 @@ function broadSpec(kind: TreeKind): BroadSpec {
     case 'mangrove':
       return {
         grow: { forkH: 0.42, trunkR: 0.022, limbs: [4, 5], limbAngle: [40, 62], limbLen: 0.34, childCount: [2, 3], childAngle: [25, 45], lenRatio: 0.66, radiusRatio: 0.6, tropism: 0.25, maxDepth: 3, lateral: 0.5, lean: 0.05, leader: 0.3 },
-        bark: [0.11, 0.1, 0.085], tile: LEAF_TILE.spray, size: [0.12, 0.27, 0.38], per: [7, 4, 4], flat: 0.2,
+        bark: [0.11, 0.1, 0.085], tile: LEAF_TILE.spray, size: [0.115, 0.25, 0.345], per: [7, 4, 4], flat: 0.2,
       };
     case 'willow':
       return {
         grow: { forkH: 0.3, trunkR: 0.032, limbs: [4, 5], limbAngle: [30, 52], limbLen: 0.42, childCount: [2, 3], childAngle: [20, 40], lenRatio: 0.7, radiusRatio: 0.58, tropism: 0.35, maxDepth: 2, lateral: 0.4, lean: 0.1, leader: 0.3 },
-        bark: [0.1, 0.085, 0.065], tile: LEAF_TILE.smallSpray, size: [0.1, 0.2, 0.3], per: [3, 2, 2], flat: 0,
+        bark: [0.1, 0.085, 0.065], tile: LEAF_TILE.smallSpray, size: [0.105, 0.155, 0.235], per: [4, 2, 2], flat: 0.35,
       };
     case 'dead':
       return {
@@ -387,29 +387,31 @@ function broadSpec(kind: TreeKind): BroadSpec {
       // a short trunk, wide low limbs and a rounded, fairly dense crown of small leaves (an orchard tree)
       return {
         grow: { forkH: 0.26, trunkR: 0.032, limbs: [3, 5], limbAngle: [38, 60], limbLen: 0.42, childCount: [2, 3], childAngle: [25, 45], lenRatio: 0.66, radiusRatio: 0.58, tropism: 0.12, maxDepth: 3, lateral: 0.6, lean: 0.1, leader: 0.15 },
-        bark: [0.1, 0.08, 0.065], tile: LEAF_TILE.smallSpray, size: [0.13, 0.29, 0.4], per: [10, 6, 5], flat: 0.25,
+        bark: [0.1, 0.08, 0.065], tile: LEAF_TILE.smallSpray, size: [0.12, 0.25, 0.34], per: [10, 6, 5], flat: 0.25,
       };
     case 'olive':
       // a squat, gnarled, leaning trunk (skeletonFor twists it), an open grey-green crown of narrow leaves
       return {
         grow: { forkH: 0.22, trunkR: 0.05, limbs: [3, 4], limbAngle: [28, 52], limbLen: 0.45, childCount: [2, 3], childAngle: [30, 55], lenRatio: 0.62, radiusRatio: 0.55, tropism: 0.05, maxDepth: 3, lateral: 0.6, lean: 0.25, leader: 0.2 },
-        bark: [0.13, 0.12, 0.1], tile: LEAF_TILE.smallSpray, size: [0.1, 0.23, 0.34], per: [7, 5, 4], flat: 0.1, leafMul: [1.3, 0.92, 2.1],
+        bark: [0.13, 0.12, 0.1], tile: LEAF_TILE.smallSpray, size: [0.095, 0.21, 0.31], per: [7, 5, 4], flat: 0.1, leafMul: [1.3, 0.92, 2.1],
       };
     case 'fig':
       // low, many-limbed and spreading wider than tall, smooth pale grey bark, big leaves held flat
       return {
         grow: { forkH: 0.16, trunkR: 0.04, limbs: [4, 5], limbAngle: [46, 70], limbLen: 0.45, childCount: [2, 3], childAngle: [28, 50], lenRatio: 0.66, radiusRatio: 0.6, tropism: 0.1, maxDepth: 3, lateral: 0.5, lean: 0.08, leader: 0.1 },
-        bark: [0.19, 0.18, 0.165], tile: LEAF_TILE.spray, size: [0.16, 0.32, 0.44], per: [6, 4, 4], flat: 0.45,
+        bark: [0.19, 0.18, 0.165], tile: LEAF_TILE.spray, size: [0.15, 0.3, 0.4], per: [6, 4, 4], flat: 0.45,
       };
     default: // broadleaf: oak / beech / kapok / willow / baobab / mangrove
       return {
-        grow: { forkH: 0.34, trunkR: 0.03, limbs: [3, 4], limbAngle: [26, 48], limbLen: 0.38, childCount: [2, 3], childAngle: [25, 48], lenRatio: 0.68, radiusRatio: 0.6, tropism: 0.3, maxDepth: 3, lateral: 0.55, lean: 0.08, leader: 0.35 },
-        bark: [0.085, 0.068, 0.05], tile: LEAF_TILE.spray, size: [0.13, 0.29, 0.4], per: [7, 4, 4], flat: 0,
+        grow: { forkH: 0.3, trunkR: 0.03, limbs: [4, 5], limbAngle: [24, 46], limbLen: 0.33, childCount: [2, 3], childAngle: [26, 50], lenRatio: 0.66, radiusRatio: 0.6, tropism: 0.3, maxDepth: 3, lateral: 0.45, lean: 0.06, leader: 1 },
+        bark: [0.085, 0.068, 0.05], tile: LEAF_TILE.spray, size: [0.138, 0.245, 0.35], per: [4, 3, 3], flat: 0,
       };
   }
 }
 
 const skeletons = new Map<string, Skeleton>();
+/** which of the grown skeletons stand for the variants: picked by eye, full and even crowns (a few came out with one long bare limb) */
+const WELL_GROWN: Partial<Record<TreeKind, number[]>> = { broadleaf: [0, 1, 10], birch: [0, 7, 4], apple: [0, 5, 8] };
 
 // ───────────────────────────── special forms ─────────────────────────────
 
@@ -487,31 +489,46 @@ function propRoots(m: MeshBuilder, rng: Rng, lod: number, bark: RGB): void {
   }
 }
 
-/** willow curtains: long strips of small-leaf sprays hanging from the limb tips */
+/**
+ * Where a twig's sprays sit: the first two at its tip, the others some of the way to a neighbouring twig, so that the sprays of one crown close up
+ * into one mass of leaves (all at the tips, they were separate balls and tufts on bare boughs).
+ */
+function between(sk: Skeleton, t: Tip, rng: Rng): (k: number) => Vector3 {
+  const near = sk.tips.filter((o) => o !== t).sort((a, b) => a.pos.distanceToSquared(t.pos) - b.pos.distanceToSquared(t.pos)).slice(0, 5)
+    .filter((o) => o.pos.distanceTo(t.pos) < sk.crownR * 0.75);
+  return (k) => {
+    const p = t.pos.clone();
+    if (k >= 2 && near.length) p.lerp(near[Math.floor(rng.float() * near.length)].pos, 0.15 + rng.float() * 0.45);
+    return p;
+  };
+}
+
+/** willow curtains: boughs of small leaves bowing out of the crown and hanging from it, side by side all round, to a ragged hem */
 function willowCurtains(m: MeshBuilder, rng: Rng, sk: Skeleton, lod: number): void {
-  const strips = [3, 2, 1][lod];
+  const strips = [4, 4, 1][lod], segs = [2, 1, 1][lod], w = [0.064, 0.072, 0.12][lod];
   for (const t of sk.tips) {
+    const at = between(sk, t, rng);
     for (let k = 0; k < strips; k++) {
-      const a = rng.float() * Math.PI * 2;
+      const top = at(k + 1);
+      // away from the trunk, and a little to either side
+      const a = Math.atan2(top.z, top.x) + (rng.float() - 0.5) * 1.5;
       const out = new Vector3(Math.cos(a), 0, Math.sin(a));
-      const top = t.pos.clone().addScaledVector(out, 0.02 + rng.float() * 0.05);
-      const len = Math.min(top.y - 0.08, 0.35 + rng.float() * 0.25);
+      const len = Math.min(top.y - 0.06 - rng.float() * 0.1, 0.24 + rng.float() * 0.22);
       if (len < 0.05) continue;
-      const segs = [3, 2, 1][lod];
-      const w = [0.07, 0.11, 0.16][lod];
-      // a hanging, slightly outward-bowed strip of cards (tile v runs down the strip)
+      const bright = 0.85 + rng.float() * 0.3, hue = (rng.float() - 0.5) * 0.1;
       let prev = top;
-      for (let sgi = 0; sgi < segs; sgi++) {
-        const next = top.clone().add(new Vector3(out.x * 0.04 * (sgi + 1), -len * (sgi + 1) / segs, out.z * 0.04 * (sgi + 1)));
-        const along = next.clone().sub(prev);
-        card(m, LEAF_TILE.smallSpray, prev, along.clone().normalize(), Math.atan2(out.z, out.x) + Math.PI / 2, w, along.length() * 1.15, sk.crown, sk.crownR, 0.9 + rng.float() * 0.2, 0.55 + 0.3 * (sgi / segs));
+      for (let sgi = 1; sgi <= segs; sgi++) {
+        const f = sgi / segs, next = top.clone().addScaledVector(out, 0.085 * Math.sqrt(f));
+        next.y -= len * Math.pow(f, 1.25);
+        const along = next.clone().sub(prev), l = along.length();
+        // (each bough lies over the next below it, turned its own way)
+        card(m, LEAF_TILE.smallSpray, prev, along.normalize(), rng.float() * Math.PI, w * (1 - 0.15 * (sgi - 1)), l * 1.35, sk.crown, sk.crownR, bright, 0.55 + 0.3 * f, hue);
         prev = next;
       }
     }
   }
 }
 
-/** saguaro: a ribbed green column with upturned arms (solid foliage, aCard 0.5) */
 function cactus(lod: number, variant: number): BufferGeometry {
   const rng = new Rng(5100 + variant * 19);
   const m = new MeshBuilder();
@@ -703,7 +720,7 @@ function skeletonFor(kind: TreeKind, variant: number): Skeleton {
   const key = `${kind}|${variant}`;
   let s = skeletons.get(key);
   if (!s) {
-    s = growBranching(new Rng(5000 + variant * 31 + kind.length * 977), broadSpec(kind).grow);
+    s = growBranching(new Rng(5000 + (WELL_GROWN[kind]?.[variant] ?? variant) * 31 + kind.length * 977), broadSpec(kind).grow);
     if (kind === 'olive') gnarl(s, new Rng(5300 + variant * 17));
     skeletons.set(key, s);
   }
@@ -811,7 +828,7 @@ function broadleafTree(kind: TreeKind, lod: number, variant: number): BufferGeom
     const size = spec.size[lod];
     const per = spec.per[lod];
     if (lod === 0) {
-      for (const t of sk.tips) cluster(m, rng, tile, t.pos, t.dir, per, size, sk.crown, sk.crownR, 0.55, 0.55, spec.flat);
+      for (const t of sk.tips) cluster(m, rng, tile, t.pos, t.dir, per, size, sk.crown, sk.crownR, 0.55, 0.55, spec.flat, between(sk, t, rng));
     } else {
       // regroup the twig tips by their ancestor at the LOD's deepest drawn level (same crown envelope)
       const groups = new Map<Limb, Tip[]>();
