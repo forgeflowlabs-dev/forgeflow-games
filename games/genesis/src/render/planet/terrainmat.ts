@@ -20,6 +20,8 @@
 
 /** (stage 1) a beach's last decimetres above the water are wet sand, also where turf lies under it (`?wetsand=0` = as before) */
 const WETSAND = perfSwitch('wetsand');
+/** (stage 1) shallow water standing on TURF lies on mud with a wet earth rim, not on pale sand (`?mudpond=0` = as before) */
+const MUDPOND = perfSwitch('mudpond');
 
 import { ZPRE, ZPRE_INVARIANT } from '../overdraw.ts';
 import { shadeCut } from '../shaders/shadecut.ts';
@@ -1050,10 +1052,13 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
   // ── beaches and bare rock (worlds with air): a noise-broken band of sand at the waterline of seas and lakes on
   // gentle ground; rock breaking through the turf on sharp ridges and on the high peaks (no green domes at 400 m)
   float beachK = 0.0;   // how much beach sand covers what grew here
+  // a flooded meadow: the sim's grass stands at the wet cells too (a sea's or a deep lake's cells have none) and the water
+  // is shallow. Its bed was the pale sand of every bed: under clear shallow water a beige fog on the lawn, with no edge
+  float mudK = ${MUDPOND ? 'airless ? 0.0 : smoothstep(0.55, 0.8, vF2.x) * (1.0 - smoothstep(2.0, 3.5, vF4.z)) * (1.0 - smoothstep(0.05, 0.3, sand))' : '0.0'};
   if (!airless) {
     float above = -uw; // height above the nearby water (m); inland cells read several metres
     float beach = (1.0 - smoothstep(0.8 + m2 * 0.45, 1.7 + m2 * 0.45, above)) * smoothstep(-0.2, 0.05, above)
-      * (1.0 - smoothstep(0.08, 0.18, slope)) * (1.0 - smoothstep(0.25, 0.6, tree));
+      * (1.0 - smoothstep(0.08, 0.18, slope)) * (1.0 - smoothstep(0.25, 0.6, tree)) * (1.0 - mudK);
     beachK = beach;
     if (beach > 0.001) {
       vec3 bs = mix(uSandCol, uSandCol * vec3(0.92, 0.9, 0.86), smoothstep(-0.3, 0.6, m1)) * (0.94 + 0.06 * m2);
@@ -1381,6 +1386,9 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
   rough = mix(rough, wetFloor, wet * 0.85);
   s.sward *= 1.0 - wet * 0.85;
 
+  // ── the flooded meadow's mud: from a hand's breadth above the water line, dark and wet ──
+  float mudC = mudK * smoothstep(-0.09 + m2 * 0.04 - uwPx, -0.01, uw);
+  vec3 mudCol = vec3(0.046, 0.037, 0.02) * (0.9 + 0.2 * m1) * mix(1.0, 0.4, smoothstep(0.0, 0.6, uw));
   // ── under water: silt and sand floor ──
   // (every change at the waterline ramps in over ~25 cm of depth: a step at uw = 0 in the colour, and above all in the
   // bump height — whose screen derivative spikes along the contour, quad by quad — drew a dotted black line along
@@ -1393,6 +1401,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     // the day before goes under a brown film (seen through the water: the shallows ARE the visible bank at play
     // distance, so this is where "higher" shows; the dry-land siltBank band above is only a few pixels wide)
     floorC = mix(floorC, vec3(0.11, 0.08, 0.05) * (0.85 + 0.25 * m1), siltG * 0.9);
+    floorC = mix(floorC, mudCol, mudK * (1.0 - siltG));
     col = mix(col, floorC, max(d, 0.6) * (1.0 - steep * 0.5) * inW);
     if (inW > 0.5) scId = 0.0;
     rough = mix(rough, 0.35, 0.7 * inW);
@@ -1413,6 +1422,12 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     s.sward *= 1.0 - uwFar;
     spec = mix(spec, 1.0, uwFar);
     bump *= 1.0 - uwFar;
+  }
+
+  if (mudC > 0.0) {
+    col = mix(col, mudCol, 0.9 * mudC * (1.0 - uwFar) * (1.0 - siltG) * (1.0 - snowW));
+    rough = mix(rough, 0.72, mudC * (1.0 - uwFar));
+    s.sward *= 1.0 - mudC;
   }
 
   // ── lava (the mesh stands on its depth: VERT_MAIN) ──

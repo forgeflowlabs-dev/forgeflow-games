@@ -26,6 +26,7 @@ import { NOISE_GLSL } from '../shaders/noise.glsl.ts';
 import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
 import { SHADOW_GLSL } from '../planet/lights.ts';
+import { MARKET_EDGE } from '../gen/buildinggen.ts';
 import { MOON_PARS, moonDirect } from '../shaders/moon.glsl.ts';
 import { orthoDepth } from '../shaders/zcons.ts';
 import { SCANS } from '../planet/scanground.ts';
@@ -548,6 +549,20 @@ const FRAG_SURFACE = /* glsl */ `
   float fwUv = length(fwidth(vKUv));
   BSurf bs = surfaceOf(int(surfId + 0.5), vKUv, vColor.rgb, seed, fwUv, isRoof);
   vec3 alb = bs.col;
+${MARKET_EDGE ? `  if (abs(part - 14.0) < 0.5) {
+    // a market square: metres in from its round-cornered border, which wanders; the outer metre is trodden earth, the
+    // flags end one by one in it
+    vec2 mq = abs(vLocal.xz) - (vInfo.yz - 3.0);
+    float min_ = 3.0 - length(max(mq, 0.0)) - min(max(mq.x, mq.y), 0.0);
+    float mw = 0.75 * snoise(vec3(vLocal.xz * 0.33, seed)) + 0.3 * snoise(vec3(vLocal.xz * 1.3, seed + 3.0));
+    float mclod = 0.3 * snoise(vec3(vLocal.xz * 5.0, seed + 7.0)) * aaK(fwUv, 0.2);
+    float mi = min_ + mw + mclod;
+    if (mi < 0.75) discard;
+    float mstone = vnoise(vec3(floor(vKUv * 2.2) * 7.3, seed));
+    float mearth = 1.0 - smoothstep(-0.08, 0.08, min_ + mw - 1.5 - 1.5 * mstone);
+    alb = mix(alb, vec3(0.17, 0.13, 0.088) * (0.85 + 0.3 * vnoise(vec3(vLocal.xz * 1.7, seed))), mearth);
+    bs.h *= 1.0 - mearth;
+  }` : ''}
   // weathered roofs (tiles, slate, shingles): lichen and grime in broad patches and streaks down the slope, darker and
   // greyer toward the eaves — no roof is a fresh, even colour
   if (isRoof > 0.5 && (surfId > 8.5 && surfId < 10.5 || abs(surfId - 22.0) < 0.5)) {

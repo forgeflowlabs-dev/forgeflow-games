@@ -26,7 +26,9 @@ import { hashFloat } from '../../sim/core/rng.ts';
 import { SURF, buildingAt, dwellingFamily, eraIndex, materialAt, shelterKind, type BuildFamily, type BuildingKind } from './catalog.ts';
 import { KitBuilder, PART } from '../gen/meshkit.ts';
 import { extractRoads } from './roadnet.ts';
-import { EMIT, HOUSEHOLD_VARIANTS, buildingMesh, marketHallH, rubbleMesh, scaffoldKindFor, scaffoldMesh, yardPropMesh, type BuildingMesh, type Emitter, type YardProp } from '../gen/buildinggen.ts';
+import { EMIT, HOUSEHOLD_VARIANTS, MARKET_EDGE, buildingMesh, marketHallH, rubbleMesh, scaffoldKindFor, scaffoldMesh, yardPropMesh, type BuildingMesh, type Emitter, type YardProp } from '../gen/buildinggen.ts';
+import { houseShadow } from './houseshadow.ts';
+import { perfSwitch } from '../perfswitch.ts';
 import { BldBatch } from './bldbatch.ts';
 import { towerKey, towerLook, towerMesh, towerYaw, type TowerRec } from './tower.ts';
 
@@ -139,6 +141,7 @@ const _c = new Color();
 const _cb = new Color(1, 1, 1);
 const LOD0 = 110;
 /** houses whose shadow beyond ~55 m is a box-and-gable proxy (Buildings.shadowProxy) */
+const SOLID_PROXY = perfSwitch('bldsolid');
 const PROXY_KINDS = new Set<string>(['wattle', 'mudbrick', 'stone-house', 'timber', 'brick-house', 'half-timber', 'block', 'workshop', 'longhouse', 'barn', 'tenement']);
 /** half-width (m) of the band over which a building cross-fades from its near mesh to its far one */
 const LOD_BAND = 14;
@@ -822,13 +825,14 @@ export class Buildings {
   }
 
   /**
-   * A house's shadow beyond ~55 m from the camera: a box to the eaves under a gabled prism to its top (~20 triangles)
+   * A house's shadow beyond ~55 m from the camera: houseshadow.ts; before (`?bldsolid=0`) a box to the eaves under a gabled prism to its top (~20 triangles)
    * instead of its far mesh (~400–800: the city view's shadow casters were 115 k triangles in three cascades). Its
    * faces wound outward like the kit's, so only the side away from the sun casts (buildingmat.ts depth: back faces).
    */
   private shadowProxy(lm: BuildingMesh): BufferGeometry {
     let g = this.proxies.get(lm.geo);
     if (g) return g;
+    if (this.solidProxy) { g = houseShadow(lm.geo); this.proxies.set(lm.geo, g); return g; }
     const k = new KitBuilder();
     const H = Math.max(2.5, lm.height), e = Math.max(2, H * 0.62);
     const hx = lm.hx, hz = lm.hz, c: [number, number, number] = [0.5, 0.5, 0.5];
@@ -844,6 +848,8 @@ export class Buildings {
     this.proxies.set(lm.geo, g);
     return g;
   }
+  /** (tests, `?bldsolid=0` = the old box) the stand-in is the house's own outline: houseshadow.ts */
+  solidProxy = SOLID_PROXY;
   private proxies = new WeakMap<BufferGeometry, BufferGeometry>();
 
   /**
@@ -986,7 +992,8 @@ export class Buildings {
       // 0.7 of the rise of the ground ~1.4 m either side of it, the slope cancelled between the pair; at most 0.4 m). The
       // terrain mesh drops that octave of the detail relief on its coarser patches (chunks.ts), and the dimples it
       // leaves filled stood through a paving draped into them — a blotchy "egg-crate" of soil across the square. The
-      // kerb runs deep enough to meet the ground under a raised edge, and people stand on the paving (surfaceLift).
+      // people stand on the paving (surfaceLift). Toward its edge the lift runs out (MARKET_EDGE: no kerb there any more,
+      // the flags thin out into the trodden ground round them).
       const RING = 1.4;
       for (let j = -1; j <= nz + 1; j++) for (let i = -1; i <= nx + 1; i++) {
         const g0 = g(X(i), Z(j));
@@ -995,7 +1002,8 @@ export class Buildings {
           const a = (q / 3) * Math.PI + 0.3, ox = Math.cos(a) * RING, oz = Math.sin(a) * RING;
           dip = Math.max(dip, 0.7 * ((g(X(i) + ox, Z(j) + oz) + g(X(i) - ox, Z(j) - oz)) * 0.5 - g0));
         }
-        h[(j + 1) * NX + i + 1] = g0 + Math.min(0.4, dip);
+        const rim = Math.min(i, nx - i, j, nz - j);
+        h[(j + 1) * NX + i + 1] = g0 + Math.min(0.4, dip) * (MARKET_EDGE ? Math.max(0, Math.min(1, rim / 2)) : 1);
       }
       for (let j = -1; j <= nz; j++) for (let i = -1; i <= nx; i++) {
         const k00 = (j + 1) * NX + i + 1, k10 = k00 + 1, k01 = k00 + NX, k11 = k01 + 1;

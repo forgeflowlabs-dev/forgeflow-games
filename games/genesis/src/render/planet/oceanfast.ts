@@ -57,6 +57,8 @@ const DECK_MIRROR = perfSwitch('deckmirror');
 const SEAMOLD = CUT.has('seamold');
 /** (s25b) `wshade3=foamold`: s25's surf octaves and 48 m whitecap tile */
 const FOAMOLD = CUT.has('foamold');
+/** (stage 1) with terrainmat.ts's muddy pond beds (`?mudpond=0`) */
+const MUDPOND = perfSwitch('mudpond');
 /** (stage 1) sun and moon paths sparkle out to the horizon (`?glitter=0` = as before) */
 const GLITTER = perfSwitch('glitter');
 /** (stage 1, item 6) whitecaps on the wave tops, in patches, in any wind (`?stormcaps=0` = a gale's sea white all over) */
@@ -902,7 +904,8 @@ ${GLITTER ? `  // (stage 1, item 4: THE PATH OF THE LOW SUN AND OF THE MOON brea
   {
     float edgeN = edgeOn ? nE.x * 0.3 + nE.w * 0.08 : 0.0;
     float thickE = mix(vertThick, max(vertThick, vDepth), smoothstep(0.25, 1.5, fw));
-    float edge = smoothstep(0.012, 0.18, thickE + min(edgeN, 0.12) * smoothstep(1.6, 0.2, thickE) * (1.0 - smoothstep(0.1, 0.25, vSimD)));
+    // (stage 1: a pond without waves has a water LINE: over a flat bed 18 cm of fade was metres of blur)
+    float edge = smoothstep(0.012, ${MUDPOND ? 'mix(0.06, 0.18, smoothstep(0.02, 0.12, vSalt))' : '0.18'}, thickE + min(edgeN, 0.12) * smoothstep(1.6, 0.2, thickE) * (1.0 - smoothstep(0.1, 0.25, vSimD)));
     float film = smoothstep(0.03, 0.3, thickE);
     vec3 wetGround = mix(refr, refr * 0.8 + skyR * F * 0.3, film);
     ${f.landCut ? 'edge *= smoothstep(landCut, min(landCut + 0.06, 0.0), vDepth);' : ''}

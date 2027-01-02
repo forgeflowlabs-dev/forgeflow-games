@@ -13,6 +13,7 @@
 // Style 0..7 (culture) picks palettes and options (pitch, porch, shutter colours); mood (−1 fearful … +1 benevolent)
 // turns walls dark and adds spikes and braziers, or warm colours and open courts; era refines materials and forms.
 
+import { perfSwitch } from '../perfswitch.ts';
 import type { BufferGeometry } from 'three';
 import { KitBuilder, PART, mixc, mulc, type V3 } from './meshkit.ts';
 import { SURF, type BuildFamily, type BuildingKind, type MaterialLook } from '../life/catalog.ts';
@@ -2214,6 +2215,11 @@ function library(k: KitBuilder, spec: BuildingSpec, L: Look, rng: Rng): number {
 
 /** market: stalls with striped awnings and goods, around a well; a covered hall in later eras */
 /** the hall roof's height on a market of `era` (buildings.ts drapes the square on its ground and keeps the roof level) */
+/**
+ * `?mktedge=0` = the square ends in a straight kerb. Else its flags thin out, stone by stone, into a rim of trodden earth
+ * with a wandering border, as the town's squares and streets do (buildingmat.ts PART.paving)
+ */
+export const MARKET_EDGE = perfSwitch('mktedge');
 export function marketHallH(era: number): number { return era >= 7 ? 4.2 : 0; }
 
 function market(k: KitBuilder, spec: BuildingSpec, L: Look, rng: Rng): number {
@@ -2229,7 +2235,7 @@ function market(k: KitBuilder, spec: BuildingSpec, L: Look, rng: Rng): number {
     const x0 = -W / 2 + (i * W) / nx, x1 = -W / 2 + ((i + 1) * W) / nx, z0 = -D / 2 + (j * D) / nz, z1 = -D / 2 + ((j + 1) * D) / nz;
     k.quad([x0, 0.02, z1], [x1, 0.02, z1], [x1, 0.02, z0], [x0, 0.02, z0], paved ? SURF.ashlar : SURF.earth, PART.paving, paved ? mulc(floorCol, 0.88 + 0.24 * rng.float()) : floorCol, 0.92);
   }
-  if (paved) {
+  if (paved && !MARKET_EDGE) {
     // the kerb in 1 m stones (each follows the ground under it, and runs 0.7 m down: buildings.ts raises the paving
     // over the ground's dimples)
     const kc = mulc(STONE, 0.46), kw = 0.28, kh = 0.1;

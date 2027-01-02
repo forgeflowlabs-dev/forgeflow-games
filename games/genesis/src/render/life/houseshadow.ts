@@ -1,60 +1,74 @@
 // GENESIS — what a house beyond ~55 m draws into the shadow maps (stage 1, 2027-01-02).
 //
-// It was a closed box under a gable, as wide on both sides as the house's farthest corner (a porch or a rear wing made
-// it twice the house), without an underside. Only back faces cast (buildingmat.ts), so the light went out through the
-// open bottom and under the eaves: measured against the house's own mesh, 27-53 % of the true shadow was missing and
-// 20-64 % more lay where none belongs: lit grass between a house and its shadow on every slope.
-// Now it is the house itself without what no texel shows: the large outer faces of its far mesh — walls, roofs with
-// their undersides, and the plinth that runs 4 m down into the slope. `?bldsolid=0` = the box.
+// It was a box under a gable, as wide on both sides as the house's farthest corner (a porch or a rear wing made it twice
+// the house), without an underside. Only back faces cast (buildingmat.ts), so light went out through the open bottom
+// and under the eaves: measured against the house's own mesh (tests/fps-land-houseshadow.test.ts) 14-36 % of the true
+// shadow was missing and 24-85 % more lay where none belongs: lit grass between a house and its shadow on a slope.
+// Now it is the house itself without what no texel shows: each flat run of outer wall or plinth (4 m down into the slope)
+// as one sheet with its openings closed, and the large faces of its roofs, undersides too. `?bldsolid=0` = the box.
 
 import { BufferAttribute, BufferGeometry } from 'three';
 import { PART } from '../gen/meshkit.ts';
 
-/** faces under this (m²) cast no shadow of their own at that distance (sills, frames, steps, shutters) */
-const MIN_AREA = 0.6;
-const KEEP = new Set<number>([PART.wall, PART.roof, PART.plinth]);
+/** other faces under this (m²) cast no shadow of their own at that distance (ridge caps, sills, steps) */
+const MIN_AREA = 0.25;
+/** pieces of one wall plane this far apart (m) are one wall: a window or a door between them */
+const GAP = 1.7;
+type V3 = [number, number, number];
+/** an upright sheet: outward normal (nx, nz), its plane's offset, along-wall and height range, the vertex it copies its look from */
+interface Sheet { nx: number; nz: number; d: number; u0: number; u1: number; y0: number; y1: number; v: number }
 
 export function houseShadow(src: BufferGeometry): BufferGeometry {
   const P = src.getAttribute('position').array, K = src.getAttribute('aKit').array, I = src.index!.array;
-  // (v0, e1, e2, unit normal) of every large face
-  const F: number[][] = [], at: number[] = [];
+  const at = (v: number): V3 => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
+  const sheets: Sheet[] = [], out: { p: V3; v: number }[] = [];
   for (let i = 0; i < I.length; i += 3) {
-    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
-    if (!KEEP.has(Math.round(K[I[i] * 4 + 1]))) continue;
-    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
-    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz);
-    if (l < 2 * MIN_AREA) continue;
-    F.push([P[a], P[a + 1], P[a + 2], ux, uy, uz, wx, wy, wz, nx / l, ny / l, nz / l]);
-    at.push(i);
+    const part = Math.round(K[I[i] * 4 + 1]), wall = part === PART.wall || part === PART.plinth;
+    if (!wall && part !== PART.roof && part !== PART.glass && part !== PART.door) continue;
+    const a = at(I[i]), b = at(I[i + 1]), c = at(I[i + 2]);
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+    const n: V3 = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx], l = Math.hypot(...n);
+    if (l < 1e-6) continue;
+    const nx = n[0] / l, nz = n[2] / l, ys = [a[1], b[1], c[1]], y0 = Math.min(...ys), y1 = Math.max(...ys);
+    // half of an upright rectangle: two of its corners on one level, the third over or under one of them
+    const us = [a, b, c].map((q) => q[0] * -nz + q[2] * nx), u0 = Math.min(...us), u1 = Math.max(...us);
+    const half = Math.abs(n[1]) < 0.01 * l && ys.every((y) => Math.min(y - y0, y1 - y) < 0.01) && us.every((u) => Math.min(u - u0, u1 - u) < 0.01);
+    if (wall && half) sheets.push({ nx, nz, d: a[0] * nx + a[2] * nz, u0, u1, y0, y1, v: I[i] });
+    else if (l >= 2 * MIN_AREA && (wall || part === PART.roof)) for (let q = 0; q < 3; q++) out.push({ p: at(I[i + q]), v: I[i + q] });
   }
-  // an upright face that looks at another large upright face's back is the inside of a room: nothing leaves by it
-  const inside = (f: number[]): boolean => {
-    if (Math.abs(f[10]) > 0.1) return false;
-    const ox = f[0] + (f[3] + f[6]) / 3 + f[9] * 0.05, oy = f[1] + (f[4] + f[7]) / 3, oz = f[2] + (f[5] + f[8]) / 3 + f[11] * 0.05;
-    for (const g of F) {
-      const nd = g[9] * f[9] + g[10] * f[10] + g[11] * f[11];
-      if (Math.abs(g[10]) > 0.1 || nd < 0.3) continue;
-      const t = ((g[0] - ox) * g[9] + (g[1] - oy) * g[10] + (g[2] - oz) * g[11]) / nd;
-      if (t < 0.1) continue;
-      const qx = ox + f[9] * t - g[0], qy = oy + f[10] * t - g[1], qz = oz + f[11] * t - g[2];
-      const uu = g[3] * g[3] + g[4] * g[4] + g[5] * g[5], uw = g[3] * g[6] + g[4] * g[7] + g[5] * g[8], ww = g[6] * g[6] + g[7] * g[7] + g[8] * g[8];
-      const qu = qx * g[3] + qy * g[4] + qz * g[5], qw = qx * g[6] + qy * g[7] + qz * g[8], det = uu * ww - uw * uw;
-      const a = (qu * ww - qw * uw) / det, b = (qw * uu - qu * uw) / det;
-      if (a >= 0 && b >= 0 && a + b <= 1) return true;
+  // pieces of one plane grow together until nothing changes
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < sheets.length; i++) for (let j = sheets.length - 1; j > i; j--) {
+      const s = sheets[i], t = sheets[j];
+      if (s.nx * t.nx + s.nz * t.nz < 0.999 || Math.abs(s.d - t.d) > 0.02) continue;
+      if (t.u0 > s.u1 + GAP || t.u1 < s.u0 - GAP || t.y0 > s.y1 + GAP || t.y1 < s.y0 - GAP) continue;
+      s.u0 = Math.min(s.u0, t.u0); s.u1 = Math.max(s.u1, t.u1); s.y0 = Math.min(s.y0, t.y0); s.y1 = Math.max(s.y1, t.y1);
+      sheets.splice(j, 1); again = true;
     }
-    return false;
-  };
-  const map = new Map<number, number>(), idx: number[] = [];
-  F.forEach((f, k) => {
-    if (inside(f)) return;
-    for (let q = 0; q < 3; q++) { const v = I[at[k] + q]; let n = map.get(v); if (n === undefined) map.set(v, n = map.size); idx.push(n); }
-  });
+  }
+  for (const s of sheets) {
+    if ((s.u1 - s.u0) * (s.y1 - s.y0) < MIN_AREA) continue;
+    // the inside of a room looks at the back of the sheet across it, a wall's thickness behind its own outer face: nothing leaves by it
+    if (sheets.some((t) => s.nx * t.nx + s.nz * t.nz < -0.999 && -t.d < s.d + 0.01 && -t.d > s.d - 1 && t.u0 < t.u1 && -t.u1 < s.u1 && -t.u0 > s.u0
+      && t.y0 < s.y1 && t.y1 > s.y0 && (t.u1 - t.u0) * (t.y1 - t.y0) >= 0.9 * (s.u1 - s.u0) * (s.y1 - s.y0) && inner(s, sheets))) continue;
+    const q = (u: number, y: number): { p: V3; v: number } => ({ p: [s.nx * s.d - s.nz * u, y, s.nz * s.d + s.nx * u], v: s.v });
+    const a = q(s.u0, s.y0), b = q(s.u1, s.y0), c = q(s.u1, s.y1), e = q(s.u0, s.y1);
+    // (wound so that it faces along its normal)
+    out.push(a, c, b, a, e, c);
+  }
   const g = new BufferGeometry();
   for (const name of Object.keys(src.attributes)) {
-    const s = src.getAttribute(name), n = s.itemSize, out = new Float32Array(map.size * n);
-    for (const [v, to] of map) for (let c = 0; c < n; c++) out[to * n + c] = s.array[v * n + c];
-    g.setAttribute(name, new BufferAttribute(out, n));
+    const s = src.getAttribute(name), n = s.itemSize, arr = new Float32Array(out.length * n);
+    out.forEach((o, k) => { for (let c = 0; c < n; c++) arr[k * n + c] = name === 'position' ? o.p[c] : s.array[o.v * n + c]; });
+    g.setAttribute(name, new BufferAttribute(arr, n));
   }
-  g.setIndex(idx);
+  g.setIndex(out.map((_, k) => k));
   return g;
+}
+
+/** a sheet that looks into the house: another one faces the same way farther out along its normal, over its middle */
+function inner(s: Sheet, all: Sheet[]): boolean {
+  const u = (s.u0 + s.u1) / 2, y = (s.y0 + s.y1) / 2;
+  return all.some((t) => s.nx * t.nx + s.nz * t.nz > 0.999 && t.d > s.d + 0.1 && t.u0 <= u && t.u1 >= u && t.y0 <= y && t.y1 >= y);
 }

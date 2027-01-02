@@ -25,6 +25,15 @@ test('beach sand over turf gets its wet band, dark and without a mirror sheen th
   assert.match(t, /wet \* beachWet/);
 });
 
+test('a flooded meadow gets a mud bed and a water line; seas, deep lakes and sand keep theirs', () => {
+  const m = src('terrainmat.ts').match(/smoothstep\(0\.55, 0\.8, vF2\.x\) \* \(1\.0 - smoothstep\(2\.0, 3\.5, vF4\.z\)\) \* \(1\.0 - smoothstep\(0\.05, 0\.3, sand\)\)/);
+  assert.ok(m);
+  const mud = (grass: number, depth: number, sand: number): number => ss(0.55, 0.8, grass) * (1 - ss(2, 3.5, depth)) * (1 - ss(0.05, 0.3, sand));
+  assert.ok(mud(0.94, 1.4, 0) > 0.99);                              // the town's pond cell
+  for (const [g, d, s] of [[0, 12, 0], [0.45, 10, 0], [0.9, 1.4, 0.5]]) assert.equal(mud(g, d, s), 0);
+  assert.match(src('oceanfast.ts'), /mix\(0\.06, 0\.18, smoothstep\(0\.02, 0\.12, vSalt\)\)/);
+});
+
 test('values taken past a triangle rim cannot blow up the water light', () => {
   const f = src('oceanfast.ts');
   assert.match(f, /exp\(-max\(vF3Ext\.rgb, 0\.0\) \* pathLen\)/);
