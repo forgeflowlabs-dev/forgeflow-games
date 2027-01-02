@@ -338,7 +338,8 @@ function veinSpotNear(p: Planet, st: Settlement, salt: number): V3 | null {
       if (p.s.ocean[c] || p.f.water[c] > 0.2) continue;
       const d = distM(p, [P[c * 3], P[c * 3 + 1], P[c * 3 + 2]], st.pos);
       if (d < Math.min(150, p.edgeM * 0.6) || d > Math.max(380, p.edgeM * 2.2)) continue;
-      if (p.people.bByCell.get(c).length || st.fields.includes(c)) continue;
+      // (lane town: in a coarse world one cell is 180 m wide; a house along a way does not fill it)
+      if (p.people.bByCell.get(c).length >= Math.max(1, Math.round((p.edgeM / 60) ** 2)) || st.fields.includes(c)) continue;
       if (reachable && flowCost(st, c) > VEIN_REACH * MAX_WORK_COST) continue;
       const v = p.f.surface[c] - p.st.seaLevel + 40 * hashFloat(c, salt, 0x0e3);
       if (v > bv) { bv = v; best = c; }

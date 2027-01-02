@@ -10,7 +10,7 @@
 // slot before any pass; the worker's copies are dropped as they go.
 
 import { DataArrayTexture, Texture, Vector4, type IUniform, type WebGLRenderer } from 'three';
-import { perfSwitchNote } from '../perfswitch.ts';
+import { perfGiven, perfSwitchNote } from '../perfswitch.ts';
 import { scheduleUpload } from '../uploadsched.ts';
 
 export type ScanGroup = 'ground' | 'leaves' | 'bark' | 'walls' | 'things';
@@ -55,7 +55,8 @@ export function pickFormat(gl: WebGL2RenderingContext): Fmt | null {
   const etc = gl.getExtension('WEBGL_compressed_texture_etc') as { COMPRESSED_SRGB8_ETC2: number; COMPRESSED_SRGB8_ALPHA8_ETC2_EAC: number } | null;
   const astc = gl.getExtension('WEBGL_compressed_texture_astc');
   const s3 = gl.getExtension('WEBGL_compressed_texture_s3tc') && gl.getExtension('WEBGL_compressed_texture_s3tc_srgb') as { COMPRESSED_SRGB_S3TC_DXT1_EXT: number; COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT: number } | null;
-  if (etc && (astc || !s3)) return { name: 'etc2', fmt: 0, gl: etc.COMPRESSED_SRGB8_ETC2, fmtA: 1, glA: etc.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC };
+  // (`?scanfmt=bc1`: a card that reads both shows what most PCs get)
+  if (etc && (astc || !s3) && !(s3 && perfGiven('scanfmt', 'bc1'))) return { name: 'etc2', fmt: 0, gl: etc.COMPRESSED_SRGB8_ETC2, fmtA: 1, glA: etc.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC };
   if (s3) return { name: 'bc1', fmt: 2, gl: s3.COMPRESSED_SRGB_S3TC_DXT1_EXT, fmtA: 3, glA: s3.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT };
   return null;
 }

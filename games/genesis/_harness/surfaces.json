@@ -119,26 +119,41 @@
   {
    "group": "ground",
    "id": "leaves",
-   "own": null,
+   "own": {
+    "store": "forgeflow-private-scans-18",
+    "dir": "surface/fallen_autumn_leaves_udroceikw",
+    "tile": [
+     2,
+     2
+    ],
+    "files": {
+     "base": "53947aa7d3df9ec71dfc895ea955d7b98d043d716ad75c2dc305dea14068fdc8",
+     "height": "620007d3c02a1ea87467be6d4607039bf061460e3b497e1b849358eb08581e52"
+    },
+    "relief": 0.3,
+    "hp": 0.9,
+    "gain": 1.1
+   },
    "open": {
-    "polyhaven": "dry_decay_leaves",
+    "polyhaven": "leaves_forest_ground",
     "files": {
      "base": {
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_decay_leaves/dry_decay_leaves_diff_2k.jpg",
-      "sha256": "4dc7dde86f3db0df3566ca0ae77390000e979db31fbdc861796d2e516e6ad04e"
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_diff_2k.jpg",
+      "sha256": "bda0ffc30570af7c067a3d6922cb1c7f31ada4fcece24b8f2cc4c5dde742e22c"
      },
      "height": {
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_decay_leaves/dry_decay_leaves_disp_2k.jpg",
-      "sha256": "cd2461f31eeeb6b360bc9dcdcb745d56b3cb489992c344b7142ef9e672e8ecbb"
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_disp_2k.jpg",
+      "sha256": "650715638501c43af1524accdbe2ecafd24e0103e37aad341cf307a322836c51"
      }
     },
     "tile": [
-     2.0,
-     2.0
+     1.26,
+     1.26
     ],
-    "relief": 0.35,
+    "relief": 0.3,
     "hp": 0.9,
-    "gain": 1.15
+    "gain": 1.05,
+    "sat": 0.9
    }
   },
   {

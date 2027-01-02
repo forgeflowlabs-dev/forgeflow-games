@@ -30,7 +30,6 @@ half-written sea-horizon class had to be finished.
 - `post/pipeline.ts` bloom: a negative colour (MSAA edge sample of a small thing) made black discs with a blue rim ~100 px
   wide on Ultra (seen in the old build, near birds and under trees); light is now never negative.
 - `oceanfast.ts` `STORMCAPS`: a gale's sea was one white sheet; whitecaps are now patches on the wave tops (`?stormcaps=0`).
-- `oceanfast.ts` `SHOREBITE`: the water's edge is eaten by noise over ~5 m of bank (`?shorebite=0`).
 
 ## Proof
 Water shader runs per pixel of sea, covered (with helper pixels), 1686x963, before -> after:
@@ -57,12 +56,21 @@ Since 21:09:
 - 54 tests of the files touched pass (fps-water-*, render, water, pagenormal, field*, upload, bufring, chunkpool, gpumem, zcons).
 - Upscaler, Ultra 640x360: at rest close to full size (forest, town, shore); in a pan (1.2 degrees a frame) thin branches
   break into combs. A second version of the resolve did not cure it.
-- River: the new pictures show wavy banks, a pinched river and a straight-edged polygon in the lake. They stay with
-  `shorebite=0`, `bedhide=0`, `fieldrows=0&freshrange=0&aowater=0`: not caused by those. CAUSE NOT FOUND YET. So no picture
-  proves `shorebite` either.
+- River, all ground loaded (627 patches both), 640x360 High: old and new show the same wavy banks, pinched river and
+  straight-edged polygon in the lake. These faults are OLD; neither this lane nor `landcap` made them. Straight banks are only
+  there while the fine ground is still loading. Scene 2.74 M -> 1.17 M triangles, shadows 6.67 M -> 1.67 M (all lanes together).
+- `shorebite` (noise on the water's edge) had no visible effect and was REMOVED, with its test.
+- After that: 26 tests pass, browser run with no shader errors.
 
 ## New words for the player
 None.
 
 ## Not done / risks
-(kept current below)
+- No times from the owner's Mac: 15 fps on Ultra is NOT shown. Only counts are.
+- Upscaler: not fit to switch on. Thin branches break up in a pan. Not pictured: night, grass, water in motion, fast pan;
+  town only at rest, from two builds (a yellow-green band by the road in the upscaled one is unexplained).
+- Item 6: storm done; shore line, wet edge, sunset glitter not done. River pinch and lake polygon open (old faults).
+- Medium was never looked at; Ultra only the wooded shore. `bedhide` / `aowater` have tests, and one river pair (bedhide), no counts.
+- The A/B pictures of lake/river/coast were taken before all ground had loaded (equal settings, similar patch counts).
+- A new ground page is still 1.9 MB of fresh GPU memory; a pan makes many.
+- Black discs: fixed in one matching view; the pixel that goes negative was not traced.

@@ -122,3 +122,15 @@ test('a pack that arrives before its surface was first drawn is not overwritten 
   const src = readFileSync(join(ROOT, 'src/render/gen/scans.ts'), 'utf8');
   assert.match(src, /u\.value = handed\(g\);/);
 });
+
+test('near the eye: two reads, only where a tile is magnified within 14 m, and it knows every layer the tiles store', () => {
+  const near = SCAN_GLSL.slice(SCAN_GLSL.indexOf('void scanNear('));
+  assert.equal(near.match(/textureGrad\(/g)?.length, 2);
+  assert.ok(near.indexOf('if (w > 0.01)') > 0 && near.indexOf('if (w > 0.01)') < near.indexOf('textureGrad('), 'behind the weight');
+  assert.match(near, /1\.0 - smoothstep\(8\.0, 14\.0, camD\)/);
+  // the ids are written / 12 by the bake and read x 12 by the display
+  const tc = readFileSync(join(ROOT, 'src/render/planet/tcache.ts'), 'utf8'), tm = readFileSync(join(ROOT, 'src/render/planet/terrainmat.ts'), 'utf8');
+  assert.match(tc, /scId \/ 12\.0\)/);
+  assert.match(tc, /tcScan = c2\.w;/);
+  for (const [, id] of SCAN_GLSL.matchAll(/#define (SCN_\w+)/g)) assert.match(tm, new RegExp(`\\b${id}\\b`), `${id} is set by evalTerrain`);
+});

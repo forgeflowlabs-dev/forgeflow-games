@@ -1,5 +1,5 @@
 # LANE life: the life that is simulated must be seen (report, kept current)
-State: code of items 1-7 in the tree, proof running. Scratch: `_harness/scratch/stage1/life/`. Port 5235. Tests: `tests/life-hidden.test.ts`.
+State: items 1-7 in the tree and proven by test and number; last pictures and the war-range measure running. Long jobs run from a still copy (`_harness/scratch/stage1/life/snap.sh`). Scratch: `_harness/scratch/stage1/life/`. Port 5235. Tests: `tests/life-hidden.test.ts`.
 
 ## 1. Battles
 Was: a whole battle in ONE tick, no fighting to see, the defenders went on crafting.

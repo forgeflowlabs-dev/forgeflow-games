@@ -2,7 +2,7 @@
 // render/gen/scans.ts, pack 'walls'; each is colour-neutral (mean 1), so a house keeps the colour its culture gave it.
 //
 // FOR LANE TOWN: WALL_PICTURE maps a surface id of buildingmat.ts to a picture; a surface without one is drawn as before.
-// 'cobbles' (layer 10) has no user yet: paved streets (roads.ts). To exchange a picture, change its entry in
+// 'cobbles' (layer 10) paves the streets of the classical to the gunpowder age (roads.ts). To exchange a picture, change its entry in
 // _harness/surfaces.json and run _harness/fetch-surfaces.mjs --group=walls (and --set=open for the CC0 set).
 import { type IUniform } from 'three';
 import { SCAN_UNIFORMS } from '../gen/scans.ts';

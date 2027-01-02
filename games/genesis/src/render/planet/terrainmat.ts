@@ -390,6 +390,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
   scG = uScanOn > 0.5 && fw < 0.45;
   scR = uScanOn > 0.5 && fw < 5.0;
   if (scR) scanInit(P, Nb, up, fw, m2);
+  scId = SCN_STONE;
   vec3 scSand = vec3(1.0);
   if (scG && (sand > 0.01 || uw > -3.0)) scSand = scan(SC_SAND);
 #endif
@@ -598,7 +599,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
   if (airless) soilW = max(soilW, 0.92 * (1.0 - smoothstep(0.7, 1.0, steep)) * (1.0 - outc));
   if (soilW > 0.001) {
     vec3 sc;
-    float sb;
+    float sb, soilId = SCN_SOIL;
     if (airless || uKind > 2.5) {
       sc = uRegolith * (0.9 + 0.2 * m1);
       float pits = 0.0;
@@ -643,6 +644,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
         vec3 sp = scan2(SC_SOIL, SC_GRAVEL, gv);
         sc *= sp;
         sb += scRel(sp) * mix(0.006, 0.02, gv);
+        soilId = gv < 0.5 ? SCN_SOIL : SCN_GRAVEL;
       }
 #endif
       // clods, cracks, damp patches and pebbles at 1 cm–2 m (groundfloor.ts soilDetail)
@@ -654,6 +656,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
       }
     }
     col = mix(col, sc, soilW);
+    if (soilW > 0.5) scId = soilId;
     bump = mix(bump, sb, soilW);
     rockW *= 1.0 - soilW;
     rough = mix(rough, 0.92, soilW);
@@ -755,11 +758,13 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     vec3 vEye = normalize(transpose(uBodyToView) * normalize(vViewPosition));
     vec4 swd = swardDetail(P, fw, dot(up, vEye));
 #endif
+    float vegId = SCN_TURF;
 #ifdef SCANS
     // photographed sward: turf, and dry matted grass where the meadow is dry or the year is late
     if (scG) {
       float dk = smoothstep(0.45, 0.75, 0.5 - (moist - 0.4) * 1.1 + m2 * 0.22 + (autumn + winter) * 0.15 + cold * 0.1);
       vec3 tp = scan2(SC_TURF, SC_STRAW, dk);
+      vegId = dk < 0.5 ? SCN_TURF : SCN_STRAW;
       float tl = scRel(tp);
       swd.x *= 1.0 + tl;
       gcol *= tp / (1.0 + tl);
@@ -910,6 +915,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
         ffl = forestFloor(P, up, fw, twc, shrub, moist, autumn, winter, concave, m1, m2, warpV, uRockB);
         ffW = twc * inst;
         vcol = mix(vcol, ffl.col, ffW);
+        if (ffW > 0.5) vegId = vFloorK.x < 0.5 ? SCN_LEAVES : SCN_NEEDLES;
         vb = mix(vb, ffl.bump, ffW);
         vao *= mix(1.0, ffl.ao, ffW);
       }
@@ -948,6 +954,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
       float fieldRel = 0.0;
       if (scG) { vec3 fp = k > 3.5 ? scan(SC_TURF) : scan(SC_SOIL); cc *= mix(vec3(1.0), fp, 0.75); fieldRel = scRel(fp) * 0.006; }
 #endif
+      if (cw > 0.5) vegId = k > 3.5 ? SCN_TURF : SCN_SOIL;
       // close up, the standing crop (render/life instanced stalks) is the field's colour: the ground between the stalks
       // is shaded soil with straw litter, not the field's gold painted on as a sheet (a sandy dune under the wheat)
       if (k < 3.5) {
@@ -957,12 +964,14 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
         float straw;
         vec3 strawT = vec3(1.0);
 #ifdef SCANS
-        if (scG) { strawT = scan(SC_STRAW); straw = clamp(0.2 + 0.5 * scLum(strawT), 0.0, 1.0); strawT = mix(vec3(1.0), strawT, 0.5); } else
+        // (the drawn scatter of litter stays: it is what a field shows at 20 m; the picture gives the stalks in it)
+        if (scG) { strawT = scan(SC_STRAW); if (under > 0.5 && cw > 0.5) vegId = SCN_STRAW; }
 #endif
         {
         vec3 sq = P * 3.1 + vec3(snoise(P * 0.8 + 1.0), snoise(P * 0.8 + 4.0), snoise(P * 0.8 + 7.0)) * 0.9;
         straw = smoothstep(0.45, 0.9, snoise(sq + 2.0) * 0.5 + 0.5 + 0.2 * snoise(P * 9.0) * aaF(fw, 0.11)) * aaF(fw, 0.25);
         }
+        if (scG) straw = clamp(straw * 1.15 + 0.25 * (dot(strawT, vec3(0.25, 0.65, 0.1)) - 1.0), 0.0, 1.0);
         cc = mix(cc, strawT * mix(vec3(0.085, 0.062, 0.04), vec3(0.135, 0.108, 0.062), straw), under * 0.8);
       }
       // hedgerows grow round old farmland: a first season's plots are bare strips with grass between them
@@ -986,6 +995,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     shrubLocal *= mix(vegW, 1.0, shrubRes);
     shrubCov *= mix(vegW, 1.0, shrubRes);
     col = mix(col, vcol, vegW);
+    if (vegW > 0.5) scId = vegId;
     col = mix(col, shrubCol, shrubBush * (1.0 - vegW));
     bump = mix(bump, vb, vegW);
     rockW *= 1.0 - vegW;
@@ -1026,6 +1036,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     // (the bushes stand on the sand: painted over by it, a crown's shed snow showed the sand — tan discs in the snow)
     float swS = sw * (1.0 - shrubCov);
     col = mix(col, scl, swS);
+    if (swS > 0.5) scId = SCN_SAND;
     shrubLocal *= 1.0 - swS;
     bump = mix(bump, sdt.y + m2 * 0.25, swS);
     rockW *= 1.0 - sw;
@@ -1045,6 +1056,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
       if (scG) { bs *= scSand; bump = mix(bump, scRel(scSand) * 0.03, beach); }
 #endif
       col = mix(col, bs, beach);
+      if (beach > 0.5) scId = SCN_SAND;
       // (no bush stands in the beach band: a crown shedding the snow there showed the sand — tan discs in the snow)
       shrubLocal *= 1.0 - beach;
       bump = mix(bump, m2 * 0.15 + (scG ? bump : 0.0), beach);
@@ -1057,6 +1069,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     float bare = clamp(max(ridge * 0.65, alpine * 0.8) * (0.75 + 0.25 * smoothstep(-0.2, 0.5, m2)), 0.0, 0.88);
     if (bare > 0.001) {
       col = mix(col, rock, bare);
+      if (bare > 0.5) scId = SCN_STONE;
       shrubLocal *= 1.0 - bare;
       bump = mix(bump, rockBump, bare);
       rough = mix(rough, 0.84, bare);
@@ -1272,6 +1285,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     float drift = (fine ? snoise(P * 0.17) * 0.2 + sast * 0.035 + m2 * 0.35 : m2 * 0.35) + snowRel * 3.0;
     // (a thin cover keeps the ground's relief under it)
     col = mix(col, sc, sw);
+    if (sw > 0.5) scId = SCN_SNOW;
     snowW = sw;
     bump = mix(bump, mix(bump * 0.6 + drift * 0.3, drift, 1.0 - thin), sw);
     rough = mix(rough, 0.55, sw);
@@ -1368,6 +1382,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     // distance, so this is where "higher" shows; the dry-land siltBank band above is only a few pixels wide)
     floorC = mix(floorC, vec3(0.11, 0.08, 0.05) * (0.85 + 0.25 * m1), siltG * 0.9);
     col = mix(col, floorC, max(d, 0.6) * (1.0 - steep * 0.5) * inW);
+    if (inW > 0.5) scId = 0.0;
     rough = mix(rough, 0.35, 0.7 * inW);
     s.sward *= 1.0 - inW;
     mk = mix(mk, 0.05, max(d, 0.6) * inW);
@@ -1498,6 +1513,7 @@ TSurf evalTerrain(vec3 P, vec3 Nb, float fw, float camDist) {
     crustC *= 1.0 - 0.55 * crack1 * seamVis * (1.0 - lavaAct);
     crustC *= 1.0 - 0.5 * crack2 * (1.0 - heat);
     col = mix(col, crustC, lw);
+    if (lw > 0.5) scId = 0.0;
     rough = mix(rough, mix(0.82, 0.55, heat), lw);
     s.sward *= 1.0 - lw;
     spec = mix(spec, 0.35, lw);
@@ -1764,6 +1780,9 @@ ${TCACHE ? TC_FRAG_BAKE_OUT : ''}
   else {
     float tcG = 1.0 - clamp(dot(normalize(vBodyPos), normalize(transpose(uBodyToView) * normalize(vViewPosition))), 0.0, 1.0);
     ts = tcFetch(tcDx, tcDy, tcG * tcG, tcD);
+#ifdef SCANS
+    scanNear(vBodyPos, normalize(vBodyN), tcDx * TC_SLF, tcDy * TC_SLF, length(vViewPosition), tcScan, ts.albedo, tcD);
+#endif
     // open water seen from afar (evalTerrain's uwFar block): by this pixel's footprint, on the tile's surface
     uwFar = smoothstep(0.6, 2.5, tFw) * smoothstep(0.3, 1.5, vF4.y - vF4.w);
     if (uwFar > 0.0) {

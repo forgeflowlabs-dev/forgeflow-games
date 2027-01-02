@@ -24,7 +24,7 @@
 // s26 "lean" layout (SESSION 26 in PERF.md: why s22's tiles came to ~2 MB each at the landing view):
 // STORE (3 targets, 16 B a texel, no mips: the content is pre-filtered for the pixel, one bilinear tap): T0 sRGB8_A8 albedo / 1.5, roughness; T1 RGBA16F D (body frame; the shading
 // normal is normalize(N - D): the bump height's surface gradient + the micro normal, folded exactly as the live path
-// nests them), ao; T2 RGBA8 sky, sward, glint (the share of sparkling facets), 1.
+// nests them), ao; T2 RGBA8 sky, sward, glint (the share of sparkling facets), the photographed layer / 12 (scanground.ts).
 // ONE BAKE PER PATCH, AT THE CAMERA OF THE BAKE: every texel is evaluated with the camera distance, the eye direction
 // and the pixel footprint the full shader would give that point from the camera of the bake frame (the footprint is
 // the full shader's own length(fwidth(P)), built from the screen axes and the surface plane). So the distance fades,
@@ -182,6 +182,8 @@ uniform highp sampler2DArray uTc1;
 uniform highp sampler2DArray uTc2;
 uniform vec4 uTcK;       // gradient scale (2^bias), D scale, D offset, 0
 float tcGlintK = 1.0;
+float tcScan = 0.0;      // the photographed layer of this texel (scanground.ts SCN_*)
+#define TC_SLF ${f1(TC_SL)}
 #endif
 `;
 
@@ -224,6 +226,7 @@ TSurf tcFetch(vec2 dx, vec2 dy, float graze, out vec3 D) {
   s.sky = c2.x;
   s.sward = c2.y;
   tcGlintK = c2.z;
+  tcScan = c2.w;
   s.glint = c2.z > 0.004 ? 1.0 : 0.0;
   s.bump = 0.0; s.emis = vec3(0.0); s.microG = vec3(0.0);
   // the sward's grazing tone (groundfloor.ts swardDetail) was baked for the eye at vTc1.xyz: first-order correction
@@ -247,7 +250,7 @@ export const TC_FRAG_BAKE_OUT = /* glsl */ `
     vec3 tcD = tcG + length(tcN - tcG) * ts.microG;
     gl_FragColor = vec4(clamp(ts.albedo * ${f1(1 / 1.5)}, 0.0, 1.0), ts.rough);
     tcOut1 = vec4(tcD * uTcBakeK.x + uTcBakeK.y, ts.ao);
-    tcOut2 = vec4(ts.sky, ts.sward, step(0.997, ts.glint), 1.0);
+    tcOut2 = vec4(ts.sky, ts.sward, step(0.997, ts.glint), scId / 12.0);
     return;
   }
 `;

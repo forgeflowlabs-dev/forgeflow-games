@@ -121,17 +121,21 @@ test('P02 a town with game in range keeps hunters for two parties though its sto
 export async function dockSites(): Promise<{ frac: number; turn: number; dry: boolean }[]> {
   const { Sim } = await import('../src/sim/sim.ts');
   const { makeCtx } = await import('../src/sim/people/ctx.ts');
-  const { findSite } = await import('../src/sim/people/buildings.ts');
+  const { findSite, realWater } = await import('../src/sim/people/buildings.ts');
   const { distM, isLand } = await import('../src/sim/people/world.ts');
-  const sim = new Sim({ seed: 1, scenario: 'twoworlds' });
   const out: { frac: number; turn: number; dry: boolean }[] = [];
-  for (const p of sim.u.planets) {
+  // (stage 1 TOWN: piers only at real water. The town of the second world has a brook 0.4 m deep and gets no pier any
+  // more; 'neighbours' joins so that several towns are still looked at)
+  const sims = ['twoworlds', 'neighbours'].map((scenario) => new Sim({ seed: 1, scenario }));
+  for (const [sim, p] of sims.flatMap((q) => q.u.planets.map((pl) => [q, pl] as const))) {
+    if (!p.people) continue;
     const x = makeCtx(sim.u, p);
     const t = x.c.buildings.list.findIndex((b) => b.id === 'dock');
     const P = p.grid.pos, g = p.grid;
     for (const st of p.people.settlements) {
       if (st.fallen >= 0 || !st.res || !st.res.fish.length) continue;
       const s = findSite(x, st, t);
+      if (!st.res.fish.some((c) => realWater(p, c))) { assert.equal(s, null, `no pier over a brook at ${st.name}`); continue; }
       assert.ok(s, `a dock site for ${st.name}`);
       // the nearest water cell to the dock and the dock cell's centre: how far across toward that water it stands
       let best = Infinity, wc: number[] = [];

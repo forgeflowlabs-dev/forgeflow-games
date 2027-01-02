@@ -23,6 +23,8 @@ import {
 import type { PlanetView } from '../../client/worldview.ts';
 import { groundHeight } from '../../sim/grid/surface.ts';
 import { eraIndex, lightKindForEra, paveTier } from './catalog.ts';
+import { SCANS } from '../planet/scanground.ts';
+import { SCAN_WALL_UNIFORMS, WALL_LAYERS } from './scanwall.ts';
 import { lampPostMesh } from '../gen/buildinggen.ts';
 import { makeBuildingDepthMaterial, makeBuildingMaterial } from './buildingmat.ts';
 import type { LightSource } from './nightlights.ts';
@@ -99,6 +101,11 @@ float roadCloudShadow(vec3 P, vec3 sunB) {
   vec2 cs = texture(uCloudCov, normalize(q)).rg;
   return max(exp(-cloudDensityAt(q, 0.35, cs.x, cs.y, false) * (uCloudShell.y - uCloudShell.x) * 0.4), 0.3);
 }
+${SCANS ? `#define SCANS
+#define COBBLES ${WALL_LAYERS.indexOf('cobbles')}
+uniform mediump sampler2DArray uScanWall;
+uniform float uScanWallOn;
+uniform vec4 uScanWallK[${WALL_LAYERS.length}];` : ''}
 float rAA(float fw, float f) { return 1.0 - smoothstep(0.15, 0.6, fw / f); }
 `;
 
@@ -143,6 +150,17 @@ const FRAG_SURFACE = /* glsl */ `
     rgh = 0.95;
   } else if (tier < 2.5) {
     // cobbles: rounded setts in staggered rows, sand in the joints, a kerb at each edge
+#ifdef SCANS
+    vec2 rdx = dFdx(ruv), rdy = dFdy(ruv); // (outside the branch below: derivatives)
+    if (uScanWallOn > 0.5) {
+      // the photographed setts (gen/scans.ts, pack 'walls'), as dark and grimy as the drawn ones
+      vec2 ck = uScanWallK[COBBLES].xy;
+      vec3 pic = textureGrad(uScanWall, vec3(ruv * ck, float(COBBLES)), rdx * ck, rdy * ck).rgb * 4.0;
+      float lum = min(dot(pic, vec3(0.25, 0.65, 0.1)), 2.0);
+      alb = vec3(0.15, 0.142, 0.128) * pic * (0.94 + 0.1 * n1);
+      h = (lum - 1.0) * 0.55 * rAA(fw, 0.08);
+    } else {
+#endif
     vec2 cuv = ruv / vec2(0.22, 0.18);
     float row = floor(cuv.y);
     cuv.x += fract(row * 0.5);
@@ -152,6 +170,9 @@ const FRAG_SURFACE = /* glsl */ `
     // (worn, grimy setts: ~0.12–0.18 linear; at 0.3 the street read near-white by day and glowed at night)
     alb = mix(vec3(0.1, 0.09, 0.075), vec3(0.175, 0.165, 0.15) * (0.75 + 0.45 * vv.z), mix(0.85, stone, k));
     h = stone * (1.0 - vv.x) * k;
+#ifdef SCANS
+    }
+#endif
     alb *= mix(1.0, 0.72, smoothstep(0.5, 0.86, edge) * (0.6 + 0.4 * n1));
     float kerb = place ? 0.0 : smoothstep(0.86, 0.9, edge);
     alb = mix(alb, vec3(0.2, 0.195, 0.185) * (0.9 + 0.15 * n1), kerb);
@@ -255,6 +276,7 @@ function makeRoadMaterial(shared: Record<string, IUniform>, transparent: boolean
   const mat = new MeshStandardMaterial({ roughness: 0.9, metalness: 0, transparent, depthWrite: !transparent, side: DoubleSide });
   mat.onBeforeCompile = (shader) => {
     for (const k of Object.keys(shared)) shader.uniforms[k] = shared[k];
+    Object.assign(shader.uniforms, SCAN_WALL_UNIFORMS);
     shader.vertexShader = shader.vertexShader
       .replace('#include <clipping_planes_pars_vertex>', `#include <clipping_planes_pars_vertex>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -286,7 +308,7 @@ function makeRoadMaterial(shared: Record<string, IUniform>, transparent: boolean
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${FRAG_LIGHT}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FRAG_AMBIENT}`);
   };
-  mat.customProgramCacheKey = () => `genesis-road-v6-${transparent ? 't' : 'o'}`;
+  mat.customProgramCacheKey = () => `genesis-road-v7${SCANS ? '-scan' : ''}-${transparent ? 't' : 'o'}`;
   return mat;
 }
 

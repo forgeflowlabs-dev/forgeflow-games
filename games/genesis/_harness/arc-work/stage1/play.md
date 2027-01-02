@@ -1,5 +1,5 @@
 # Stage 1, lane PLAY: playing beats waiting (diff base af69910f)
-Status 2027-01-01 21:30 UTC: A, B, C, D coded, wired, each with passing tests; rerun of all touched tests, the final style table and the pictures wait in the queue (one ticket). Nothing had to be redone after the restart: all edits were in the tree.
+Status 2027-01-02 02:00 UTC: A, D, B, C done and tested. After the 23:14 restart only the last ticket (pictures and small tests) had to be run again.
 
 ## A. The talk (G3)
 A day adds to a standing's hold only while the god's people have a fresh reason to speak of it. Holds 1/30/150/360 and follower lines unchanged; bank at most 12 days.
@@ -33,3 +33,13 @@ Choices in 60 days (before: 0): shore 1 13, shore 2 10, barren 20260 11, babel 1
 
 ## Words
 Every card word and Chronicle line: MOMENT_WORDS in src/sim/god/moments.ts. Hints: WHISPERS in src/ui/whispers.ts. God's card: nextLine, talkLine, talkTitle, wornLine, WORN_TITLE in src/ui/reach.ts. Settings: 'Slow down for great moments' note.
+
+## Found and fixed while looking at the pictures
+- The hint shared the class gn-whisper with the opening's whispers: the hint was invisible and the opening's card was restyled. Now gn-hintline, with a test.
+- The card covered the worship panel at 888x500: it now stands beside it. Long town names no longer cut the card titles. An answer was told twice in the news: now once (app.ts, one line).
+- tests/ui-arc-covenant: 'the offer is silent' was moved by lane sound's ordered cue for covenant.offered, not by the moments. The cue belongs there (a question put to the god has one soft sound); assertion updated.
+
+## Settings
+'Slow down for great moments' existed before and is on by default (unchanged). It changes real-time speed only. Holds stay [0, 1, 30, 150, 360] days.
+
+## Pictures (_shots/): play-hint-888, play-hint-1280, play-answer-888, play-town-888. Card, hint and god's card.
