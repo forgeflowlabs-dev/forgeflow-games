@@ -2953,7 +2953,7 @@
     "give it air",
     "oxygen"
    ],
-   "desc": "Breathe an Earth-like air onto the world.",
+   "desc": "Breathe an Earth-like air onto the world: people tire less.",
    "cost": 100,
    "witness": {
     "wonder": 0.8

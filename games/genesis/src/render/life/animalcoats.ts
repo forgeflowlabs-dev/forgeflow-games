@@ -44,7 +44,7 @@ const KINDS: Record<string, Kind> = {
     { w: 2, coat: [0.03, 0.025, 0.022], second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.own }, { w: 2, coat: [0.21, 0.1, 0.045], second: WHITE, belly: WHITE, pat: PAT.pied, tone: TONE.own }, { w: 1, coat: [0.17, 0.155, 0.14], belly: [0.3, 0.28, 0.25], tone: TONE.darker }] },
   'wild-goat': { bits: (r, young, male) => (young ? 0 : male ? 4 | 8 : 2), breeds: [{ w: 1, coat: [0.23, 0.15, 0.09], belly: [0.45, 0.38, 0.3], tone: TONE.darker }] },
   pig: { bits: () => 4, breeds: [
-    { w: 4, coat: [0.5, 0.33, 0.26], belly: [0.55, 0.37, 0.3], tone: TONE.own }, { w: 3, coat: [0.21, 0.095, 0.045], belly: [0.27, 0.14, 0.08], tone: TONE.darker },
+    { w: 4, coat: [0.5, 0.33, 0.26], belly: [0.55, 0.37, 0.3], tone: TONE.own }, { w: 3, coat: [0.15, 0.068, 0.034], belly: [0.2, 0.105, 0.062], tone: TONE.darker },
     { w: 2, coat: [0.035, 0.03, 0.028], second: [0.5, 0.34, 0.27], belly: [0.05, 0.04, 0.036], pat: PAT.belt, tone: TONE.own }, { w: 2, coat: [0.47, 0.31, 0.24], second: [0.04, 0.034, 0.03], belly: [0.5, 0.34, 0.28], pat: PAT.pied, tone: TONE.own }] },
   boar: { bits: (r, young) => (young ? 0 : 2), breeds: [{ w: 1, coat: [0.085, 0.064, 0.045], belly: [0.15, 0.115, 0.08], pat: PAT.grizzled, tone: TONE.black }], young: { coat: [0.19, 0.105, 0.05], second: [0.42, 0.3, 0.17], pat: PAT.stripes, tone: TONE.own } },
   deer: { bits: (r, young, male) => (male && !young ? 1 : 0), breeds: [{ w: 3, coat: [0.2, 0.09, 0.037], belly: [0.45, 0.35, 0.23], tone: TONE.black }, { w: 1, coat: [0.16, 0.095, 0.052], belly: [0.4, 0.32, 0.22], tone: TONE.black }], young: { second: [0.58, 0.5, 0.38], pat: PAT.fawn } },

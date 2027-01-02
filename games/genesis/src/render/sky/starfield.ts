@@ -151,11 +151,16 @@ export class Starfield {
   private bandMat: ShaderMaterial;
   private cube: WebGLCubeRenderTarget | null = null;
   private band: Mesh;
+  private geo: BufferGeometry;
+  private base: number;
   /** whether the sky was drawn this frame (probe) */
   drawn = true;
 
-  constructor(seed = 7, count = 9000) {
+  constructor(seed = 7, base = 9000) {
     const rng = new Rng(seed);
+    // (the last ones are the faint crowd of a dark country sky: drawn from the ground at night only)
+    const count = NIGHT_SKY ? base + 12000 : base;
+    this.base = base;
     const pos = new Float32Array(count * 3);
     const mag = new Float32Array(count);
     const col = new Float32Array(count * 3);
@@ -171,7 +176,7 @@ export class Starfield {
       x = v.x; y = v.y; z = v.z;
       pos[i * 3] = x * SKY_R; pos[i * 3 + 1] = y * SKY_R; pos[i * 3 + 2] = z * SKY_R;
       // magnitude: exponential number counts (many faint stars)
-      const m = -1.4 + 7.4 * Math.pow(rng.float(), 0.42);
+      const m = i < base ? -1.4 + 7.4 * Math.pow(rng.float(), 0.42) : 4.0 + 2.0 * Math.sqrt(rng.float());
       mag[i] = m;
       // temperature distribution: mostly K/M/G, some hot blue
       const t = rng.chance(0.12) ? rng.range(9000, 25000) : rng.range(3000, 7500);
@@ -182,6 +187,8 @@ export class Starfield {
     g.setAttribute('position', new Float32BufferAttribute(pos, 3));
     g.setAttribute('aMag', new Float32BufferAttribute(mag, 1));
     g.setAttribute('aColor', new Float32BufferAttribute(col, 3));
+    if (NIGHT_SKY) g.setDrawRange(0, base);
+    this.geo = g;
     this.starMat = new ShaderMaterial({
       vertexShader: STARS_VERT, fragmentShader: STARS_FRAG,
       uniforms: { uPixelRatio: { value: 1 }, uTwinkle: { value: 0 }, uIntensity: { value: 0.2 }, uTime: { value: 0 }, uNight: { value: 0 }, uUp: { value: new Vector3(0, 1, 0) } },
@@ -235,6 +242,7 @@ export class Starfield {
     if (!this.cube) this.bake(r, fsq);
     const n = Math.min(1, Math.max(0, (-0.02 - el) / 0.2)) * inAir;
     const u = this.starMat.uniforms;
+    this.geo.setDrawRange(0, n > 0.05 ? Infinity : this.base);
     u.uTime.value = time % 3600;
     u.uNight.value = n;
     u.uIntensity.value = 0.2;

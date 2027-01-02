@@ -64,7 +64,7 @@ vec3 duskTint(float mu, float nu, float muS) {
   float h = clamp(mu, 0.0, 1.0);
   vec3 lowC = mix(vec3(1.02, 0.86, 1.04), vec3(1.14, 0.9, 0.58), s * s);
   vec3 midC = mix(vec3(1.05, 0.86, 1.1), vec3(1.16, 0.78, 0.94), s);
-  vec3 c = mix(mix(lowC, midC, smoothstep(0.03, 0.24, h)), vec3(0.76, 0.93, 1.24), smoothstep(0.2, 0.62, h));
+  vec3 c = mix(mix(lowC, midC, smoothstep(0.03, 0.24, h)), vec3(0.82, 0.94, 1.17), smoothstep(0.16, 0.7, h));
   return mix(vec3(1.0), c, k);
 }
 `;
@@ -543,7 +543,9 @@ ${SKY_SEAM ? /* glsl */ `    // (the chord of the ray inside the canopy's shell,
     // (the crowns are ragged: seen from above, the haze comes in over the first 9 m of depth under their height)
     float rN = sqrt(max(dot(o, o) - pow(min(dot(o, d), 0.0), 2.0), 0.0));
     if (uForest.y > uForest.z) path *= smoothstep(0.0, 9.0, length(o) - uForest.y + uForest.z - rN);
-    path = 260.0 * (1.0 - exp(-path / 260.0));` : /* glsl */ `    float tLayer = muV > 0.02 ? max(0.0, uForest.z - uForest.y) / muV : 1e9;
+    path = 260.0 * (1.0 - exp(-path / 260.0));
+    // (what is seen past several hundred metres is seen over open land or water, not between trunks)
+    path *= geo ? mix(1.0, 0.15, smoothstep(250.0, 1000.0, t1 - t0)) : 0.15;` : /* glsl */ `    float tLayer = muV > 0.02 ? max(0.0, uForest.z - uForest.y) / muV : 1e9;
     float path = min(min(geo ? t1 - t0 : 1e9, tLayer), 260.0);`}
     float haze = (1.0 - exp(-path * 0.0095 * uForest.x)) * 0.85;
     vec3 Ein = skyIrradiance(upC, upC, uSunDir);
@@ -574,7 +576,9 @@ ${SKY_SEAM ? /* glsl */ `    // (the chord of the ray inside the canopy's shell,
       // night limb of every day-lit orbit view read as a rendering fault. It shows where the frame is exposed for the
       // night (the god's view at night, exposure ~3.5-16))
       float eyeK = uHasExposure > 0.5 ? smoothstep(1.5, 4.0, texture(tExposure, vec2(0.5)).r) : 1.0;
-      col += vec3(0.38, 1.0, 0.55) * (1.4e-6 * path * nightG * sunL * eyeK);
+      ${NIGHT_SKY ? /* glsl */ `// (from under it a faint veil the eye sees as grey-blue: it dyed every night sky bottle green)
+      vec3 agC = mix(vec3(0.15, 0.22, 0.3), vec3(0.38, 1.0, 0.55), smoothstep(uRg + 0.5 * thickA, rA, length(o)));` : 'const vec3 agC = vec3(0.38, 1.0, 0.55);'}
+      col += agC * (1.4e-6 * path * nightG * sunL * eyeK);
     }
   }
   gl_FragColor = vec4(col, 1.0);

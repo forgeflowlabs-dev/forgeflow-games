@@ -28,6 +28,7 @@
 import { shadeCut } from '../shaders/shadecut.ts';
 /** PERF s19 bisection `?wshade=` (shaders/shadecut.ts): nonoise novor fbm1 noshadow all */
 const WSHADE = shadeCut('wshade');
+import { NIGHT_SKY } from '../sky/starfield.ts';
 import { perfList, perfNum, perfNumEff, perfSwitch, perfSwitchNote } from '../perfswitch.ts';
 import { NOISETEX_FN_GLSL, TNOISE_UNIFORMS, WNOISE } from './noisetex.ts';
 /**
@@ -766,7 +767,7 @@ void main() {
   vec3 rB = reflect(-vB, nR);
   rB = normalize(rB + up * (max(0.0, -dot(rB, up)) * 1.02 + sqrt(sig2) * 0.8));
   // (+ the starlit night sky's own radiance, E/π: a moonless sea mirrors it, dark from above, brighter toward its limb)
-  vec3 skyR = skyRadiance(up, rB, uSunDirBody) + uNightAmbient * 0.3;
+  vec3 skyR = skyRadiance(up, rB, uSunDirBody) + uNightAmbient * ${NIGHT_SKY ? '0.1' : '0.3'};
   // the clouds overhead, mirrored: the deck's density where the reflected ray crosses the mid-shell (the same density
   // the cloud shadows use), lit by the sun through the air at the cloud and by the sky; thin far out (it is the
   // reflected sky the SSR cannot see: off-screen above the frame)
@@ -841,7 +842,7 @@ void main() {
   if (dot(uMoonE, uMoonE) > 0.0) {
     float mUp = smoothstep(-0.03, 0.06, dot(up, uMoonDirBody));
     float kM = uMoonE.g / max(uSunE.g, 1e-6);
-    skyR += skyRadiance(up, rB, uMoonDirBody) * kM * mUp;
+    skyR += skyRadiance(up, rB, uMoonDirBody) * kM * mUp${NIGHT_SKY ? ' * vec3(0.32, 0.43, 0.61)' : ''}; // (the sky's own share and colour, renderer.ts MOON_SKY_SHARE)
     vec3 hM = normalize(uMoonDirBody + vB);
     float NdHm = max(dot(nG, hM), 0.0), NdLm = max(dot(nG, uMoonDirBody), 0.0);
     float ddm = NdHm * NdHm * (a2 - 1.0) + 1.0;

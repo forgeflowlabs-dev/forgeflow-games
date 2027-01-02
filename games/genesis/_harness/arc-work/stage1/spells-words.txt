@@ -226,3 +226,7 @@ They saw it change its size from {town}.
 They saw it turn where no wind blew. At {town} they know someone moved it.
 It hangs in the air and harms nobody. The people of {town} leave their work and come to look.
 The ground at {town} lies lower than the sea now, and the water is coming in.
+
+CLOSING ROUND
+add-air: Breathe an Earth-like air onto the world: people tire less.
+Fresh air came down over {town}. They breathe deep, and the work tires them less.

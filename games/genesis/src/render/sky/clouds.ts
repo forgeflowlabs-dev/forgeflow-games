@@ -70,6 +70,7 @@ import { FullscreenQuad, passMaterial } from '../post/fsquad.ts';
 import type { AtmosphereModel } from './atmosphere.ts';
 import { blueNoiseTexture } from './bluenoise.ts';
 import { perfSwitch } from '../perfswitch.ts';
+import { DUSK_SKY } from './atmosphere.ts';
 
 // (lane sky) each with its own off switch: `cloudsave` the same clouds for fewer texture reads (no march toward a moon
 // that adds under 2 % to sunlit cloud, none toward a sun that has set for the cloud, heights no cloud of this type
@@ -773,6 +774,11 @@ vec3 cloudSun(float r, float muC) {
   Tc = pow(max(Tc, vec3(1e-5)), vec3(kx));
   float lumT = dot(Tc, vec3(0.2126, 0.7152, 0.0722));
   Tc = mix(Tc, mix(vec3(lumT), Tc, 0.7), 1.0 - smoothstep(-0.01, 0.06, h));
+${DUSK_SKY ? /* glsl */ `  // (the viewer's own sunset colours the clouds: up here the sun still stands in clear air, and under a red sky they
+  // stayed cream; gold first, then rose, then the last dull red as it goes)
+  float duskK = (1.0 - smoothstep(0.03, 0.3, uCamMuS)) * uInsideAir;
+  Tc *= mix(vec3(1.0), mix(vec3(1.12, 0.74, 0.46), vec3(0.72, 0.36, 0.32), smoothstep(0.02, 0.2, -uCamMuS)), duskK);` : ''}
+${CLNIGHT ? '  Tc *= 1.0 - 0.94 * smoothstep(0.16, 0.42, -uCamMuS) * uInsideAir;' : ''}
   return uSunE * Tc;
 }
 

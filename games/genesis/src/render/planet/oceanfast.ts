@@ -39,6 +39,7 @@ import {
   Vector4 as V4, WebGLRenderTarget, type IUniform, type Matrix3, type Matrix4, type Texture, type Vector3, type Vector4, type WebGLRenderer,
 } from 'three';
 import type { FullscreenQuad } from '../post/fsquad.ts';
+import { NIGHT_SKY } from '../sky/starfield.ts';
 import { perfList, perfNum, perfNumEff, perfSwitch } from '../perfswitch.ts';
 import { ATMO_PARS, SKY_LOOKUP } from '../shaders/atmosphere.glsl.ts';
 import { CLOUD_DENSITY_GLSL } from '../sky/clouds.ts';
@@ -668,7 +669,7 @@ const fragMain = (f: F3Flags): string => /* glsl */ `
   float sig2 = unres + meanK * res + nVar * 0.5;
   vec3 rB = reflect(-vB, nR);
   rB = normalize(rB + up * (max(0.0, -dot(rB, up)) * 1.02 + sqrt(sig2) * 0.8));
-  vec3 skyR = ${f.sky ? 'skyRadiance(up, rB, uSunDirBody)' : 'skyE * 0.35 / 3.14159'} + uNightAmbient * 0.3;
+  vec3 skyR = ${f.sky ? 'skyRadiance(up, rB, uSunDirBody)' : 'skyE * 0.35 / 3.14159'} + uNightAmbient * ${NIGHT_SKY ? '0.1' : '0.3'};
   ${f.reflect && !CUT.has('nodeck') ? `if (uCloudOn > 0.5) {
     // the deck mirrored along the long waves' normal: its density where that ray crosses the mid-shell (1 cube tap),
     // lit as the vertex found it
@@ -718,7 +719,7 @@ ${GLITTER ? '' : `  float gK = smoothstep(0.06, 0.2, a) * smoothstep(0.02, 0.09,
 `}  // moonlight: the moonlit sky in the mirror and a path of moon glints
   if (dot(uMoonE, uMoonE) > 0.0) {
     float mUp = smoothstep(-0.03, 0.06, dot(up, uMoonDirBody));
-    ${f.sky ? 'skyR += skyRadiance(up, rB, uMoonDirBody) * (uMoonE.g / max(uSunE.g, 1e-6)) * mUp;' : ''}
+    ${f.sky ? 'skyR += skyRadiance(up, rB, uMoonDirBody) * (uMoonE.g / max(uSunE.g, 1e-6)) * mUp' + (NIGHT_SKY ? ' * vec3(0.32, 0.43, 0.61);' : ';') : ''}
     vec3 hM = normalize(uMoonDirBody + vB);
     float NdHm = max(dot(nG, hM), 0.0), NdLm = max(dot(nG, uMoonDirBody), 0.0);
     float ddm = NdHm * NdHm * (a2 - 1.0) + 1.0;

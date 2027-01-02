@@ -42,3 +42,4 @@
   Shots of a belief-bound world ignore `hour`: put {"k":"meta.reach","bound":false} first. Photo mode's sun slider in a bound world: check.
 - 2027-01-02 07:50 UTC: fps-water graphics round DONE (river mouth, flares and black blots, wet sand, moon and sun glitter). Waves running up the beach: tried twice, no visible gain, dropped. Page pool left as it is (60 MB more for little): the change was taken out of chunks.ts again and the removal is committed. Lane sky started. Running: life r2, gate r3, nature, sky. Then integration (red tests, whole suite), build, upload, Mac round.
 - 2027-01-02 07:55 UTC: gate round 3 DONE (second Enter for harmful wishes, daily favour, one toll). spells: closing round on the four red tests. Running: life r2, nature, sky, spells.
+- 2027-01-02: spells closing round DONE: 4 red tests mended (1 wrong ruler, 3 outdated premises), 8 weak spells strengthened, consequences 0.45 % of the tick. Early full test on a frozen copy (scratchpad/full).

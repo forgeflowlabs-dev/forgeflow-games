@@ -1006,8 +1006,9 @@ const VERT_BEGIN = /* glsl */ `
       vec3 n1 = objectNormal;
       vec3 p1 = posed(b1, pr, n1);
 #if PLAN == 0
-      // (the hem follows the thighs, but cloth hangs: the further a leg would pull it, the less it goes along)
-      if (b0 == 0 && b1 >= 7) { vec3 dl = p1 - p0; p1 = p0 + dl / (1.0 + 2.2 * max(0.0, length(dl) - 0.2)); }
+      // (the hem follows the thighs, but cloth hangs: the further a leg would pull the hem, the less it goes along; over the
+      // knee it does, or the knee came through)
+      if (b0 == 0 && b1 >= 7) { vec3 dl = p1 - p0; p1 = p0 + dl / (1.0 + 2.2 * smoothstep(0.55, 0.35, position.y) * max(0.0, length(dl) - 0.2)); }
 #endif
       transformed = mix(p1, p0, aRig.z);
       bodyN = normalize(mix(n1, n0, aRig.z));

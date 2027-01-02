@@ -121,29 +121,29 @@ def spray(small):
     """a leafy bough as wide as its tile: side twigs to both edges and twigs on them, many leaves of a natural size (a card is about 1.3 m:
     9-14 cm), so that a crown is full with the cards it has (before 2027-01-02: one strip of few leaves as long as an arm)"""
     tile = Image.new('RGBA', (T, T))
-    main = path(T / 2, T - PAD - 2 * K, T * .8, (rng.random() - .5) * .3)
+    main = path(T / 2, T - PAD - 2 * K, T * .86, (rng.random() - .5) * .3)
     bark = (74, 58, 40)
     tw = [(main, 0)]
-    n = 10
+    n = 7
     for i in range(n):
         t = .1 + i / n * .8 + rng.random() * .04; s = 1 if i % 2 == 0 else -1
-        # longest a third of the way up: the outline of an egg, not of a feather
-        reach = T * .46 * np.sin(np.pi * (.24 + .72 * t)) * (1 - .35 * t) * (.86 + rng.random() * .22)
-        q = side(main, t, s, .95 - .35 * t + rng.random() * .2, reach, .05)
+        # longest a third of the way along and running out to a point, every twig a tuft of its own: a round solid end reads as a paddle from afar
+        reach = T * .5 * (1 - t) ** .75 * (.62 + 1.3 * min(t, .3)) * (.8 + rng.random() * .36)
+        q = side(main, t, s, 1.02 - .3 * t + rng.random() * .2, reach, .05)
         tw.append((q, 1))
         for j in range(3):
-            tw.append((side(q, .3 + j * .24 + rng.random() * .06, s * (1 if j % 2 else -1), .6 + rng.random() * .3, reach * (.42 - .08 * j), .05, 4), 2))
+            tw.append((side(q, .3 + j * .24 + rng.random() * .06, s * (1 if j % 2 else -1), .6 + rng.random() * .3, reach * (.34 - .07 * j), .05, 4), 2))
     for P, d in tw: twig(tile, P, (3.0, 1.7, 1.1)[d] * K, (1.0, .7, .6)[d] * K, bark)
     src = rnd if small else big
     todo = []
     for P, d in tw:
-        cnt = ((16, 9, 6) if small else (13, 7, 5))[d]
+        cnt = ((17, 9, 5) if small else (15, 7, 4))[d]
         for i in range(cnt):
             t = (.22 if d == 0 else .2) + i / cnt * (.78 if d == 0 else .8)
             x, y, a = at(P, min(1, t)); s = 1 if i % 2 == 0 else -1
             ln = (13 + rng.random() * 6 if small else 20 + rng.random() * 10) * K
-            todo.append((t + rng.random() * .5 - .25 * d, x, y, a + s * (.65 + rng.random() * .55), ln, .72 + .36 * t))
-        x, y, a = at(P, 1); todo.append((2 - .3 * d, x, y, a + (rng.random() - .5) * .3, (16 if small else 25) * K, 1.06))
+            todo.append((t + rng.random() * .5 - .25 * d, x, y, a + s * (.65 + rng.random() * .55), ln, .52 + .58 * t))
+        x, y, a = at(P, 1); todo.append((2 - .3 * d, x, y, a + (rng.random() - .5) * .3, (16 if small else 25) * K, 1.14))
     for _, x, y, a, ln, k in sorted(todo, key=lambda q: q[0]):
         p = src[rng.integers(len(src))]
         put(tile, p, x, y, a, ln, ln * (.84 if small else .44) * (.85 + rng.random() * .3), k * (.86 + rng.random() * .28))

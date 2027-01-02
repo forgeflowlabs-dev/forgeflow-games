@@ -385,7 +385,7 @@ vec3 lensFlare(vec2 uv, float vis) {
   vec2 ds = (uv - uSunUV) * vec2(uAspect, 1.0);
   float dl = length(ds);
   float ring = smoothstep(0.022, 0.0, abs(dl - 0.36));
-  f += (vec3(0.55, 0.75, 1.0) * ring * 0.012 + vec3(1.0, 0.7, 0.5) * smoothstep(0.02, 0.0, abs(dl - 0.38)) * 0.006) * ringK;
+  f += (vec3(0.55, 0.75, 1.0) * ring * 0.012 + vec3(1.0, 0.7, 0.5) * smoothstep(0.02, 0.0, abs(dl - 0.38)) * 0.006) * ringK${DUSK_SKY ? ' * (1.0 - 0.85 * uGolden)' : ''};
   // starburst: fine diffraction streaks close to the disc only
   float ang = atan(ds.y, ds.x);
   float burst = pow(abs(snoise(vec3(ang * 5.0, 0.0, 1.7))), 4.0) + 0.6 * pow(max(cos(ang * 3.0), 0.0), 120.0);

@@ -112,6 +112,7 @@ export const USE: Record<string, Use> = {
   'set-hour': { now: { need: { rest: -0.2, safety: -0.08, curiosity: 0.1 } }, line: 'The sun jumped. At {town} nobody slept right that day.' },
   gravity: { now: { need: { rest: -0.25, safety: -0.1 } }, h: 72, hour: { need: { rest: -0.07 } }, line: 'Everything at {town} has another weight. Every step and every throw goes wrong.' },
   magnetism: { now: { food: 0.2, need: { safety: -0.15 } }, h: 72, hour: { need: { safety: -0.03 } }, line: 'The birds lost their way over {town}, and the hunters lost theirs.' },
+  'add-air': { now: { trust: 0.12, need: { rest: 0.15 } }, h: 72, hour: { need: { rest: 0.03 } }, line: 'Fresh air came down over {town}. They breathe deep, and the work tires them less.' },
   atmosphere: { now: { need: { rest: -0.2 }, health: -0.05 }, h: 72, hour: { need: { rest: -0.07 } }, line: 'The air at {town} is not the air they knew. They stop to breathe, and the work is slow.' },
   'add-moon': { now: { need: { rest: -0.15, curiosity: 0.1 }, give: { fish: 1.5 } }, h: 96, hour: { need: { rest: -0.07 } }, line: 'Another moon stands over {town}. They fish by its light, and they sleep less.' },
   'disaster-magnetic-storm': { now: { food: 0.15, need: { rest: -0.35, safety: -0.25 }, fear: 0.15 }, h: 72, hour: { need: { rest: -0.07, safety: -0.02 } }, line: 'The sky hummed over {town}. Nobody slept, and the hunters walked in circles.' },

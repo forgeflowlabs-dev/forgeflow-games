@@ -33,6 +33,7 @@ import { CloudPass, type CloudStorm } from './sky/clouds.ts';
 import { BASE_PACK } from '../data/index.ts';
 import { StarVisual } from './sky/star.ts';
 import { NIGHT_SKY, Starfield } from './sky/starfield.ts';
+import { MoonDiscs, wantsDisc } from './sky/moondisc.ts';
 import { OrbitLines } from './orbitlines.ts';
 import { FullscreenQuad, PASS_MATERIALS } from './post/fsquad.ts';
 import { PostPipeline, type PostSettings, type SunScreen } from './post/pipeline.ts';
@@ -185,7 +186,10 @@ const WX_RES = (steps: number): number => (steps <= 24 ? 96 : steps <= 32 ? 128 
  */
 const MOON_BOOST = 6000;
 /** the moonless night sky's own radiance overhead (airglow, unresolved starlight): under the starlit ground's */
-const NIGHT_SKY_COL = new Vector3(0.0006, 0.00095, 0.0021);
+const NIGHT_SKY_COL = new Vector3(0.0017, 0.0026, 0.0051);
+/** the moonlit sky's colour against the moonlight's: scattered by clean air it is silver-blue (it was the sun's own warm
+ *  white, and the glow round the moon came out brown) */
+const MOON_SKY_TINT = new Vector3(0.74, 1.0, 1.42);
 const MOON_CAP = 0.028;
 /** the moonlit SKY and the clouds keep the earlier, dimmer level (0.012 of the sun): a night sky as bright as the
  * ground's moonlight read as twilight, and moonlit cloud decks crowded the night side seen from orbit. The ground,
@@ -216,6 +220,9 @@ export class Renderer {
   private readonly up: Upscaler | null = UPSCALE ? new Upscaler() : null;
   readonly star = new StarVisual();
   readonly starfield = new Starfield();
+  /** small airless worlds seen from inside another's air (sky/moondisc.ts) */
+  readonly moons = new MoonDiscs();
+  private moonHid: PlanetVisual[] = [];
   readonly orbits = new OrbitLines();
   /** the god layer's visuals: hand, creatures, disasters, weather, miracles, previews (render/fx/godfx.ts) */
   readonly godfx = new GodFx();
@@ -309,7 +316,7 @@ export class Renderer {
     // the AO's sun-share estimate reads the cascaded sun shadow
     this.gtao.bindShadows(this.shadows.uniforms as unknown as Record<string, IUniform>);
     this.clouds.setWeatherRes(WX_RES(this.quality.cloudSteps));
-    this.scene.add(this.starfield.group, this.star.group, this.orbits.group);
+    this.scene.add(this.starfield.group, this.star.group, this.orbits.group, this.moons.group);
     this.scene.matrixWorldAutoUpdate = true;
   }
 
@@ -507,6 +514,8 @@ export class Renderer {
     if (farClouds !== this.farClouds) { this.farClouds = farClouds; this.clouds.setSize(this.stats.renderW, this.stats.renderH, farClouds ? far.cloudScale : q.cloudScale); }
     const K = Math.max(3, hPx / (2 * Math.tan((cam.fov * Math.PI) / 360) * far.pixelError * PATCH_RES));
     const camWorldInverse = cam.matrixWorldInverse;
+    for (const v of this.moonHid) v.group.visible = true;
+    this.moonHid.length = 0;
     let primaryVis: PlanetVisual | null = null;
     for (const vis of this.planets.values()) {
       const pv = vis.pv;
@@ -597,6 +606,22 @@ export class Renderer {
     this.orbits.update(view, pose, orbitVis);
     this.ships.overlayVis = orbitVis;
 
+    // (lane sky) the moon as a disc with its phase, in place of a terrain a dozen pixels wide
+    this.moons.begin();
+    if (primaryVis) {
+      for (const v of this.planets.values()) {
+        if (v === primaryVis || !v.group.visible) continue;
+        const c = v.pv.center, dx = c[0] - pose.pos[0], dy = c[1] - pose.pos[1], dz = c[2] - pose.pos[2], dist = Math.hypot(dx, dy, dz) || 1;
+        const px = (v.pv.params.radius / dist) * this.stats.renderH / (2 * Math.tan((cam.fov * Math.PI) / 360));
+        if (!wantsDisc(px, v.atmo.has)) continue;
+        const E = sunIlluminance(view.star.luminosity, Math.hypot(c[0], c[1], c[2]) || 1);
+        this.moons.put(v.id, _rel.set(dx, dy, dz), v.pv.params.radius, _sun.set(v.pv.sunDir[0], v.pv.sunDir[1], v.pv.sunDir[2]), _sunE.set(starCol[0] * E, starCol[1] * E, starCol[2] * E),
+          v.group.quaternion, cam.quaternion, v.pv.params.kind === 'ice' ? 0.5 : 0.2, FX_EXPOSURE);
+        v.group.visible = false;
+        this.moonHid.push(v);
+      }
+    }
+    this.moons.end();
     // (lane sky) the stars and the band: baked once, not drawn by day, lifted for a dark-adapted eye at night
     {
       const air = primaryVis && primaryVis.atmo.has ? 1 - smoothstepN(primaryVis.atmo.thickness * 0.5, primaryVis.atmo.thickness, primaryVis.altitude) : 0;
@@ -837,6 +862,7 @@ export class Renderer {
       if (moonOn && vis === primaryVis) {
         const se = vis.atmo.uniforms.uSunE.value;
         (u.uMoonK.value as Vector3).set(_moonE.x / Math.max(se.x, 1e-6), _moonE.y / Math.max(se.y, 1e-6), _moonE.z / Math.max(se.z, 1e-6)).multiplyScalar(MOON_SKY_SHARE);
+        if (NIGHT_SKY) (u.uMoonK.value as Vector3).multiply(MOON_SKY_TINT);
       } else (u.uMoonK.value as Vector3).set(0, 0, 0);
       if (NIGHT_SKY && vis === primaryVis) (u.uNightSky.value as Vector3).copy(NIGHT_SKY_COL).multiplyScalar(1 - smoothstepN(-0.3, -0.06, camSunEl)); else (u.uNightSky.value as Vector3).set(0, 0, 0);
       u.uCloudRes.value.set(this.clouds.target.width, this.clouds.target.height);
