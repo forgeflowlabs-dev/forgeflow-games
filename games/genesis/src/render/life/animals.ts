@@ -42,7 +42,7 @@ export function bodyFor(look: AnimalLook, lod: number): { body: BodyMesh; opts: 
   if (baked) {
     const { body, pose } = baked, P = body.rig.pivots;
     return pose
-      ? { body, opts: { plan: PLAN.quad, rig: body.rig, pose: [pose.graze[0], pose.graze[1], pose.drop, 0], way: pose.way }, shadows: lod === 0 }
+      ? { body, opts: { plan: PLAN.quad, rig: body.rig, pose: [pose.graze[0], pose.graze[1], pose.drop, pose.graze[2]], way: pose.way }, shadows: lod === 0 }
       : { body, opts: { plan: PLAN.bird, rig: body.rig, pose: [1, look.form === 'chicken' ? 0.62 : 0.5, P[7][1], 0], way: BIRD_WAY }, shadows: lod === 0 };
   }
   switch (look.form) {

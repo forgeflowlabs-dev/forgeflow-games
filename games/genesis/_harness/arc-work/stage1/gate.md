@@ -80,9 +80,22 @@ Found, not mine: (a) saved and loaded, a defiant town does not go on the same (a
    seats and door spots (people/places.ts, lane life/town). (b) spells-use "the ruler is not fooled": wrong since 15c0a38d, right with that
    checkpoint's people/tasks.ts and townwalk.ts taken back (lane town, work going on).
 
+## Round 3 (2027-01-02): the classes closed
+Words: god/freeform-ask.ts names what is harmless; every other reading (a power added later too) answers `ask` ("This will ... Press
+   Enter again to do it.") and does nothing. The same text with that sentence as `sure` is done; stateless, a changed reading asks again.
+   Same in sim.parse, the API and ui/freeform.ts (edit, history, Escape, closing drop it; a held key or double click does not count).
+   Old saves (no `words` in the header) replay their logged words as they were done.
+Favour: god/favour.ts, one look before and after each command of god 0 in a bound world, whatever path the hearts moved by. Failed or
+   idle: nothing. Free: by size (gift of 20 is full, under 1 refused), nothing for undoing the god's own sky, wound, sickness or fire
+   (3 days), and out of one store per town (most 0.17/0.34/0.35 faith/trust/fear at once, less the more was won, 0.045/0.075/0.07 a day).
+Toll: mercy.ts rel.toll, one per town for people and roofs under all free acts (bolts, slaps, throws, lifted houses, fires, hard skies):
+   a third of each, nothing back in three quiet days, then a third a week, at most 40 % in 30 days. Full: the act is idle and prolongs
+   nothing. Hunger is stayed only if the town was fed when the blows began. Boulders: one an hour; water in their holes counts.
+Numbers: old -> new in the final message; tests gate-ask (4), gate-round3 (7), red on 64faeb10.
+
 ## Files of others touched (smallest edits)
 sim.ts, types.ts, styles.css, arc.ts (one sentence), people/{hooks,people,lifecycle,commands,shelter}.ts, fields/weather.ts,
-world/planet.ts (one optional field), god/{acts,commands,relationship,state}.ts, client/arcstub.ts, ui/book.ts (one line),
+world/planet.ts (one optional field), god/{acts,commands,relationship,state}.ts, people/buildings.ts (ruin may be held), god/{gifts,harm,prophets}.ts, app.ts (one line), client/simclient.ts, testsurface.ts, client/arcstub.ts, ui/book.ts (one line),
 data/powers.json (the kill-area description). Tests of others changed: omnipotence (life.kill now asks for wrath 1),
 freeform-space ("kill everyone" now carries wrath 1).
 

@@ -32,7 +32,7 @@ import { beginAct, currentAct, endAct, noteDeath } from './regard.ts';
 import { harmScale, popWrath, pushWrath, wrathLaw } from './wrath.ts';
 import { godAct } from './belief.ts';
 import { giveTo } from './gifts.ts';
-import { freeBlow, roofBack } from './mercy.ts';
+import { freeBlow, pitLeft, roofBack } from './mercy.ts';
 import { rested, touch } from './hand.ts';
 import { nearestSettlement, norm, r3 } from './util.ts';
 import { agentName } from '../people/util.ts';
@@ -211,6 +211,7 @@ function land(u: Universe, p: Planet, pr: ProjectileState, speed: number): void 
       // (LIVING §3.7: the crater of a thing the god hurled reaches R(w) of its size — the blast inside scales again)
       const radius = Math.max(4, Math.min(120, Math.cbrt(energy) * 0.05) * harmScale().R);
       if (hit > 12) brush(u, p, 'crater', pos, radius, Math.min(2, 0.4 + hit / 80));
+      if (hit > 12 && own) pitLeft(u, p, pos, radius);
       hurtPeople(u, p, pos, radius * 2, K * Math.min(2, hit / 30), DEATH.god, { fear: 0.4 });
       wreckBuildings(u, p, pos, radius * 2, Math.min(2, hit / 25), 'rock');
       note = hit > 12 ? 'craters the ground' : 'thuds down';

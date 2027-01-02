@@ -192,6 +192,16 @@ function hungry(p: Planet, sid: number): boolean {
   return m.length > 0 && Math.min(f, w) / m.length < 0.35;
 }
 
+/** the Hand's boulder left a hole here */
+export function pitLeft(u: Universe, p: Planet, pos: ArrayLike<number>, radius: number): void {
+  if (!u.god.bound || !p.people) return;
+  for (const st of p.people.settlements) {
+    if (st.fallen >= 0 || distM(p, st.pos, pos) > radius + st.territory + NEAR) continue;
+    const t = tollOf(u, p, st.id, true)!;
+    t.pits = [...(t.pits ?? []), [pos[0], pos[1], pos[2], Math.round(radius * 2 + 2 * p.edgeM)]].slice(-24);
+  }
+}
+
 /** may the Hand lift one more house of this town? (it is counted as gone until it is set down whole: roofBack) */
 export function roofTaken(u: Universe, p: Planet, sid: number): string | null {
   if (!u.god.bound || !p.people || sid < 0) return null;
@@ -207,7 +217,7 @@ export function roofBack(u: Universe, p: Planet, sid: number): void {
 }
 
 /** would this wall be one more than free acts may bring down? Then it stands, cracked. */
-export function roofStayed(u: Universe, p: Planet, sid: number, why: string): boolean {
+export function roofStayed(u: Universe, p: Planet, sid: number, why: string, pos: ArrayLike<number>): boolean {
   if (!u.god.bound || sid < 0) return false;
   const act = currentAct();
   let free = false;
@@ -216,9 +226,12 @@ export function roofStayed(u: Universe, p: Planet, sid: number, why: string): bo
     free = act.god === 0 && !act.natural && FREE_BREAKS.has(act.what) && (act.key.charCodeAt(0) === 112 /* pr: thrown by the Hand */ || w === null || w <= REACH.wrathFree);
     if (act.what === 'thrown' && act.key.charCodeAt(0) !== 112) free = false; // (a storm threw it)
     if (!free) return false;
-  } else if (why !== 'fire') return false;
+  } else if (why !== 'fire' && why !== 'flood') return false;
   const t = tollOf(u, p, sid, free);
-  if (!t || (!free && (!tolled(u, p, t) || recordOf(u, p, sid)))) return false; // (a fire a paid act set is that act's own)
+  // (the water that gathers in the hole of a boulder is the boulder's doing, however late it comes)
+  const pit = why === 'flood' && !act;
+  if (pit && !t?.pits?.some((q) => distM(p, q, pos) <= q[3])) return false;
+  if (!t || (!free && !pit && (!tolled(u, p, t) || recordOf(u, p, sid)))) return false; // (a fire a paid act set is that act's own)
   if (!roomForRoof(t)) return true;
   t.down++; t.downAll++;
   return false;

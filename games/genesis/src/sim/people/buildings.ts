@@ -696,8 +696,7 @@ export function floodSweep(x: PCtx, st: Settlement): number {
     const def = x.c.buildings.list[b.type];
     if (waterside(def) || def.function === 'wonder') continue;
     if (standingWater(x.p, b.pos, def.footprint) <= STANDING_WATER_MAX) continue;
-    ruin(x, st, b, 'flood');
-    lost++;
+    if (ruin(x, st, b, 'flood')) lost++;
   }
   return lost;
 }
@@ -705,7 +704,7 @@ export function floodSweep(x: PCtx, st: Settlement): number {
 /** a building becomes a ruin (fire, decay, a quake...); false: it was one already, or it is held up (godHooks.stayRuin) */
 export function ruin(x: PCtx, st: Settlement | undefined, b: Building, why: string): boolean {
   if (b.flags & BuildingFlag.ruined) return false;
-  if (godHooks.stayRuin?.(x, b.settlement, why)) { b.damage = 0.85; return false; }
+  if (godHooks.stayRuin?.(x, b.settlement, why, b.pos)) { b.damage = 0.85; return false; }
   b.flags |= BuildingFlag.ruined;
   b.flags &= ~(BuildingFlag.burning | BuildingFlag.occupied | BuildingFlag.working | BuildingFlag.lit);
   b.damage = 1;

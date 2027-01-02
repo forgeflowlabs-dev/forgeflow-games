@@ -11,8 +11,8 @@ interface Lod { off: number; nv: number; ni: number }
 interface RawRig { piv: V3[]; bird?: 1; muzzle?: [number, number]; belly?: number; way?: [number, number, number] }
 type Head = Record<string, { rig: RawRig; lods: Lod[] }>;
 
-/** the pose numbers of a baked quadruped: neck and head turn that bring the muzzle to the grass, how far it sinks when it lies down, strides */
-export interface QuadPose { graze: [number, number]; drop: number; way: [number, number, number] }
+/** the pose numbers of a baked quadruped: neck and head turn that bring the muzzle to the grass and the body's lean, how far it sinks when it lies down, strides */
+export interface QuadPose { graze: [number, number, number]; drop: number; way: [number, number, number] }
 export interface AnimalBody { body: BodyMesh; pose: QuadPose | null }
 
 let head: Head | null = null, bytes: ArrayBuffer | null = null, base = 0;
@@ -43,17 +43,23 @@ export function hasAnimal(form: string): boolean { return head !== null && form 
 export const DEFAULT_WAY: [number, number, number] = [1.1, 1.8, 2.8];
 export function wayOf(form: string): [number, number, number] { return head?.[form]?.rig.way ?? DEFAULT_WAY; }
 
-/** the neck's and head's turn (rad, about x) that set the muzzle on the grass with the face hanging nearly straight down */
-function grazeTurn(r: RawRig): [number, number] {
-  const N = r.piv[1], H = r.piv[2], M = r.muzzle!;
+/** the neck's and head's turn (rad, about x) that set the muzzle on the grass with the face hanging nearly straight down, and how far the whole
+ *  animal leans on its forelegs for it (a sheep's neck is shorter than its legs) */
+function grazeTurn(r: RawRig): [number, number, number] {
+  const O = r.piv[0], N = r.piv[1], H = r.piv[2], M = r.muzzle!;
   const my = M[0] - H[1], mz = M[1] - H[2], ml = Math.hypot(my, mz), hang = 0.3;
   const hy = H[1] - N[1], hz = H[2] - N[2];
-  let best = 0, err = Infinity;
-  for (let a = 0; a < 2.1; a += 0.01) {
-    const e = Math.abs(N[1] + hy * Math.cos(a) - hz * Math.sin(a) - ml * Math.cos(hang) - 0.03);
-    if (e < err) { err = e; best = a; }
+  let best = 0, lean = 0;
+  for (; lean < 0.34; lean += 0.02) {
+    const ny = O[1] + (N[1] - O[1]) * Math.cos(lean) - (N[2] - O[2]) * Math.sin(lean);
+    let err = Infinity;
+    for (let a = 0; a < 2.35; a += 0.01) {
+      const e = Math.abs(ny + hy * Math.cos(a + lean) - hz * Math.sin(a + lean) - ml * Math.cos(hang) - 0.03);
+      if (e < err) { err = e; best = a; }
+    }
+    if (err < 0.015) break;
   }
-  return [best, Math.atan2(mz, -my) - hang - best];
+  return [best, Math.atan2(mz, -my) - hang - best - lean, lean];
 }
 
 function rigOf(form: string): { rig: Rig; pose: QuadPose | null } {

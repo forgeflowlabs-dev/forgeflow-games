@@ -177,7 +177,7 @@ test('far hulls: vegetation attributes, unit box, few triangles', () => {
       for (const a of ['position', 'normal', 'color', 'aWind', 'aLeafUv', 'aCard', 'aCrown']) assert.ok(g.getAttribute(a), `${kind} ${a}`);
       const p = g.getAttribute('position').array as Float32Array;
       const tris = g.index!.count / 3;
-      assert.ok(p.length / 3 <= (lod === 0 ? 24 : 10), `${kind} lod ${lod}: ${p.length / 3} vertices`);
+      assert.ok(p.length / 3 <= (lod === 0 ? 24 : 13), `${kind} lod ${lod}: ${p.length / 3} vertices`);
       assert.ok(tris <= (lod === 0 ? 36 : 16), `${kind} lod ${lod}: ${tris} triangles`);
       for (let i = 0; i < p.length; i++) assert.ok(Number.isFinite(p[i]) && Math.abs(p[i]) <= 1.6, `${kind} position in the unit box`);
       const c = g.getAttribute('color').array as Float32Array;

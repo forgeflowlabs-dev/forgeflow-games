@@ -82,18 +82,20 @@ None.
 | straight-edged brown polygon at the river mouth | the river cell's 4.5 m/s, interpolated to the sea cell, passes the "river colour" threshold within a few metres of the sim triangle's edge | colour fades with the salt as well (`riverbed`) |
 | river pinched nearly shut | the ground curve between two river cells humps 2 m over both beds (0.30 m beds, 2.35 m hump, 2.41 m level), rock relief on top | the water sheet runs on over the hump, only where a river truly flows (`riverbed`). Ground and sim untouched |
 | no wet sand on lakes in meadows | the turf under the beach still counted and switched the wet band off; the mirror sheen hid the rest | wet, darker band on beach sand, in terrainmat.ts (`wetsand`) |
-| still water edge on sea beaches | - | waves run up and back (about 9 s), thin broken foam on the lip, by local sea state; ponds and calm bays stay still (`swash`) |
 | sun / moon path a smooth burnt column in the distance | sparkle ended at 1-3 m per pixel | sparkle to the horizon, cells grow with the pixel (`glitter`) |
 | coloured flares / black discs on far shores (Ultra) | MSAA takes values from outside a thin triangle; negative extinction in exp() | light and extinction bounded at 0 (oceanfast.ts) |
 
 First try of the river mend lifted the sheet by salinity alone. Dry cells carry salinity 0, so jagged sheets lay on sea banks (`beach` view); now tied to flow.
 
-Costs, read from the shader text (not timed, not counted on a GPU): no new texture reads, no new passes, no new geometry. Per pixel: one sin and a few
-multiplies near a shore (swash), a few multiplies on beach sand; the glitter's 3 hashes run further out but only where there is glint.
+Costs, read from the shader text (not timed, not counted on a GPU): no new texture reads, no new passes, no new geometry. Per pixel: a few multiplies
+on beach sand; the glitter's 3 hashes run further out but only where there is glint.
 
 Ground pages (item 5): NOT changed. A pool already reuses them. In the simulated tour (zoom, rest, pans; 494 pages made) a reserve of 32 idle pages
 plus half the pages in use made 424 (-14 %): rest after a zoom 41 -> 15, first pan back 58 -> 26, other pans unchanged, because those really hold more
 ground. A fixed reserve of 32 broke the memory bound in tests/render-chunkpool.test.ts (6 idle pages), so it was taken out. Owner of chunks.ts decides.
 It was in the tree for a while and an auto-checkpoint commit caught it; the working tree has it removed.
 
-Still open: the lake's east shore keeps its saw-tooth outline (relief of the ground itself, old); the wet band is subtle from 250 m.
+Tried and taken out: waves running up the beach (moving water edge with a foam lip). Two versions, looked at close with a forced breeze at two
+moments (`surf` view): the edge hardly moved; what swells there is the foam pulse the game already had.
+
+Still open: a visible run-up; the lake's east shore keeps its saw-tooth outline (relief of the ground itself, old); the wet band is subtle from 250 m.

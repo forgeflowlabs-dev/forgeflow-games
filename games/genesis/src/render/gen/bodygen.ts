@@ -413,8 +413,9 @@ export function bipedMesh(lod: number, o: BipedOpts): BodyMesh {
     }
     // under a long dress only the ankles show above the feet
     if (!far) b.tube([[sx * 0.1, 0.2, -0.01], an], [[0.04, 0.039], [0.032, 0.031]], seg(8), rigid(sh), BPART.skin, { req: STYLE.dress, forbid: STYLE.tier2 | STYLE.tier3 }, false, false);
-    // (and the calves: a robe no longer trails behind a runner, so the leg shows below its hem)
-    if (!far) b.tube([[sx * 0.1, 0.44, -0.004], [sx * 0.1, 0.3, -0.012], [sx * 0.1, 0.2, -0.01]], [[0.052, 0.05], [0.046, 0.044], [0.04, 0.039]], seg(6), rigid(sh), BPART.skin, { req: STYLE.dress, forbid: STYLE.tier2 | STYLE.tier3 }, false, false);
+    // (and the leg from above the knee: a robe no longer trails behind a runner, so it shows below the hem)
+    const under: [number, number, number][] = [[th, th, 1], [sh, th, 0.5], [sh, sh, 1], [sh, sh, 1]];
+    if (!far) b.tube([lerp3(hip, kn, 0.45), [kn[0], kn[1] + 0.015, kn[2]], [sx * 0.1, 0.3, -0.012], [sx * 0.1, 0.19, -0.01]], [[0.07, 0.068], [0.054, 0.052], [0.046, 0.044], [0.04, 0.039]], seg(6), (t) => under[Math.round(t * 3)], BPART.skin, { req: STYLE.dress, forbid: STYLE.tier2 | STYLE.tier3 }, false, false);
     // foot (bare skin; boots over it for the later tiers)
     const fc: V3 = [sx * 0.1, 0.038, 0.05];
     if (lod <= 1) {

@@ -109,7 +109,7 @@ class Mesh {
 function skin(m, S, spec, h, budget, opt = {}) {
   const r = meshSdf(S.f, spec.min, spec.max, h);
   const n = r.vertexCount, verts = [];
-  const wide = spec.wide ?? ((a, b) => (Math.min(a, b) === 0 && Math.max(a, b) >= 4 ? 0.1 : Math.min(a, b) <= 2 ? 0.14 : 0.055));
+  const wide = spec.wide ?? ((a, b) => (Math.min(a, b) === 0 && Math.max(a, b) >= 4 ? 0.1 : Math.min(a, b) === 1 ? 0.08 : Math.min(a, b) === 0 ? 0.16 : 0.055));
   const mir = spec.bird ? mirrorBird : mirrorBone;
   const attr = new Float32Array(n * 7);
   for (let i = 0; i < n; i++) {
@@ -246,7 +246,7 @@ SPEC.cattle = (lod) => {
   if (lod < 2) m.ball([0, 0.47, -0.3], [0.085, 0.075, 0.11], lod ? 5 : 7, lod ? 3 : 5, 0, P.white, { req: 8, ao: 0.75 });
   eyes(m, lod, S, hy - 0.025, hz + 0.065, 0.0135);
   hooves(m, lod, [[F.x, F.fe[1] + 0.03], [H.x, H.fe[1] + 0.03]], 0.05, true);
-  return { m, S, spec, rig: { piv: rigOf({ body: 0.7, neck: [0, 0.8, 0.4], head: [0, 0.94, 0.74], tail: [0, 0.88, -0.59] }, F, H), muzzle: [0.72, 1.005], belly: 0.42, way: [1.1, 1.7, 2.5] } };
+  return { m, S, spec, rig: { piv: rigOf({ body: 0.7, neck: [0, 0.74, 0.4], head: [0, 0.94, 0.74], tail: [0, 0.88, -0.59] }, F, H), muzzle: [0.72, 1.005], belly: 0.42, way: [1.1, 1.7, 2.5] } };
 };
 
 SPEC.horse = (lod) => {
@@ -283,7 +283,7 @@ SPEC.horse = (lod) => {
   ear(m, lod, [0.03, hy + 0.05, hz - 0.015], [0.18, 1, 0.12], 0.115, 0.05, [0.35, 0, 1]);
   eyes(m, lod, S, hy - 0.035, hz + 0.055, 0.0135);
   hooves(m, lod, [[F.x, F.fe[1] + 0.035], [H.x, H.fe[1] + 0.035]], 0.041, false, 0.06);
-  return { m, S, spec, rig: { piv: rigOf({ body: 0.75, neck: [0, 0.86, 0.33], head: [0, 1.22, 0.65], tail: [0, 0.91, -0.54] }, F, H), muzzle: [0.96, 0.95], belly: 0.56, way: [1.12, 1.85, 3.1] } };
+  return { m, S, spec, rig: { piv: rigOf({ body: 0.75, neck: [0, 0.8, 0.34], head: [0, 1.22, 0.65], tail: [0, 0.91, -0.54] }, F, H), muzzle: [0.96, 0.95], belly: 0.56, way: [1.12, 1.85, 3.1] } };
 };
 
 SPEC.sheep = (lod) => {
@@ -312,7 +312,7 @@ SPEC.sheep = (lod) => {
   horns(m, lod, cu, 0.034, 0.008, { req: 2, points: 0 });
   eyes(m, lod, S, hy - 0.015, hz + 0.055, 0.0125);
   hooves(m, lod, [[F.x, F.fe[1] + 0.03], [H.x, H.fe[1] + 0.03]], 0.037, true, 0.045);
-  return { m, S, spec, rig: { piv: rigOf({ body: 0.7, neck: [0, 0.8, 0.36], head: [0, 1.06, 0.6], tail: [0, 0.85, -0.56] }, F, H), muzzle: [0.89, 0.88], belly: 0.43, way: [1.05, 1.7, 2.6] } };
+  return { m, S, spec, rig: { piv: rigOf({ body: 0.7, neck: [0, 0.7, 0.38], head: [0, 1.06, 0.6], tail: [0, 0.85, -0.56] }, F, H), muzzle: [0.89, 0.88], belly: 0.43, way: [1.05, 1.7, 2.6] } };
 };
 
 SPEC.goat = (lod) => {
@@ -337,7 +337,7 @@ SPEC.goat = (lod) => {
   if (lod < 2) m.tube([[0, hy - 0.16, hz + 0.15], [0, hy - 0.24, hz + 0.145], [0, hy - 0.3, hz + 0.135]], [[0.018, 0.022], [0.016, 0.018], [0.003, 0.003]], td, 2, P.hair, { req: 8, points: 0.5 }, false, false);
   eyes(m, lod, S, hy - 0.012, hz + 0.05, 0.0125);
   hooves(m, lod, [[F.x, F.fe[1] + 0.03], [H.x, H.fe[1] + 0.03]], 0.037, true, 0.045);
-  return { m, S, spec, rig: { piv: rigOf({ body: 0.71, neck: [0, 0.82, 0.33], head: [0, 1.12, 0.57], tail: [0, 0.9, -0.5] }, F, H), muzzle: [0.95, 0.84], belly: 0.47, way: [1.08, 1.75, 2.7] } };
+  return { m, S, spec, rig: { piv: rigOf({ body: 0.71, neck: [0, 0.73, 0.33], head: [0, 1.12, 0.57], tail: [0, 0.9, -0.5] }, F, H), muzzle: [0.95, 0.84], belly: 0.47, way: [1.08, 1.75, 2.7] } };
 };
 
 SPEC.deer = (lod) => {
@@ -363,7 +363,7 @@ SPEC.deer = (lod) => {
   if (lod < 2) { at([[0.035, y + 0.02, z], [0.055, y + 0.05, z + 0.08], [0.06, y + 0.12, z + 0.13]], 0.012, 0.004, 4); at([[0.125, y + 0.18, z - 0.05], [0.15, y + 0.21, z + 0.04], [0.15, y + 0.29, z + 0.09]], 0.011, 0.004, 4); at([[0.185, y + 0.36, z + 0.005], [0.235, y + 0.44, z - 0.02], [0.25, y + 0.5, z - 0.02]], 0.01, 0.004, 4); }
   eyes(m, lod, S, hy - 0.008, hz + 0.05, 0.0125);
   hooves(m, lod, [[F.x, F.fe[1] + 0.03], [H.x, H.fe[1] + 0.03]], 0.03, true, 0.045);
-  return { m, S, spec, rig: { piv: rigOf({ body: 0.77, neck: [0, 0.87, 0.3], head: [0, 1.21, 0.54], tail: [0, 0.91, -0.49] }, F, H), muzzle: [1.08, 0.81], belly: 0.59, way: [1.1, 1.8, 3.1] } };
+  return { m, S, spec, rig: { piv: rigOf({ body: 0.77, neck: [0, 0.76, 0.3], head: [0, 1.21, 0.54], tail: [0, 0.91, -0.49] }, F, H), muzzle: [1.08, 0.81], belly: 0.59, way: [1.1, 1.8, 3.1] } };
 };
 
 /** wolf, dog and fox: one body; ears pricked (bit 2) or folded (4), the tail hanging (8) or carried over the back (16) */
@@ -389,7 +389,7 @@ SPEC.wolf = (lod) => {
   ear(m, lod, [0.046, hy + 0.042, hz + 0.0], [0.22, 1, 0.02], 0.12, 0.09, [0.35, 0, 1], { req: 2, points: 0.3 });
   ear(m, lod, [0.062, hy + 0.058, hz - 0.0], [0.75, -0.2, 0.35], 0.1, 0.072, [0.3, -1, 0.3], { req: 4 });
   eyes(m, lod, S, hy + 0.006, hz + 0.075, 0.0115);
-  return { m, S, spec, rig: { piv: rigOf({ body: 0.74, neck: [0, 0.84, 0.28], head: [0, 1.02, 0.5], tail: [0, 0.84, -0.47] }, F, H), muzzle: [0.96, 0.81], belly: 0.5, way: [1.15, 1.9, 3.3] } };
+  return { m, S, spec, rig: { piv: rigOf({ body: 0.74, neck: [0, 0.76, 0.28], head: [0, 1.02, 0.5], tail: [0, 0.84, -0.47] }, F, H), muzzle: [0.96, 0.81], belly: 0.5, way: [1.15, 1.9, 3.3] } };
 };
 
 /** boar and the old, bristly kind of pig: one body; boar's crest, tusks, pricked ears (bit 2); lop ears and a curly tail (bit 4) */
@@ -416,7 +416,7 @@ SPEC.boar = (lod) => {
   ear(m, lod, [0.075, hy + 0.085, hz + 0.01], [0.55, 0.15, 0.85], 0.18, 0.13, [0.2, -1, 0.3], { req: 4, droop: 0.05 });
   eyes(m, lod, S, hy - 0.02, hz + 0.1, 0.012);
   hooves(m, lod, [[F.x, F.fe[1] + 0.03], [H.x, H.fe[1] + 0.03]], 0.045, true, 0.045);
-  return { m, S, spec, rig: { piv: rigOf({ body: 0.62, neck: [0, 0.72, 0.42], head: [0, 0.71, 0.68], tail: [0, 0.77, -0.65] }, F, H), muzzle: [0.47, 1.06], belly: 0.35, way: [0.95, 1.5, 2.4] } };
+  return { m, S, spec, rig: { piv: rigOf({ body: 0.62, neck: [0, 0.68, 0.44], head: [0, 0.71, 0.68], tail: [0, 0.77, -0.65] }, F, H), muzzle: [0.47, 1.06], belly: 0.35, way: [0.95, 1.5, 2.4] } };
 };
 
 // ── birds: 1 = the length of the body and tail. Bones 0 body 1 head (with the neck) 2/3 left wing 4/5 right wing 6 tail 7/8 legs.

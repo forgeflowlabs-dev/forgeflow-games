@@ -356,7 +356,7 @@ function broadSpec(kind: TreeKind): BroadSpec {
     case 'birch':
       return {
         grow: { forkH: 0.42, trunkR: 0.018, limbs: [3, 4], limbAngle: [16, 30], limbLen: 0.36, childCount: [2, 3], childAngle: [22, 40], lenRatio: 0.66, radiusRatio: 0.6, tropism: 0.5, maxDepth: 3, lateral: 0.6, lean: 0.07, leader: 0.9 },
-        bark: [0.62, 0.6, 0.56], tile: LEAF_TILE.smallSpray, size: [0.108, 0.23, 0.33], per: [7, 4, 4], flat: 0,
+        bark: [0.62, 0.6, 0.56], tile: LEAF_TILE.smallSpray, size: [0.104, 0.23, 0.33], per: [7, 4, 4], flat: 0,
       };
     case 'tropical':
       return {
@@ -404,14 +404,14 @@ function broadSpec(kind: TreeKind): BroadSpec {
     default: // broadleaf: oak / beech / kapok / willow / baobab / mangrove
       return {
         grow: { forkH: 0.3, trunkR: 0.03, limbs: [4, 5], limbAngle: [24, 46], limbLen: 0.33, childCount: [2, 3], childAngle: [26, 50], lenRatio: 0.66, radiusRatio: 0.6, tropism: 0.3, maxDepth: 3, lateral: 0.45, lean: 0.06, leader: 1 },
-        bark: [0.085, 0.068, 0.05], tile: LEAF_TILE.spray, size: [0.138, 0.245, 0.35], per: [4, 3, 3], flat: 0,
+        bark: [0.085, 0.068, 0.05], tile: LEAF_TILE.spray, size: [0.152, 0.265, 0.355], per: [3, 3, 3], flat: 0,
       };
   }
 }
 
 const skeletons = new Map<string, Skeleton>();
 /** which of the grown skeletons stand for the variants: picked by eye, full and even crowns (a few came out with one long bare limb) */
-const WELL_GROWN: Partial<Record<TreeKind, number[]>> = { broadleaf: [0, 1, 10], birch: [0, 7, 4], apple: [0, 5, 8] };
+const WELL_GROWN: Partial<Record<TreeKind, number[]>> = { broadleaf: [0, 1, 10], birch: [0, 7, 10], apple: [0, 8, 10] };
 
 // ───────────────────────────── special forms ─────────────────────────────
 
@@ -505,7 +505,7 @@ function between(sk: Skeleton, t: Tip, rng: Rng): (k: number) => Vector3 {
 
 /** willow curtains: boughs of small leaves bowing out of the crown and hanging from it, side by side all round, to a ragged hem */
 function willowCurtains(m: MeshBuilder, rng: Rng, sk: Skeleton, lod: number): void {
-  const strips = [4, 4, 1][lod], segs = [2, 1, 1][lod], w = [0.064, 0.072, 0.12][lod];
+  const strips = [4, 4, 1][lod], segs = [2, 1, 1][lod], w = [0.056, 0.07, 0.12][lod];
   for (const t of sk.tips) {
     const at = between(sk, t, rng);
     for (let k = 0; k < strips; k++) {
@@ -847,7 +847,8 @@ function broadleafTree(kind: TreeKind, lod: number, variant: number): BufferGeom
         for (const t of list) spread = Math.max(spread, t.pos.distanceTo(c));
         // the cluster covers the region its twigs spanned: a few sprays spread over it
         // (the far LOD keeps the crown's mass: more, bigger sprays — a few sparse sprays read as sprigs in the sky)
-        const n = lod === 1 ? Math.min(6, 2 + Math.ceil(list.length / 2)) : Math.min(10, 5 + Math.ceil(list.length / 3));
+        const few = kind === 'broadleaf' ? 1 : 0; // (it has a limb more than the others)
+        const n = lod === 1 ? Math.min(6, 2 - few + Math.ceil(list.length / 2)) : Math.min(10, 5 - few + Math.ceil(list.length / 3));
         for (let k = 0; k < n; k++) {
           const t = list[Math.floor(rng.float() * list.length)];
           const at = c.clone().lerp(t.pos, 0.55 + rng.float() * 0.4);

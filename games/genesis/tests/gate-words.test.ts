@@ -250,7 +250,7 @@ test('a sentence that makes several acts pays for each, and says which it could 
   assert.ok(!sim.u.god.disasters.length, 'no comet');
   // what was refused for want of standing is said the same way
   const low = bound(0, 40);
-  const res2 = low.applyNow({ k: 'freeform', text: 'raise the land near Aru and give Aru the law of peace' } as Command);
+  const res2 = sayTwice(low, 'raise the land near Aru and give Aru the law of peace');
   assert.equal(pool(low), 38);
   assert.match(res2.msg!, /Not done: .*Known/);
 });

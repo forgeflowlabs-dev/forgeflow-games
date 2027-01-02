@@ -386,8 +386,8 @@ export interface RelState {
   mercy?: Record<string, { act: string; n: number; may: number; dead: number; until: number; sick?: true; at?: number; heir?: number }>;
   /** stage 1 (mercy.ts): what the player's free acts took of a town: of `n` people `dead` (`all` in the month since `from`), of
    *  `bn` roofs `down` (`downAll`), the last blow that fell (`hit`), and when it was last reckoned (`at`); `lean`: it
-   *  went hungry already when the blows began */
-  toll?: Record<string, { n: number; dead: number; all: number; bn: number; down: number; downAll: number; hit: number; at: number; from: number; lean?: true }>;
+   *  went hungry already when the blows began; `pits`: the holes its boulders left (x, y, z, metres), where water may gather */
+  toll?: Record<string, { n: number; dead: number; all: number; bn: number; down: number; downAll: number; hit: number; at: number; from: number; lean?: true; pits?: number[][] }>;
   /** stage 1 (favour.ts): what free acts have won of each town lately (faith, trust, fear, and when), and what the god did
    *  itself in the last days: its skies, whom it hurt, the sickness it sent, its fires */
   favour?: { towns: Record<string, { u: [number, number, number]; at: number }>; sky?: number[]; hurt?: Record<string, number>; ill?: Record<string, number>; fires?: { p: number; pos: V3; until: number }[] };

@@ -40,7 +40,7 @@ export const godHooks: {
   /** additive (stage 1, god/mercy.ts): this death would be one more than the god's act over the town may take — it is stayed */
   stay?: ((x: PCtx, s: number, cause: number) => boolean) | null;
   /** additive (stage 1, god/mercy.ts): this roof would be one more than the god's free acts may bring down — it stands, cracked */
-  stayRuin?: ((x: PCtx, sid: number, why: string) => boolean) | null;
+  stayRuin?: ((x: PCtx, sid: number, why: string, pos: ArrayLike<number>) => boolean) | null;
   /** additive (stage 1, audit G6): a building of settlement sid was brought down by the act in progress */
   noteRuined?: ((planet: number, sid: number) => void) | null;
   /**

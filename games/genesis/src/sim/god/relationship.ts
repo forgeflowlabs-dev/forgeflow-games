@@ -184,7 +184,7 @@ export function registerRelationship(r: CommandRegistry): void {
   godHooks.noteDeath = noteDeath;
   godHooks.noteRuined = noteRuined;
   godHooks.stay = (x, s, cause) => stayed(x.u, x.p, s, cause);
-  godHooks.stayRuin = (x, sid, why) => roofStayed(x.u, x.p, sid, why);
+  godHooks.stayRuin = (x, sid, why, pos) => roofStayed(x.u, x.p, sid, why, pos);
   actHooks.harm = delayedHarm;
   actHooks.closed = actClosed;
   storyHooks.told = toldLine;

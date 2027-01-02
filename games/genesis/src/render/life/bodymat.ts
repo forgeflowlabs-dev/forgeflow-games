@@ -709,12 +709,13 @@ void rootPose(int a, float t, out vec3 off, out vec3 rot) { off = vec3(0.0, 0.12
 // ── quadruped: 0 body 1 neck 2 head 3 tail 4/5 FL 6/7 FR 8/9 BL 10/11 BR, 12-15 the hooves or paws FL FR BL BR ──
 // A leg is set by where its foot is: while it stands the foot goes back under the body by exactly the ground covered (t is the distance over the
 // stride: animals.ts), so it holds its place; the shoulder glides along with it and the two joints follow. uPose: the neck's and head's turn that
-// bring the muzzle to the grass, how far the body sinks lying down (0: the older bodies); uWay: metres a stride, walk / trot / gallop.
+// bring the muzzle to the grass, how far the body sinks lying down (0: the older bodies), its lean at graze; uWay: metres a stride, walk / trot / gallop.
 void rootPose(int a, float t, out vec3 off, out vec3 rot) {
   off = vec3(0.0); rot = vec3(0.0);
   if (a == 1) off.y = -0.016 + 0.007 * cos(2.0 * t);
   if (a == 4) off.y = -0.02 + 0.022 * cos(2.0 * t);
   if (a == 2 || a == 7) { off.y = 0.045 * sin(t - 2.4); rot.x = 0.085 * sin(t + 0.3); }
+  if (a == 22 || a == 14) rot.x = uPose.w; // (grazing, it leans on its forelegs)
   if (a == 6) off.y = uPose.z > 0.0 ? -uPose.z : -0.42;
   if (a == 11) { rot.z = 1.45; off = vec3(0.0, uPose.z > 0.0 ? 0.22 - uPivot[0].y : -0.28, 0.0); }
 }
@@ -1398,7 +1399,7 @@ const FRAG_AMBIENT = /* glsl */ `
 export const BODY_CHUNKS = { VERT_PARS, VERT_BEGIN, FRAG_SURFACE, FRAG_FUNCS, FRAG_NORMAL } as const;
 
 export interface BodyMaterialOpts { plan: number; rig: Rig; freqK?: number; pitchSwim?: boolean;
-  /** animals: quadrupeds' graze turns (neck, head), sinking when lying, 0; baked birds' 1, peck tip, leg length, 0; and the metres a stride covers */
+  /** animals: quadrupeds' graze turns (neck, head), sinking when lying, lean at graze; baked birds' 1, peck tip, leg length, 0; and the metres a stride covers */
   pose?: [number, number, number, number]; way?: [number, number, number] }
 
 function rigUniforms(rig: Rig, opts: BodyMaterialOpts): Record<string, IUniform> {

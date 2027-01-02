@@ -46,7 +46,7 @@ const pct = (a: number[], q: number) => { if (!a.length) return 0; const s = a.s
 
 /**
  * The far hull of a tree kind / variant: lod 0 (5 sides, a bottom ring, two crown rings and a top point, plus a trunk
- * when the crown stands clear of the ground) or lod 1 (4 sides, bottom ring, widest ring, top). Unit height like the
+ * when the crown stands clear of the ground) or lod 1 (4 sides, bottom ring, widest ring, top, a 3-sided spike of a trunk). Unit height like the
  * tree meshes; the instance matrix scales it exactly as it scales the tree.
  */
 export function farCrownGeometry(kind: TreeKind, variant: number, lod: 0 | 1, leafTex: Texture | null): BufferGeometry {
@@ -196,7 +196,10 @@ export function farCrownGeometry(kind: TreeKind, variant: number, lod: 0 | 1, le
   // folds those six onto the bottom point: zero-area triangles, no fragments. Same triangles and the same per-vertex
   // values as the deduplicated soup this replaced (a crown vertex had one normal, colour and card in every face).
   const ringP = (j: number, s: number) => { const a = (s / S) * Math.PI * 2, [y, r] = rings[j]; return [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]; };
-  vtx(cx, y0, cz, true);
+  // (lane nature: lod 1 has a trunk too, a 3-sided spike from the ground up into the crown, in place of the 4 triangles that closed the crown's
+  // underside: without one the small trees on a bare shore were crowns afloat in the air)
+  const spike = lod === 1 && leafy && y0 > 0.08 && trunkR > 0;
+  if (spike) vtx(cx, y0 + span * 0.3, cz, false); else vtx(cx, y0, cz, true);
   for (let j = 0; j < rings.length; j++) for (let s = 0; s < S; s++) { const q = ringP(j, s); vtx(q[0], q[1], q[2], true); }
   vtx(cx, y1, cz, true);
   const nb0 = 1, top = 1 + rings.length * S, L = rings.length - 1;
@@ -204,7 +207,7 @@ export function farCrownGeometry(kind: TreeKind, variant: number, lod: 0 | 1, le
   const ri = (j: number, s: number) => nb0 + j * S + (s % S);
   for (let s = 0; s < S; s++) {
     // bottom cap (faces down), bands between the rings, top fan (counter-clockwise seen from outside)
-    idx.push(0, ri(0, s), ri(0, s + 1));
+    if (lod === 0) idx.push(0, ri(0, s), ri(0, s + 1));
     for (let j = 0; j < L; j++) idx.push(ri(j, s), ri(j + 1, s), ri(j + 1, s + 1), ri(j, s), ri(j + 1, s + 1), ri(j, s + 1));
     idx.push(ri(L, s), top, ri(L, s + 1));
   }
@@ -223,6 +226,11 @@ export function farCrownGeometry(kind: TreeKind, variant: number, lod: 0 | 1, le
     }
     for (let s = 0; s < 3; s++) { const s1 = (s + 1) % 3; idx.push(tb + s, tb + 3 + s, tb + 3 + s1, tb + s, tb + 3 + s1, tb + s1); }
   }
+  if (lod === 1) for (let s = 0; s < 3; s++) {
+    const a = (s / 3) * Math.PI * 2, tr = trunkR * 1.5;
+    if (spike) vtx(bx + Math.cos(a) * tr, 0, bz + Math.sin(a) * tr, false); else vtx(cx, y0, cz, true);
+    idx.push(top + 1 + s, 0, top + 1 + ((s + 1) % 3));
+  }
   const g = new BufferGeometry();
   g.setIndex(idx);
   g.setAttribute('aCrown', new Float32BufferAttribute(acrown, 1));
@@ -236,8 +244,8 @@ export function farCrownGeometry(kind: TreeKind, variant: number, lod: 0 | 1, le
   return g;
 }
 
-/** PERF item 3: vertices of the canonical hull of each lod (lod 0: bottom, 3 rings x 5, top, 6 trunk; lod 1: 1 + 2 x 4 + 1) */
-export const FAR_HULL_VERTS = [23, 10] as const;
+/** PERF item 3: vertices of the canonical hull of each lod (lod 0: bottom, 3 rings x 5, top, 6 trunk; lod 1: 1 + 2 x 4 + 1, 3 trunk) */
+export const FAR_HULL_VERTS = [23, 13] as const;
 /** texels per hull vertex in the table: (pos.xyz, n.x) (n.yz, colour.rg) (colour.b, wind, card, crown) */
 export const FAR_HULL_TEXELS = 3;
 
